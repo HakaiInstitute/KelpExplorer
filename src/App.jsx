@@ -240,8 +240,136 @@ function App() {
 
           map.current.fitBounds(bounds, {
             padding: 50,
-            duration: 1000,
+            duration: 0,
           });
+
+          // Load and add drone polygon data
+          try {
+            const droneResponse = await fetch("/Drone_AOI_Polygons.geojson");
+            const droneData = await droneResponse.json();
+
+            console.log("Drone data loaded:", {
+              type: droneData.type,
+              features: droneData.features?.length || 0,
+            });
+
+            // Add the drone polygons source
+            map.current.addSource("drone-polygons", {
+              type: "geojson",
+              data: droneData,
+            });
+
+            // Add a fill layer for the drone polygons
+            map.current.addLayer({
+              id: "drone-polygons-fill",
+              type: "fill",
+              source: "drone-polygons",
+              paint: {
+                "fill-color": "#ff6b35", // Orange color for drone areas
+                "fill-opacity": 0.3,
+              },
+            });
+
+            // Add an outline layer for the drone polygons
+            map.current.addLayer({
+              id: "drone-polygons-outline",
+              type: "line",
+              source: "drone-polygons",
+              paint: {
+                "line-color": "#ff6b35",
+                "line-width": 2,
+                "line-opacity": 1,
+              },
+            });
+
+            // Add labels for drone polygons if they have name properties
+            map.current.addLayer({
+              id: "drone-polygons-labels",
+              type: "symbol",
+              source: "drone-polygons",
+              layout: {
+                "text-field": ["get", "name"],
+                "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
+                "text-size": 12,
+                "text-anchor": "center",
+              },
+              paint: {
+                "text-color": "#ff6b35",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 2,
+              },
+            });
+
+            // Add hover effect for drone polygons
+            let hoveredDroneId = null;
+
+            map.current.on("mousemove", "drone-polygons-fill", (e) => {
+              map.current.getCanvas().style.cursor = "pointer";
+
+              if (e.features.length > 0) {
+                // Remove previous hover state
+                if (hoveredDroneId !== null) {
+                  map.current.setFeatureState(
+                    { source: "drone-polygons", id: hoveredDroneId },
+                    { hover: false }
+                  );
+                }
+
+                // Set new hover state
+                const feature = e.features[0];
+                hoveredDroneId =
+                  feature.id || feature.properties.id || Math.random();
+
+                if (!feature.id) {
+                  feature.id = hoveredDroneId;
+                }
+
+                map.current.setFeatureState(
+                  { source: "drone-polygons", id: hoveredDroneId },
+                  { hover: true }
+                );
+
+                // Show popup with drone polygon properties
+                const properties = feature.properties;
+                const coordinates = e.lngLat;
+                const html = `
+                  <div style="padding: 10px; background: #fff5f0;">
+                    <h4 style="margin: 0 0 8px 0; color: #ff6b35;">Drone Survey Area</h4>
+                    ${Object.entries(properties)
+                      .map(
+                        ([key, value]) => `<strong>${key}:</strong> ${value}`
+                      )
+                      .join("<br>")}
+                  </div>
+                `;
+
+                popup.setLngLat(coordinates).setHTML(html).addTo(map.current);
+              }
+            });
+
+            map.current.on("mouseleave", "drone-polygons-fill", () => {
+              map.current.getCanvas().style.cursor = "";
+
+              if (hoveredDroneId !== null) {
+                map.current.setFeatureState(
+                  { source: "drone-polygons", id: hoveredDroneId },
+                  { hover: false }
+                );
+                hoveredDroneId = null;
+              }
+              popup.remove();
+            });
+
+            // Update paint property for drone hover effect
+            map.current.setPaintProperty(
+              "drone-polygons-fill",
+              "fill-opacity",
+              ["case", ["boolean", ["feature-state", "hover"], false], 0.5, 0.3]
+            );
+          } catch (error) {
+            console.error("Error loading drone data:", error);
+            // Don't set error state as this is optional data
+          }
         } catch (error) {
           console.error("Error loading kelp data:", error);
           setMapError("Failed to load kelp hexagon data");
@@ -272,34 +400,6 @@ function App() {
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
       {/* Status overlay */}
-      <div
-        style={{
-          position: "absolute",
-          top: 10,
-          left: 10,
-          zIndex: 1000,
-          background: "rgba(255, 255, 255, 0.9)",
-          padding: "10px",
-          borderRadius: "5px",
-          maxWidth: "300px",
-        }}
-      >
-        <h3 style={{ margin: 0, color: "#333" }}>Kelp Explorer</h3>
-        <p
-          style={{
-            margin: "5px 0",
-            fontSize: "14px",
-            color: mapLoaded ? "green" : "orange",
-          }}
-        >
-          Status: {mapLoaded ? "Map Loaded" : "Loading..."}
-        </p>
-        {mapError && (
-          <p style={{ margin: "5px 0", fontSize: "14px", color: "red" }}>
-            Error: {mapError}
-          </p>
-        )}
-      </div>
 
       {/* Legend */}
       {mapLoaded && (
@@ -320,6 +420,14 @@ function App() {
           </h4>
 
           {/* Color scale info */}
+          <div
+            style={{ marginBottom: "12px", fontSize: "11px", color: "#666" }}
+          >
+            <div>0 = White</div>
+            <div>&lt; 40 km² = Light blues</div>
+            <div>40-80 km² = Medium blues</div>
+            <div>&gt; 80 km² = Dark blues</div>
+          </div>
 
           {/* Gradient bar */}
           <div style={{ marginBottom: "8px" }}>
@@ -354,7 +462,40 @@ function App() {
               color: "#666",
               fontStyle: "italic",
             }}
-          ></p>
+          >
+            Hover over areas for details
+          </p>
+
+          {/* Drone polygon indicator */}
+          <div
+            style={{
+              marginTop: "15px",
+              paddingTop: "15px",
+              borderTop: "1px solid #ddd",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                marginBottom: "4px",
+              }}
+            >
+              <div
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  backgroundColor: "#ff6b35",
+                  marginRight: "8px",
+                  border: "2px solid #ff6b35",
+                  opacity: 0.3,
+                }}
+              />
+              <span style={{ fontSize: "14px", color: "#333" }}>
+                Drone Survey Areas
+              </span>
+            </div>
+          </div>
         </div>
       )}
 
