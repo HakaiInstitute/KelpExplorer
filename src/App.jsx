@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
+import { interpolateBuGn } from "d3-scale-chromatic";
 import "mapbox-gl/dist/mapbox-gl.css";
 import "./App.css";
 
@@ -61,7 +62,7 @@ function App() {
         // Load and add the kelp hexagon data
         try {
           const response = await fetch(
-            "/Landsat_ExampleGrid_KelpExists.geojson"
+            "/HexGrid_CentralCoast10k_annual_20250805.json"
           );
           const kelpData = await response.json();
 
@@ -73,6 +74,7 @@ function App() {
           // Ensure features have IDs for hover effect
           if (kelpData.features) {
             kelpData.features.forEach((feature, index) => {
+              console.log(feature);
               if (!feature.id) {
                 feature.id = index;
               }
@@ -85,39 +87,48 @@ function App() {
             data: kelpData,
           });
 
-          // Calculate statistics for better understanding of data distribution
-          let minArea = Infinity;
-          let maxArea = -Infinity;
+          // Calculate statistics for nKelp_Sum_2024 data distribution
+          let minKelp = Infinity;
+          let maxKelp = -Infinity;
           let totalHexagons = 0;
           let hexagonsWithKelp = 0;
-          const areaValues = [];
+          const kelpValues = [];
 
           kelpData.features.forEach((feature) => {
-            const area = feature.properties.total_kelp_area_km2 || 0;
-            areaValues.push(area);
-            if (area < minArea) minArea = area;
-            if (area > maxArea) maxArea = area;
-            if (area > 0) hexagonsWithKelp++;
+            // Filter out features without nKelp_Sum_2024 data
+            kelpData.features = kelpData.features.filter((feature) => {
+              // console.log(
+              //   feature.properties.GRID_ID,
+              //   feature.properties.nKelp_Sum_2024
+              // );
+
+              return feature.properties.nKelp_Sum_2024 != null;
+            });
+            const kelpCount = feature.properties.nKelp_Sum_2024 || 0;
+            kelpValues.push(kelpCount);
+            if (kelpCount < minKelp) minKelp = kelpCount;
+            if (kelpCount > maxKelp) maxKelp = kelpCount;
+            if (kelpCount > 0) hexagonsWithKelp++;
             totalHexagons++;
           });
 
           // Calculate median
-          const sortedAreas = [...areaValues].sort((a, b) => a - b);
-          const median = sortedAreas[Math.floor(sortedAreas.length / 2)];
+          const sortedKelp = [...kelpValues].sort((a, b) => a - b);
+          const median = sortedKelp[Math.floor(sortedKelp.length / 2)];
 
-          console.log("Kelp statistics:", {
-            min: minArea,
-            max: maxArea,
+          console.log("Kelp statistics (nKelp_Sum_2024):", {
+            min: minKelp,
+            max: maxKelp,
             median: median,
             totalHexagons: totalHexagons,
             hexagonsWithKelp: hexagonsWithKelp,
             percentWithKelp:
               ((hexagonsWithKelp / totalHexagons) * 100).toFixed(1) + "%",
           });
-          setKelpStats({ min: minArea, max: maxArea });
+          setKelpStats({ min: minKelp, max: maxKelp });
 
-          // Add a fill layer for the hexagons with gradient coloring
-          // Using a step-based approach for better visualization of skewed data
+          // Add a fill layer for the hexagons with BuGn color scheme
+          // Using d3's BuGn (Blue-Green) sequential multi-hue color scale
           map.current.addLayer({
             id: "kelp-hexagons-fill",
             type: "fill",
@@ -125,26 +136,28 @@ function App() {
             paint: {
               "fill-color": [
                 "step",
-                ["get", "total_kelp_area_km2"],
-                "#ffffff", // 0 - white
-                0.1,
-                "#e6f3ff", // 0.1+ - very light blue
+                ["get", "nKelp_Sum_2024"],
+                "#ffffff", // 0 - white (no kelp)
                 1,
-                "#cce7ff", // 1+ - light blue
-                5,
-                "#99ceff", // 5+ - light-medium blue
+                interpolateBuGn(0.1), // 1+ pixels
                 10,
-                "#66b3ff", // 10+ - medium blue
-                20,
-                "#3399ff", // 20+ - medium-dark blue
-                40,
-                "#0073e6", // 40+ - dark blue
-                60,
-                "#0059b3", // 60+ - darker blue
-                80,
-                "#003d7a", // 80+ - very dark blue
+                interpolateBuGn(0.2), // 10+ pixels
+                25,
+                interpolateBuGn(0.3), // 25+ pixels
+                50,
+                interpolateBuGn(0.4), // 50+ pixels
+                75,
+                interpolateBuGn(0.5), // 75+ pixels
                 100,
-                "#002952", // 100+ - darkest blue
+                interpolateBuGn(0.6), // 100+ pixels
+                150,
+                interpolateBuGn(0.7), // 150+ pixels
+                200,
+                interpolateBuGn(0.8), // 200+ pixels
+                250,
+                interpolateBuGn(0.9), // 250+ pixels
+                300,
+                interpolateBuGn(1.0), // 300+ pixels (darkest)
               ],
               "fill-opacity": 0.7,
             },
@@ -191,15 +204,18 @@ function App() {
               // Show popup with feature properties
               const properties = e.features[0].properties;
               const coordinates = e.lngLat;
-              const kelpArea = properties.total_kelp_area_km2 || 0;
+              const kelpCount2024 = properties.nKelp_Sum_2024 || 0;
+              const gridId = properties.GRID_ID || "Unknown";
 
               const html = `
                 <div style="padding: 10px;">
-                  <h4 style="margin: 0 0 8px 0; color: #333;">Kelp Coverage</h4>
+                  <h4 style="margin: 0 0 8px 0; color: #333;">Kelp Count 2024</h4>
                   <div style="font-size: 18px; font-weight: bold; color: #08519c; margin-bottom: 8px;">
-                    ${kelpArea.toFixed(3)} km²
+                    ${kelpCount2024} 
                   </div>
-                
+                  <div style="font-size: 12px; color: #666;">
+                    Grid ID: ${gridId}
+                  </div>
                 </div>
               `;
 
@@ -416,17 +432,18 @@ function App() {
           }}
         >
           <h4 style={{ margin: "0 0 10px 0", color: "#333", fontSize: "16px" }}>
-            Kelp Area (km²)
+            Kelp Pixel Count (2024)
           </h4>
 
           {/* Color scale info */}
           <div
             style={{ marginBottom: "12px", fontSize: "11px", color: "#666" }}
           >
-            <div>0 = White</div>
-            <div>&lt; 40 km² = Light blues</div>
-            <div>40-80 km² = Medium blues</div>
-            <div>&gt; 80 km² = Dark blues</div>
+            <div>0 = White (no kelp)</div>
+            <div>1-50 = Light blue-greens</div>
+            <div>50-150 = Medium blue-greens</div>
+            <div>150-250 = Dark greens</div>
+            <div>&gt; 250 = Darkest greens</div>
           </div>
 
           {/* Gradient bar */}
@@ -436,7 +453,7 @@ function App() {
                 width: "200px",
                 height: "20px",
                 background:
-                  "linear-gradient(to right, #ffffff, #e6f3ff 10%, #cce7ff 20%, #99ceff 30%, #66b3ff 40%, #3399ff 50%, #0073e6 60%, #0059b3 70%, #003d7a)",
+                  `linear-gradient(to right, #ffffff, ${interpolateBuGn(0.1)} 10%, ${interpolateBuGn(0.2)} 20%, ${interpolateBuGn(0.3)} 30%, ${interpolateBuGn(0.4)} 40%, ${interpolateBuGn(0.5)} 50%, ${interpolateBuGn(0.6)} 60%, ${interpolateBuGn(0.7)} 70%, ${interpolateBuGn(0.8)} 80%, ${interpolateBuGn(0.9)} 90%, ${interpolateBuGn(1.0)})`,
                 border: "1px solid #ccc",
                 borderRadius: "2px",
               }}
@@ -450,8 +467,8 @@ function App() {
                 color: "#666",
               }}
             >
-              <span>{kelpStats.min.toFixed(2)}</span>
-              <span>{kelpStats.max.toFixed(2)}</span>
+              <span>{kelpStats.min}</span>
+              <span>{kelpStats.max}</span>
             </div>
           </div>
 
