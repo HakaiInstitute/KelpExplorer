@@ -556,7 +556,7 @@ function App() {
       .attr("dy", "1em")
       .style("text-anchor", "middle")
       .style("font-size", "12px")
-      .text("Kelp Pixel Count");
+      .text("Kelp ...");
 
     // svg
     //   .append("text")
@@ -591,7 +591,7 @@ function App() {
           .style("font-size", "12px")
           .style("pointer-events", "none")
           .style("z-index", "10000")
-          .style("opacity", 0)
+          .style("opacity", 0);
 
         tooltip.transition().duration(200).style("opacity", 0.9);
 
@@ -626,38 +626,38 @@ function App() {
       .attr("transform", `translate(${width - 120}, 10)`);
 
     // Bar legend
-    legend
-      .append("rect")
-      .attr("x", 0)
-      .attr("width", 15)
-      .attr("height", 15)
-      .attr("fill", "#22c55e");
+    // legend
+    //   .append("rect")
+    //   .attr("x", 0)
+    //   .attr("width", 15)
+    //   .attr("height", 15)
+    //   .attr("fill", "#22c55e");
 
-    legend
-      .append("text")
-      .attr("x", 20)
-      .attr("y", 12)
-      .style("font-size", "12px")
-      .text("Kelp Count");
+    // legend
+    //   .append("text")
+    //   .attr("x", 20)
+    //   .attr("y", 12)
+    //   .style("font-size", "12px")
+    //   .text("Kelp Count");
 
     // Regression line legend
-    legend
-      .append("line")
-      .attr("x1", 0)
-      .attr("x2", 15)
-      .attr("y1", 27)
-      .attr("y2", 27)
-      .attr("stroke", "#ef4444")
-      .attr("stroke-width", 2)
-      .attr("stroke-dasharray", "5,5")
-      .attr("opacity", 0.7);
+    // legend
+    //   .append("line")
+    //   .attr("x1", 0)
+    //   .attr("x2", 15)
+    //   .attr("y1", 27)
+    //   .attr("y2", 27)
+    //   .attr("stroke", "#ef4444")
+    //   .attr("stroke-width", 2)
+    //   .attr("stroke-dasharray", "5,5")
+    //   .attr("opacity", 0.7);
 
-    legend
-      .append("text")
-      .attr("x", 20)
-      .attr("y", 30)
-      .style("font-size", "12px")
-      .text("Trend");
+    // legend
+    //   .append("text")
+    //   .attr("x", 20)
+    //   .attr("y", 30)
+    //   .style("font-size", "12px")
+    //   .text("Trend");
 
     // Add trend information text
     const trendText =
@@ -1014,7 +1014,7 @@ function App() {
                 fontSize: "1.1rem",
               }}
             >
-              Annual Kelp Extent
+              Annual Kelp Area
             </h3>
             <div ref={chartRef}></div>
 
@@ -1308,8 +1308,8 @@ function App() {
         <div
           style={{
             position: "absolute",
-            bottom: 30,
-            left: 10,
+            top: 30,
+            right: 10,
             zIndex: 1000,
             background: "rgba(255, 255, 255, 0.95)",
             padding: "15px",
@@ -1318,11 +1318,11 @@ function App() {
           }}
         >
           <h4 style={{ margin: "0 0 10px 0", color: "#333", fontSize: "16px" }}>
-            Kelp Pixel Count (2024)
+            Kelp Abundance (2024)
           </h4>
 
           {/* Color scale info */}
-          <div
+          {/* <div
             style={{ marginBottom: "12px", fontSize: "11px", color: "#666" }}
           >
             <div>0 = White (no kelp)</div>
@@ -1330,10 +1330,11 @@ function App() {
             <div>50-150 = Medium blue-greens</div>
             <div>150-250 = Dark greens</div>
             <div>&gt; 250 = Darkest greens</div>
-          </div>
+          </div> */}
 
-          {/* Gradient bar */}
-          <div style={{ marginBottom: "8px" }}>
+          {/* Gradient bar with hexagon */}
+          <div style={{ marginBottom: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
+            <div>
             <div
               style={{
                 width: "200px",
@@ -1365,18 +1366,18 @@ function App() {
               <span>{kelpStats.min}</span>
               <span>{kelpStats.max}</span>
             </div>
+            </div>
+            {/* Hexagon shape */}
+            <svg width="30" height="30" viewBox="0 0 30 30">
+              <polygon
+                points="15,3 25,8 25,18 15,23 5,18 5,8"
+                fill={interpolateBuGn(0.6)}
+                stroke="#000"
+                strokeWidth="0.5"
+                opacity="0.7"
+              />
+            </svg>
           </div>
-
-          <p
-            style={{
-              margin: "10px 0 0 0",
-              fontSize: "12px",
-              color: "#666",
-              fontStyle: "italic",
-            }}
-          >
-            Hover over areas for details
-          </p>
 
           {/* Drone polygon indicator */}
           <div
@@ -1390,19 +1391,26 @@ function App() {
               style={{
                 display: "flex",
                 alignItems: "center",
-                marginBottom: "4px",
+                gap: "8px",
               }}
             >
-              <div
-                style={{
-                  width: "20px",
-                  height: "20px",
-                  backgroundColor: "#ff6b35",
-                  marginRight: "8px",
-                  border: "2px solid #ff6b35",
-                  opacity: 0.3,
-                }}
-              />
+              {/* Irregular polygon shape mimicking drone survey area */}
+              <svg width="24" height="24" viewBox="0 0 24 24">
+                <polygon
+                  points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+                  fill="#ff6b35"
+                  stroke="#ff6b35"
+                  strokeWidth="1.5"
+                  opacity="0.3"
+                />
+                <polygon
+                  points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+                  fill="none"
+                  stroke="#ff6b35"
+                  strokeWidth="1.5"
+                  opacity="1"
+                />
+              </svg>
               <span style={{ fontSize: "14px", color: "#333" }}>
                 Drone Survey Areas
               </span>
