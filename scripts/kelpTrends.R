@@ -108,7 +108,7 @@ for (plot in plot_list) {
 }
 
 # Create output directory if it doesn't exist
-output_dir <- "../plots"
+output_dir <- "../public"
 if (!dir.exists(output_dir)) {
   dir.create(output_dir, recursive = TRUE)
 }
@@ -121,3 +121,8 @@ for (i in seq_along(plot_list)) {
          width = 12, height = 8, dpi = 300,
          bg = "white")  # Set background to white
 }
+
+# Export the yearly averaged data to CSV
+csv_filename <- paste0(output_dir, "/kelp_area_yearly_data.csv")
+write.csv(yearly_averaged_data, csv_filename, row.names = FALSE)
+cat("Data exported to:", csv_filename, "\n")
