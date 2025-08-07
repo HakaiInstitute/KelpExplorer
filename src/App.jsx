@@ -459,9 +459,9 @@ function App() {
     };
   }, []);
 
-  // D3.js plotting function
+  // D3.js plotting function for hexagon data (converted to bar chart)
   useEffect(() => {
-    if (!selectedHexagon || !showSidebar || !chartRef.current) return;
+    if (!selectedHexagon || !showSidebar || !chartRef.current || sidebarType !== 'hexagon') return;
 
     // Clear previous chart
     d3.select(chartRef.current).selectAll("*").remove();
@@ -494,7 +494,7 @@ function App() {
     }));
 
     // Set dimensions and margins
-    const margin = { top: 20, right: 30, bottom: 40, left: 50 };
+    const margin = { top: 20, right: 30, bottom: 60, left: 60 };
     const width = 360 - margin.left - margin.right;
     const height = 300 - margin.top - margin.bottom;
 
@@ -508,7 +508,10 @@ function App() {
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
     // Create scales
-    const xScale = d3.scaleLinear().domain(d3.extent(years)).range([0, width]);
+    const xScale = d3.scaleBand()
+      .domain(years)
+      .range([0, width])
+      .padding(0.1);
 
     const yScale = d3
       .scaleLinear()
@@ -516,18 +519,18 @@ function App() {
       .nice()
       .range([height, 0]);
 
-    // Create line generator
-    const line = d3
-      .line()
-      .x((d, i) => xScale(years[i]))
-      .y((d) => yScale(d))
-      .curve(d3.curveMonotoneX);
-
     // Add X axis
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale).tickFormat(d3.format("d")).ticks(8));
+      .call(d3.axisBottom(xScale)
+        .tickValues(xScale.domain().filter((d, i) => i % 5 === 0)) // Show every 5th year
+      )
+      .selectAll("text")
+      .style("text-anchor", "end")
+      .attr("dx", "-.8em")
+      .attr("dy", ".15em")
+      .attr("transform", "rotate(-45)");
 
     // Add Y axis
     svg.append("g").call(d3.axisLeft(yScale));
@@ -550,59 +553,15 @@ function App() {
       .style("font-size", "12px")
       .text("Year");
 
-    // Add gridlines
-    // svg.append("g")
-    //   .attr("class", "grid")
-    //   .attr("transform", `translate(0,${height})`)
-    //   .call(d3.axisBottom(xScale)
-    //     .tickSize(-height)
-    //     .tickFormat("")
-    //   )
-    //   .style("stroke-dasharray", "3,3")
-    //   .style("opacity", 0.3);
-
-    // svg.append("g")
-    //   .attr("class", "grid")
-    //   .call(d3.axisLeft(yScale)
-    //     .tickSize(-width)
-    //     .tickFormat("")
-    //   )
-    //   .style("stroke-dasharray", "3,3")
-    //   .style("opacity", 0.3);
-
-    // Add the data line
-    svg
-      .append("path")
-      .datum(values)
-      .attr("fill", "none")
-      .attr("stroke", "#22c55e")
-      .attr("stroke-width", 2)
-      .attr("d", line);
-
-    // Add the regression line
-    const regressionLineGenerator = d3.line()
-      .x(d => xScale(d.x))
-      .y(d => yScale(d.y));
-
-    svg.append("path")
-      .datum(regressionLine)
-      .attr("fill", "none")
-      .attr("stroke", "#ef4444")
-      .attr("stroke-width", 2)
-      .attr("stroke-dasharray", "5,5")
-      .attr("d", regressionLineGenerator)
-      .attr("opacity", 0.7);
-
-    // Add dots for each data point
-    svg
-      .selectAll(".dot")
+    // Add bars
+    svg.selectAll(".bar")
       .data(values)
-      .enter()
-      .append("circle")
-      .attr("class", "dot")
-      .attr("cx", (d, i) => xScale(years[i]))
-      .attr("cy", (d) => yScale(d))
-      .attr("r", 3)
+      .enter().append("rect")
+      .attr("class", "bar")
+      .attr("x", (d, i) => xScale(years[i]))
+      .attr("y", d => yScale(d))
+      .attr("width", xScale.bandwidth())
+      .attr("height", d => height - yScale(d))
       .attr("fill", "#22c55e")
       .on("mouseover", function (event, d) {
         const i = values.indexOf(d);
@@ -630,41 +589,51 @@ function App() {
         d3.selectAll(".d3-tooltip").remove();
       });
 
+    // Add the regression line
+    const lineGenerator = d3.line()
+      .x(d => xScale(d.x) + xScale.bandwidth() / 2)
+      .y(d => yScale(d.y));
+
+    svg.append("path")
+      .datum(regressionLine)
+      .attr("fill", "none")
+      .attr("stroke", "#ef4444")
+      .attr("stroke-width", 2)
+      .attr("stroke-dasharray", "5,5")
+      .attr("d", lineGenerator)
+      .attr("opacity", 0.7);
+
     // Add legend
     const legend = svg.append("g")
       .attr("transform", `translate(${width - 120}, 10)`);
 
-    // Data line legend
-    legend.append("line")
-      .attr("x1", 0)
-      .attr("x2", 20)
-      .attr("y1", 0)
-      .attr("y2", 0)
-      .attr("stroke", "#22c55e")
-      .attr("stroke-width", 2);
+    // Bar legend
+    legend.append("rect")
+      .attr("x", 0)
+      .attr("width", 15)
+      .attr("height", 15)
+      .attr("fill", "#22c55e");
 
     legend.append("text")
-      .attr("x", 25)
-      .attr("y", 0)
-      .attr("dy", "0.35em")
+      .attr("x", 20)
+      .attr("y", 12)
       .style("font-size", "12px")
-      .text("Actual");
+      .text("Kelp Count");
 
     // Regression line legend
     legend.append("line")
       .attr("x1", 0)
-      .attr("x2", 20)
-      .attr("y1", 20)
-      .attr("y2", 20)
+      .attr("x2", 15)
+      .attr("y1", 27)
+      .attr("y2", 27)
       .attr("stroke", "#ef4444")
       .attr("stroke-width", 2)
       .attr("stroke-dasharray", "5,5")
       .attr("opacity", 0.7);
 
     legend.append("text")
-      .attr("x", 25)
-      .attr("y", 20)
-      .attr("dy", "0.35em")
+      .attr("x", 20)
+      .attr("y", 30)
       .style("font-size", "12px")
       .text("Trend");
 
