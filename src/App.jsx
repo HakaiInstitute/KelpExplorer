@@ -70,14 +70,18 @@ function App() {
         try {
           const droneDataResponse = await fetch("/kelp_area_yearly_data.csv");
           const droneDataText = await droneDataResponse.text();
-          const parsedDroneData = d3.csvParse(droneDataText, d => ({
+          const parsedDroneData = d3.csvParse(droneDataText, (d) => ({
             year: +d.year,
             siteName: d.siteName,
             species: d.species,
-            avg_area: +d.avg_area
+            avg_area: +d.avg_area,
           }));
           setDroneKelpData(parsedDroneData);
-          console.log("Drone kelp data loaded:", parsedDroneData.length, "records");
+          console.log(
+            "Drone kelp data loaded:",
+            parsedDroneData.length,
+            "records"
+          );
         } catch (error) {
           console.error("Error loading drone kelp data:", error);
         }
@@ -265,7 +269,7 @@ function App() {
               const feature = e.features[0];
               setSelectedHexagon(feature.properties);
               setSelectedDronePolygon(null);
-              setSidebarType('hexagon');
+              setSidebarType("hexagon");
               setShowSidebar(true);
             }
           });
@@ -414,10 +418,13 @@ function App() {
             map.current.on("click", "drone-polygons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
-                const siteName = feature.properties.name || feature.properties.siteName || "Unknown";
+                const siteName =
+                  feature.properties.name ||
+                  feature.properties.siteName ||
+                  "Unknown";
                 setSelectedDronePolygon({ siteName });
                 setSelectedHexagon(null);
-                setSidebarType('drone');
+                setSidebarType("drone");
                 setShowSidebar(true);
               }
             });
@@ -461,7 +468,13 @@ function App() {
 
   // D3.js plotting function for hexagon data (converted to bar chart)
   useEffect(() => {
-    if (!selectedHexagon || !showSidebar || !chartRef.current || sidebarType !== 'hexagon') return;
+    if (
+      !selectedHexagon ||
+      !showSidebar ||
+      !chartRef.current ||
+      sidebarType !== "hexagon"
+    )
+      return;
 
     // Clear previous chart
     d3.select(chartRef.current).selectAll("*").remove();
@@ -483,14 +496,14 @@ function App() {
     const sumY = values.reduce((a, b) => a + b, 0);
     const sumXY = years.reduce((acc, x, i) => acc + x * values[i], 0);
     const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
-    
+
     const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
     const intercept = (sumY - slope * sumX) / n;
-    
+
     // Generate regression line points
-    const regressionLine = years.map(year => ({
+    const regressionLine = years.map((year) => ({
       x: year,
-      y: slope * year + intercept
+      y: slope * year + intercept,
     }));
 
     // Set dimensions and margins
@@ -508,10 +521,7 @@ function App() {
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
     // Create scales
-    const xScale = d3.scaleBand()
-      .domain(years)
-      .range([0, width])
-      .padding(0.1);
+    const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
 
     const yScale = d3
       .scaleLinear()
@@ -523,8 +533,10 @@ function App() {
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale)
-        .tickValues(xScale.domain().filter((d, i) => i % 5 === 0)) // Show every 5th year
+      .call(
+        d3
+          .axisBottom(xScale)
+          .tickValues(xScale.domain().filter((d, i) => i % 5 === 0)) // Show every 5th year
       )
       .selectAll("text")
       .style("text-anchor", "end")
@@ -546,22 +558,24 @@ function App() {
       .style("font-size", "12px")
       .text("Kelp Pixel Count");
 
-    svg
-      .append("text")
-      .attr("transform", `translate(${width / 2}, ${height + margin.bottom})`)
-      .style("text-anchor", "middle")
-      .style("font-size", "12px")
-      .text("Year");
+    // svg
+    //   .append("text")
+    //   .attr("transform", `translate(${width / 2}, ${height + margin.bottom})`)
+    //   .style("text-anchor", "middle")
+    //   .style("font-size", "12px")
+    //   .text("Year");
 
     // Add bars
-    svg.selectAll(".bar")
+    svg
+      .selectAll(".bar")
       .data(values)
-      .enter().append("rect")
+      .enter()
+      .append("rect")
       .attr("class", "bar")
       .attr("x", (d, i) => xScale(years[i]))
-      .attr("y", d => yScale(d))
+      .attr("y", (d) => yScale(d))
       .attr("width", xScale.bandwidth())
-      .attr("height", d => height - yScale(d))
+      .attr("height", (d) => height - yScale(d))
       .attr("fill", "#22c55e")
       .on("mouseover", function (event, d) {
         const i = values.indexOf(d);
@@ -590,11 +604,13 @@ function App() {
       });
 
     // Add the regression line
-    const lineGenerator = d3.line()
-      .x(d => xScale(d.x) + xScale.bandwidth() / 2)
-      .y(d => yScale(d.y));
+    const lineGenerator = d3
+      .line()
+      .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+      .y((d) => yScale(d.y));
 
-    svg.append("path")
+    svg
+      .append("path")
       .datum(regressionLine)
       .attr("fill", "none")
       .attr("stroke", "#ef4444")
@@ -604,24 +620,28 @@ function App() {
       .attr("opacity", 0.7);
 
     // Add legend
-    const legend = svg.append("g")
+    const legend = svg
+      .append("g")
       .attr("transform", `translate(${width - 120}, 10)`);
 
     // Bar legend
-    legend.append("rect")
+    legend
+      .append("rect")
       .attr("x", 0)
       .attr("width", 15)
       .attr("height", 15)
       .attr("fill", "#22c55e");
 
-    legend.append("text")
+    legend
+      .append("text")
       .attr("x", 20)
       .attr("y", 12)
       .style("font-size", "12px")
       .text("Kelp Count");
 
     // Regression line legend
-    legend.append("line")
+    legend
+      .append("line")
       .attr("x1", 0)
       .attr("x2", 15)
       .attr("y1", 27)
@@ -631,38 +651,50 @@ function App() {
       .attr("stroke-dasharray", "5,5")
       .attr("opacity", 0.7);
 
-    legend.append("text")
+    legend
+      .append("text")
       .attr("x", 20)
       .attr("y", 30)
       .style("font-size", "12px")
       .text("Trend");
 
     // Add trend information text
-    const trendText = slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
-    const trendColor = slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
+    const trendText =
+      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const trendColor =
+      slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
     const changePerYear = Math.abs(slope).toFixed(1);
-    
-    svg.append("text")
+
+    svg
+      .append("text")
       .attr("x", width / 2)
       .attr("y", height + margin.bottom - 5)
       .attr("text-anchor", "middle")
       .style("font-size", "11px")
       .style("fill", trendColor)
       .style("font-weight", "500")
-      .text(`Trend: ${trendText} (${slope > 0 ? '+' : '-'}${changePerYear} pixels/year)`);
-
+      .text(`Trend: ${trendText} `);
   }, [selectedHexagon, showSidebar, sidebarType]);
 
   // D3.js stacked bar chart for drone data
   useEffect(() => {
-    if (!selectedDronePolygon || !showSidebar || !chartRef.current || sidebarType !== 'drone' || !droneKelpData) return;
+    if (
+      !selectedDronePolygon ||
+      !showSidebar ||
+      !chartRef.current ||
+      sidebarType !== "drone" ||
+      !droneKelpData
+    )
+      return;
 
     // Clear previous chart
     d3.select(chartRef.current).selectAll("*").remove();
 
     // Filter data for selected site
-    const siteData = droneKelpData.filter(d => d.siteName === selectedDronePolygon.siteName);
-    
+    const siteData = droneKelpData.filter(
+      (d) => d.siteName === selectedDronePolygon.siteName
+    );
+
     if (siteData.length === 0) {
       d3.select(chartRef.current)
         .append("div")
@@ -674,15 +706,17 @@ function App() {
     }
 
     // Get unique years and species
-    const years = [...new Set(siteData.map(d => d.year))].sort();
-    const species = [...new Set(siteData.map(d => d.species))].sort();
-    
+    const years = [...new Set(siteData.map((d) => d.year))].sort();
+    const species = [...new Set(siteData.map((d) => d.species))].sort();
+
     // Restructure data for stacking
-    const dataByYear = years.map(year => {
+    const dataByYear = years.map((year) => {
       const yearData = { year };
       let total = 0;
-      species.forEach(sp => {
-        const record = siteData.find(d => d.year === year && d.species === sp);
+      species.forEach((sp) => {
+        const record = siteData.find(
+          (d) => d.year === year && d.species === sp
+        );
         yearData[sp] = record ? record.avg_area : 0;
         total += yearData[sp];
       });
@@ -696,7 +730,8 @@ function App() {
     const height = 300 - margin.top - margin.bottom;
 
     // Create SVG
-    const svg = d3.select(chartRef.current)
+    const svg = d3
+      .select(chartRef.current)
       .append("svg")
       .attr("width", width + margin.left + margin.right)
       .attr("height", height + margin.top + margin.bottom)
@@ -704,23 +739,23 @@ function App() {
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
     // Create scales
-    const xScale = d3.scaleBand()
-      .domain(years)
-      .range([0, width])
-      .padding(0.1);
+    const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
 
-    const yScale = d3.scaleLinear()
-      .domain([0, d3.max(dataByYear, d => d.total)])
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, d3.max(dataByYear, (d) => d.total)])
       .nice()
       .range([height, 0]);
 
     // Color scale for species
-    const colorScale = d3.scaleOrdinal()
+    const colorScale = d3
+      .scaleOrdinal()
       .domain(species)
       .range(["#22c55e", "#3b82f6", "#f59e0b", "#ef4444"]);
 
     // Stack the data
-    const stack = d3.stack()
+    const stack = d3
+      .stack()
       .keys(species)
       .order(d3.stackOrderNone)
       .offset(d3.stackOffsetNone);
@@ -728,7 +763,8 @@ function App() {
     const stackedData = stack(dataByYear);
 
     // Add X axis
-    svg.append("g")
+    svg
+      .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(d3.axisBottom(xScale))
       .selectAll("text")
@@ -738,44 +774,51 @@ function App() {
       .attr("transform", "rotate(-45)");
 
     // Add Y axis
-    svg.append("g")
-      .call(d3.axisLeft(yScale));
+    svg.append("g").call(d3.axisLeft(yScale));
 
     // Add axis labels
-    svg.append("text")
+    svg
+      .append("text")
       .attr("transform", "rotate(-90)")
       .attr("y", 0 - margin.left)
-      .attr("x", 0 - (height / 2))
+      .attr("x", 0 - height / 2)
       .attr("dy", "1em")
       .style("text-anchor", "middle")
       .style("font-size", "12px")
       .text("Area (m²)");
 
-    svg.append("text")
-      .attr("transform", `translate(${width / 2}, ${height + margin.bottom})`)
-      .style("text-anchor", "middle")
-      .style("font-size", "12px")
-      .text("Year");
+    // svg
+    //   .append("text")
+    //   .attr("transform", `translate(${width / 2}, ${height + margin.bottom})`)
+    //   .style("text-anchor", "middle")
+    //   .style("font-size", "12px")
+    //   .text("Year");
 
     // Create groups for each species
-    const groups = svg.selectAll(".species-group")
+    const groups = svg
+      .selectAll(".species-group")
       .data(stackedData)
-      .enter().append("g")
+      .enter()
+      .append("g")
       .attr("class", "species-group")
-      .attr("fill", d => colorScale(d.key));
+      .attr("fill", (d) => colorScale(d.key));
 
     // Add bars
-    groups.selectAll("rect")
-      .data(d => d)
-      .enter().append("rect")
-      .attr("x", d => xScale(d.data.year))
-      .attr("y", d => yScale(d[1]))
-      .attr("height", d => yScale(d[0]) - yScale(d[1]))
+    groups
+      .selectAll("rect")
+      .data((d) => d)
+      .enter()
+      .append("rect")
+      .attr("x", (d) => xScale(d.data.year))
+      .attr("y", (d) => yScale(d[1]))
+      .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
       .attr("width", xScale.bandwidth())
-      .on("mouseover", function(event, d) {
+      .on("mouseover", function (event, d) {
         const speciesName = d3.select(this.parentNode).datum().key;
         const value = d.data[speciesName];
-        const tooltip = d3.select("body").append("div")
+        const tooltip = d3
+          .select("body")
+          .append("div")
           .attr("class", "d3-tooltip")
           .style("position", "absolute")
           .style("background", "rgba(0, 0, 0, 0.8)")
@@ -785,42 +828,47 @@ function App() {
           .style("font-size", "12px")
           .style("pointer-events", "none")
           .style("opacity", 0);
-        
-        tooltip.transition()
-          .duration(200)
-          .style("opacity", .9);
-        
-        tooltip.html(`Year: ${d.data.year}<br/>Species: ${speciesName}<br/>Area: ${value.toFixed(1)} m²`)
-          .style("left", (event.pageX + 10) + "px")
-          .style("top", (event.pageY - 28) + "px");
+
+        tooltip.transition().duration(200).style("opacity", 0.9);
+
+        tooltip
+          .html(
+            `Year: ${
+              d.data.year
+            }<br/>Species: ${speciesName}<br/>Area: ${value.toFixed(1)} m²`
+          )
+          .style("left", event.pageX + 10 + "px")
+          .style("top", event.pageY - 28 + "px");
       })
-      .on("mouseout", function() {
+      .on("mouseout", function () {
         d3.selectAll(".d3-tooltip").remove();
       });
 
     // Calculate and add regression line for total values
-    const totals = dataByYear.map(d => d.total);
+    const totals = dataByYear.map((d) => d.total);
     const n = years.length;
     const sumX = years.reduce((a, b) => a + b, 0);
     const sumY = totals.reduce((a, b) => a + b, 0);
     const sumXY = years.reduce((acc, x, i) => acc + x * totals[i], 0);
     const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
-    
+
     const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
     const intercept = (sumY - slope * sumX) / n;
-    
+
     // Generate regression line points
-    const regressionLine = years.map(year => ({
+    const regressionLine = years.map((year) => ({
       x: year,
-      y: slope * year + intercept
+      y: slope * year + intercept,
     }));
 
     // Add regression line
-    const lineGenerator = d3.line()
-      .x(d => xScale(d.x) + xScale.bandwidth() / 2)
-      .y(d => yScale(d.y));
+    const lineGenerator = d3
+      .line()
+      .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+      .y((d) => yScale(d.y));
 
-    svg.append("path")
+    svg
+      .append("path")
       .datum(regressionLine)
       .attr("fill", "none")
       .attr("stroke", "#ef4444")
@@ -830,20 +878,24 @@ function App() {
       .attr("opacity", 0.7);
 
     // Add legend
-    const legend = svg.append("g")
+    const legend = svg
+      .append("g")
       .attr("transform", `translate(${width + 10}, 10)`);
 
     // Species legend
     species.forEach((sp, i) => {
-      const legendRow = legend.append("g")
+      const legendRow = legend
+        .append("g")
         .attr("transform", `translate(0, ${i * 20})`);
 
-      legendRow.append("rect")
+      legendRow
+        .append("rect")
         .attr("width", 15)
         .attr("height", 15)
         .attr("fill", colorScale(sp));
 
-      legendRow.append("text")
+      legendRow
+        .append("text")
         .attr("x", 20)
         .attr("y", 12)
         .style("font-size", "12px")
@@ -851,10 +903,12 @@ function App() {
     });
 
     // Trend line legend
-    const trendLegend = legend.append("g")
+    const trendLegend = legend
+      .append("g")
       .attr("transform", `translate(0, ${(species.length + 0.5) * 20})`);
 
-    trendLegend.append("line")
+    trendLegend
+      .append("line")
       .attr("x1", 0)
       .attr("x2", 15)
       .attr("y1", 7)
@@ -864,26 +918,31 @@ function App() {
       .attr("stroke-dasharray", "5,5")
       .attr("opacity", 0.7);
 
-    trendLegend.append("text")
+    trendLegend
+      .append("text")
       .attr("x", 20)
       .attr("y", 12)
       .style("font-size", "12px")
       .text("Trend");
 
     // Add trend information text
-    const trendText = slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
-    const trendColor = slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
+    const trendText =
+      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const trendColor =
+      slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
     const changePerYear = Math.abs(slope).toFixed(1);
-    
-    svg.append("text")
+
+    svg
+      .append("text")
       .attr("x", width / 2)
       .attr("y", height + margin.bottom - 5)
       .attr("text-anchor", "middle")
       .style("font-size", "11px")
       .style("fill", trendColor)
       .style("font-weight", "500")
-      .text(`Trend: ${trendText} (${slope > 0 ? '+' : '-'}${changePerYear} m²/year)`);
-
+      .text(
+        `Trend: ${trendText} (${slope > 0 ? "+" : "-"}${changePerYear} m²/year)`
+      );
   }, [selectedDronePolygon, showSidebar, sidebarType, droneKelpData]);
 
   return (
@@ -933,10 +992,12 @@ function App() {
               ×
             </button>
             <h2 style={{ margin: 0, fontSize: "1.5rem" }}>
-              {sidebarType === 'hexagon' ? 'Kelp Time Series' : 'Drone Survey Data'}
+              {sidebarType === "hexagon"
+                ? "Kelp Time Series"
+                : "Drone Survey Data"}
             </h2>
             <div style={{ fontSize: "0.9rem", marginTop: "5px", opacity: 0.9 }}>
-              {sidebarType === 'hexagon' 
+              {sidebarType === "hexagon"
                 ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
                 : `Site: ${selectedDronePolygon?.siteName || "Unknown"}`}
             </div>
@@ -951,201 +1012,289 @@ function App() {
                 fontSize: "1.1rem",
               }}
             >
-              Annual Kelp Pixel Count (1985-2024)
+              Annual Kelp Extent
             </h3>
             <div ref={chartRef}></div>
-            
+
             {/* Statistics */}
-            {(selectedHexagon || selectedDronePolygon) && sidebarType === 'hexagon' && selectedHexagon && (
-              <div
-                style={{
-                  marginTop: "30px",
-                  padding: "15px",
-                  backgroundColor: "#f8f9fa",
-                  borderRadius: "8px",
-                }}
-              >
-                <h4
-                  style={{
-                    margin: "0 0 15px 0",
-                    color: "#333",
-                    fontSize: "1rem",
-                  }}
-                >
-                  Statistics
-                </h4>
+            {(selectedHexagon || selectedDronePolygon) &&
+              sidebarType === "hexagon" &&
+              selectedHexagon && (
                 <div
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "10px",
+                    marginTop: "30px",
+                    padding: "15px",
+                    backgroundColor: "#f8f9fa",
+                    borderRadius: "8px",
                   }}
                 >
-                  <div>
-                    <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
-                      2024 Value
+                  <h4
+                    style={{
+                      margin: "0 0 15px 0",
+                      color: "#333",
+                      fontSize: "1rem",
+                    }}
+                  >
+                    Statistics
+                  </h4>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "10px",
+                    }}
+                  >
+                    <div>
+                      <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
+                        2024 Value
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: "600",
+                          fontSize: "1.1rem",
+                          color: "#22c55e",
+                        }}
+                      >
+                        {selectedHexagon.nKelp_Sum_2024}
+                      </div>
                     </div>
-                    <div
-                      style={{
-                        fontWeight: "600",
-                        fontSize: "1.1rem",
-                        color: "#22c55e",
-                      }}
-                    >
-                      {selectedHexagon.nKelp_Sum_2024}
-                    </div>
-                  </div>
-                  <div>
-                    <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
-                      Average (All Years)
-                    </div>
-                    <div
-                      style={{
-                        fontWeight: "600",
-                        fontSize: "1.1rem",
-                        color: "#495057",
-                      }}
-                    >
-                      {(() => {
-                        const values = [];
-                        for (let year = 1985; year <= 2024; year++) {
-                          const key = `nKelp_Sum_${year}`;
-                          if (selectedHexagon[key] !== undefined) {
-                            values.push(selectedHexagon[key]);
+                    <div>
+                      <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
+                        Average (All Years)
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: "600",
+                          fontSize: "1.1rem",
+                          color: "#495057",
+                        }}
+                      >
+                        {(() => {
+                          const values = [];
+                          for (let year = 1985; year <= 2024; year++) {
+                            const key = `nKelp_Sum_${year}`;
+                            if (selectedHexagon[key] !== undefined) {
+                              values.push(selectedHexagon[key]);
+                            }
                           }
-                        }
-                        return Math.round(
-                          values.reduce((a, b) => a + b, 0) / values.length
-                        );
-                      })()}
+                          return Math.round(
+                            values.reduce((a, b) => a + b, 0) / values.length
+                          );
+                        })()}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
-                      Maximum
+                    <div>
+                      <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
+                        Maximum
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: "600",
+                          fontSize: "1.1rem",
+                          color: "#495057",
+                        }}
+                      >
+                        {Math.max(
+                          ...Object.keys(selectedHexagon)
+                            .filter((k) => k.startsWith("nKelp_Sum_"))
+                            .map((k) => selectedHexagon[k])
+                        )}
+                      </div>
                     </div>
-                    <div
-                      style={{
-                        fontWeight: "600",
-                        fontSize: "1.1rem",
-                        color: "#495057",
-                      }}
-                    >
-                      {Math.max(
-                        ...Object.keys(selectedHexagon)
-                          .filter((k) => k.startsWith("nKelp_Sum_"))
-                          .map((k) => selectedHexagon[k])
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
-                      Minimum
-                    </div>
-                    <div
-                      style={{
-                        fontWeight: "600",
-                        fontSize: "1.1rem",
-                        color: "#495057",
-                      }}
-                    >
-                      {Math.min(
-                        ...Object.keys(selectedHexagon)
-                          .filter((k) => k.startsWith("nKelp_Sum_"))
-                          .map((k) => selectedHexagon[k])
-                      )}
+                    <div>
+                      <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>
+                        Minimum
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: "600",
+                          fontSize: "1.1rem",
+                          color: "#495057",
+                        }}
+                      >
+                        {Math.min(
+                          ...Object.keys(selectedHexagon)
+                            .filter((k) => k.startsWith("nKelp_Sum_"))
+                            .map((k) => selectedHexagon[k])
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-            
+              )}
+
             {/* Drone Statistics */}
-            {selectedDronePolygon && sidebarType === 'drone' && droneKelpData && (
-              <div
-                style={{
-                  marginTop: "30px",
-                  padding: "15px",
-                  backgroundColor: "#f8f9fa",
-                  borderRadius: "8px",
-                }}
-              >
-                <h4 style={{ margin: "0 0 15px 0", color: "#333", fontSize: "1rem" }}>
-                  Statistics
-                </h4>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                  {(() => {
-                    const siteData = droneKelpData.filter(d => d.siteName === selectedDronePolygon.siteName);
-                    if (siteData.length === 0) return null;
-                    
-                    const years = [...new Set(siteData.map(d => d.year))].sort();
-                    const totalsByYear = years.map(year => {
-                      return siteData
-                        .filter(d => d.year === year)
-                        .reduce((sum, d) => sum + d.avg_area, 0);
-                    });
-                    
-                    const latestYear = years[years.length - 1];
-                    const latestTotal = totalsByYear[totalsByYear.length - 1];
-                    const avgTotal = totalsByYear.reduce((a, b) => a + b, 0) / totalsByYear.length;
-                    const maxTotal = Math.max(...totalsByYear);
-                    const minTotal = Math.min(...totalsByYear);
-                    
-                    // Calculate trend
-                    const n = years.length;
-                    const sumX = years.reduce((a, b) => a + b, 0);
-                    const sumY = totalsByYear.reduce((a, b) => a + b, 0);
-                    const sumXY = years.reduce((acc, x, i) => acc + x * totalsByYear[i], 0);
-                    const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
-                    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-                    const trendColor = slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
-                    
-                    return (
-                      <>
-                        <div>
-                          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>{latestYear} Total</div>
-                          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#22c55e" }}>
-                            {latestTotal.toFixed(0)} m²
+            {selectedDronePolygon &&
+              sidebarType === "drone" &&
+              droneKelpData && (
+                <div
+                  style={{
+                    marginTop: "30px",
+                    padding: "15px",
+                    backgroundColor: "#f8f9fa",
+                    borderRadius: "8px",
+                  }}
+                >
+                  <h4
+                    style={{
+                      margin: "0 0 15px 0",
+                      color: "#333",
+                      fontSize: "1rem",
+                    }}
+                  >
+                    Statistics
+                  </h4>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "10px",
+                    }}
+                  >
+                    {(() => {
+                      const siteData = droneKelpData.filter(
+                        (d) => d.siteName === selectedDronePolygon.siteName
+                      );
+                      if (siteData.length === 0) return null;
+
+                      const years = [
+                        ...new Set(siteData.map((d) => d.year)),
+                      ].sort();
+                      const totalsByYear = years.map((year) => {
+                        return siteData
+                          .filter((d) => d.year === year)
+                          .reduce((sum, d) => sum + d.avg_area, 0);
+                      });
+
+                      const latestYear = years[years.length - 1];
+                      const latestTotal = totalsByYear[totalsByYear.length - 1];
+                      const avgTotal =
+                        totalsByYear.reduce((a, b) => a + b, 0) /
+                        totalsByYear.length;
+                      const maxTotal = Math.max(...totalsByYear);
+                      const minTotal = Math.min(...totalsByYear);
+
+                      // Calculate trend
+                      const n = years.length;
+                      const sumX = years.reduce((a, b) => a + b, 0);
+                      const sumY = totalsByYear.reduce((a, b) => a + b, 0);
+                      const sumXY = years.reduce(
+                        (acc, x, i) => acc + x * totalsByYear[i],
+                        0
+                      );
+                      const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
+                      const slope =
+                        (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+                      const trendColor =
+                        slope > 0
+                          ? "#22c55e"
+                          : slope < 0
+                          ? "#ef4444"
+                          : "#6b7280";
+
+                      return (
+                        <>
+                          <div>
+                            <div
+                              style={{ color: "#6c757d", fontSize: "0.85rem" }}
+                            >
+                              {latestYear} Total
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: "600",
+                                fontSize: "1.1rem",
+                                color: "#22c55e",
+                              }}
+                            >
+                              {latestTotal.toFixed(0)} m²
+                            </div>
                           </div>
-                        </div>
-                        <div>
-                          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Average (All Years)</div>
-                          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-                            {avgTotal.toFixed(0)} m²
+                          <div>
+                            <div
+                              style={{ color: "#6c757d", fontSize: "0.85rem" }}
+                            >
+                              Average (All Years)
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: "600",
+                                fontSize: "1.1rem",
+                                color: "#495057",
+                              }}
+                            >
+                              {avgTotal.toFixed(0)} m²
+                            </div>
                           </div>
-                        </div>
-                        <div>
-                          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Maximum</div>
-                          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-                            {maxTotal.toFixed(0)} m²
+                          <div>
+                            <div
+                              style={{ color: "#6c757d", fontSize: "0.85rem" }}
+                            >
+                              Maximum
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: "600",
+                                fontSize: "1.1rem",
+                                color: "#495057",
+                              }}
+                            >
+                              {maxTotal.toFixed(0)} m²
+                            </div>
                           </div>
-                        </div>
-                        <div>
-                          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Minimum</div>
-                          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-                            {minTotal.toFixed(0)} m²
+                          <div>
+                            <div
+                              style={{ color: "#6c757d", fontSize: "0.85rem" }}
+                            >
+                              Minimum
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: "600",
+                                fontSize: "1.1rem",
+                                color: "#495057",
+                              }}
+                            >
+                              {minTotal.toFixed(0)} m²
+                            </div>
                           </div>
-                        </div>
-                        <div>
-                          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Trend (per year)</div>
-                          <div style={{ fontWeight: "600", fontSize: "1.1rem" }}>
-                            <span style={{ color: trendColor }}>
-                              {slope > 0 ? "+" : ""}{slope.toFixed(0)} m²
-                            </span>
+                          <div>
+                            <div
+                              style={{ color: "#6c757d", fontSize: "0.85rem" }}
+                            >
+                              Trend (per year)
+                            </div>
+                            <div
+                              style={{ fontWeight: "600", fontSize: "1.1rem" }}
+                            >
+                              <span style={{ color: trendColor }}>
+                                {slope > 0 ? "+" : ""}
+                                {slope.toFixed(0)} m²
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                        <div>
-                          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Years of Data</div>
-                          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-                            {years.length}
+                          <div>
+                            <div
+                              style={{ color: "#6c757d", fontSize: "0.85rem" }}
+                            >
+                              Years of Data
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: "600",
+                                fontSize: "1.1rem",
+                                color: "#495057",
+                              }}
+                            >
+                              {years.length}
+                            </div>
                           </div>
-                        </div>
-                      </>
-                    );
-                  })()}
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
           </div>
         </div>
       )}
