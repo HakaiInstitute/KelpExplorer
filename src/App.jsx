@@ -590,7 +590,8 @@ function App() {
           .style("border-radius", "4px")
           .style("font-size", "12px")
           .style("pointer-events", "none")
-          .style("opacity", 0);
+          .style("z-index", "10000")
+          .style("opacity", 0)
 
         tooltip.transition().duration(200).style("opacity", 0.9);
 
@@ -827,6 +828,7 @@ function App() {
           .style("border-radius", "4px")
           .style("font-size", "12px")
           .style("pointer-events", "none")
+          .style("z-index", "10000")
           .style("opacity", 0);
 
         tooltip.transition().duration(200).style("opacity", 0.9);
