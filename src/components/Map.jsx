@@ -64,14 +64,18 @@ const Map = ({
         try {
           const droneDataResponse = await fetch("/kelp_area_yearly_data.csv");
           const droneDataText = await droneDataResponse.text();
-          const parsedDroneData = d3.csvParse(droneDataText, d => ({
+          const parsedDroneData = d3.csvParse(droneDataText, (d) => ({
             year: +d.year,
             siteName: d.siteName,
             species: d.species,
-            avg_area: +d.avg_area
+            avg_area: +d.avg_area,
           }));
           setDroneKelpData(parsedDroneData);
-          console.log("Drone kelp data loaded:", parsedDroneData.length, "records");
+          console.log(
+            "Drone kelp data loaded:",
+            parsedDroneData.length,
+            "records"
+          );
         } catch (error) {
           console.error("Error loading drone kelp data:", error);
         }
@@ -252,7 +256,7 @@ const Map = ({
               const feature = e.features[0];
               setSelectedHexagon(feature.properties);
               setSelectedDronePolygon(null);
-              setSidebarType('hexagon');
+              setSidebarType("hexagon");
               setShowSidebar(true);
             }
           });
@@ -368,15 +372,13 @@ const Map = ({
 
                 // Show popup with drone polygon properties
                 const properties = feature.properties;
+                console.log(properties);
+
                 const coordinates = e.lngLat;
                 const html = `
-                  <div style="padding: 10px; background: #fff5f0;">
-                    <h4 style="margin: 0 0 8px 0; color: #ff6b35;">Drone Survey Area</h4>
-                    ${Object.entries(properties)
-                      .map(
-                        ([key, value]) => `<strong>${key}:</strong> ${value}`
-                      )
-                      .join("<br>")}
+                  <div style="padding: 8px; background: #fff5f0;">
+                    <h4 style="margin: 0 0 4px 0; color: #ff6b35;">Drone Survey Area</h4>
+                    <div style="font-weight: 500;">${properties.siteName}</div>
                   </div>
                 `;
 
@@ -401,10 +403,13 @@ const Map = ({
             map.current.on("click", "drone-polygons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
-                const siteName = feature.properties.name || feature.properties.siteName || "Unknown";
+                const siteName =
+                  feature.properties.name ||
+                  feature.properties.siteName ||
+                  "Unknown";
                 setSelectedDronePolygon({ siteName });
                 setSelectedHexagon(null);
-                setSidebarType('drone');
+                setSidebarType("drone");
                 setShowSidebar(true);
               }
             });
