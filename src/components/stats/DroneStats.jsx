@@ -1,3 +1,8 @@
+import { Box, Typography, Grid, Paper } from "@mui/material";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
+
 const DroneStats = ({ selectedDronePolygon, droneKelpData }) => {
   const siteData = droneKelpData.filter(d => d.siteName === selectedDronePolygon.siteName);
   
@@ -23,61 +28,95 @@ const DroneStats = ({ selectedDronePolygon, droneKelpData }) => {
   const sumXY = years.reduce((acc, x, i) => acc + x * totalsByYear[i], 0);
   const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
   const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-  const trendColor = slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
+  const trendColor = slope > 0 ? "success.main" : slope < 0 ? "error.main" : "text.secondary";
+  
+  const TrendIcon = slope > 0 ? TrendingUpIcon : slope < 0 ? TrendingDownIcon : TrendingFlatIcon;
 
   return (
-    <div
-      style={{
-        marginTop: "30px",
-        padding: "15px",
-        backgroundColor: "#f8f9fa",
-        borderRadius: "8px",
+    <Paper
+      elevation={0}
+      sx={{
+        mt: 3,
+        p: 2,
+        backgroundColor: "grey.50",
+        borderRadius: 2,
       }}
     >
-      <h4 style={{ margin: "0 0 15px 0", color: "#333", fontSize: "1rem" }}>
+      <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>
         Statistics
-      </h4>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-        <div>
-          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>{latestYear} Total</div>
-          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#22c55e" }}>
-            {latestTotal.toFixed(0)} m²
-          </div>
-        </div>
-        <div>
-          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Average (All Years)</div>
-          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-            {avgTotal.toFixed(0)} m²
-          </div>
-        </div>
-        <div>
-          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Maximum</div>
-          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-            {maxTotal.toFixed(0)} m²
-          </div>
-        </div>
-        <div>
-          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Minimum</div>
-          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-            {minTotal.toFixed(0)} m²
-          </div>
-        </div>
-        <div>
-          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Trend (per year)</div>
-          <div style={{ fontWeight: "600", fontSize: "1.1rem" }}>
-            <span style={{ color: trendColor }}>
-              {slope > 0 ? "+" : ""}{slope.toFixed(0)} m²
-            </span>
-          </div>
-        </div>
-        <div>
-          <div style={{ color: "#6c757d", fontSize: "0.85rem" }}>Years of Data</div>
-          <div style={{ fontWeight: "600", fontSize: "1.1rem", color: "#495057" }}>
-            {years.length}
-          </div>
-        </div>
-      </div>
-    </div>
+      </Typography>
+      
+      <Grid container spacing={2}>
+        <Grid item xs={6}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              {latestYear} Total
+            </Typography>
+            <Typography variant="h6" sx={{ color: "success.main", fontWeight: 600 }}>
+              {latestTotal.toFixed(0)} m²
+            </Typography>
+          </Box>
+        </Grid>
+        
+        <Grid item xs={6}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Average (All Years)
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              {avgTotal.toFixed(0)} m²
+            </Typography>
+          </Box>
+        </Grid>
+        
+        <Grid item xs={6}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Maximum
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              {maxTotal.toFixed(0)} m²
+            </Typography>
+          </Box>
+        </Grid>
+        
+        <Grid item xs={6}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Minimum
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              {minTotal.toFixed(0)} m²
+            </Typography>
+          </Box>
+        </Grid>
+        
+        <Grid item xs={6}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Trend (per year)
+            </Typography>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+              <Typography variant="h6" sx={{ color: trendColor, fontWeight: 600 }}>
+                {slope > 0 ? "+" : ""}{slope.toFixed(0)} m²
+              </Typography>
+              <TrendIcon sx={{ fontSize: 20, color: trendColor }} />
+            </Box>
+          </Box>
+        </Grid>
+        
+        <Grid item xs={6}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Years of Data
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              {years.length}
+            </Typography>
+          </Box>
+        </Grid>
+      </Grid>
+    </Paper>
   );
 };
 

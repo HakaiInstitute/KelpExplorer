@@ -1,4 +1,14 @@
 import { useRef } from "react";
+import {
+  Drawer,
+  Box,
+  Typography,
+  IconButton,
+  Paper,
+  Divider,
+  useTheme,
+} from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import HexagonChart from "./charts/HexagonChart";
 import DroneChart from "./charts/DroneChart";
 import HexagonStats from "./stats/HexagonStats";
@@ -13,94 +23,129 @@ const Sidebar = ({
   setShowSidebar,
 }) => {
   const chartRef = useRef(null);
+  const theme = useTheme();
 
   if (!showSidebar) return null;
 
   return (
-    <div
-      style={{
-        position: "absolute",
-        left: 0,
-        top: 0,
-        width: "400px",
-        height: "100%",
-        backgroundColor: "white",
-        boxShadow: "2px 0 10px rgba(0,0,0,0.1)",
-        zIndex: 1001,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
+    <Drawer
+      anchor="left"
+      open={showSidebar}
+      onClose={() => setShowSidebar(false)}
+      variant="persistent"
+      sx={{
+        "& .MuiDrawer-paper": {
+          width: 420,
+          boxSizing: "border-box",
+          background: "transparent",
+          border: "none",
+          boxShadow: "none",
+          padding: 2,
+        },
       }}
     >
-      {/* Header */}
-      <div
-        style={{
-          padding: "20px",
-          background: "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
-          color: "white",
-          position: "relative",
+      <Paper
+        elevation={8}
+        sx={{
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          borderRadius: 3,
+          overflow: "hidden",
+          background: "linear-gradient(to bottom, #ffffff, #fafafa)",
         }}
       >
-        <button
-          onClick={() => setShowSidebar(false)}
-          style={{
-            position: "absolute",
-            top: "20px",
-            right: "20px",
-            background: "rgba(255,255,255,0.2)",
-            border: "none",
+        {/* Header */}
+        <Box
+          sx={{
+            padding: 3,
+            background: "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
             color: "white",
-            width: "30px",
-            height: "30px",
-            borderRadius: "50%",
-            cursor: "pointer",
-            fontSize: "18px",
+            position: "relative",
           }}
         >
-          ×
-        </button>
-        <h2 style={{ margin: 0, fontSize: "1.5rem" }}>
-          {sidebarType === 'hexagon' ? 'Kelp Time Series' : 'Drone Survey Data'}
-        </h2>
-        <div style={{ fontSize: "0.9rem", marginTop: "5px", opacity: 0.9 }}>
-          {sidebarType === 'hexagon' 
-            ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
-            : `Site: ${selectedDronePolygon?.siteName || "Unknown"}`}
-        </div>
-      </div>
+          <IconButton
+            onClick={() => setShowSidebar(false)}
+            sx={{
+              position: "absolute",
+              top: 12,
+              right: 12,
+              color: "white",
+              backgroundColor: "rgba(255,255,255,0.2)",
+              "&:hover": {
+                backgroundColor: "rgba(255,255,255,0.3)",
+              },
+            }}
+            size="small"
+          >
+            <CloseIcon />
+          </IconButton>
+          
+          <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
+            {sidebarType === "hexagon" ? "Kelp Time Series" : "Drone Survey Data"}
+          </Typography>
+          
+          <Typography
+            variant="body2"
+            sx={{ mt: 0.5, opacity: 0.95 }}
+          >
+            {sidebarType === "hexagon"
+              ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
+              : `Site: ${selectedDronePolygon?.siteName || "Unknown"}`}
+          </Typography>
+        </Box>
 
-      {/* Chart */}
-      <div style={{ padding: "20px", flex: 1, overflow: "auto" }}>
-        <h3 style={{ marginBottom: "15px", color: "#333", fontSize: "1.1rem" }}>
-          {sidebarType === 'hexagon' 
-            ? 'Annual Kelp Pixel Count (1985-2024)'
-            : 'Kelp Area by Species (m²)'}
-        </h3>
-        <div ref={chartRef}>
-          {sidebarType === 'hexagon' && selectedHexagon && (
-            <HexagonChart selectedHexagon={selectedHexagon} />
-          )}
-          {sidebarType === 'drone' && selectedDronePolygon && droneKelpData && (
-            <DroneChart 
-              selectedDronePolygon={selectedDronePolygon} 
-              droneKelpData={droneKelpData} 
-            />
-          )}
-        </div>
-        
-        {/* Statistics */}
-        {sidebarType === 'hexagon' && selectedHexagon && (
-          <HexagonStats selectedHexagon={selectedHexagon} />
-        )}
-        
-        {sidebarType === 'drone' && selectedDronePolygon && droneKelpData && (
-          <DroneStats 
-            selectedDronePolygon={selectedDronePolygon} 
-            droneKelpData={droneKelpData} 
-          />
-        )}
-      </div>
-    </div>
+        {/* Chart and Stats Content */}
+        <Box
+          sx={{
+            flex: 1,
+            overflow: "auto",
+            padding: 3,
+          }}
+        >
+          <Typography
+            variant="subtitle1"
+            sx={{
+              mb: 2,
+              color: "text.primary",
+              fontWeight: 500,
+            }}
+          >
+            {sidebarType === "hexagon"
+              ? "Annual Kelp Pixel Count (1985-2024)"
+              : "Kelp Area by Species (m²)"}
+          </Typography>
+
+          <Box ref={chartRef} sx={{ mb: 3 }}>
+            {sidebarType === "hexagon" && selectedHexagon && (
+              <HexagonChart selectedHexagon={selectedHexagon} />
+            )}
+            {sidebarType === "drone" && selectedDronePolygon && droneKelpData && (
+              <DroneChart
+                selectedDronePolygon={selectedDronePolygon}
+                droneKelpData={droneKelpData}
+              />
+            )}
+          </Box>
+
+          <Divider sx={{ my: 2 }} />
+
+          {/* Statistics */}
+          <Box>
+            {sidebarType === "hexagon" && selectedHexagon && (
+              <HexagonStats selectedHexagon={selectedHexagon} />
+            )}
+
+            {sidebarType === "drone" && selectedDronePolygon && droneKelpData && (
+              <DroneStats
+                selectedDronePolygon={selectedDronePolygon}
+                droneKelpData={droneKelpData}
+              />
+            )}
+          </Box>
+        </Box>
+      </Paper>
+    </Drawer>
   );
 };
 
