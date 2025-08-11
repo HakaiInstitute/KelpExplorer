@@ -23,7 +23,7 @@ const Legend = ({ mapLoaded, kelpStats }) => {
         variant="h6"
         sx={{ mb: 1.5, fontSize: "1rem", fontWeight: 600 }}
       >
-        Kelp Pixel Count (2024)
+        Kelp Count (2024)
       </Typography>
 
       {/* Color scale info */}
@@ -107,7 +107,7 @@ const Legend = ({ mapLoaded, kelpStats }) => {
           fontStyle: "italic",
         }}
       >
-        Hover over areas for details
+        {/* Hover over areas for details */}
       </Typography>
 
       <Divider sx={{ my: 2 }} />
