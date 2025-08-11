@@ -99,7 +99,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .attr("y", (d) => yScale(d))
       .attr("width", xScale.bandwidth())
       .attr("height", (d) => height - yScale(d))
-      .attr("fill", "#22c55e")
+      .attr("fill", "#3b82f6")
       .on("mouseover", function (event, d) {
         const i = values.indexOf(d);
         const tooltip = d3

@@ -71,7 +71,7 @@ const DroneChart = ({ selectedDronePolygon, droneKelpData }) => {
     const colorScale = d3
       .scaleOrdinal()
       .domain(species)
-      .range(["#22c55e", "#3b82f6", "#f59e0b", "#ef4444"]);
+      .range(["#3b82f6", "#f59e0b", "#8b5cf6"]);
 
     // Stack the data
     const stack = d3
