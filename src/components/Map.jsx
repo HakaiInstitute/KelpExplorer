@@ -153,25 +153,25 @@ const Map = ({
                 ["get", "nKelp_Sum_2024"],
                 "#ffffff", // 0 - white (no kelp)
                 1,
-                interpolateBuGn(0.1), // 1+ pixels
+                d3.interpolateGreens(0.1), // 1+ pixels
                 10,
-                interpolateBuGn(0.2), // 10+ pixels
+                d3.interpolateGreens(0.2), // 10+ pixels
                 25,
-                interpolateBuGn(0.3), // 25+ pixels
+                d3.interpolateGreens(0.3), // 25+ pixels
                 50,
-                interpolateBuGn(0.4), // 50+ pixels
+                d3.interpolateGreens(0.4), // 50+ pixels
                 75,
-                interpolateBuGn(0.5), // 75+ pixels
+                d3.interpolateGreens(0.5), // 75+ pixels
                 100,
-                interpolateBuGn(0.6), // 100+ pixels
+                d3.interpolateGreens(0.6), // 100+ pixels
                 150,
-                interpolateBuGn(0.7), // 150+ pixels
+                d3.interpolateGreens(0.7), // 150+ pixels
                 200,
-                interpolateBuGn(0.8), // 200+ pixels
+                d3.interpolateGreens(0.8), // 200+ pixels
                 250,
-                interpolateBuGn(0.9), // 250+ pixels
+                d3.interpolateGreens(0.9), // 250+ pixels
                 300,
-                interpolateBuGn(1.0), // 300+ pixels (darkest)
+                d3.interpolateGreens(1.0), // 300+ pixels (darkest)
               ],
               "fill-opacity": 0.7,
             },

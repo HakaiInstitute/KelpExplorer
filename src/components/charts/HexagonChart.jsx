@@ -27,14 +27,14 @@ const HexagonChart = ({ selectedHexagon }) => {
     const sumY = values.reduce((a, b) => a + b, 0);
     const sumXY = years.reduce((acc, x, i) => acc + x * values[i], 0);
     const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
-    
+
     const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
     const intercept = (sumY - slope * sumX) / n;
-    
+
     // Generate regression line points
-    const regressionLine = years.map(year => ({
+    const regressionLine = years.map((year) => ({
       x: year,
-      y: slope * year + intercept
+      y: slope * year + intercept,
     }));
 
     // Set dimensions and margins
@@ -51,10 +51,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
     // Create scales
-    const xScale = d3.scaleBand()
-      .domain(years)
-      .range([0, width])
-      .padding(0.1);
+    const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
 
     const yScale = d3
       .scaleLinear()
@@ -66,8 +63,10 @@ const HexagonChart = ({ selectedHexagon }) => {
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale)
-        .tickValues(xScale.domain().filter((d, i) => i % 5 === 0)) // Show every 5th year
+      .call(
+        d3
+          .axisBottom(xScale)
+          .tickValues(xScale.domain().filter((d, i) => i % 5 === 0)) // Show every 5th year
       )
       .selectAll("text")
       .style("text-anchor", "end")
@@ -87,24 +86,19 @@ const HexagonChart = ({ selectedHexagon }) => {
       .attr("dy", "1em")
       .style("text-anchor", "middle")
       .style("font-size", "12px")
-      .text("Kelp Pixel Count");
-
-    svg
-      .append("text")
-      .attr("transform", `translate(${width / 2}, ${height + margin.bottom})`)
-      .style("text-anchor", "middle")
-      .style("font-size", "12px")
-      .text("Year");
+      .text("Kelp Count");
 
     // Add bars
-    svg.selectAll(".bar")
+    svg
+      .selectAll(".bar")
       .data(values)
-      .enter().append("rect")
+      .enter()
+      .append("rect")
       .attr("class", "bar")
       .attr("x", (d, i) => xScale(years[i]))
-      .attr("y", d => yScale(d))
+      .attr("y", (d) => yScale(d))
       .attr("width", xScale.bandwidth())
-      .attr("height", d => height - yScale(d))
+      .attr("height", (d) => height - yScale(d))
       .attr("fill", "#22c55e")
       .on("mouseover", function (event, d) {
         const i = values.indexOf(d);
@@ -133,11 +127,13 @@ const HexagonChart = ({ selectedHexagon }) => {
       });
 
     // Add the regression line
-    const lineGenerator = d3.line()
-      .x(d => xScale(d.x) + xScale.bandwidth() / 2)
-      .y(d => yScale(d.y));
+    const lineGenerator = d3
+      .line()
+      .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+      .y((d) => yScale(d.y));
 
-    svg.append("path")
+    svg
+      .append("path")
       .datum(regressionLine)
       .attr("fill", "none")
       .attr("stroke", "#ef4444")
@@ -147,53 +143,64 @@ const HexagonChart = ({ selectedHexagon }) => {
       .attr("opacity", 0.7);
 
     // Add legend
-    const legend = svg.append("g")
+    const legend = svg
+      .append("g")
       .attr("transform", `translate(${width - 120}, 10)`);
 
     // Bar legend
-    legend.append("rect")
-      .attr("x", 0)
-      .attr("width", 15)
-      .attr("height", 15)
-      .attr("fill", "#22c55e");
+    // legend
+    //   .append("rect")
+    //   .attr("x", 0)
+    //   .attr("width", 15)
+    //   .attr("height", 15)
+    //   .attr("fill", "#22c55e");
 
-    legend.append("text")
-      .attr("x", 20)
-      .attr("y", 12)
-      .style("font-size", "12px")
-      .text("Kelp Count");
+    // legend
+    //   .append("text")
+    //   .attr("x", 20)
+    //   .attr("y", 12)
+    //   .style("font-size", "12px")
+    //   .text("Kelp Count");
 
     // Regression line legend
-    legend.append("line")
-      .attr("x1", 0)
-      .attr("x2", 15)
-      .attr("y1", 27)
-      .attr("y2", 27)
-      .attr("stroke", "#ef4444")
-      .attr("stroke-width", 2)
-      .attr("stroke-dasharray", "5,5")
-      .attr("opacity", 0.7);
+    // legend
+    //   .append("line")
+    //   .attr("x1", 0)
+    //   .attr("x2", 15)
+    //   .attr("y1", 27)
+    //   .attr("y2", 27)
+    //   .attr("stroke", "#ef4444")
+    //   .attr("stroke-width", 2)
+    //   .attr("stroke-dasharray", "5,5")
+    //   .attr("opacity", 0.7);
 
-    legend.append("text")
-      .attr("x", 20)
-      .attr("y", 30)
-      .style("font-size", "12px")
-      .text("Trend");
+    // legend
+    //   .append("text")
+    //   .attr("x", 20)
+    //   .attr("y", 30)
+    //   .style("font-size", "12px")
+    //   .text("Trend");
 
     // Add trend information text
-    const trendText = slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
-    const trendColor = slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
+    const trendText =
+      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const trendColor =
+      slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
     const changePerYear = Math.abs(slope).toFixed(1);
-    
-    svg.append("text")
+
+    svg
+      .append("text")
       .attr("x", width / 2)
       .attr("y", height + margin.bottom - 5)
       .attr("text-anchor", "middle")
       .style("font-size", "11px")
       .style("fill", trendColor)
       .style("font-weight", "500")
-      .text(`Trend: ${trendText} (${slope > 0 ? '+' : '-'}${changePerYear} pixels/year)`);
-
+      .text(
+        `Trend: ${trendText} (${
+          slope > 0 ? "+" : "-"
+        }${changePerYear} pixels/year)`
+      );
   }, [selectedHexagon]);
 
   return <svg ref={svgRef}></svg>;

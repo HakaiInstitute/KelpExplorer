@@ -1,4 +1,4 @@
-import { interpolateBuGn } from "d3-scale-chromatic";
+import { interpolateGreens } from "d3-scale-chromatic";
 import { Paper, Typography, Box, Divider } from "@mui/material";
 
 const Legend = ({ mapLoaded, kelpStats }) => {
@@ -58,7 +58,7 @@ const Legend = ({ mapLoaded, kelpStats }) => {
         >
           <polygon
             points="5,10 8,5 12,5 15,10 12,15 8,15"
-            fill={interpolateBuGn(0.6)}
+            fill={interpolateGreens(0.6)}
             stroke="#000"
             strokeWidth="0.5"
             opacity="0.7"
@@ -69,17 +69,17 @@ const Legend = ({ mapLoaded, kelpStats }) => {
             sx={{
               width: "100%",
               height: 20,
-              background: `linear-gradient(to right, #ffffff, ${interpolateBuGn(
+              background: `linear-gradient(to right, #ffffff, ${interpolateGreens(
                 0.1
-              )} 10%, ${interpolateBuGn(0.2)} 20%, ${interpolateBuGn(
+              )} 10%, ${interpolateGreens(0.2)} 20%, ${interpolateGreens(
                 0.3
-              )} 30%, ${interpolateBuGn(0.4)} 40%, ${interpolateBuGn(
+              )} 30%, ${interpolateGreens(0.4)} 40%, ${interpolateGreens(
                 0.5
-              )} 50%, ${interpolateBuGn(0.6)} 60%, ${interpolateBuGn(
+              )} 50%, ${interpolateGreens(0.6)} 60%, ${interpolateGreens(
                 0.7
-              )} 70%, ${interpolateBuGn(0.8)} 80%, ${interpolateBuGn(
+              )} 70%, ${interpolateGreens(0.8)} 80%, ${interpolateGreens(
                 0.9
-              )} 90%, ${interpolateBuGn(1.0)})`,
+              )} 90%, ${interpolateGreens(1.0)})`,
               border: "1px solid",
               borderColor: "divider",
               borderRadius: 0.5,
