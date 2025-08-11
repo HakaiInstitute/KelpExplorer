@@ -146,6 +146,7 @@ const DroneChart = ({ selectedDronePolygon, droneKelpData }) => {
           .style("border-radius", "4px")
           .style("font-size", "12px")
           .style("pointer-events", "none")
+          .style("z-index", "9999")
           .style("opacity", 0);
 
         tooltip.transition().duration(200).style("opacity", 0.9);

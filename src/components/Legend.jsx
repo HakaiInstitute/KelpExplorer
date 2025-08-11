@@ -21,108 +21,133 @@ const Legend = ({ mapLoaded, kelpStats }) => {
         width: "fit-content",
       }}
     >
-      <Typography
+      {/* <Typography
         variant="h6"
-        sx={{ mb: 1.5, fontSize: "1rem", fontWeight: 600 }}
+        sx={{ mb: 2, fontSize: "1rem", fontWeight: 600 }}
       >
-        Kelp Count (2024)
-      </Typography>
+        Map Legend
+      </Typography> */}
 
-      {/* Color scale info */}
-      {/* <Box sx={{ mb: 2, fontSize: "0.75rem", color: "text.secondary" }}>
-        <Typography variant="caption" display="block">
-          0 = White (no kelp)
-        </Typography>
-        <Typography variant="caption" display="block">
-          1-50 = Light blue-greens
-        </Typography>
-        <Typography variant="caption" display="block">
-          50-150 = Medium blue-greens
-        </Typography>
-        <Typography variant="caption" display="block">
-          150-250 = Dark greens
-        </Typography>
-        <Typography variant="caption" display="block">
-          &gt; 250 = Darkest greens
-        </Typography>
-      </Box> */}
-
-      {/* Gradient bar with hexagon */}
-      <Box sx={{ mb: 0.5, display: "flex", alignItems: "center", gap: 1 }}>
-        {/* Hexagon shape - small with flat top */}
-        <svg
-          width="38"
-          height="38"
-          viewBox="0 0 20 20"
-          style={{ flexShrink: 0, marginTop: "-15px" }}
+      {/* Satellite Data Section */}
+      <Box sx={{ mb: 2 }}>
+        <Typography
+          variant="subtitle2"
+          sx={{ mb: 1, fontSize: "0.875rem", fontWeight: 500 }}
         >
-          <polygon
-            points="5,10 8,5 12,5 15,10 12,15 8,15"
-            fill={interpolateGreens(0.6)}
-            stroke="#000"
-            strokeWidth="0.5"
-            opacity="0.7"
-          />
-        </svg>
-        <Box sx={{ flex: 1 }}>
-          <Box
-            sx={{
-              width: "100%",
-              height: 20,
-              background: `linear-gradient(to right, #ffffff, ${interpolateGreens(
-                0.1
-              )} 10%, ${interpolateGreens(0.2)} 20%, ${interpolateGreens(
-                0.3
-              )} 30%, ${interpolateGreens(0.4)} 40%, ${interpolateGreens(
-                0.5
-              )} 50%, ${interpolateGreens(0.6)} 60%, ${interpolateGreens(
-                0.7
-              )} 70%, ${interpolateGreens(0.8)} 80%, ${interpolateGreens(
-                0.9
-              )} 90%, ${interpolateGreens(1.0)})`,
-              border: "1px solid",
-              borderColor: "divider",
-              borderRadius: 0.5,
-            }}
-          />
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              mt: 0,
-              fontSize: "0.75rem",
-              color: "text.secondary",
-            }}
+          Satellite Kelp Density
+        </Typography>
+
+        {/* Gradient bar with hexagon */}
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* Hexagon shape */}
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ flexShrink: 0, marginTop: -19 }}
           >
-            <Typography variant="caption">{kelpStats.min}</Typography>
-            <Typography variant="caption">{kelpStats.max}</Typography>
+            <polygon
+              points="6,12 9,6 15,6 18,12 15,18 9,18"
+              fill={interpolateGreens(0.6)}
+              stroke="#000"
+              strokeWidth="0.5"
+              opacity="0.7"
+            />
+          </svg>
+          <Box sx={{ flex: 1 }}>
+            <Box
+              sx={{
+                width: "100%",
+                height: 20,
+                background: `linear-gradient(to right, #ffffff, ${interpolateGreens(
+                  0.1
+                )} 10%, ${interpolateGreens(0.2)} 20%, ${interpolateGreens(
+                  0.3
+                )} 30%, ${interpolateGreens(0.4)} 40%, ${interpolateGreens(
+                  0.5
+                )} 50%, ${interpolateGreens(0.6)} 60%, ${interpolateGreens(
+                  0.7
+                )} 70%, ${interpolateGreens(0.8)} 80%, ${interpolateGreens(
+                  0.9
+                )} 90%, ${interpolateGreens(1.0)})`,
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: 0.5,
+              }}
+            />
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                mt: 0.5,
+                fontSize: "0.75rem",
+                color: "text.secondary",
+              }}
+            >
+              <Typography variant="caption">{kelpStats.min}</Typography>
+              <Typography variant="caption">{kelpStats.max}</Typography>
+            </Box>
           </Box>
         </Box>
+        <Typography
+          variant="caption"
+          sx={{
+            display: "block",
+            mt: 0.5,
+            color: "text.secondary",
+            fontSize: "0.7rem",
+          }}
+        >
+          Landsat imagery (2024)
+        </Typography>
       </Box>
 
-      <Divider sx={{ my: 1 }} />
+      <Divider sx={{ my: 1.5 }} />
 
-      {/* Drone polygon indicator */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0 }}>
-        {/* Irregular polygon shape mimicking drone survey area */}
-        <svg width="24" height="24" viewBox="0 0 24 24">
-          <polygon
-            points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
-            fill="#ff6b35"
-            stroke="#ff6b35"
-            strokeWidth="1.5"
-            opacity="0.3"
-          />
-          <polygon
-            points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
-            fill="none"
-            stroke="#ff6b35"
-            strokeWidth="1.5"
-            opacity="1"
-          />
-        </svg>
-        <Typography variant="body2" sx={{ color: "text.primary" }}>
-          Drone Survey Areas
+      {/* Drone Data Section */}
+      <Box sx={{ mb: 0 }}>
+        <Typography
+          variant="subtitle2"
+          sx={{ mb: 1, fontSize: "0.875rem", fontWeight: 500 }}
+        >
+          Drone Survey Coverage
+        </Typography>
+
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* Irregular polygon shape mimicking drone survey area */}
+          <svg width="24" height="24" viewBox="0 0 24 24">
+            <polygon
+              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+              fill="#ff6b35"
+              stroke="#ff6b35"
+              strokeWidth="1.5"
+              opacity="0.3"
+            />
+            <polygon
+              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+              fill="none"
+              stroke="#ff6b35"
+              strokeWidth="1.5"
+              opacity="1"
+            />
+          </svg>
+          <Typography
+            variant="body2"
+            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
+          >
+            Survey boundary areas
+          </Typography>
+        </Box>
+        <Typography
+          variant="caption"
+          sx={{
+            display: "block",
+            mt: 0.5,
+            color: "text.secondary",
+            fontSize: "0.7rem",
+          }}
+        >
+          High-resolution imagery (2024)
         </Typography>
       </Box>
     </Paper>

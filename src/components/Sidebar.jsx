@@ -110,7 +110,7 @@ const Sidebar = ({
             }}
           >
             {sidebarType === "hexagon"
-              ? "Annual Kelp Count ?"
+              ? "Annual Kelp something rather.."
               : "Kelp Area by Species (m²)"}
           </Typography>
 

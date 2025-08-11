@@ -113,6 +113,7 @@ const HexagonChart = ({ selectedHexagon }) => {
           .style("border-radius", "4px")
           .style("font-size", "12px")
           .style("pointer-events", "none")
+          .style("z-index", "9999")
           .style("opacity", 0);
 
         tooltip.transition().duration(200).style("opacity", 0.9);
@@ -153,7 +154,7 @@ const HexagonChart = ({ selectedHexagon }) => {
     //   .attr("x", 0)
     //   .attr("width", 15)
     //   .attr("height", 15)
-    //   .attr("fill", "#22c55e");
+    //   .attr("fill", "#3b82f6");
 
     // legend
     //   .append("text")
@@ -197,9 +198,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .style("fill", trendColor)
       .style("font-weight", "500")
       .text(
-        `Trend: ${trendText} (${
-          slope > 0 ? "+" : "-"
-        }${changePerYear} pixels/year)`
+        `Trend: ${trendText} (${slope > 0 ? "+" : "-"}${changePerYear} ?/year)`
       );
   }, [selectedHexagon]);
 
