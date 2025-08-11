@@ -46,13 +46,13 @@ const Legend = ({ mapLoaded, kelpStats }) => {
       </Box> */}
 
       {/* Gradient bar with hexagon */}
-      <Box sx={{ mb: 1.5, display: "flex", alignItems: "center", gap: 1 }}>
+      <Box sx={{ mb: 0.5, display: "flex", alignItems: "center", gap: 1 }}>
         {/* Hexagon shape - small with flat top */}
         <svg
           width="38"
           height="38"
           viewBox="0 0 20 20"
-          style={{ flexShrink: 0 }}
+          style={{ flexShrink: 0, marginTop: "-15px" }}
         >
           <polygon
             points="5,10 8,5 12,5 15,10 12,15 8,15"
@@ -87,7 +87,7 @@ const Legend = ({ mapLoaded, kelpStats }) => {
             sx={{
               display: "flex",
               justifyContent: "space-between",
-              mt: 0.5,
+              mt: 0,
               fontSize: "0.75rem",
               color: "text.secondary",
             }}
@@ -98,19 +98,7 @@ const Legend = ({ mapLoaded, kelpStats }) => {
         </Box>
       </Box>
 
-      <Typography
-        variant="caption"
-        sx={{
-          display: "block",
-          mt: 1,
-          color: "text.secondary",
-          fontStyle: "italic",
-        }}
-      >
-        {/* Hover over areas for details */}
-      </Typography>
-
-      <Divider sx={{ my: 2 }} />
+      <Divider sx={{ my: 1 }} />
 
       {/* Drone polygon indicator */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
