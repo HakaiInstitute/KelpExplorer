@@ -62,7 +62,7 @@ const Map = ({
 
         // Load drone kelp area data
         try {
-          const droneDataResponse = await fetch("/kelp_area_yearly_data.csv");
+          const droneDataResponse = await fetch(`${import.meta.env.BASE_URL}kelp_area_yearly_data.csv`);
           const droneDataText = await droneDataResponse.text();
           const parsedDroneData = d3.csvParse(droneDataText, (d) => ({
             year: +d.year,
@@ -83,7 +83,7 @@ const Map = ({
         // Load and add the kelp hexagon data
         try {
           const response = await fetch(
-            "/HexGrid_CentralCoast10k_annual_20250805.json"
+            `${import.meta.env.BASE_URL}HexGrid_CentralCoast10k_annual_20250805.json`
           );
           const kelpData = await response.json();
 
@@ -286,7 +286,7 @@ const Map = ({
 
           // Load and add drone polygon data
           try {
-            const droneResponse = await fetch("/Drone_AOI_Polygons.geojson");
+            const droneResponse = await fetch(`${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`);
             const droneData = await droneResponse.json();
 
             console.log("Drone data loaded:", {
