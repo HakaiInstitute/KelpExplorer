@@ -17,6 +17,8 @@ const Legend = ({ mapLoaded, kelpStats }) => {
         backgroundColor: "rgba(255, 255, 255, 0.98)",
         backdropFilter: "blur(10px)",
         maxWidth: 280,
+        height: "fit-content",
+        width: "fit-content",
       }}
     >
       <Typography
@@ -101,7 +103,7 @@ const Legend = ({ mapLoaded, kelpStats }) => {
       <Divider sx={{ my: 1 }} />
 
       {/* Drone polygon indicator */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0 }}>
         {/* Irregular polygon shape mimicking drone survey area */}
         <svg width="24" height="24" viewBox="0 0 24 24">
           <polygon

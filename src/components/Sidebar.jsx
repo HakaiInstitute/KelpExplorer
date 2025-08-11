@@ -47,7 +47,7 @@ const Sidebar = ({
       <Paper
         elevation={8}
         sx={{
-          height: "100%",
+          height: "fit-content",
           display: "flex",
           flexDirection: "column",
           borderRadius: 3,
@@ -80,15 +80,14 @@ const Sidebar = ({
           >
             <CloseIcon />
           </IconButton>
-          
+
           <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
-            {sidebarType === "hexagon" ? "Kelp Time Series" : "Drone Survey Data"}
+            {sidebarType === "hexagon"
+              ? "Kelp Time Series"
+              : "Drone Survey Data"}
           </Typography>
-          
-          <Typography
-            variant="body2"
-            sx={{ mt: 0.5, opacity: 0.95 }}
-          >
+
+          <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.95 }}>
             {sidebarType === "hexagon"
               ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
               : `Site: ${selectedDronePolygon?.siteName || "Unknown"}`}
@@ -98,7 +97,6 @@ const Sidebar = ({
         {/* Chart and Stats Content */}
         <Box
           sx={{
-            flex: 1,
             overflow: "auto",
             padding: 3,
           }}
@@ -120,29 +118,33 @@ const Sidebar = ({
             {sidebarType === "hexagon" && selectedHexagon && (
               <HexagonChart selectedHexagon={selectedHexagon} />
             )}
-            {sidebarType === "drone" && selectedDronePolygon && droneKelpData && (
-              <DroneChart
-                selectedDronePolygon={selectedDronePolygon}
-                droneKelpData={droneKelpData}
-              />
-            )}
+            {sidebarType === "drone" &&
+              selectedDronePolygon &&
+              droneKelpData && (
+                <DroneChart
+                  selectedDronePolygon={selectedDronePolygon}
+                  droneKelpData={droneKelpData}
+                />
+              )}
           </Box>
 
-          <Divider sx={{ my: 2 }} />
+          {/* <Divider sx={{ my: 2 }} /> */}
 
           {/* Statistics */}
-          <Box>
+          {/* <Box>
             {sidebarType === "hexagon" && selectedHexagon && (
               <HexagonStats selectedHexagon={selectedHexagon} />
             )}
 
-            {sidebarType === "drone" && selectedDronePolygon && droneKelpData && (
-              <DroneStats
-                selectedDronePolygon={selectedDronePolygon}
-                droneKelpData={droneKelpData}
-              />
-            )}
-          </Box>
+            {sidebarType === "drone" &&
+              selectedDronePolygon &&
+              droneKelpData && (
+                <DroneStats
+                  selectedDronePolygon={selectedDronePolygon}
+                  droneKelpData={droneKelpData}
+                />
+              )}
+          </Box> */}
         </Box>
       </Paper>
     </Drawer>
