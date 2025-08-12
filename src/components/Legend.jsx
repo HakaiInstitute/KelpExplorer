@@ -10,16 +10,16 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
   useEffect(() => {
     if (map && map.current && map.current.current) {
       const mapInstance = map.current.current;
-      if (mapInstance.getLayer && mapInstance.getLayer('kelp-hexagons-fill')) {
+      if (mapInstance.getLayer && mapInstance.getLayer("kelp-hexagons-fill")) {
         mapInstance.setLayoutProperty(
-          'kelp-hexagons-fill',
-          'visibility',
-          satelliteVisible ? 'visible' : 'none'
+          "kelp-hexagons-fill",
+          "visibility",
+          satelliteVisible ? "visible" : "none"
         );
         mapInstance.setLayoutProperty(
-          'kelp-hexagons-outline',
-          'visibility',
-          satelliteVisible ? 'visible' : 'none'
+          "kelp-hexagons-outline",
+          "visibility",
+          satelliteVisible ? "visible" : "none"
         );
       }
     }
@@ -29,23 +29,23 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
   useEffect(() => {
     if (map && map.current && map.current.current) {
       const mapInstance = map.current.current;
-      if (mapInstance.getLayer && mapInstance.getLayer('drone-polygons-fill')) {
+      if (mapInstance.getLayer && mapInstance.getLayer("drone-polygons-fill")) {
         mapInstance.setLayoutProperty(
-          'drone-polygons-fill',
-          'visibility',
-          droneVisible ? 'visible' : 'none'
+          "drone-polygons-fill",
+          "visibility",
+          droneVisible ? "visible" : "none"
         );
         mapInstance.setLayoutProperty(
-          'drone-polygons-outline',
-          'visibility',
-          droneVisible ? 'visible' : 'none'
+          "drone-polygons-outline",
+          "visibility",
+          droneVisible ? "visible" : "none"
         );
         // Also toggle labels if they exist
-        if (mapInstance.getLayer('drone-polygons-labels')) {
+        if (mapInstance.getLayer("drone-polygons-labels")) {
           mapInstance.setLayoutProperty(
-            'drone-polygons-labels',
-            'visibility',
-            droneVisible ? 'visible' : 'none'
+            "drone-polygons-labels",
+            "visibility",
+            droneVisible ? "visible" : "none"
           );
         }
       }
@@ -80,19 +80,19 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
 
       {/* Satellite Data Section */}
       <Box sx={{ mb: 2 }}>
-      <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-      <Checkbox
-        checked={satelliteVisible}
-          onChange={(e) => setSatelliteVisible(e.target.checked)}
-        size="small"
-          sx={{ 
-              p: 0, 
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Checkbox
+            checked={satelliteVisible}
+            onChange={(e) => setSatelliteVisible(e.target.checked)}
+            size="small"
+            sx={{
+              p: 0,
               mr: 1,
-              '& .MuiSvgIcon-root': { fontSize: 18 }
+              "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
           />
-          <Typography 
-            variant="subtitle2" 
+          <Typography
+            variant="subtitle2"
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
             onClick={() => setSatelliteVisible(!satelliteVisible)}
           >
@@ -169,19 +169,19 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
 
       {/* Drone Data Section */}
       <Box sx={{ mb: 0 }}>
-      <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-      <Checkbox
-        checked={droneVisible}
-          onChange={(e) => setDroneVisible(e.target.checked)}
-        size="small"
-          sx={{ 
-              p: 0, 
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Checkbox
+            checked={droneVisible}
+            onChange={(e) => setDroneVisible(e.target.checked)}
+            size="small"
+            sx={{
+              p: 0,
               mr: 1,
-              '& .MuiSvgIcon-root': { fontSize: 18 }
+              "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
           />
-          <Typography 
-            variant="subtitle2" 
+          <Typography
+            variant="subtitle2"
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
             onClick={() => setDroneVisible(!droneVisible)}
           >
@@ -223,7 +223,7 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
             fontSize: "0.7rem",
           }}
         >
-          High-resolution imagery (2024)
+          Drone imagery (2024?)
         </Typography>
       </Box>
     </Paper>

@@ -155,9 +155,10 @@ const SearchBar = ({ mapRef }) => {
       sx={{
         position: "absolute",
         top: 20,
-        left: 20,
+        left: "50%",
+        transform: "translateX(-50%)",
         zIndex: 1000,
-        width: 350,
+        width: 400,
         backgroundColor: "rgba(255, 255, 255, 0.95)",
         backdropFilter: "blur(10px)",
       }}
