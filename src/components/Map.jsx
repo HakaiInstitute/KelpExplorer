@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import { interpolateBuGn } from "d3-scale-chromatic";
 import * as d3 from "d3";
@@ -20,6 +20,7 @@ const Map = ({
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
 
   useEffect(() => {
     // Prevent re-initialization
@@ -58,11 +59,14 @@ const Map = ({
 
       map.current.on("load", async () => {
         console.log("Map fully loaded!");
-        setMapLoaded(true);
+        setMapLoaded(true); // Keep this for parent component
+        // Don't show the map yet - wait until after bounds are set
 
         // Load drone kelp area data
         try {
-          const droneDataResponse = await fetch(`${import.meta.env.BASE_URL}kelp_area_yearly_data.csv`);
+          const droneDataResponse = await fetch(
+            `${import.meta.env.BASE_URL}kelp_area_yearly_data.csv`
+          );
           const droneDataText = await droneDataResponse.text();
           const parsedDroneData = d3.csvParse(droneDataText, (d) => ({
             year: +d.year,
@@ -83,7 +87,9 @@ const Map = ({
         // Load and add the kelp hexagon data
         try {
           const response = await fetch(
-            `${import.meta.env.BASE_URL}HexGrid_CentralCoast10k_annual_20250805.json`
+            `${
+              import.meta.env.BASE_URL
+            }HexGrid_CentralCoast10k_annual_20250805.json`
           );
           const kelpData = await response.json();
 
@@ -284,9 +290,14 @@ const Map = ({
             duration: 0,
           });
 
+          // Now that bounds are set, show the map
+          setIsDataLoaded(true);
+
           // Load and add drone polygon data
           try {
-            const droneResponse = await fetch(`${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`);
+            const droneResponse = await fetch(
+              `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`
+            );
             const droneData = await droneResponse.json();
 
             console.log("Drone data loaded:", {
@@ -452,16 +463,50 @@ const Map = ({
   }, []);
 
   return (
-    <div
-      ref={mapContainer}
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: "100%",
-        height: "100%",
-      }}
-    />
+    <>
+      {/* Loading overlay */}
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          backgroundColor: "#f0f0f0",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1,
+          transition: "opacity 0.3s ease-out",
+          opacity: isDataLoaded ? 0 : 1,
+          pointerEvents: isDataLoaded ? "none" : "auto",
+        }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <div
+            style={{
+              fontSize: "24px",
+              color: "#333",
+              marginBottom: "10px",
+            }}
+          >
+            Loading Kelp Explorer...
+          </div>
+        </div>
+      </div>
+
+      {/* Map container */}
+      <div
+        ref={mapContainer}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+        }}
+      />
+    </>
   );
 };
 
