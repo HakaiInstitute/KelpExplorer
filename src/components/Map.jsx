@@ -143,15 +143,6 @@ const Map = ({
           const sortedKelp = [...kelpValues].sort((a, b) => a - b);
           const median = sortedKelp[Math.floor(sortedKelp.length / 2)];
 
-          console.log("Kelp statistics (nKelp_Sum_2024):", {
-            min: minKelp,
-            max: maxKelp,
-            median: median,
-            totalHexagons: totalHexagons,
-            hexagonsWithKelp: hexagonsWithKelp,
-            percentWithKelp:
-              ((hexagonsWithKelp / totalHexagons) * 100).toFixed(1) + "%",
-          });
           setKelpStats({ min: minKelp, max: maxKelp });
 
           // Add a fill layer for the hexagons with BuGn color scheme
