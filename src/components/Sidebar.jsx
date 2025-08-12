@@ -41,6 +41,7 @@ const Sidebar = ({
           border: "none",
           boxShadow: "none",
           padding: 2,
+          pointerEvents: "none", // Allow mouse events to pass through to map
         },
       }}
     >
@@ -53,6 +54,7 @@ const Sidebar = ({
           borderRadius: 3,
           overflow: "hidden",
           background: "linear-gradient(to bottom, #ffffff, #fafafa)",
+          pointerEvents: "auto", // Re-enable mouse events on the actual content
         }}
       >
         {/* Header */}
