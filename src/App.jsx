@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import Map from "./components/Map";
 import Legend from "./components/Legend";
 import Sidebar from "./components/Sidebar";
+import SearchBar from "./components/SearchBar";
 import "./App.css";
 
 function App() {
@@ -26,6 +27,9 @@ function App() {
         droneKelpData={droneKelpData}
         setShowSidebar={setShowSidebar}
       />
+
+      {/* Search Bar */}
+      {mapLoaded && <SearchBar mapRef={mapRef} />}
 
       {/* Map Legend */}
       <Legend mapLoaded={mapLoaded} kelpStats={kelpStats} map={mapRef} />
