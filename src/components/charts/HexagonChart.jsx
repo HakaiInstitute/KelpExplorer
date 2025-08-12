@@ -86,7 +86,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .attr("dy", "1em")
       .style("text-anchor", "middle")
       .style("font-size", "12px")
-      .text("Kelp Count");
+      .text("Kelp (unit)?");
 
     // Add bars
     svg
