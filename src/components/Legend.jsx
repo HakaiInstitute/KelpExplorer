@@ -1,7 +1,57 @@
 import { interpolateGreens } from "d3-scale-chromatic";
-import { Paper, Typography, Box, Divider } from "@mui/material";
+import { Paper, Typography, Box, Divider, Checkbox } from "@mui/material";
+import { useState, useEffect } from "react";
 
-const Legend = ({ mapLoaded, kelpStats }) => {
+const Legend = ({ mapLoaded, kelpStats, map }) => {
+  const [satelliteVisible, setSatelliteVisible] = useState(true);
+  const [droneVisible, setDroneVisible] = useState(true);
+
+  // Toggle satellite (Landsat) layer visibility
+  useEffect(() => {
+    if (map && map.current && map.current.current) {
+      const mapInstance = map.current.current;
+      if (mapInstance.getLayer && mapInstance.getLayer('kelp-hexagons-fill')) {
+        mapInstance.setLayoutProperty(
+          'kelp-hexagons-fill',
+          'visibility',
+          satelliteVisible ? 'visible' : 'none'
+        );
+        mapInstance.setLayoutProperty(
+          'kelp-hexagons-outline',
+          'visibility',
+          satelliteVisible ? 'visible' : 'none'
+        );
+      }
+    }
+  }, [satelliteVisible, map]);
+
+  // Toggle drone layer visibility
+  useEffect(() => {
+    if (map && map.current && map.current.current) {
+      const mapInstance = map.current.current;
+      if (mapInstance.getLayer && mapInstance.getLayer('drone-polygons-fill')) {
+        mapInstance.setLayoutProperty(
+          'drone-polygons-fill',
+          'visibility',
+          droneVisible ? 'visible' : 'none'
+        );
+        mapInstance.setLayoutProperty(
+          'drone-polygons-outline',
+          'visibility',
+          droneVisible ? 'visible' : 'none'
+        );
+        // Also toggle labels if they exist
+        if (mapInstance.getLayer('drone-polygons-labels')) {
+          mapInstance.setLayoutProperty(
+            'drone-polygons-labels',
+            'visibility',
+            droneVisible ? 'visible' : 'none'
+          );
+        }
+      }
+    }
+  }, [droneVisible, map]);
+
   if (!mapLoaded) return null;
 
   return (
@@ -30,12 +80,25 @@ const Legend = ({ mapLoaded, kelpStats }) => {
 
       {/* Satellite Data Section */}
       <Box sx={{ mb: 2 }}>
-        <Typography
-          variant="subtitle2"
-          sx={{ mb: 1, fontSize: "0.875rem", fontWeight: 500 }}
-        >
-          Satellite Kelp Density
-        </Typography>
+      <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+      <Checkbox
+        checked={satelliteVisible}
+          onChange={(e) => setSatelliteVisible(e.target.checked)}
+        size="small"
+          sx={{ 
+              p: 0, 
+              mr: 1,
+              '& .MuiSvgIcon-root': { fontSize: 18 }
+            }}
+          />
+          <Typography 
+            variant="subtitle2" 
+            sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
+            onClick={() => setSatelliteVisible(!satelliteVisible)}
+          >
+            Satellite Kelp Density
+          </Typography>
+        </Box>
 
         {/* Gradient bar with hexagon */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -106,12 +169,25 @@ const Legend = ({ mapLoaded, kelpStats }) => {
 
       {/* Drone Data Section */}
       <Box sx={{ mb: 0 }}>
-        <Typography
-          variant="subtitle2"
-          sx={{ mb: 1, fontSize: "0.875rem", fontWeight: 500 }}
-        >
-          Drone Survey Coverage
-        </Typography>
+      <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+      <Checkbox
+        checked={droneVisible}
+          onChange={(e) => setDroneVisible(e.target.checked)}
+        size="small"
+          sx={{ 
+              p: 0, 
+              mr: 1,
+              '& .MuiSvgIcon-root': { fontSize: 18 }
+            }}
+          />
+          <Typography 
+            variant="subtitle2" 
+            sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
+            onClick={() => setDroneVisible(!droneVisible)}
+          >
+            Drone Survey Coverage
+          </Typography>
+        </Box>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           {/* Irregular polygon shape mimicking drone survey area */}

@@ -9,6 +9,7 @@ mapboxgl.accessToken =
   "pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg";
 
 const Map = ({
+  mapRef,
   setMapLoaded,
   setMapError,
   setKelpStats,
@@ -39,10 +40,15 @@ const Map = ({
         container: mapContainer.current,
         style: "mapbox://styles/mapbox/light-v11",
         center: [-128.5, 50.8],
-        zoom: 9,
+        zoom: 10,
         attributionControl: true,
         preserveDrawingBuffer: true,
       });
+
+      // Share the map instance with parent
+      if (mapRef) {
+        mapRef.current = map;
+      }
 
       // Add navigation controls
       map.current.addControl(new mapboxgl.NavigationControl(), "top-right");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Map from "./components/Map";
 import Legend from "./components/Legend";
 import Sidebar from "./components/Sidebar";
@@ -13,6 +13,7 @@ function App() {
   const [showSidebar, setShowSidebar] = useState(false);
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon' or 'drone'
   const [droneKelpData, setDroneKelpData] = useState(null);
+  const mapRef = useRef(null);
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
@@ -27,10 +28,11 @@ function App() {
       />
 
       {/* Map Legend */}
-      <Legend mapLoaded={mapLoaded} kelpStats={kelpStats} />
+      <Legend mapLoaded={mapLoaded} kelpStats={kelpStats} map={mapRef} />
 
       {/* Map container */}
       <Map
+        mapRef={mapRef}
         setMapLoaded={setMapLoaded}
         setMapError={setMapError}
         setKelpStats={setKelpStats}
