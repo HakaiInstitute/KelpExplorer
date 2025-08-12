@@ -260,6 +260,26 @@ const Map = ({
           map.current.on("click", "kelp-hexagons-fill", (e) => {
             if (e.features.length > 0) {
               const feature = e.features[0];
+
+              // Calculate the center of the hexagon
+              const coordinates = feature.geometry.coordinates[0];
+              let sumLng = 0,
+                sumLat = 0;
+              coordinates.forEach((coord) => {
+                sumLng += coord[0];
+                sumLat += coord[1];
+              });
+              const centerLng = sumLng / coordinates.length;
+              const centerLat = sumLat / coordinates.length;
+
+              // Fly to the hexagon center
+              map.current.flyTo({
+                center: [centerLng, centerLat],
+                zoom: 9, // Zoom in closer
+                duration: 1500, // Animation duration in ms
+                essential: true, // This animation is considered essential with respect to prefers-reduced-motion
+              });
+
               setSelectedHexagon(feature.properties);
               setSelectedDronePolygon(null);
               setSidebarType("hexagon");
@@ -414,6 +434,26 @@ const Map = ({
             map.current.on("click", "drone-polygons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
+
+                // Calculate the center of the polygon
+                const coordinates = feature.geometry.coordinates[0];
+                let sumLng = 0,
+                  sumLat = 0;
+                coordinates.forEach((coord) => {
+                  sumLng += coord[0];
+                  sumLat += coord[1];
+                });
+                const centerLng = sumLng / coordinates.length;
+                const centerLat = sumLat / coordinates.length;
+
+                // Fly to the polygon center
+                map.current.flyTo({
+                  center: [centerLng, centerLat],
+                  zoom: 12, // Zoom in even closer for drone areas
+                  duration: 1500,
+                  essential: true,
+                });
+
                 const siteName =
                   feature.properties.name ||
                   feature.properties.siteName ||
