@@ -164,12 +164,6 @@ const SearchBar = ({ mapRef }) => {
       }}
     >
       <Box sx={{ p: 2 }}>
-        <Typography
-          variant="subtitle2"
-          sx={{ mb: 1, color: "text.secondary", fontWeight: 500 }}
-        >
-          Search Central Coast BC
-        </Typography>
         <Autocomplete
           freeSolo
           options={options}
