@@ -112,9 +112,25 @@ const Sidebar = ({
             }}
           >
             {sidebarType === "hexagon"
-              ? "Annual Kelp something rather.."
+              ? "Annual Kelp Coverage (m²)"
               : "Kelp Area by Species (m²)"}
           </Typography>
+          
+          {sidebarType === "hexagon" && (
+            <Typography
+              variant="caption"
+              sx={{
+                display: "block",
+                mb: 2,
+                mt: -1.5,
+                color: "text.secondary",
+                fontSize: "0.75rem",
+                fontStyle: "italic",
+              }}
+            >
+              From Landsat imagery (30×30m resolution)
+            </Typography>
+          )}
 
           <Box ref={chartRef} sx={{ mb: 3 }}>
             {sidebarType === "hexagon" && selectedHexagon && (

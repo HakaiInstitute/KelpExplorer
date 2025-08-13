@@ -143,7 +143,12 @@ const Map = ({
           const sortedKelp = [...kelpValues].sort((a, b) => a - b);
           const median = sortedKelp[Math.floor(sortedKelp.length / 2)];
 
-          setKelpStats({ min: minKelp, max: maxKelp });
+          // Convert pixel values to m² for consistency
+          const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+          setKelpStats({ 
+            min: Math.round(minKelp * PIXEL_TO_M2), 
+            max: Math.round(maxKelp * PIXEL_TO_M2) 
+          });
 
           // Add a fill layer for the hexagons with BuGn color scheme
           map.current.addLayer({
@@ -224,11 +229,15 @@ const Map = ({
               const kelpCount2024 = properties.nKelp_Sum_2024 || 0;
               const gridId = properties.GRID_ID || "Unknown";
 
+              const areaM2 = kelpCount2024 * 900; // Convert pixels to m²
               const html = `
                 <div style="padding: 10px;">
-                  <h4 style="margin: 0 0 8px 0; color: #333;">Kelp Count 2024</h4>
-                  <div style="font-size: 18px; font-weight: bold; color: #08519c; margin-bottom: 8px;">
-                    ${kelpCount2024} 
+                  <h4 style="margin: 0 0 8px 0; color: #333;">Kelp Coverage 2024</h4>
+                  <div style="font-size: 18px; font-weight: bold; color: #08519c; margin-bottom: 4px;">
+                    ${areaM2.toLocaleString()} m²
+                  </div>
+                  <div style="font-size: 12px; color: #666; margin-bottom: 4px;">
+                    (${kelpCount2024} pixels)
                   </div>
                   <div style="font-size: 12px; color: #666;">
                     Grid ID: ${gridId}

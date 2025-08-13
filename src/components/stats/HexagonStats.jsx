@@ -4,12 +4,13 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 
 const HexagonStats = ({ selectedHexagon }) => {
-  // Calculate statistics
+  // Calculate statistics - convert pixels to m²
+  const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
   const values = [];
   for (let year = 1985; year <= 2024; year++) {
     const key = `nKelp_Sum_${year}`;
     if (selectedHexagon[key] !== undefined) {
-      values.push(selectedHexagon[key]);
+      values.push(selectedHexagon[key] * PIXEL_TO_M2);
     }
   }
   
@@ -67,7 +68,7 @@ const HexagonStats = ({ selectedHexagon }) => {
               2024 Value
             </Typography>
             <Typography variant="h6" sx={{ color: "success.main", fontWeight: 600 }}>
-              {selectedHexagon.nKelp_Sum_2024}
+              {(selectedHexagon.nKelp_Sum_2024 * 900).toLocaleString()} m²
             </Typography>
           </Box>
         </Grid>
@@ -78,7 +79,7 @@ const HexagonStats = ({ selectedHexagon }) => {
               Average (All Years)
             </Typography>
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              {average}
+              {average.toLocaleString()} m²
             </Typography>
           </Box>
         </Grid>
@@ -89,7 +90,7 @@ const HexagonStats = ({ selectedHexagon }) => {
               Maximum
             </Typography>
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              {maximum}
+              {maximum.toLocaleString()} m²
             </Typography>
           </Box>
         </Grid>
@@ -100,7 +101,7 @@ const HexagonStats = ({ selectedHexagon }) => {
               Minimum
             </Typography>
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              {minimum}
+              {minimum.toLocaleString()} m²
             </Typography>
           </Box>
         </Grid>
@@ -112,7 +113,7 @@ const HexagonStats = ({ selectedHexagon }) => {
             </Typography>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
               <Typography variant="h6" sx={{ color: trendColor, fontWeight: 600 }}>
-                {slope > 0 ? "+" : ""}{slope.toFixed(1)}
+                {slope > 0 ? "+" : ""}{Math.round(slope).toLocaleString()} m²/yr
               </Typography>
               <TrendIcon sx={{ fontSize: 20, color: trendColor }} />
             </Box>

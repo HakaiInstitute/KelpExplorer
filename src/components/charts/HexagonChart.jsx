@@ -10,14 +10,16 @@ const HexagonChart = ({ selectedHexagon }) => {
     // Clear previous chart
     d3.select(svgRef.current).selectAll("*").remove();
 
-    // Extract time series data
+    // Extract time series data and convert pixels to m²
     const years = [];
     const values = [];
+    const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
     for (let year = 1985; year <= 2024; year++) {
       const key = `nKelp_Sum_${year}`;
       if (selectedHexagon[key] !== undefined) {
         years.push(year);
-        values.push(selectedHexagon[key]);
+        // Convert pixels to m²
+        values.push(selectedHexagon[key] * PIXEL_TO_M2);
       }
     }
 
@@ -86,7 +88,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .attr("dy", "1em")
       .style("text-anchor", "middle")
       .style("font-size", "12px")
-      .text("Kelp (unit)?");
+      .text("Kelp Coverage (m²)");
 
     // Add bars
     svg
@@ -119,7 +121,7 @@ const HexagonChart = ({ selectedHexagon }) => {
         tooltip.transition().duration(200).style("opacity", 0.9);
 
         tooltip
-          .html(`Year: ${years[i]}<br/>Count: ${d}`)
+          .html(`Year: ${years[i]}<br/>Area: ${d.toLocaleString()} m²`)
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
       })
@@ -198,7 +200,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .style("fill", trendColor)
       .style("font-weight", "500")
       .text(
-        `Trend: ${trendText} (${slope > 0 ? "+" : "-"}${changePerYear} ?/year)`
+        `Trend: ${trendText} (${slope > 0 ? "+" : "-"}${Math.round(changePerYear).toLocaleString()} m²/year)`
       );
   }, [selectedHexagon]);
 

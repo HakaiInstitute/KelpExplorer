@@ -147,8 +147,8 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
                 color: "text.secondary",
               }}
             >
-              <Typography variant="caption">{kelpStats.min}</Typography>
-              <Typography variant="caption">{kelpStats.max}</Typography>
+              <Typography variant="caption">{kelpStats.min.toLocaleString()} m²</Typography>
+              <Typography variant="caption">{kelpStats.max.toLocaleString()} m²</Typography>
             </Box>
           </Box>
         </Box>
@@ -162,6 +162,18 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
           }}
         >
           Landsat imagery (2024)
+        </Typography>
+        <Typography
+          variant="caption"
+          sx={{
+            display: "block",
+            mt: 0.2,
+            color: "text.secondary",
+            fontSize: "0.65rem",
+            fontStyle: "italic",
+          }}
+        >
+          Resolution: 30×30m pixels
         </Typography>
       </Box>
 
