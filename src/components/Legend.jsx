@@ -147,8 +147,12 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
                 color: "text.secondary",
               }}
             >
-              <Typography variant="caption">{kelpStats.min.toLocaleString()} m²</Typography>
-              <Typography variant="caption">{kelpStats.max.toLocaleString()} m²</Typography>
+              <Typography variant="caption">
+                {kelpStats.min.toLocaleString()} m²
+              </Typography>
+              <Typography variant="caption">
+                {kelpStats.max.toLocaleString()} m²
+              </Typography>
             </Box>
           </Box>
         </Box>
@@ -173,7 +177,7 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
             fontStyle: "italic",
           }}
         >
-          Resolution: 30×30m pixels
+          {/* Resolution: 30×30m pixels */}
         </Typography>
       </Box>
 
@@ -235,7 +239,7 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
             fontSize: "0.7rem",
           }}
         >
-          Drone imagery (2024?)
+          Drone imagery (2024)
         </Typography>
       </Box>
     </Paper>
