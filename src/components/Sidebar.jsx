@@ -115,7 +115,7 @@ const Sidebar = ({
               ? "Annual Kelp Coverage (m²)"
               : "Kelp Area by Species (m²)"}
           </Typography>
-          
+
           {sidebarType === "hexagon" && (
             <Typography
               variant="caption"
@@ -128,7 +128,7 @@ const Sidebar = ({
                 fontStyle: "italic",
               }}
             >
-              From Landsat imagery (30×30m resolution)
+              {/* From Landsat imagery (30×30m resolution) */}
             </Typography>
           )}
 

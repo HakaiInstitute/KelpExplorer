@@ -145,9 +145,9 @@ const Map = ({
 
           // Convert pixel values to m² for consistency
           const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-          setKelpStats({ 
-            min: Math.round(minKelp * PIXEL_TO_M2), 
-            max: Math.round(maxKelp * PIXEL_TO_M2) 
+          setKelpStats({
+            min: Math.round(minKelp * PIXEL_TO_M2),
+            max: Math.round(maxKelp * PIXEL_TO_M2),
           });
 
           // Add a fill layer for the hexagons with BuGn color scheme
@@ -281,7 +281,7 @@ const Map = ({
               // Fly to the hexagon center
               map.current.flyTo({
                 center: [centerLng, centerLat],
-                zoom: 9, // Zoom in closer
+                // zoom: 9, // Zoom in closer
                 duration: 1500, // Animation duration in ms
                 essential: true, // This animation is considered essential with respect to prefers-reduced-motion
               });
@@ -455,7 +455,7 @@ const Map = ({
                 // Fly to the polygon center
                 map.current.flyTo({
                   center: [centerLng, centerLat],
-                  zoom: 12, // Zoom in even closer for drone areas
+                  // zoom: 12, // Zoom in even closer for drone areas
                   duration: 1500,
                   essential: true,
                 });
