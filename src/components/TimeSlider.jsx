@@ -276,45 +276,6 @@ const TimeSlider = ({
       </Box>
 
       {/* Legend for temporal data */}
-      <Box
-        sx={{
-          mt: 1.5,
-          pt: 1.5,
-          borderTop: 1,
-          borderColor: "divider",
-          display: "flex",
-          justifyContent: "center",
-          gap: 3,
-          fontSize: "0.75rem",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <Box
-            sx={{
-              width: 20,
-              height: 12,
-              backgroundColor: "#ff6b35",
-              opacity: 0.3,
-              border: "2px solid #ff6b35",
-            }}
-          />
-          <Typography variant="caption">Drone data (current year)</Typography>
-        </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <Box
-            sx={{
-              width: 20,
-              height: 12,
-              backgroundColor: "transparent",
-              border: "2px solid #ff6b35",
-              opacity: 0.5,
-            }}
-          />
-          <Typography variant="caption">
-            No drone data (historical site)
-          </Typography>
-        </Box>
-      </Box>
     </Paper>
   );
 };

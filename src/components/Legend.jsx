@@ -227,7 +227,32 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             variant="body2"
             sx={{ color: "text.secondary", fontSize: "0.875rem" }}
           >
-            Survey boundary areas
+            Surveyed in {selectedYear}
+          </Typography>
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* Irregular polygon shape mimicking drone survey area */}
+          <svg width="24" height="24" viewBox="0 0 24 24">
+            <polygon
+              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+              fill="none"
+              stroke="#ff6b35"
+              strokeWidth="1.5"
+              opacity="0.3"
+            />
+            <polygon
+              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+              fill="none"
+              stroke="#ff6b35"
+              strokeWidth="1.5"
+              opacity="1"
+            />
+          </svg>
+          <Typography
+            variant="body2"
+            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
+          >
+            Surveyed Outside {selectedYear}
           </Typography>
         </Box>
         <Typography
