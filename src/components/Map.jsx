@@ -18,10 +18,66 @@ const Map = ({
   setSidebarType,
   setShowSidebar,
   setDroneKelpData,
+  selectedYear = 2024,
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  
+  // Store selectedYear in a ref so it's accessible in event handlers
+  const selectedYearRef = useRef(selectedYear);
+  
+  // Update the ref when selectedYear changes
+  useEffect(() => {
+    selectedYearRef.current = selectedYear;
+  }, [selectedYear]);
+  
+  // Update kelp statistics when year changes
+  useEffect(() => {
+    if (!mapRef?.current) return;
+    
+    const mapInstance = mapRef.current;
+    
+    // Check if map is loaded and source exists
+    if (!mapInstance.loaded() || !mapInstance.getSource('kelp-hexagons')) {
+      return;
+    }
+    
+    const source = mapInstance.getSource('kelp-hexagons');
+    
+    if (source && source._data) {
+      const kelpData = source._data;
+      const yearKey = `nKelp_Sum_${selectedYear}`;
+      
+      let minKelp = Infinity;
+      let maxKelp = -Infinity;
+      const kelpValues = [];
+      
+      kelpData.features.forEach((feature) => {
+        const kelpCount = feature.properties[yearKey] || 0;
+        if (feature.properties[yearKey] != null) {
+          kelpValues.push(kelpCount);
+          if (kelpCount < minKelp) minKelp = kelpCount;
+          if (kelpCount > maxKelp) maxKelp = kelpCount;
+        }
+      });
+      
+      // Handle case where no data exists for this year
+      if (kelpValues.length === 0) {
+        minKelp = 0;
+        maxKelp = 0;
+      } else if (minKelp === Infinity) {
+        minKelp = 0;
+      }
+      
+      // Convert pixel values to m² for consistency
+      const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+      setKelpStats({
+        min: Math.round(minKelp * PIXEL_TO_M2),
+        max: Math.round(maxKelp * PIXEL_TO_M2),
+      });
+    }
+  }, [selectedYear, mapRef, setKelpStats]);
 
   useEffect(() => {
     // Prevent re-initialization
@@ -119,25 +175,35 @@ const Map = ({
             data: kelpData,
           });
 
-          // Calculate statistics for nKelp_Sum_2024 data distribution
+          // Calculate statistics for selected year's data distribution
+          const yearKey = `nKelp_Sum_${selectedYear}`;
           let minKelp = Infinity;
           let maxKelp = -Infinity;
           let totalHexagons = 0;
           let hexagonsWithKelp = 0;
           const kelpValues = [];
 
-          kelpData.features.forEach((feature) => {
-            // Filter out features without nKelp_Sum_2024 data
-            kelpData.features = kelpData.features.filter((feature) => {
-              return feature.properties.nKelp_Sum_2024 != null;
-            });
-            const kelpCount = feature.properties.nKelp_Sum_2024 || 0;
+          // Filter out features without data for selected year first
+          const validFeatures = kelpData.features.filter((feature) => {
+            return feature.properties[yearKey] != null;
+          });
+          
+          validFeatures.forEach((feature) => {
+            const kelpCount = feature.properties[yearKey] || 0;
             kelpValues.push(kelpCount);
             if (kelpCount < minKelp) minKelp = kelpCount;
             if (kelpCount > maxKelp) maxKelp = kelpCount;
             if (kelpCount > 0) hexagonsWithKelp++;
             totalHexagons++;
           });
+          
+          // Handle edge cases
+          if (kelpValues.length === 0) {
+            minKelp = 0;
+            maxKelp = 0;
+          } else if (minKelp === Infinity) {
+            minKelp = 0;
+          }
 
           // Calculate median
           const sortedKelp = [...kelpValues].sort((a, b) => a - b);
@@ -158,7 +224,7 @@ const Map = ({
             paint: {
               "fill-color": [
                 "step",
-                ["get", "nKelp_Sum_2024"],
+                ["get", yearKey],
                 "#ffffff", // 0 - white (no kelp)
                 1,
                 d3.interpolateGreens(0.1), // 1+ pixels
@@ -226,18 +292,20 @@ const Map = ({
               // Show popup with feature properties
               const properties = e.features[0].properties;
               const coordinates = e.lngLat;
-              const kelpCount2024 = properties.nKelp_Sum_2024 || 0;
+              const currentYear = selectedYearRef.current;
+              const yearKey = `nKelp_Sum_${currentYear}`;
+              const kelpCount = properties[yearKey] || 0;
               const gridId = properties.GRID_ID || "Unknown";
 
-              const areaM2 = kelpCount2024 * 900; // Convert pixels to m²
+              const areaM2 = kelpCount * 900; // Convert pixels to m²
               const html = `
                 <div style="padding: 10px;">
-                  <h4 style="margin: 0 0 8px 0; color: #333;">Kelp Coverage 2024</h4>
+                  <h4 style="margin: 0 0 8px 0; color: #333;">Kelp Coverage ${currentYear}</h4>
                   <div style="font-size: 18px; font-weight: bold; color: #08519c; margin-bottom: 4px;">
                     ${areaM2.toLocaleString()} m²
                   </div>
                   <div style="font-size: 12px; color: #666; margin-bottom: 4px;">
-                    (${kelpCount2024} pixels)
+                    (${kelpCount} pixels)
                   </div>
                   <div style="font-size: 12px; color: #666;">
                     Grid ID: ${gridId}

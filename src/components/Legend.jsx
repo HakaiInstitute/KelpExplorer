@@ -2,7 +2,7 @@ import { interpolateGreens } from "d3-scale-chromatic";
 import { Paper, Typography, Box, Divider, Checkbox } from "@mui/material";
 import { useState, useEffect } from "react";
 
-const Legend = ({ mapLoaded, kelpStats, map }) => {
+const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   const [satelliteVisible, setSatelliteVisible] = useState(true);
   const [droneVisible, setDroneVisible] = useState(true);
 
@@ -165,7 +165,7 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
             fontSize: "0.7rem",
           }}
         >
-          Landsat imagery (2024)
+          Landsat imagery ({selectedYear})
         </Typography>
         <Typography
           variant="caption"
@@ -239,7 +239,7 @@ const Legend = ({ mapLoaded, kelpStats, map }) => {
             fontSize: "0.7rem",
           }}
         >
-          Drone imagery (2024)
+          Drone imagery (various years)
         </Typography>
       </Box>
     </Paper>

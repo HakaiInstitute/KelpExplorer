@@ -3,6 +3,7 @@ import Map from "./components/Map";
 import Legend from "./components/Legend";
 import Sidebar from "./components/Sidebar";
 import SearchBar from "./components/SearchBar";
+import TimeSlider from "./components/TimeSlider";
 import "./App.css";
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
   const [showSidebar, setShowSidebar] = useState(false);
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon' or 'drone'
   const [droneKelpData, setDroneKelpData] = useState(null);
+  const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
   const mapRef = useRef(null);
 
   return (
@@ -33,7 +35,22 @@ function App() {
       {mapLoaded && <SearchBar mapRef={mapRef} />}
 
       {/* Map Legend */}
-      <Legend mapLoaded={mapLoaded} kelpStats={kelpStats} map={mapRef} />
+      <Legend 
+        mapLoaded={mapLoaded} 
+        kelpStats={kelpStats} 
+        map={mapRef}
+        selectedYear={selectedYear} 
+      />
+
+      {/* Time Slider */}
+      {mapLoaded && (
+        <TimeSlider
+          mapRef={mapRef}
+          droneKelpData={droneKelpData}
+          selectedYear={selectedYear}
+          setSelectedYear={setSelectedYear}
+        />
+      )}
 
       {/* Map container */}
       <Map
@@ -46,6 +63,7 @@ function App() {
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
         setDroneKelpData={setDroneKelpData}
+        selectedYear={selectedYear}
       />
 
       {/* Error display */}

@@ -84,7 +84,10 @@ const DroneChart = ({ selectedDronePolygon, droneKelpData }) => {
     species.forEach((sp, i) => {
       const legendItem = legend
         .append("g")
-        .attr("transform", `translate(${legendStartX + i * legendItemWidth}, 0)`);
+        .attr(
+          "transform",
+          `translate(${legendStartX + i * legendItemWidth}, 0)`
+        );
 
       legendItem
         .append("rect")
