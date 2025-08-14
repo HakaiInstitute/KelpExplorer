@@ -156,17 +156,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             </Box>
           </Box>
         </Box>
-        <Typography
-          variant="caption"
-          sx={{
-            display: "block",
-            mt: 0.5,
-            color: "text.secondary",
-            fontSize: "0.7rem",
-          }}
-        >
-          Landsat imagery ({selectedYear})
-        </Typography>
+
         <Typography
           variant="caption"
           sx={{
@@ -255,17 +245,6 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             Surveyed Outside {selectedYear}
           </Typography>
         </Box>
-        <Typography
-          variant="caption"
-          sx={{
-            display: "block",
-            mt: 0.5,
-            color: "text.secondary",
-            fontSize: "0.7rem",
-          }}
-        >
-          Drone imagery (various years)
-        </Typography>
       </Box>
     </Paper>
   );
