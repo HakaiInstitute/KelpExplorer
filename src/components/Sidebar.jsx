@@ -243,16 +243,16 @@ const Sidebar = ({
             !showLandsatComparison && (
               <Button
                 variant="contained"
-                startIcon={<CompareArrowsIcon />}
+                // startIcon={<CompareArrowsIcon />}
                 onClick={handleCompareWithLandsat}
                 sx={{
                   mb: 2,
-                  background:
-                    "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
-                  "&:hover": {
-                    background:
-                      "linear-gradient(135deg, #5a67d8 0%, #1fb350 100%)",
-                  },
+                  // background:
+                  //   "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
+                  // "&:hover": {
+                  //   background:
+                  //     "linear-gradient(135deg, #5a67d8 0%, #1fb350 100%)",
+                  // },
                 }}
                 fullWidth
               >
@@ -368,21 +368,6 @@ const Sidebar = ({
                 hexagonData={overlappingHexagon}
                 droneYears={getDroneYears()}
               />
-
-              <Typography
-                variant="caption"
-                sx={{
-                  display: "block",
-                  mt: 2,
-                  color: "text.secondary",
-                  fontSize: "0.7rem",
-                  lineHeight: 1.4,
-                }}
-              >
-                Note: Landsat has 30m spatial resolution while drone surveys
-                have cm-level resolution. Differences in detected kelp area may
-                be due to resolution, timing, and methodology differences.
-              </Typography>
             </>
           )}
         </Box>
