@@ -26,6 +26,7 @@ function App() {
         selectedDronePolygon={selectedDronePolygon}
         droneKelpData={droneKelpData}
         setShowSidebar={setShowSidebar}
+        mapRef={mapRef}
       />
 
       {/* Search Bar */}

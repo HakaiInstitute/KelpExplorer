@@ -47,7 +47,7 @@ const Map = ({
 
       // Share the map instance with parent
       if (mapRef) {
-        mapRef.current = map;
+        mapRef.current = map.current;
       }
 
       // Add navigation controls
