@@ -51,36 +51,47 @@ const Sidebar = ({
     }
 
     const map = mapRef.current;
-    
+
     try {
       // Query all rendered drone features to find the selected one
       // We'll use the entire viewport and filter by site name
       const canvas = map.getCanvas();
       const width = canvas.width;
       const height = canvas.height;
-      
+
       // Query the entire viewport for drone polygons
-      const droneFeatures = map.queryRenderedFeatures([[0, 0], [width, height]], {
-        layers: ["drone-polygons-fill"]
-      });
-      
+      const droneFeatures = map.queryRenderedFeatures(
+        [
+          [0, 0],
+          [width, height],
+        ],
+        {
+          layers: ["drone-polygons-fill"],
+        }
+      );
+
       console.log(`Found ${droneFeatures.length} drone features in viewport`);
-      
+
       // Find the drone feature matching the selected site
       const droneFeature = droneFeatures.find(
-        f => f.properties.siteName === selectedDronePolygon.siteName ||
-             f.properties.name === selectedDronePolygon.siteName
+        (f) =>
+          f.properties.siteName === selectedDronePolygon.siteName ||
+          f.properties.name === selectedDronePolygon.siteName
       );
-      
+
       if (!droneFeature) {
-        console.log("Could not find matching drone feature for site:", selectedDronePolygon.siteName);
+        console.log(
+          "Could not find matching drone feature for site:",
+          selectedDronePolygon.siteName
+        );
         setOverlappingHexagon(null);
         return;
       }
-      
+
       // Get the center point of the drone polygon
       const coordinates = droneFeature.geometry.coordinates[0];
-      let sumLng = 0, sumLat = 0;
+      let sumLng = 0,
+        sumLat = 0;
       coordinates.forEach((coord) => {
         sumLng += coord[0];
         sumLat += coord[1];
@@ -91,12 +102,15 @@ const Sidebar = ({
       // Query hexagons at the center point of the drone polygon
       const point = map.project([centerLng, centerLat]);
       const features = map.queryRenderedFeatures(point, {
-        layers: ["kelp-hexagons-fill"]
+        layers: ["kelp-hexagons-fill"],
       });
 
       if (features.length > 0) {
         // Found an overlapping hexagon
-        console.log("Found overlapping hexagon:", features[0].properties.GRID_ID);
+        console.log(
+          "Found overlapping hexagon:",
+          features[0].properties.GRID_ID
+        );
         setOverlappingHexagon(features[0].properties);
       } else {
         // If no hexagon at center, try to find the nearest one
@@ -104,16 +118,19 @@ const Sidebar = ({
         const buffer = 50; // pixels
         const bbox = [
           [point.x - buffer, point.y - buffer],
-          [point.x + buffer, point.y + buffer]
+          [point.x + buffer, point.y + buffer],
         ];
-        
+
         const nearbyFeatures = map.queryRenderedFeatures(bbox, {
-          layers: ["kelp-hexagons-fill"]
+          layers: ["kelp-hexagons-fill"],
         });
 
         if (nearbyFeatures.length > 0) {
           // Use the first nearby hexagon found
-          console.log("Found nearby hexagon:", nearbyFeatures[0].properties.GRID_ID);
+          console.log(
+            "Found nearby hexagon:",
+            nearbyFeatures[0].properties.GRID_ID
+          );
           setOverlappingHexagon(nearbyFeatures[0].properties);
         } else {
           console.log("No overlapping or nearby hexagon found");
@@ -135,11 +152,11 @@ const Sidebar = ({
   // Get years that have drone data for comparison
   const getDroneYears = () => {
     if (!droneKelpData || !selectedDronePolygon) return [];
-    
+
     const siteData = droneKelpData.filter(
       (d) => d.siteName === selectedDronePolygon.siteName
     );
-    
+
     return [...new Set(siteData.map((d) => d.year))].sort();
   };
 
@@ -221,23 +238,27 @@ const Sidebar = ({
           }}
         >
           {/* Compare with Landsat button - only show for drone data */}
-          {sidebarType === "drone" && overlappingHexagon && !showLandsatComparison && (
-            <Button
-              variant="contained"
-              startIcon={<CompareArrowsIcon />}
-              onClick={handleCompareWithLandsat}
-              sx={{
-                mb: 2,
-                background: "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
-                "&:hover": {
-                  background: "linear-gradient(135deg, #5a67d8 0%, #1fb350 100%)",
-                },
-              }}
-              fullWidth
-            >
-              Compare with Landsat Data
-            </Button>
-          )}
+          {sidebarType === "drone" &&
+            overlappingHexagon &&
+            !showLandsatComparison && (
+              <Button
+                variant="contained"
+                startIcon={<CompareArrowsIcon />}
+                onClick={handleCompareWithLandsat}
+                sx={{
+                  mb: 2,
+                  background:
+                    "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
+                  "&:hover": {
+                    background:
+                      "linear-gradient(135deg, #5a67d8 0%, #1fb350 100%)",
+                  },
+                }}
+                fullWidth
+              >
+                Compare with Landsat Data
+              </Button>
+            )}
 
           <Typography
             variant="subtitle1"
@@ -302,8 +323,15 @@ const Sidebar = ({
           {showLandsatComparison && overlappingHexagon && (
             <>
               <Divider sx={{ my: 3 }} />
-              
-              <Box sx={{ mb: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+
+              <Box
+                sx={{
+                  mb: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
                 <Typography
                   variant="subtitle1"
                   sx={{
@@ -332,7 +360,8 @@ const Sidebar = ({
                   fontStyle: "italic",
                 }}
               >
-                Satellite data for overlapping hexagon (Grid ID: {overlappingHexagon.GRID_ID})
+                Satellite data for overlapping hexagon (Grid ID:{" "}
+                {overlappingHexagon.GRID_ID})
               </Typography>
 
               <LandsatComparisonChart
@@ -350,8 +379,9 @@ const Sidebar = ({
                   lineHeight: 1.4,
                 }}
               >
-                Note: Landsat has 30m spatial resolution while drone surveys have cm-level resolution. 
-                Differences in detected kelp area may be due to resolution, timing, and methodology differences.
+                Note: Landsat has 30m spatial resolution while drone surveys
+                have cm-level resolution. Differences in detected kelp area may
+                be due to resolution, timing, and methodology differences.
               </Typography>
             </>
           )}

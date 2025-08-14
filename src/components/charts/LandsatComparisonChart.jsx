@@ -13,13 +13,13 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
     // Extract Landsat data for the years that have drone data
     const landsatData = [];
     const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-    
-    droneYears.forEach(year => {
+
+    droneYears.forEach((year) => {
       const key = `nKelp_Sum_${year}`;
       if (hexagonData[key] !== undefined) {
         landsatData.push({
           year: year,
-          value: hexagonData[key] * PIXEL_TO_M2
+          value: hexagonData[key] * PIXEL_TO_M2,
         });
       }
     });
@@ -36,16 +36,17 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
     }
 
     // Calculate linear regression
-    const years = landsatData.map(d => d.year);
-    const values = landsatData.map(d => d.value);
-    
+    const years = landsatData.map((d) => d.year);
+    const values = landsatData.map((d) => d.value);
+
     const n = years.length;
     const sumX = years.reduce((a, b) => a + b, 0);
     const sumY = values.reduce((a, b) => a + b, 0);
     const sumXY = years.reduce((acc, x, i) => acc + x * values[i], 0);
     const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
 
-    const slope = n > 1 ? (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX) : 0;
+    const slope =
+      n > 1 ? (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX) : 0;
     const intercept = n > 1 ? (sumY - slope * sumX) / n : values[0];
 
     // Generate regression line points
@@ -68,10 +69,7 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
     // Create scales
-    const xScale = d3.scaleBand()
-      .domain(years)
-      .range([0, width])
-      .padding(0.1);
+    const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
 
     const yScale = d3
       .scaleLinear()
@@ -105,7 +103,8 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       .text("Kelp Coverage (m²)");
 
     // Add bars with gradient fill for distinction
-    const gradient = svg.append("defs")
+    const gradient = svg
+      .append("defs")
       .append("linearGradient")
       .attr("id", "landsatGradient")
       .attr("x1", "0%")
@@ -113,12 +112,14 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       .attr("y1", "0%")
       .attr("y2", "100%");
 
-    gradient.append("stop")
+    gradient
+      .append("stop")
       .attr("offset", "0%")
       .style("stop-color", "#10b981")
       .style("stop-opacity", 1);
 
-    gradient.append("stop")
+    gradient
+      .append("stop")
       .attr("offset", "100%")
       .style("stop-color", "#059669")
       .style("stop-opacity", 1);
@@ -138,7 +139,7 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       .on("mouseover", function (event, d) {
         // Highlight bar on hover
         d3.select(this).attr("opacity", 1);
-        
+
         const tooltip = d3
           .select("body")
           .append("div")
@@ -156,7 +157,9 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
         tooltip.transition().duration(200).style("opacity", 0.9);
 
         tooltip
-          .html(`Year: ${d.year}<br/>Landsat Area: ${d.value.toLocaleString()} m²`)
+          .html(
+            `Year: ${d.year}<br/>Landsat Area: ${d.value.toLocaleString()} m²`
+          )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
       })
@@ -198,7 +201,9 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
         .style("fill", trendColor)
         .style("font-weight", "500")
         .text(
-          `Landsat Trend: ${trendText} (${slope > 0 ? "+" : "-"}${Math.round(changePerYear).toLocaleString()} m²/year)`
+          `Landsat Trend: ${trendText} (${slope > 0 ? "+" : "-"}${Math.round(
+            changePerYear
+          ).toLocaleString()} m²/year)`
         );
     }
 
@@ -212,7 +217,6 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       .style("fill", "#6b7280")
       .style("font-style", "italic")
       .text("Landsat 30m resolution");
-
   }, [hexagonData, droneYears]);
 
   return <svg ref={svgRef}></svg>;
