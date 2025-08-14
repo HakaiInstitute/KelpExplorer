@@ -45,8 +45,8 @@ const DroneChart = ({ selectedDronePolygon, droneKelpData }) => {
       return yearData;
     });
 
-    // Set dimensions and margins
-    const margin = { top: 20, right: 120, bottom: 60, left: 60 };
+    // Set dimensions and margins - adjusted for top legend
+    const margin = { top: 50, right: 30, bottom: 60, left: 60 };
     const width = 360 - margin.left - margin.right;
     const height = 300 - margin.top - margin.bottom;
 
@@ -72,6 +72,34 @@ const DroneChart = ({ selectedDronePolygon, droneKelpData }) => {
       .scaleOrdinal()
       .domain(species)
       .range(["#3b82f6", "#f59e0b", "#8b5cf6"]);
+
+    // Add horizontal legend at the top
+    const legend = svg
+      .append("g")
+      .attr("transform", `translate(${width / 2}, -30)`);
+
+    const legendItemWidth = 80;
+    const legendStartX = -(species.length * legendItemWidth) / 2;
+
+    species.forEach((sp, i) => {
+      const legendItem = legend
+        .append("g")
+        .attr("transform", `translate(${legendStartX + i * legendItemWidth}, 0)`);
+
+      legendItem
+        .append("rect")
+        .attr("width", 12)
+        .attr("height", 12)
+        .attr("fill", colorScale(sp));
+
+      legendItem
+        .append("text")
+        .attr("x", 16)
+        .attr("y", 9)
+        .style("font-size", "11px")
+        .style("alignment-baseline", "middle")
+        .text(sp);
+    });
 
     // Stack the data
     const stack = d3
@@ -106,12 +134,6 @@ const DroneChart = ({ selectedDronePolygon, droneKelpData }) => {
       .style("text-anchor", "middle")
       .style("font-size", "12px")
       .text("Area (m²)");
-
-    // svg.append("text")
-    //   .attr("transform", `translate(${width / 2}, ${height + margin.bottom})`)
-    //   .style("text-anchor", "middle")
-    //   .style("font-size", "12px")
-    //   .text("Year");
 
     // Create groups for each species
     const groups = svg
@@ -196,54 +218,6 @@ const DroneChart = ({ selectedDronePolygon, droneKelpData }) => {
       .attr("stroke-dasharray", "5,5")
       .attr("d", lineGenerator)
       .attr("opacity", 0.7);
-
-    // Add legend
-    const legend = svg
-      .append("g")
-      .attr("transform", `translate(${width + 10}, 10)`);
-
-    // Species legend
-    species.forEach((sp, i) => {
-      const legendRow = legend
-        .append("g")
-        .attr("transform", `translate(0, ${i * 20})`);
-
-      legendRow
-        .append("rect")
-        .attr("width", 15)
-        .attr("height", 15)
-        .attr("fill", colorScale(sp));
-
-      legendRow
-        .append("text")
-        .attr("x", 20)
-        .attr("y", 12)
-        .style("font-size", "12px")
-        .text(sp);
-    });
-
-    // Trend line legend
-    // const trendLegend = legend
-    //   .append("g")
-    //   .attr("transform", `translate(0, ${(species.length + 0.5) * 20})`);
-
-    // trendLegend
-    //   .append("line")
-    //   .attr("x1", 0)
-    //   .attr("x2", 15)
-    //   .attr("y1", 7)
-    //   .attr("y2", 7)
-    //   .attr("stroke", "#ef4444")
-    //   .attr("stroke-width", 2)
-    //   .attr("stroke-dasharray", "5,5")
-    //   .attr("opacity", 0.7);
-
-    // trendLegend
-    //   .append("text")
-    //   .attr("x", 20)
-    //   .attr("y", 12)
-    //   .style("font-size", "12px")
-    //   .text("Trend");
 
     // Add trend information text
     const trendText =
