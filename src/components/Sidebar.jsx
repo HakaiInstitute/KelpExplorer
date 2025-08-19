@@ -360,8 +360,7 @@ const Sidebar = ({
                   fontStyle: "italic",
                 }}
               >
-                Satellite data for overlapping hexagon (Grid ID:{" "}
-                {overlappingHexagon.GRID_ID})
+                Satellite data for overlapping hexagon
               </Typography>
 
               <LandsatComparisonChart
