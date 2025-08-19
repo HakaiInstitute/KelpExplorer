@@ -23,36 +23,36 @@ const Map = ({
   const mapContainer = useRef(null);
   const map = useRef(null);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
-  
+
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
-  
+
   // Update the ref when selectedYear changes
   useEffect(() => {
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
-  
+
   // Update kelp statistics when year changes
   useEffect(() => {
     if (!mapRef?.current) return;
-    
+
     const mapInstance = mapRef.current;
-    
+
     // Check if map is loaded and source exists
-    if (!mapInstance.loaded() || !mapInstance.getSource('kelp-hexagons')) {
+    if (!mapInstance.loaded() || !mapInstance.getSource("kelp-hexagons")) {
       return;
     }
-    
-    const source = mapInstance.getSource('kelp-hexagons');
-    
+
+    const source = mapInstance.getSource("kelp-hexagons");
+
     if (source && source._data) {
       const kelpData = source._data;
       const yearKey = `nKelp_Sum_${selectedYear}`;
-      
+
       let minKelp = Infinity;
       let maxKelp = -Infinity;
       const kelpValues = [];
-      
+
       kelpData.features.forEach((feature) => {
         const kelpCount = feature.properties[yearKey] || 0;
         if (feature.properties[yearKey] != null) {
@@ -61,7 +61,7 @@ const Map = ({
           if (kelpCount > maxKelp) maxKelp = kelpCount;
         }
       });
-      
+
       // Handle case where no data exists for this year
       if (kelpValues.length === 0) {
         minKelp = 0;
@@ -69,7 +69,7 @@ const Map = ({
       } else if (minKelp === Infinity) {
         minKelp = 0;
       }
-      
+
       // Convert pixel values to m² for consistency
       const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
       setKelpStats({
@@ -124,13 +124,14 @@ const Map = ({
         setMapLoaded(true); // Keep this for parent component
         // Don't show the map yet - wait until after bounds are set
 
-        // Load drone kelp area data
+        // Load drone kelp area data first
+        let parsedDroneData = null;
         try {
           const droneDataResponse = await fetch(
             `${import.meta.env.BASE_URL}kelp_area_yearly_data.csv`
           );
           const droneDataText = await droneDataResponse.text();
-          const parsedDroneData = d3.csvParse(droneDataText, (d) => ({
+          parsedDroneData = d3.csvParse(droneDataText, (d) => ({
             year: +d.year,
             siteName: d.siteName,
             species: d.species,
@@ -187,7 +188,7 @@ const Map = ({
           const validFeatures = kelpData.features.filter((feature) => {
             return feature.properties[yearKey] != null;
           });
-          
+
           validFeatures.forEach((feature) => {
             const kelpCount = feature.properties[yearKey] || 0;
             kelpValues.push(kelpCount);
@@ -196,7 +197,7 @@ const Map = ({
             if (kelpCount > 0) hexagonsWithKelp++;
             totalHexagons++;
           });
-          
+
           // Handle edge cases
           if (kelpValues.length === 0) {
             minKelp = 0;

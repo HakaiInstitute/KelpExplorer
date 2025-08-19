@@ -40,72 +40,80 @@ const TimeSlider = ({
 
     const map = mapRef.current;
 
-    // Update hexagon fill based on selected year
-    if (map.getLayer("kelp-hexagons-fill")) {
-      // Update the fill color expression to use the selected year's data
-      const yearKey = `nKelp_Sum_${selectedYear}`;
+    // Add a small delay to ensure layers are loaded
+    const updateMapLayers = () => {
+      // Update hexagon fill based on selected year
+      if (map.getLayer("kelp-hexagons-fill")) {
+        // Update the fill color expression to use the selected year's data
+        const yearKey = `nKelp_Sum_${selectedYear}`;
 
-      // Use d3.interpolateGreens for consistent green color scale
-      map.setPaintProperty("kelp-hexagons-fill", "fill-color", [
-        "step",
-        ["get", yearKey],
-        "#ffffff", // 0 - white (no kelp)
-        1,
-        d3.interpolateGreens(0.1), // 1+ pixels
-        10,
-        d3.interpolateGreens(0.2), // 10+ pixels
-        25,
-        d3.interpolateGreens(0.3), // 25+ pixels
-        50,
-        d3.interpolateGreens(0.4), // 50+ pixels
-        75,
-        d3.interpolateGreens(0.5), // 75+ pixels
-        100,
-        d3.interpolateGreens(0.6), // 100+ pixels
-        150,
-        d3.interpolateGreens(0.7), // 150+ pixels
-        200,
-        d3.interpolateGreens(0.8), // 200+ pixels
-        250,
-        d3.interpolateGreens(0.9), // 250+ pixels
-        300,
-        d3.interpolateGreens(1.0), // 300+ pixels (darkest)
-      ]);
-    }
+        // Use d3.interpolateGreens for consistent green color scale
+        map.setPaintProperty("kelp-hexagons-fill", "fill-color", [
+          "step",
+          ["get", yearKey],
+          "#ffffff", // 0 - white (no kelp)
+          1,
+          d3.interpolateGreens(0.1), // 1+ pixels
+          10,
+          d3.interpolateGreens(0.2), // 10+ pixels
+          25,
+          d3.interpolateGreens(0.3), // 25+ pixels
+          50,
+          d3.interpolateGreens(0.4), // 50+ pixels
+          75,
+          d3.interpolateGreens(0.5), // 75+ pixels
+          100,
+          d3.interpolateGreens(0.6), // 100+ pixels
+          150,
+          d3.interpolateGreens(0.7), // 150+ pixels
+          200,
+          d3.interpolateGreens(0.8), // 200+ pixels
+          250,
+          d3.interpolateGreens(0.9), // 250+ pixels
+          300,
+          d3.interpolateGreens(1.0), // 300+ pixels (darkest)
+        ]);
+      }
 
-    // Update drone polygons based on whether they have data for this year
-    if (map.getLayer("drone-polygons-fill")) {
-      // Get all drone sites that have data for the selected year
-      const sitesWithData = new Set(
-        droneKelpData
-          ?.filter((d) => d.year === selectedYear)
-          .map((d) => d.siteName) || []
-      );
+      // Update drone polygons based on whether they have data for this year
+      if (map.getLayer("drone-polygons-fill")) {
+        // Get all drone sites that have data for the selected year
+        const sitesWithData = new Set(
+          droneKelpData
+            ?.filter((d) => d.year === selectedYear)
+            .map((d) => d.siteName) || []
+        );
 
-      // Update fill opacity - 0 for no data (outline only), 0.3 for has data
-      map.setPaintProperty("drone-polygons-fill", "fill-opacity", [
-        "case",
-        ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
-        0.3, // Has data for this year
-        0, // No data for this year - outline only
-      ]);
+        console.log(
+          `Updating drone polygons for year ${selectedYear}, sites with data:`,
+          Array.from(sitesWithData)
+        );
 
-      // Update outline to show different styles
-      map.setPaintProperty("drone-polygons-outline", "line-dasharray", [
-        "case",
-        ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
-        ["literal", [1, 0]], // Solid line for sites with data
-        ["literal", [1, 0]], // Dashed line for sites without data
-      ]);
+        // Update fill opacity - 0 for no data (outline only), 0.3 for has data
+        map.setPaintProperty("drone-polygons-fill", "fill-opacity", [
+          "case",
+          ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
+          0.3, // Has data for this year
+          0, // No data for this year - outline only
+        ]);
 
-      // Update outline opacity
-      map.setPaintProperty("drone-polygons-outline", "line-opacity", [
-        "case",
-        ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
-        1, // Full opacity for sites with data
-        0.5, // Reduced opacity for sites without data
-      ]);
-    }
+        // Update outline to show dashed style for sites without data
+        map.setPaintProperty("drone-polygons-outline", "line-dasharray", [
+          "case",
+          ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
+          ["literal", [1, 0]], // Solid line for sites with data
+          ["literal", [1, 0]], // Dashed line for sites without data
+        ]);
+      }
+    };
+
+    // Try to update immediately
+    updateMapLayers();
+
+    // Also try with a delay in case layers aren't ready yet
+    const timeout = setTimeout(updateMapLayers, 500);
+
+    return () => clearTimeout(timeout);
   }, [selectedYear, mapRef, droneKelpData]);
 
   // Auto-play functionality
