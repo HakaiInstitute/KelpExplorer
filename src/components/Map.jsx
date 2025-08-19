@@ -19,6 +19,7 @@ const Map = ({
   setShowSidebar,
   setDroneKelpData,
   selectedYear = 2024,
+  setOverallMaxKelp,
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -31,8 +32,8 @@ const Map = ({
   useEffect(() => {
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
-
-  // Update kelp statistics when year changes
+  
+  // Calculate overall min/max across all years (for consistent legend scale)
   useEffect(() => {
     if (!mapRef?.current) return;
 
@@ -47,37 +48,43 @@ const Map = ({
 
     if (source && source._data) {
       const kelpData = source._data;
-      const yearKey = `nKelp_Sum_${selectedYear}`;
+      
+      let overallMin = Infinity;
+      let overallMax = -Infinity;
 
-      let minKelp = Infinity;
-      let maxKelp = -Infinity;
-      const kelpValues = [];
-
-      kelpData.features.forEach((feature) => {
-        const kelpCount = feature.properties[yearKey] || 0;
-        if (feature.properties[yearKey] != null) {
-          kelpValues.push(kelpCount);
-          if (kelpCount < minKelp) minKelp = kelpCount;
-          if (kelpCount > maxKelp) maxKelp = kelpCount;
-        }
-      });
-
-      // Handle case where no data exists for this year
-      if (kelpValues.length === 0) {
-        minKelp = 0;
-        maxKelp = 0;
-      } else if (minKelp === Infinity) {
-        minKelp = 0;
+      // Check all years from 1985 to 2024
+      for (let year = 1985; year <= 2024; year++) {
+        const yearKey = `nKelp_Sum_${year}`;
+        
+        kelpData.features.forEach((feature) => {
+          if (feature.properties[yearKey] != null) {
+            const kelpCount = feature.properties[yearKey] || 0;
+            if (kelpCount < overallMin) overallMin = kelpCount;
+            if (kelpCount > overallMax) overallMax = kelpCount;
+          }
+        });
       }
+
+      // Handle edge cases
+      if (overallMin === Infinity) {
+        overallMin = 0;
+      }
+
+      // Store the max for color scaling
+      setOverallMaxKelp(overallMax);
 
       // Convert pixel values to m² for consistency
       const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+      
+      console.log(`Overall stats across all years: min=${overallMin} pixels, max=${overallMax} pixels`);
+      console.log(`Converted: min=0 m², max=${Math.round(overallMax * PIXEL_TO_M2)} m²`);
+      
       setKelpStats({
-        min: Math.round(minKelp * PIXEL_TO_M2),
-        max: Math.round(maxKelp * PIXEL_TO_M2),
+        min: 0, // Always start from 0 for clarity
+        max: Math.round(overallMax * PIXEL_TO_M2),
       });
     }
-  }, [selectedYear, mapRef, setKelpStats]);
+  }, [mapRef, setKelpStats]); // Only run once when map is ready
 
   useEffect(() => {
     // Prevent re-initialization
@@ -176,48 +183,56 @@ const Map = ({
             data: kelpData,
           });
 
-          // Calculate statistics for selected year's data distribution
-          const yearKey = `nKelp_Sum_${selectedYear}`;
-          let minKelp = Infinity;
-          let maxKelp = -Infinity;
-          let totalHexagons = 0;
-          let hexagonsWithKelp = 0;
-          const kelpValues = [];
+          // Calculate statistics across ALL years for consistent scale
+          let overallMinKelp = Infinity;
+          let overallMaxKelpValue = -Infinity;
 
-          // Filter out features without data for selected year first
-          const validFeatures = kelpData.features.filter((feature) => {
-            return feature.properties[yearKey] != null;
-          });
-
-          validFeatures.forEach((feature) => {
-            const kelpCount = feature.properties[yearKey] || 0;
-            kelpValues.push(kelpCount);
-            if (kelpCount < minKelp) minKelp = kelpCount;
-            if (kelpCount > maxKelp) maxKelp = kelpCount;
-            if (kelpCount > 0) hexagonsWithKelp++;
-            totalHexagons++;
-          });
-
-          // Handle edge cases
-          if (kelpValues.length === 0) {
-            minKelp = 0;
-            maxKelp = 0;
-          } else if (minKelp === Infinity) {
-            minKelp = 0;
+          // Check all years from 1985 to 2024
+          for (let year = 1985; year <= 2024; year++) {
+            const yearKey = `nKelp_Sum_${year}`;
+            
+            kelpData.features.forEach((feature) => {
+              if (feature.properties[yearKey] != null) {
+                const kelpCount = feature.properties[yearKey] || 0;
+                if (kelpCount < overallMinKelp) overallMinKelp = kelpCount;
+                if (kelpCount > overallMaxKelpValue) overallMaxKelpValue = kelpCount;
+              }
+            });
           }
 
-          // Calculate median
-          const sortedKelp = [...kelpValues].sort((a, b) => a - b);
-          const median = sortedKelp[Math.floor(sortedKelp.length / 2)];
+          // Handle edge cases
+          if (overallMinKelp === Infinity) {
+            overallMinKelp = 0;
+          }
+
+          // Store the max for color scaling
+          setOverallMaxKelp(overallMaxKelpValue);
 
           // Convert pixel values to m² for consistency
           const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+          
+          console.log(`Initial overall stats: min=${overallMinKelp} pixels, max=${overallMaxKelpValue} pixels`);
+          console.log(`Initial converted: min=0 m², max=${Math.round(overallMaxKelpValue * PIXEL_TO_M2)} m²`);
+          
           setKelpStats({
-            min: Math.round(minKelp * PIXEL_TO_M2),
-            max: Math.round(maxKelp * PIXEL_TO_M2),
+            min: 0, // Always start from 0 for clarity
+            max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
           });
 
-          // Add a fill layer for the hexagons with BuGn color scheme
+          // Create color steps based on the overall maximum
+          // Use 10 steps from 0 to max
+          const colorSteps = [];
+          colorSteps.push("#ffffff"); // Start with white for 0
+          
+          for (let i = 1; i <= 10; i++) {
+            const threshold = Math.round((overallMaxKelpValue * i) / 10);
+            colorSteps.push(threshold);
+            colorSteps.push(d3.interpolateGreens(i / 10));
+          }
+
+          // Add a fill layer for the hexagons with dynamic color scale
+          // Use the selected year for initial display
+          const displayYearKey = `nKelp_Sum_${selectedYear}`;
           map.current.addLayer({
             id: "kelp-hexagons-fill",
             type: "fill",
@@ -225,28 +240,8 @@ const Map = ({
             paint: {
               "fill-color": [
                 "step",
-                ["get", yearKey],
-                "#ffffff", // 0 - white (no kelp)
-                1,
-                d3.interpolateGreens(0.1), // 1+ pixels
-                10,
-                d3.interpolateGreens(0.2), // 10+ pixels
-                25,
-                d3.interpolateGreens(0.3), // 25+ pixels
-                50,
-                d3.interpolateGreens(0.4), // 50+ pixels
-                75,
-                d3.interpolateGreens(0.5), // 75+ pixels
-                100,
-                d3.interpolateGreens(0.6), // 100+ pixels
-                150,
-                d3.interpolateGreens(0.7), // 150+ pixels
-                200,
-                d3.interpolateGreens(0.8), // 200+ pixels
-                250,
-                d3.interpolateGreens(0.9), // 250+ pixels
-                300,
-                d3.interpolateGreens(1.0), // 300+ pixels (darkest)
+                ["get", displayYearKey],
+                ...colorSteps
               ],
               "fill-opacity": 0.7,
             },

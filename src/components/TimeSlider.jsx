@@ -18,6 +18,7 @@ const TimeSlider = ({
   droneKelpData,
   selectedYear,
   setSelectedYear,
+  overallMaxKelp, // Add this prop
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
@@ -47,31 +48,28 @@ const TimeSlider = ({
         // Update the fill color expression to use the selected year's data
         const yearKey = `nKelp_Sum_${selectedYear}`;
 
-        // Use d3.interpolateGreens for consistent green color scale
+        // Create dynamic color steps based on the overall maximum
+        const colorSteps = [];
+        colorSteps.push("#ffffff"); // Start with white for 0
+        
+        if (overallMaxKelp && overallMaxKelp > 0) {
+          for (let i = 1; i <= 10; i++) {
+            const threshold = Math.round((overallMaxKelp * i) / 10);
+            colorSteps.push(threshold);
+            colorSteps.push(d3.interpolateGreens(i / 10));
+          }
+        } else {
+          // Fallback to default scale if max not available yet
+          for (let i = 1; i <= 10; i++) {
+            colorSteps.push(i * 100);
+            colorSteps.push(d3.interpolateGreens(i / 10));
+          }
+        }
+
         map.setPaintProperty("kelp-hexagons-fill", "fill-color", [
           "step",
           ["get", yearKey],
-          "#ffffff", // 0 - white (no kelp)
-          1,
-          d3.interpolateGreens(0.1), // 1+ pixels
-          10,
-          d3.interpolateGreens(0.2), // 10+ pixels
-          25,
-          d3.interpolateGreens(0.3), // 25+ pixels
-          50,
-          d3.interpolateGreens(0.4), // 50+ pixels
-          75,
-          d3.interpolateGreens(0.5), // 75+ pixels
-          100,
-          d3.interpolateGreens(0.6), // 100+ pixels
-          150,
-          d3.interpolateGreens(0.7), // 150+ pixels
-          200,
-          d3.interpolateGreens(0.8), // 200+ pixels
-          250,
-          d3.interpolateGreens(0.9), // 250+ pixels
-          300,
-          d3.interpolateGreens(1.0), // 300+ pixels (darkest)
+          ...colorSteps
         ]);
       }
 

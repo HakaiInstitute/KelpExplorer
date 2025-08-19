@@ -16,6 +16,7 @@ function App() {
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon' or 'drone'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
+  const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const mapRef = useRef(null);
 
   return (
@@ -49,6 +50,7 @@ function App() {
           droneKelpData={droneKelpData}
           selectedYear={selectedYear}
           setSelectedYear={setSelectedYear}
+          overallMaxKelp={overallMaxKelp}
         />
       )}
 
@@ -64,6 +66,7 @@ function App() {
         setShowSidebar={setShowSidebar}
         setDroneKelpData={setDroneKelpData}
         selectedYear={selectedYear}
+        setOverallMaxKelp={setOverallMaxKelp}
       />
 
       {/* Error display */}
