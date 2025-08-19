@@ -153,10 +153,6 @@ const TimeSlider = ({
   };
 
   // Custom marks for the slider to show where drone data exists
-  const marks = Array.from(availableDroneYears).map((year) => ({
-    value: year,
-    label: null, // We'll show these as dots
-  }));
 
   return (
     <Paper
@@ -224,16 +220,8 @@ const TimeSlider = ({
             min={minYear}
             max={maxYear}
             step={1}
-            marks={marks}
             valueLabelDisplay="auto"
             sx={{
-              "& .MuiSlider-mark": {
-                backgroundColor: "#ff6b35",
-                height: 8,
-                width: 8,
-                borderRadius: "50%",
-                transform: "translateX(-50%) translateY(-50%)",
-              },
               "& .MuiSlider-track": {
                 background: "linear-gradient(90deg, #667eea 0%, #22c55e 100%)",
               },
@@ -249,38 +237,6 @@ const TimeSlider = ({
         </Box>
 
         {/* Data availability indicator */}
-        <Box
-          sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 100 }}
-        >
-          <Typography variant="caption" color="text.secondary">
-            Data:
-          </Typography>
-          <Box sx={{ display: "flex", gap: 0.5 }}>
-            <Tooltip title="Landsat data available">
-              <Box
-                sx={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: "50%",
-                  background:
-                    "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
-                }}
-              />
-            </Tooltip>
-            {availableDroneYears.has(selectedYear) && (
-              <Tooltip title="Drone data available">
-                <Box
-                  sx={{
-                    width: 12,
-                    height: 12,
-                    borderRadius: "50%",
-                    backgroundColor: "#ff6b35",
-                  }}
-                />
-              </Tooltip>
-            )}
-          </Box>
-        </Box>
       </Box>
 
       {/* Legend for temporal data */}

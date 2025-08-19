@@ -81,7 +81,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       {/* Satellite Data Section */}
       <Box sx={{ mb: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          <Checkbox
+          {/* <Checkbox
             checked={satelliteVisible}
             onChange={(e) => setSatelliteVisible(e.target.checked)}
             size="small"
@@ -90,7 +90,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
               mr: 1,
               "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
-          />
+          /> */}
           <Typography
             variant="subtitle2"
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
@@ -176,7 +176,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       {/* Drone Data Section */}
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          <Checkbox
+          {/* <Checkbox
             checked={droneVisible}
             onChange={(e) => setDroneVisible(e.target.checked)}
             size="small"
@@ -185,14 +185,27 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
               mr: 1,
               "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
-          />
-          <Typography
-            variant="subtitle2"
-            sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-            onClick={() => setDroneVisible(!droneVisible)}
-          >
-            Drone Survey Coverage
-          </Typography>
+          /> */}
+          <Box>
+            <Typography
+              variant="subtitle2"
+              sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
+              onClick={() => setDroneVisible(!droneVisible)}
+            >
+              Drone Survey Coverage
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: "0.65rem",
+                color: "text.secondary",
+                fontStyle: "italic",
+                display: "block",
+              }}
+            >
+              (2017-2024)
+            </Typography>
+          </Box>
         </Box>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
