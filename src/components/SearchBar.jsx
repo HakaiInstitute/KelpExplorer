@@ -154,7 +154,7 @@ const SearchBar = ({ mapRef }) => {
       elevation={3}
       sx={{
         position: "absolute",
-        top: 20,
+        top: 10,
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 1000,
@@ -163,7 +163,7 @@ const SearchBar = ({ mapRef }) => {
         backdropFilter: "blur(10px)",
       }}
     >
-      <Box sx={{ p: 2 }}>
+      <Box sx={{ p: 1 }}>
         <Autocomplete
           freeSolo
           options={options}
