@@ -119,6 +119,21 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
               "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
           /> */}
+          {/* Hexagon shape */}
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ flexShrink: 0, marginRight: 8 }}
+          >
+            <polygon
+              points="6,12 9,6 15,6 18,12 15,18 9,18"
+              fill={interpolateGreens(0.6)}
+              stroke="#000"
+              strokeWidth="0.5"
+              opacity="0.7"
+            />
+          </svg>
           <Typography
             variant="subtitle2"
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
@@ -130,21 +145,6 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
 
         {/* Gradient bar with hexagon */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {/* Hexagon shape */}
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginTop: -19 }}
-          >
-            <polygon
-              points="6,12 9,6 15,6 18,12 15,18 9,18"
-              fill={interpolateGreens(0.6)}
-              stroke="#000"
-              strokeWidth="0.5"
-              opacity="0.7"
-            />
-          </svg>
           <Box sx={{ flex: 1 }}>
             <Box
               sx={{
@@ -204,16 +204,27 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       {/* Drone Data Section */}
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          {/* <Checkbox
-            checked={droneVisible}
-            onChange={(e) => setDroneVisible(e.target.checked)}
-            size="small"
-            sx={{
-              p: 0,
-              mr: 1,
-              "& .MuiSvgIcon-root": { fontSize: 18 },
-            }}
-          /> */}
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ marginRight: 8 }}
+          >
+            <polygon
+              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+              fill="none"
+              stroke="#ff6b35"
+              strokeWidth="1.5"
+              opacity="0.3"
+            />
+            <polygon
+              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+              fill="none"
+              stroke="#ff6b35"
+              strokeWidth="1.5"
+              opacity="1"
+            />
+          </svg>
           <Box>
             <Typography
               variant="subtitle2"
@@ -235,57 +246,6 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             </Typography>
           </Box>
         </Box>
-
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {/* Irregular polygon shape mimicking drone survey area */}
-          <svg width="24" height="24" viewBox="0 0 24 24">
-            <polygon
-              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
-              fill="#ff6b35"
-              stroke="#ff6b35"
-              strokeWidth="1.5"
-              opacity="0.3"
-            />
-            <polygon
-              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
-              fill="none"
-              stroke="#ff6b35"
-              strokeWidth="1.5"
-              opacity="1"
-            />
-          </svg>
-          <Typography
-            variant="body2"
-            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
-          >
-            Surveyed in {selectedYear}
-          </Typography>
-        </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {/* Irregular polygon shape mimicking drone survey area */}
-          <svg width="24" height="24" viewBox="0 0 24 24">
-            <polygon
-              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
-              fill="none"
-              stroke="#ff6b35"
-              strokeWidth="1.5"
-              opacity="0.3"
-            />
-            <polygon
-              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
-              fill="none"
-              stroke="#ff6b35"
-              strokeWidth="1.5"
-              opacity="1"
-            />
-          </svg>
-          <Typography
-            variant="body2"
-            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
-          >
-            Surveyed Outside {selectedYear}
-          </Typography>
-        </Box>
       </Box>
 
       <Divider sx={{ my: 1.5 }} />
@@ -293,6 +253,27 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       {/* ACO (Airplane) Data Section */}
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ marginRight: 8 }}
+          >
+            <polygon
+              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
+              fill="none"
+              stroke="#8b4789"
+              strokeWidth="1.5"
+              opacity="0.3"
+            />
+            <polygon
+              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
+              fill="none"
+              stroke="#8b4789"
+              strokeWidth="1.5"
+              opacity="1"
+            />
+          </svg>
           <Box>
             <Typography
               variant="subtitle2"
@@ -313,57 +294,6 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
               (2020-2023)
             </Typography>
           </Box>
-        </Box>
-
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {/* Irregular polygon shape for ACO survey area */}
-          <svg width="24" height="24" viewBox="0 0 24 24">
-            <polygon
-              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
-              fill="#8b4789"
-              stroke="#8b4789"
-              strokeWidth="1.5"
-              opacity="0.3"
-            />
-            <polygon
-              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
-              fill="none"
-              stroke="#8b4789"
-              strokeWidth="1.5"
-              opacity="1"
-            />
-          </svg>
-          <Typography
-            variant="body2"
-            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
-          >
-            Surveyed in {selectedYear}
-          </Typography>
-        </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          {/* Irregular polygon shape for ACO survey area */}
-          <svg width="24" height="24" viewBox="0 0 24 24">
-            <polygon
-              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
-              fill="none"
-              stroke="#8b4789"
-              strokeWidth="1.5"
-              opacity="0.3"
-            />
-            <polygon
-              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
-              fill="none"
-              stroke="#8b4789"
-              strokeWidth="1.5"
-              opacity="1"
-            />
-          </svg>
-          <Typography
-            variant="body2"
-            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
-          >
-            Surveyed Outside {selectedYear}
-          </Typography>
         </Box>
       </Box>
     </Paper>
