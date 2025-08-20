@@ -91,7 +91,7 @@ const TimeSlider = ({
         map.setPaintProperty("drone-polygons-fill", "fill-opacity", [
           "case",
           ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
-          0.3, // Has data for this year
+          0.0, // Has data for this year
           0, // No data for this year - outline only
         ]);
 

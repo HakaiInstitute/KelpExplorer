@@ -437,7 +437,7 @@ const Map = ({
               source: "aco-polygons",
               paint: {
                 "fill-color": "#8b4789", // Purple color for ACO areas
-                "fill-opacity": 0.3,
+                "fill-opacity": 0.0,
               },
             });
 
@@ -450,24 +450,6 @@ const Map = ({
                 "line-color": "#8b4789",
                 "line-width": 2,
                 "line-opacity": 1,
-              },
-            });
-
-            // Add labels for ACO polygons
-            map.current.addLayer({
-              id: "aco-polygons-labels",
-              type: "symbol",
-              source: "aco-polygons",
-              layout: {
-                "text-field": ["get", "Regn_name"],
-                "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
-                "text-size": 12,
-                "text-anchor": "center",
-              },
-              paint: {
-                "text-color": "#8b4789",
-                "text-halo-color": "#ffffff",
-                "text-halo-width": 2,
               },
             });
 
@@ -568,8 +550,8 @@ const Map = ({
             map.current.setPaintProperty("aco-polygons-fill", "fill-opacity", [
               "case",
               ["boolean", ["feature-state", "hover"], false],
-              0.5,
               0.3,
+              0.0,
             ]);
           } catch (error) {
             console.error("Error loading ACO data:", error);
@@ -600,7 +582,7 @@ const Map = ({
               source: "drone-polygons",
               paint: {
                 "fill-color": "#ff6b35", // Orange color for drone areas
-                "fill-opacity": 0.3,
+                "fill-opacity": 0.0,
               },
             });
 
@@ -731,7 +713,7 @@ const Map = ({
             map.current.setPaintProperty(
               "drone-polygons-fill",
               "fill-opacity",
-              ["case", ["boolean", ["feature-state", "hover"], false], 0.5, 0.3]
+              ["case", ["boolean", ["feature-state", "hover"], false], 0.3, 0.0]
             );
           } catch (error) {
             console.error("Error loading drone data:", error);

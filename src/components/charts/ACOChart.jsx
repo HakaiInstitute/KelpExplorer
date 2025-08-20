@@ -1,302 +1,248 @@
-import { useRef, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as d3 from "d3";
-import { Box, Typography, useTheme, Alert } from "@mui/material";
 
 const ACOChart = ({ selectedACOPolygon, acoKelpData }) => {
   const svgRef = useRef(null);
-  const theme = useTheme();
 
   useEffect(() => {
-    if (!acoKelpData || !selectedACOPolygon) return;
-
-    // Filter data for the selected region
-    const regionData = acoKelpData.filter(
-      (d) => d.Regn_name === selectedACOPolygon.regionName
-    );
-
-    if (regionData.length === 0) return;
-
-    // Process data: group by year and species
-    const dataByYear = d3.rollup(
-      regionData,
-      (v) => ({
-        Macro: v.find((d) => d.species === "Macro")?.avg_area || 0,
-        Nereo: v.find((d) => d.species === "Nereo")?.avg_area || 0,
-        Mixed: v.find((d) => d.species === "Mixed")?.avg_area || 0,
-        hasLowData: v.some((d) => d.low_data_flag),
-      }),
-      (d) => d.year
-    );
-
-    // Convert to array and sort by year
-    const processedData = Array.from(dataByYear, ([year, values]) => ({
-      year,
-      ...values,
-      total: values.Macro + values.Nereo + values.Mixed,
-    })).sort((a, b) => a.year - b.year);
-
-    // Set up dimensions
-    const margin = { top: 20, right: 80, bottom: 50, left: 70 };
-    const width = 500 - margin.left - margin.right;
-    const height = 400 - margin.top - margin.bottom;
+    if (!selectedACOPolygon || !acoKelpData) return;
 
     // Clear previous chart
     d3.select(svgRef.current).selectAll("*").remove();
 
+    // Filter data for selected region
+    const regionData = acoKelpData.filter(
+      (d) => d.Regn_name === selectedACOPolygon.regionName
+    );
+
+    if (regionData.length === 0) {
+      d3.select(svgRef.current)
+        .append("text")
+        .attr("x", 180)
+        .attr("y", 150)
+        .style("text-anchor", "middle")
+        .style("fill", "#6b7280")
+        .text("No data available for this region");
+      return;
+    }
+
+    // Get unique years and species
+    const years = [...new Set(regionData.map((d) => d.year))].sort();
+    const species = [...new Set(regionData.map((d) => d.species))].sort();
+
+    // Restructure data for stacking
+    const dataByYear = years.map((year) => {
+      const yearData = { year };
+      let total = 0;
+      species.forEach((sp) => {
+        const record = regionData.find(
+          (d) => d.year === year && d.species === sp
+        );
+        yearData[sp] = record ? record.avg_area : 0;
+        total += yearData[sp];
+      });
+      yearData.total = total;
+      return yearData;
+    });
+
+    // Set dimensions and margins - adjusted for top legend
+    const margin = { top: 50, right: 30, bottom: 60, left: 60 };
+    const width = 360 - margin.left - margin.right;
+    const height = 300 - margin.top - margin.bottom;
+
+    // Create SVG
     const svg = d3
       .select(svgRef.current)
       .attr("width", width + margin.left + margin.right)
-      .attr("height", height + margin.top + margin.bottom);
-
-    const g = svg
+      .attr("height", height + margin.top + margin.bottom)
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    // Set up scales
-    const xScale = d3
-      .scaleLinear()
-      .domain(d3.extent(processedData, (d) => d.year))
-      .range([0, width]);
+    // Create scales
+    const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
 
     const yScale = d3
       .scaleLinear()
-      .domain([0, d3.max(processedData, (d) => d.total) * 1.1])
+      .domain([0, d3.max(dataByYear, (d) => d.total)])
+      .nice()
       .range([height, 0]);
 
     // Color scale for species
     const colorScale = d3
       .scaleOrdinal()
-      .domain(["Macro", "Nereo", "Mixed"])
-      .range(["#2e7d32", "#66bb6a", "#a5d6a7"]);
+      .domain(species)
+      .range(["#3b82f6", "#f59e0b", "#8b5cf6"]);
+
+    // Add horizontal legend at the top
+    const legend = svg
+      .append("g")
+      .attr("transform", `translate(${width / 2}, -30)`);
+
+    const legendItemWidth = 80;
+    const legendStartX = -(species.length * legendItemWidth) / 2;
+
+    species.forEach((sp, i) => {
+      const legendItem = legend
+        .append("g")
+        .attr(
+          "transform",
+          `translate(${legendStartX + i * legendItemWidth}, 0)`
+        );
+
+      legendItem
+        .append("rect")
+        .attr("width", 12)
+        .attr("height", 12)
+        .attr("fill", colorScale(sp));
+
+      legendItem
+        .append("text")
+        .attr("x", 16)
+        .attr("y", 9)
+        .style("font-size", "11px")
+        .style("alignment-baseline", "middle")
+        .text(sp);
+    });
 
     // Stack the data
     const stack = d3
       .stack()
-      .keys(["Macro", "Nereo", "Mixed"])
+      .keys(species)
       .order(d3.stackOrderNone)
       .offset(d3.stackOffsetNone);
 
-    const stackedData = stack(processedData);
-
-    // Add gridlines
-    g.append("g")
-      .attr("class", "grid")
-      .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale).tickSize(-height).tickFormat(""))
-      .style("stroke-dasharray", "3,3")
-      .style("opacity", 0.3);
-
-    g.append("g")
-      .attr("class", "grid")
-      .call(d3.axisLeft(yScale).tickSize(-width).tickFormat(""))
-      .style("stroke-dasharray", "3,3")
-      .style("opacity", 0.3);
-
-    // Create area generator
-    const area = d3
-      .area()
-      .x((d) => xScale(d.data.year))
-      .y0((d) => yScale(d[0]))
-      .y1((d) => yScale(d[1]))
-      .curve(d3.curveMonotoneX);
-
-    // Add the areas
-    g.selectAll(".area")
-      .data(stackedData)
-      .enter()
-      .append("path")
-      .attr("class", "area")
-      .attr("d", area)
-      .attr("fill", (d) => colorScale(d.key))
-      .attr("opacity", 0.8);
+    const stackedData = stack(dataByYear);
 
     // Add X axis
-    g.append("g")
+    svg
+      .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(
-        d3
-          .axisBottom(xScale)
-          .tickFormat(d3.format("d"))
-          .ticks(processedData.length)
-      )
-      .append("text")
-      .attr("x", width / 2)
-      .attr("y", 40)
-      .attr("fill", theme.palette.text.primary)
-      .style("text-anchor", "middle")
-      .text("Year");
+      .call(d3.axisBottom(xScale))
+      .selectAll("text")
+      .style("text-anchor", "end")
+      .attr("dx", "-.8em")
+      .attr("dy", ".15em")
+      .attr("transform", "rotate(-45)");
 
     // Add Y axis
-    g.append("g")
-      .call(d3.axisLeft(yScale).tickFormat((d) => `${d / 1000}k`))
+    svg.append("g").call(d3.axisLeft(yScale));
+
+    // Add axis labels
+    svg
       .append("text")
       .attr("transform", "rotate(-90)")
-      .attr("y", -50)
-      .attr("x", -height / 2)
-      .attr("fill", theme.palette.text.primary)
+      .attr("y", 0 - margin.left)
+      .attr("x", 0 - height / 2)
+      .attr("dy", "1em")
       .style("text-anchor", "middle")
+      .style("font-size", "12px")
       .text("Area (m²)");
 
-    // Add legend
-    const legend = g
-      .append("g")
-      .attr("transform", `translate(${width - 70}, 20)`);
-
-    const legendItems = ["Macro", "Nereo", "Mixed"];
-    legendItems.forEach((species, i) => {
-      const legendRow = legend
-        .append("g")
-        .attr("transform", `translate(0, ${i * 20})`);
-
-      legendRow
-        .append("rect")
-        .attr("width", 15)
-        .attr("height", 15)
-        .attr("fill", colorScale(species));
-
-      legendRow
-        .append("text")
-        .attr("x", 20)
-        .attr("y", 12)
-        .attr("text-anchor", "start")
-        .style("font-size", "12px")
-        .text(species);
-    });
-
-    // Add total line
-    const line = d3
-      .line()
-      .x((d) => xScale(d.year))
-      .y((d) => yScale(d.total))
-      .curve(d3.curveMonotoneX);
-
-    g.append("path")
-      .datum(processedData)
-      .attr("fill", "none")
-      .attr("stroke", theme.palette.primary.main)
-      .attr("stroke-width", 2)
-      .attr("d", line);
-
-    // Add dots for data points with low data flag
-    g.selectAll(".low-data-marker")
-      .data(processedData.filter((d) => d.hasLowData))
+    // Create groups for each species
+    const groups = svg
+      .selectAll(".species-group")
+      .data(stackedData)
       .enter()
-      .append("circle")
-      .attr("cx", (d) => xScale(d.year))
-      .attr("cy", (d) => yScale(d.total))
-      .attr("r", 4)
-      .attr("fill", "orange")
-      .attr("stroke", "white")
-      .attr("stroke-width", 1)
-      .append("title")
-      .text("Low data quality");
+      .append("g")
+      .attr("class", "species-group")
+      .attr("fill", (d) => colorScale(d.key));
 
-    // Add tooltip
-    const tooltip = d3
-      .select("body")
-      .append("div")
-      .attr("class", "tooltip")
-      .style("position", "absolute")
-      .style("visibility", "hidden")
-      .style("background-color", "white")
-      .style("border", "1px solid #ddd")
-      .style("border-radius", "4px")
-      .style("padding", "8px")
-      .style("z-index", "9999")
-      .style("font-size", "12px");
-
-    // Add invisible rectangles for hover interaction
-    g.selectAll(".hover-rect")
-      .data(processedData)
+    // Add bars
+    groups
+      .selectAll("rect")
+      .data((d) => d)
       .enter()
       .append("rect")
-      .attr("x", (d, i) => {
-        if (i === 0) return xScale(d.year);
-        const prevYear = processedData[i - 1].year;
-        return xScale((d.year + prevYear) / 2);
-      })
-      .attr("y", 0)
-      .attr("width", (d, i) => {
-        if (i === 0 && processedData.length > 1) {
-          return xScale((d.year + processedData[1].year) / 2) - xScale(d.year);
-        } else if (i === processedData.length - 1 && i > 0) {
-          return (
-            xScale(d.year) - xScale((d.year + processedData[i - 1].year) / 2)
-          );
-        } else if (processedData.length > 1) {
-          const prevYear = i > 0 ? processedData[i - 1].year : d.year;
-          const nextYear =
-            i < processedData.length - 1 ? processedData[i + 1].year : d.year;
-          return (
-            xScale((d.year + nextYear) / 2) - xScale((d.year + prevYear) / 2)
-          );
-        }
-        return width / processedData.length;
-      })
-      .attr("height", height)
-      .attr("fill", "transparent")
+      .attr("x", (d) => xScale(d.data.year))
+      .attr("y", (d) => yScale(d[1]))
+      .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
+      .attr("width", xScale.bandwidth())
       .on("mouseover", function (event, d) {
-        tooltip.style("visibility", "visible").html(`
-          <strong>${d.year}</strong><br/>
-          Macro: ${d.Macro.toLocaleString()} m²<br/>
-          Nereo: ${d.Nereo.toLocaleString()} m²<br/>
-          Mixed: ${d.Mixed.toLocaleString()} m²<br/>
-          <strong>Total: ${d.total.toLocaleString()} m²</strong>
-          ${d.hasLowData ? "<br/><em>⚠️ Low data quality</em>" : ""}
-        `);
-      })
-      .on("mousemove", function (event) {
+        const speciesName = d3.select(this.parentNode).datum().key;
+        const value = d.data[speciesName];
+        const tooltip = d3
+          .select("body")
+          .append("div")
+          .attr("class", "d3-tooltip")
+          .style("position", "absolute")
+          .style("background", "rgba(0, 0, 0, 0.8)")
+          .style("color", "white")
+          .style("padding", "8px")
+          .style("border-radius", "4px")
+          .style("font-size", "12px")
+          .style("pointer-events", "none")
+          .style("z-index", "9999")
+          .style("opacity", 0);
+
+        tooltip.transition().duration(200).style("opacity", 0.9);
+
         tooltip
-          .style("top", event.pageY - 10 + "px")
-          .style("left", event.pageX + 10 + "px");
+          .html(
+            `Year: ${
+              d.data.year
+            }<br/>Species: ${speciesName}<br/>Area: ${value.toFixed(1)} m²`
+          )
+          .style("left", event.pageX + 10 + "px")
+          .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function () {
-        tooltip.style("visibility", "hidden");
+        d3.selectAll(".d3-tooltip").remove();
       });
 
-    // Cleanup
-    return () => {
-      d3.select("body").selectAll(".tooltip").remove();
-    };
-  }, [selectedACOPolygon, acoKelpData, theme]);
+    // Calculate and add regression line for total values
+    const totals = dataByYear.map((d) => d.total);
+    const n = years.length;
+    const sumX = years.reduce((a, b) => a + b, 0);
+    const sumY = totals.reduce((a, b) => a + b, 0);
+    const sumXY = years.reduce((acc, x, i) => acc + x * totals[i], 0);
+    const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
 
-  if (!acoKelpData || !selectedACOPolygon) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Typography variant="body2" color="text.secondary">
-          No ACO data available
-        </Typography>
-      </Box>
-    );
-  }
+    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+    const intercept = (sumY - slope * sumX) / n;
 
-  const regionData = acoKelpData.filter(
-    (d) => d.Regn_name === selectedACOPolygon.regionName
-  );
+    // Generate regression line points
+    const regressionLine = years.map((year) => ({
+      x: year,
+      y: slope * year + intercept,
+    }));
 
-  if (regionData.length === 0) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Alert severity="info">
-          No kelp data available for {selectedACOPolygon.regionName}
-        </Alert>
-      </Box>
-    );
-  }
+    // Add regression line
+    const lineGenerator = d3
+      .line()
+      .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+      .y((d) => yScale(d.y));
 
-  return (
-    <Box>
-      <Typography variant="h6" sx={{ px: 2, pt: 2 }}>
-        Airplane Survey - Kelp Area Over Time
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1 }}>
-        {selectedACOPolygon.regionName}
-      </Typography>
-      <Box sx={{ overflowX: "auto" }}>
-        <svg ref={svgRef}></svg>
-      </Box>
-    </Box>
-  );
+    svg
+      .append("path")
+      .datum(regressionLine)
+      .attr("fill", "none")
+      .attr("stroke", "#ef4444")
+      .attr("stroke-width", 2)
+      .attr("stroke-dasharray", "5,5")
+      .attr("d", lineGenerator)
+      .attr("opacity", 0.7);
+
+    // Add trend information text
+    const trendText =
+      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const trendColor =
+      slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
+    const changePerYear = Math.abs(slope).toFixed(1);
+
+    svg
+      .append("text")
+      .attr("x", width / 2)
+      .attr("y", height + margin.bottom - 5)
+      .attr("text-anchor", "middle")
+      .style("font-size", "11px")
+      .style("fill", trendColor)
+      .style("font-weight", "500")
+      .text(
+        `Trend: ${trendText} (${slope > 0 ? "+" : "-"}${changePerYear} m²/year)`
+      );
+  }, [selectedACOPolygon, acoKelpData]);
+
+  return <svg ref={svgRef}></svg>;
 };
 
 export default ACOChart;
