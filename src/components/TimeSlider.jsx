@@ -51,7 +51,7 @@ const TimeSlider = ({
         // Create dynamic color steps based on the overall maximum
         const colorSteps = [];
         colorSteps.push("#ffffff"); // Start with white for 0
-        
+
         if (overallMaxKelp && overallMaxKelp > 0) {
           for (let i = 1; i <= 10; i++) {
             const threshold = Math.round((overallMaxKelp * i) / 10);
@@ -69,7 +69,7 @@ const TimeSlider = ({
         map.setPaintProperty("kelp-hexagons-fill", "fill-color", [
           "step",
           ["get", yearKey],
-          ...colorSteps
+          ...colorSteps,
         ]);
       }
 

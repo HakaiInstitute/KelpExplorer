@@ -12,9 +12,11 @@ function App() {
   const [kelpStats, setKelpStats] = useState({ min: 0, max: 0 });
   const [selectedHexagon, setSelectedHexagon] = useState(null);
   const [selectedDronePolygon, setSelectedDronePolygon] = useState(null);
+  const [selectedACOPolygon, setSelectedACOPolygon] = useState(null);
   const [showSidebar, setShowSidebar] = useState(false);
-  const [sidebarType, setSidebarType] = useState(null); // 'hexagon' or 'drone'
+  const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', or 'aco'
   const [droneKelpData, setDroneKelpData] = useState(null);
+  const [acoKelpData, setACOKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const mapRef = useRef(null);
@@ -27,7 +29,9 @@ function App() {
         sidebarType={sidebarType}
         selectedHexagon={selectedHexagon}
         selectedDronePolygon={selectedDronePolygon}
+        selectedACOPolygon={selectedACOPolygon}
         droneKelpData={droneKelpData}
+        acoKelpData={acoKelpData}
         setShowSidebar={setShowSidebar}
         mapRef={mapRef}
       />
@@ -62,9 +66,11 @@ function App() {
         setKelpStats={setKelpStats}
         setSelectedHexagon={setSelectedHexagon}
         setSelectedDronePolygon={setSelectedDronePolygon}
+        setSelectedACOPolygon={setSelectedACOPolygon}
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
         setDroneKelpData={setDroneKelpData}
+        setACOKelpData={setACOKelpData}
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
       />

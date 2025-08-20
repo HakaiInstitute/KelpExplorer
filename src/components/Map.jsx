@@ -15,9 +15,11 @@ const Map = ({
   setKelpStats,
   setSelectedHexagon,
   setSelectedDronePolygon,
+  setSelectedACOPolygon,
   setSidebarType,
   setShowSidebar,
   setDroneKelpData,
+  setACOKelpData,
   selectedYear = 2024,
   setOverallMaxKelp,
 }) => {
@@ -32,7 +34,7 @@ const Map = ({
   useEffect(() => {
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
-  
+
   // Calculate overall min/max across all years (for consistent legend scale)
   useEffect(() => {
     if (!mapRef?.current) return;
@@ -48,14 +50,14 @@ const Map = ({
 
     if (source && source._data) {
       const kelpData = source._data;
-      
+
       let overallMin = Infinity;
       let overallMax = -Infinity;
 
       // Check all years from 1985 to 2024
       for (let year = 1985; year <= 2024; year++) {
         const yearKey = `nKelp_Sum_${year}`;
-        
+
         kelpData.features.forEach((feature) => {
           if (feature.properties[yearKey] != null) {
             const kelpCount = feature.properties[yearKey] || 0;
@@ -75,10 +77,14 @@ const Map = ({
 
       // Convert pixel values to m² for consistency
       const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-      
-      console.log(`Overall stats across all years: min=${overallMin} pixels, max=${overallMax} pixels`);
-      console.log(`Converted: min=0 m², max=${Math.round(overallMax * PIXEL_TO_M2)} m²`);
-      
+
+      console.log(
+        `Overall stats across all years: min=${overallMin} pixels, max=${overallMax} pixels`
+      );
+      console.log(
+        `Converted: min=0 m², max=${Math.round(overallMax * PIXEL_TO_M2)} m²`
+      );
+
       setKelpStats({
         min: 0, // Always start from 0 for clarity
         max: Math.round(overallMax * PIXEL_TO_M2),
@@ -154,6 +160,26 @@ const Map = ({
           console.error("Error loading drone kelp data:", error);
         }
 
+        // Load ACO (airplane) kelp area data
+        let parsedACOData = null;
+        try {
+          const acoDataResponse = await fetch(
+            `${import.meta.env.BASE_URL}aco_yearly_averaged_kelp_data.csv`
+          );
+          const acoDataText = await acoDataResponse.text();
+          parsedACOData = d3.csvParse(acoDataText, (d) => ({
+            year: +d.year,
+            Regn_name: d.Regn_name,
+            species: d.species,
+            avg_area: +d.avg_area,
+            low_data_flag: d.low_data_flag,
+          }));
+          setACOKelpData(parsedACOData);
+          console.log("ACO kelp data loaded:", parsedACOData.length, "records");
+        } catch (error) {
+          console.error("Error loading ACO kelp data:", error);
+        }
+
         // Load and add the kelp hexagon data
         try {
           const response = await fetch(
@@ -190,12 +216,13 @@ const Map = ({
           // Check all years from 1985 to 2024
           for (let year = 1985; year <= 2024; year++) {
             const yearKey = `nKelp_Sum_${year}`;
-            
+
             kelpData.features.forEach((feature) => {
               if (feature.properties[yearKey] != null) {
                 const kelpCount = feature.properties[yearKey] || 0;
                 if (kelpCount < overallMinKelp) overallMinKelp = kelpCount;
-                if (kelpCount > overallMaxKelpValue) overallMaxKelpValue = kelpCount;
+                if (kelpCount > overallMaxKelpValue)
+                  overallMaxKelpValue = kelpCount;
               }
             });
           }
@@ -210,10 +237,16 @@ const Map = ({
 
           // Convert pixel values to m² for consistency
           const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-          
-          console.log(`Initial overall stats: min=${overallMinKelp} pixels, max=${overallMaxKelpValue} pixels`);
-          console.log(`Initial converted: min=0 m², max=${Math.round(overallMaxKelpValue * PIXEL_TO_M2)} m²`);
-          
+
+          console.log(
+            `Initial overall stats: min=${overallMinKelp} pixels, max=${overallMaxKelpValue} pixels`
+          );
+          console.log(
+            `Initial converted: min=0 m², max=${Math.round(
+              overallMaxKelpValue * PIXEL_TO_M2
+            )} m²`
+          );
+
           setKelpStats({
             min: 0, // Always start from 0 for clarity
             max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
@@ -223,7 +256,7 @@ const Map = ({
           // Use 10 steps from 0 to max
           const colorSteps = [];
           colorSteps.push("#ffffff"); // Start with white for 0
-          
+
           for (let i = 1; i <= 10; i++) {
             const threshold = Math.round((overallMaxKelpValue * i) / 10);
             colorSteps.push(threshold);
@@ -238,11 +271,7 @@ const Map = ({
             type: "fill",
             source: "kelp-hexagons",
             paint: {
-              "fill-color": [
-                "step",
-                ["get", displayYearKey],
-                ...colorSteps
-              ],
+              "fill-color": ["step", ["get", displayYearKey], ...colorSteps],
               "fill-opacity": 0.7,
             },
           });
@@ -383,6 +412,169 @@ const Map = ({
           // Now that bounds are set, show the map
           setIsDataLoaded(true);
 
+          // Load and add ACO (airplane) polygon data
+          try {
+            const acoResponse = await fetch(
+              `${import.meta.env.BASE_URL}Kelp_CC_ACO_Subregions_Polygons.json`
+            );
+            const acoData = await acoResponse.json();
+
+            console.log("ACO data loaded:", {
+              type: acoData.type,
+              features: acoData.features?.length || 0,
+            });
+
+            // Add the ACO polygons source
+            map.current.addSource("aco-polygons", {
+              type: "geojson",
+              data: acoData,
+            });
+
+            // Add a fill layer for the ACO polygons
+            map.current.addLayer({
+              id: "aco-polygons-fill",
+              type: "fill",
+              source: "aco-polygons",
+              paint: {
+                "fill-color": "#8b4789", // Purple color for ACO areas
+                "fill-opacity": 0.3,
+              },
+            });
+
+            // Add an outline layer for the ACO polygons
+            map.current.addLayer({
+              id: "aco-polygons-outline",
+              type: "line",
+              source: "aco-polygons",
+              paint: {
+                "line-color": "#8b4789",
+                "line-width": 2,
+                "line-opacity": 1,
+              },
+            });
+
+            // Add labels for ACO polygons
+            map.current.addLayer({
+              id: "aco-polygons-labels",
+              type: "symbol",
+              source: "aco-polygons",
+              layout: {
+                "text-field": ["get", "Regn_name"],
+                "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
+                "text-size": 12,
+                "text-anchor": "center",
+              },
+              paint: {
+                "text-color": "#8b4789",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 2,
+              },
+            });
+
+            // Add hover effect for ACO polygons
+            let hoveredACOId = null;
+
+            map.current.on("mousemove", "aco-polygons-fill", (e) => {
+              map.current.getCanvas().style.cursor = "pointer";
+
+              if (e.features.length > 0) {
+                // Remove previous hover state
+                if (hoveredACOId !== null) {
+                  map.current.setFeatureState(
+                    { source: "aco-polygons", id: hoveredACOId },
+                    { hover: false }
+                  );
+                }
+
+                // Set new hover state
+                const feature = e.features[0];
+                hoveredACOId =
+                  feature.id || feature.properties.id || Math.random();
+
+                if (!feature.id) {
+                  feature.id = hoveredACOId;
+                }
+
+                map.current.setFeatureState(
+                  { source: "aco-polygons", id: hoveredACOId },
+                  { hover: true }
+                );
+
+                // Show popup with ACO polygon properties
+                const properties = feature.properties;
+                console.log(properties);
+
+                const coordinates = e.lngLat;
+                const html = `
+                  <div style="padding: 8px; background: #f4ebf4;">
+                    <h4 style="margin: 0 0 4px 0; color: #8b4789;">Airplane Survey Area</h4>
+                    <div style="font-weight: 500;">${properties.Regn_name}</div>
+                    <div style="font-size: 12px; color: #666; margin-top: 4px;">
+                      Area: ${(properties.Regn_area || 0).toFixed(2)} km²
+                    </div>
+                  </div>
+                `;
+
+                popup.setLngLat(coordinates).setHTML(html).addTo(map.current);
+              }
+            });
+
+            map.current.on("mouseleave", "aco-polygons-fill", () => {
+              map.current.getCanvas().style.cursor = "";
+
+              if (hoveredACOId !== null) {
+                map.current.setFeatureState(
+                  { source: "aco-polygons", id: hoveredACOId },
+                  { hover: false }
+                );
+                hoveredACOId = null;
+              }
+              popup.remove();
+            });
+
+            // Add click handler for ACO polygons
+            map.current.on("click", "aco-polygons-fill", (e) => {
+              if (e.features.length > 0) {
+                const feature = e.features[0];
+
+                // Calculate the center of the polygon
+                const coordinates = feature.geometry.coordinates[0];
+                let sumLng = 0,
+                  sumLat = 0;
+                coordinates.forEach((coord) => {
+                  sumLng += coord[0];
+                  sumLat += coord[1];
+                });
+                const centerLng = sumLng / coordinates.length;
+                const centerLat = sumLat / coordinates.length;
+
+                // Fly to the polygon center
+                map.current.flyTo({
+                  center: [centerLng, centerLat],
+                  duration: 1500,
+                  essential: true,
+                });
+
+                const regionName = feature.properties.Regn_name || "Unknown";
+                setSelectedACOPolygon({ regionName });
+                setSelectedHexagon(null);
+                setSelectedDronePolygon(null);
+                setSidebarType("aco");
+                setShowSidebar(true);
+              }
+            });
+
+            // Update paint property for ACO hover effect
+            map.current.setPaintProperty("aco-polygons-fill", "fill-opacity", [
+              "case",
+              ["boolean", ["feature-state", "hover"], false],
+              0.5,
+              0.3,
+            ]);
+          } catch (error) {
+            console.error("Error loading ACO data:", error);
+            // Don't set error state as this is optional data
+          }
           // Load and add drone polygon data
           try {
             const droneResponse = await fetch(

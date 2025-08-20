@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   const [satelliteVisible, setSatelliteVisible] = useState(true);
   const [droneVisible, setDroneVisible] = useState(true);
+  const [acoVisible, setACOVisible] = useState(true);
 
   // Toggle satellite (Landsat) layer visibility
   useEffect(() => {
@@ -51,6 +52,33 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       }
     }
   }, [droneVisible, map]);
+
+  // Toggle ACO layer visibility
+  useEffect(() => {
+    if (map && map.current && map.current.current) {
+      const mapInstance = map.current.current;
+      if (mapInstance.getLayer && mapInstance.getLayer("aco-polygons-fill")) {
+        mapInstance.setLayoutProperty(
+          "aco-polygons-fill",
+          "visibility",
+          acoVisible ? "visible" : "none"
+        );
+        mapInstance.setLayoutProperty(
+          "aco-polygons-outline",
+          "visibility",
+          acoVisible ? "visible" : "none"
+        );
+        // Also toggle labels if they exist
+        if (mapInstance.getLayer("aco-polygons-labels")) {
+          mapInstance.setLayoutProperty(
+            "aco-polygons-labels",
+            "visibility",
+            acoVisible ? "visible" : "none"
+          );
+        }
+      }
+    }
+  }, [acoVisible, map]);
 
   if (!mapLoaded) return null;
 
@@ -247,6 +275,85 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
               points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
               fill="none"
               stroke="#ff6b35"
+              strokeWidth="1.5"
+              opacity="1"
+            />
+          </svg>
+          <Typography
+            variant="body2"
+            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
+          >
+            Surveyed Outside {selectedYear}
+          </Typography>
+        </Box>
+      </Box>
+
+      <Divider sx={{ my: 1.5 }} />
+
+      {/* ACO (Airplane) Data Section */}
+      <Box sx={{ mb: 0 }}>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Box>
+            <Typography
+              variant="subtitle2"
+              sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
+              onClick={() => setACOVisible(!acoVisible)}
+            >
+              Airplane Survey Coverage
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: "0.65rem",
+                color: "text.secondary",
+                fontStyle: "italic",
+                display: "block",
+              }}
+            >
+              (2020-2023)
+            </Typography>
+          </Box>
+        </Box>
+
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* Irregular polygon shape for ACO survey area */}
+          <svg width="24" height="24" viewBox="0 0 24 24">
+            <polygon
+              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
+              fill="#8b4789"
+              stroke="#8b4789"
+              strokeWidth="1.5"
+              opacity="0.3"
+            />
+            <polygon
+              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
+              fill="none"
+              stroke="#8b4789"
+              strokeWidth="1.5"
+              opacity="1"
+            />
+          </svg>
+          <Typography
+            variant="body2"
+            sx={{ color: "text.secondary", fontSize: "0.875rem" }}
+          >
+            Surveyed in {selectedYear}
+          </Typography>
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* Irregular polygon shape for ACO survey area */}
+          <svg width="24" height="24" viewBox="0 0 24 24">
+            <polygon
+              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
+              fill="none"
+              stroke="#8b4789"
+              strokeWidth="1.5"
+              opacity="0.3"
+            />
+            <polygon
+              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
+              fill="none"
+              stroke="#8b4789"
               strokeWidth="1.5"
               opacity="1"
             />

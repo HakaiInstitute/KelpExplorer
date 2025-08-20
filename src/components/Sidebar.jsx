@@ -13,8 +13,10 @@ import CloseIcon from "@mui/icons-material/Close";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import HexagonChart from "./charts/HexagonChart";
 import DroneChart from "./charts/DroneChart";
+import ACOChart from "./charts/ACOChart";
 import HexagonStats from "./stats/HexagonStats";
 import DroneStats from "./stats/DroneStats";
+import ACOStats from "./stats/ACOStats";
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 
 const Sidebar = ({
@@ -22,7 +24,9 @@ const Sidebar = ({
   sidebarType,
   selectedHexagon,
   selectedDronePolygon,
+  selectedACOPolygon,
   droneKelpData,
+  acoKelpData,
   setShowSidebar,
   mapRef,
 }) => {
@@ -220,12 +224,16 @@ const Sidebar = ({
           <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
             {sidebarType === "hexagon"
               ? "Kelp Time Series"
+              : sidebarType === "aco"
+              ? "Airplane Survey Data"
               : "Drone Survey Data"}
           </Typography>
 
           <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.95 }}>
             {sidebarType === "hexagon"
               ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
+              : sidebarType === "aco"
+              ? `Region: ${selectedACOPolygon?.regionName || "Unknown"}`
               : `Site: ${selectedDronePolygon?.siteName || "Unknown"}`}
           </Typography>
         </Box>
@@ -270,6 +278,8 @@ const Sidebar = ({
           >
             {sidebarType === "hexagon"
               ? "Annual Kelp Coverage (m²)"
+              : sidebarType === "aco"
+              ? "Kelp Area by Species (m²)"
               : "Kelp Area by Species (m²)"}
           </Typography>
 
@@ -305,6 +315,22 @@ const Sidebar = ({
             </Typography>
           )}
 
+          {sidebarType === "aco" && (
+            <Typography
+              variant="caption"
+              sx={{
+                display: "block",
+                mb: 2,
+                mt: -1.5,
+                color: "text.secondary",
+                fontSize: "0.75rem",
+                fontStyle: "italic",
+              }}
+            >
+              From airplane surveys
+            </Typography>
+          )}
+
           <Box ref={chartRef} sx={{ mb: 3 }}>
             {sidebarType === "hexagon" && selectedHexagon && (
               <HexagonChart selectedHexagon={selectedHexagon} />
@@ -315,6 +341,14 @@ const Sidebar = ({
                 <DroneChart
                   selectedDronePolygon={selectedDronePolygon}
                   droneKelpData={droneKelpData}
+                />
+              )}
+            {sidebarType === "aco" &&
+              selectedACOPolygon &&
+              acoKelpData && (
+                <ACOChart
+                  selectedACOPolygon={selectedACOPolygon}
+                  acoKelpData={acoKelpData}
                 />
               )}
           </Box>
