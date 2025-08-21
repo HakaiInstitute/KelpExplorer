@@ -101,6 +101,28 @@ const HexagonChart = ({ selectedHexagon }) => {
       .style("font-size", "12px")
       .text("Kelp Coverage (m²)");
 
+    // Add gradient for bars to match Landsat comparison charts
+    const gradient = svg
+      .append("defs")
+      .append("linearGradient")
+      .attr("id", "landsatGradient")
+      .attr("x1", "0%")
+      .attr("x2", "0%")
+      .attr("y1", "0%")
+      .attr("y2", "100%");
+
+    gradient
+      .append("stop")
+      .attr("offset", "0%")
+      .style("stop-color", "#10b981")
+      .style("stop-opacity", 1);
+
+    gradient
+      .append("stop")
+      .attr("offset", "100%")
+      .style("stop-color", "#059669")
+      .style("stop-opacity", 1);
+
     // Add bars
     svg
       .selectAll(".bar")
@@ -112,8 +134,12 @@ const HexagonChart = ({ selectedHexagon }) => {
       .attr("y", (d) => yScale(d))
       .attr("width", xScale.bandwidth())
       .attr("height", (d) => height - yScale(d))
-      .attr("fill", "#3b82f6")
+      .attr("fill", "url(#landsatGradient)")
+      .attr("opacity", 0.8)
       .on("mouseover", function (event, d) {
+        // Highlight bar on hover
+        d3.select(this).attr("opacity", 1);
+
         const i = values.indexOf(d);
         const tooltip = d3
           .select("body")
@@ -137,6 +163,7 @@ const HexagonChart = ({ selectedHexagon }) => {
           .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function () {
+        d3.select(this).attr("opacity", 0.8);
         d3.selectAll(".d3-tooltip").remove();
       });
 
