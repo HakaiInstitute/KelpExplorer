@@ -241,6 +241,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             sx={{
               p: 0,
               mr: 1,
+              mb: 2,
               "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
           />
@@ -293,6 +294,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             sx={{
               p: 0,
               mr: 1,
+              mb: 2,
               "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
           />
