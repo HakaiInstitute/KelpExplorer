@@ -150,7 +150,22 @@ const TimeSlider = ({
     setIsPlaying(false);
   };
 
-  // Custom marks for the slider to show where drone data exists
+  // Custom marks for the slider - show labels every 5 years
+  const marks = [
+    { value: 1985, label: "1985" },
+    { value: 1990, label: "1990" },
+    { value: 1995, label: "1995" },
+    { value: 2000, label: "2000" },
+    { value: 2005, label: "2005" },
+    { value: 2010, label: "2010" },
+    { value: 2015, label: "2015" },
+    { value: 2020, label: "2020" },
+    { value: 2024, label: "2024" },
+  ];
+
+  function getAriaValueText(value) {
+    return `Year ${value}`;
+  }
 
   return (
     <Paper
@@ -193,11 +208,14 @@ const TimeSlider = ({
         {/* Slider */}
         <Box sx={{ flex: 1, px: 2 }}>
           <Slider
+            aria-label="Year selection"
             value={selectedYear}
             onChange={handleYearChange}
+            getAriaValueText={getAriaValueText}
             min={minYear}
             max={maxYear}
             step={1}
+            marks={marks}
             valueLabelDisplay="auto"
             sx={{
               "& .MuiSlider-track": {
@@ -209,6 +227,9 @@ const TimeSlider = ({
                 "&:hover": {
                   boxShadow: "0 0 0 8px rgba(102, 126, 234, 0.16)",
                 },
+              },
+              "& .MuiSlider-markLabel": {
+                fontSize: "0.rem",
               },
             }}
           />
