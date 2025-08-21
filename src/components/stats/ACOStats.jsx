@@ -59,8 +59,14 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
       0
     ) / yearIndices.reduce((sum, x) => sum + Math.pow(x - meanX, 2), 0);
 
-  const trend = slope > 1000 ? "increasing" : slope < -1000 ? "decreasing" : "stable";
-  const trendColor = trend === "increasing" ? "success" : trend === "decreasing" ? "error" : "info";
+  const trend =
+    slope > 1000 ? "increasing" : slope < -1000 ? "decreasing" : "stable";
+  const trendColor =
+    trend === "increasing"
+      ? "success"
+      : trend === "decreasing"
+      ? "error"
+      : "info";
 
   return (
     <Box sx={{ p: 2 }}>
@@ -78,7 +84,7 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
             <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
               <FlightIcon sx={{ color: "#8b4789", mr: 1 }} />
               <Typography variant="subtitle1" fontWeight="medium">
-                Airplane Survey Region
+                Airborne Survey Region
               </Typography>
             </Box>
             <Typography variant="body2" color="text.secondary">
@@ -89,7 +95,10 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
 
         {/* Latest Year Coverage */}
         <Grid item xs={12}>
-          <Paper elevation={0} sx={{ p: 2, backgroundColor: "background.default" }}>
+          <Paper
+            elevation={0}
+            sx={{ p: 2, backgroundColor: "background.default" }}
+          >
             <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
               <TerrainIcon sx={{ color: "primary.main", mr: 1 }} />
               <Typography variant="subtitle2" color="text.secondary">
@@ -107,7 +116,10 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
 
         {/* Species Breakdown */}
         <Grid item xs={12}>
-          <Paper elevation={0} sx={{ p: 2, backgroundColor: "background.default" }}>
+          <Paper
+            elevation={0}
+            sx={{ p: 2, backgroundColor: "background.default" }}
+          >
             <Typography variant="subtitle2" color="text.secondary" gutterBottom>
               Species Distribution ({latestYear})
             </Typography>
@@ -115,19 +127,28 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
               <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                 <Typography variant="body2">Macrocystis:</Typography>
                 <Typography variant="body2" fontWeight="medium">
-                  {((speciesBreakdown.Macro / totalLatestArea) * 100).toFixed(1)}%
+                  {((speciesBreakdown.Macro / totalLatestArea) * 100).toFixed(
+                    1
+                  )}
+                  %
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                 <Typography variant="body2">Nereocystis:</Typography>
                 <Typography variant="body2" fontWeight="medium">
-                  {((speciesBreakdown.Nereo / totalLatestArea) * 100).toFixed(1)}%
+                  {((speciesBreakdown.Nereo / totalLatestArea) * 100).toFixed(
+                    1
+                  )}
+                  %
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                 <Typography variant="body2">Mixed:</Typography>
                 <Typography variant="body2" fontWeight="medium">
-                  {((speciesBreakdown.Mixed / totalLatestArea) * 100).toFixed(1)}%
+                  {((speciesBreakdown.Mixed / totalLatestArea) * 100).toFixed(
+                    1
+                  )}
+                  %
                 </Typography>
               </Box>
             </Box>
@@ -136,9 +157,14 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
 
         {/* Time Range */}
         <Grid item xs={12}>
-          <Paper elevation={0} sx={{ p: 2, backgroundColor: "background.default" }}>
+          <Paper
+            elevation={0}
+            sx={{ p: 2, backgroundColor: "background.default" }}
+          >
             <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-              <CalendarTodayIcon sx={{ color: "primary.main", mr: 1, fontSize: 18 }} />
+              <CalendarTodayIcon
+                sx={{ color: "primary.main", mr: 1, fontSize: 18 }}
+              />
               <Typography variant="subtitle2" color="text.secondary">
                 Survey Period
               </Typography>
@@ -173,7 +199,8 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
         {/* Average Area */}
         <Grid item xs={12}>
           <Typography variant="body2" color="text.secondary">
-            Average area: <strong>{(averageArea / 1000000).toFixed(2)} km²</strong>
+            Average area:{" "}
+            <strong>{(averageArea / 1000000).toFixed(2)} km²</strong>
           </Typography>
         </Grid>
       </Grid>

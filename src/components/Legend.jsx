@@ -318,7 +318,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
               sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
               onClick={() => setACOVisible(!acoVisible)}
             >
-              Airplane Survey Coverage
+              Airborne Survey Coverage
             </Typography>
             <Typography
               variant="caption"
