@@ -9,76 +9,106 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
 
   // Toggle satellite (Landsat) layer visibility
   useEffect(() => {
-    if (map && map.current && map.current.current) {
-      const mapInstance = map.current.current;
-      if (mapInstance.getLayer && mapInstance.getLayer("kelp-hexagons-fill")) {
+    if (!map || !map.current || !mapLoaded) return;
+    
+    const mapInstance = map.current;
+    
+    // Check if map is loaded and has the necessary methods
+    if (!mapInstance.loaded || !mapInstance.loaded()) return;
+    
+    try {
+      if (mapInstance.getLayer("kelp-hexagons-fill")) {
         mapInstance.setLayoutProperty(
           "kelp-hexagons-fill",
           "visibility",
           satelliteVisible ? "visible" : "none"
         );
+      }
+      if (mapInstance.getLayer("kelp-hexagons-outline")) {
         mapInstance.setLayoutProperty(
           "kelp-hexagons-outline",
           "visibility",
           satelliteVisible ? "visible" : "none"
         );
       }
+    } catch (error) {
+      console.warn("Error toggling satellite layer:", error);
     }
-  }, [satelliteVisible, map]);
+  }, [satelliteVisible, map, mapLoaded]);
 
   // Toggle drone layer visibility
   useEffect(() => {
-    if (map && map.current && map.current.current) {
-      const mapInstance = map.current.current;
-      if (mapInstance.getLayer && mapInstance.getLayer("drone-polygons-fill")) {
+    if (!map || !map.current || !mapLoaded) return;
+    
+    const mapInstance = map.current;
+    
+    // Check if map is loaded and has the necessary methods
+    if (!mapInstance.loaded || !mapInstance.loaded()) return;
+    
+    try {
+      if (mapInstance.getLayer("drone-polygons-fill")) {
         mapInstance.setLayoutProperty(
           "drone-polygons-fill",
           "visibility",
           droneVisible ? "visible" : "none"
         );
+      }
+      if (mapInstance.getLayer("drone-polygons-outline")) {
         mapInstance.setLayoutProperty(
           "drone-polygons-outline",
           "visibility",
           droneVisible ? "visible" : "none"
         );
-        // Also toggle labels if they exist
-        if (mapInstance.getLayer("drone-polygons-labels")) {
-          mapInstance.setLayoutProperty(
-            "drone-polygons-labels",
-            "visibility",
-            droneVisible ? "visible" : "none"
-          );
-        }
       }
+      // Also toggle labels if they exist
+      if (mapInstance.getLayer("drone-polygons-labels")) {
+        mapInstance.setLayoutProperty(
+          "drone-polygons-labels",
+          "visibility",
+          droneVisible ? "visible" : "none"
+        );
+      }
+    } catch (error) {
+      console.warn("Error toggling drone layer:", error);
     }
-  }, [droneVisible, map]);
+  }, [droneVisible, map, mapLoaded]);
 
   // Toggle ACO layer visibility
   useEffect(() => {
-    if (map && map.current && map.current.current) {
-      const mapInstance = map.current.current;
-      if (mapInstance.getLayer && mapInstance.getLayer("aco-polygons-fill")) {
+    if (!map || !map.current || !mapLoaded) return;
+    
+    const mapInstance = map.current;
+    
+    // Check if map is loaded and has the necessary methods
+    if (!mapInstance.loaded || !mapInstance.loaded()) return;
+    
+    try {
+      if (mapInstance.getLayer("aco-polygons-fill")) {
         mapInstance.setLayoutProperty(
           "aco-polygons-fill",
           "visibility",
           acoVisible ? "visible" : "none"
         );
+      }
+      if (mapInstance.getLayer("aco-polygons-outline")) {
         mapInstance.setLayoutProperty(
           "aco-polygons-outline",
           "visibility",
           acoVisible ? "visible" : "none"
         );
-        // Also toggle labels if they exist
-        if (mapInstance.getLayer("aco-polygons-labels")) {
-          mapInstance.setLayoutProperty(
-            "aco-polygons-labels",
-            "visibility",
-            acoVisible ? "visible" : "none"
-          );
-        }
       }
+      // Also toggle labels if they exist
+      if (mapInstance.getLayer("aco-polygons-labels")) {
+        mapInstance.setLayoutProperty(
+          "aco-polygons-labels",
+          "visibility",
+          acoVisible ? "visible" : "none"
+        );
+      }
+    } catch (error) {
+      console.warn("Error toggling ACO layer:", error);
     }
-  }, [acoVisible, map]);
+  }, [acoVisible, map, mapLoaded]);
 
   if (!mapLoaded) return null;
 
@@ -109,7 +139,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       {/* Satellite Data Section */}
       <Box sx={{ mb: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          {/* <Checkbox
+          <Checkbox
             checked={satelliteVisible}
             onChange={(e) => setSatelliteVisible(e.target.checked)}
             size="small"
@@ -118,7 +148,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
               mr: 1,
               "& .MuiSvgIcon-root": { fontSize: 18 },
             }}
-          /> */}
+          />
           {/* Hexagon shape */}
           <svg
             width="24"
@@ -204,11 +234,21 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       {/* Drone Data Section */}
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Checkbox
+            checked={droneVisible}
+            onChange={(e) => setDroneVisible(e.target.checked)}
+            size="small"
+            sx={{
+              p: 0,
+              mr: 1,
+              "& .MuiSvgIcon-root": { fontSize: 18 },
+            }}
+          />
           <svg
             width="24"
             height="24"
             viewBox="0 0 24 24"
-            style={{ marginRight: 8 }}
+            style={{ flexShrink: 0, marginRight: 8 }}
           >
             <polygon
               points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
@@ -253,11 +293,21 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       {/* ACO (Airplane) Data Section */}
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Checkbox
+            checked={acoVisible}
+            onChange={(e) => setACOVisible(e.target.checked)}
+            size="small"
+            sx={{
+              p: 0,
+              mr: 1,
+              "& .MuiSvgIcon-root": { fontSize: 18 },
+            }}
+          />
           <svg
             width="24"
             height="24"
             viewBox="0 0 24 24"
-            style={{ marginRight: 8 }}
+            style={{ flexShrink: 0, marginRight: 8 }}
           >
             <polygon
               points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
