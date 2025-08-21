@@ -10,12 +10,12 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   // Toggle satellite (Landsat) layer visibility
   useEffect(() => {
     if (!map || !map.current || !mapLoaded) return;
-    
+
     const mapInstance = map.current;
-    
+
     // Check if map is loaded and has the necessary methods
     if (!mapInstance.loaded || !mapInstance.loaded()) return;
-    
+
     try {
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
         mapInstance.setLayoutProperty(
@@ -39,12 +39,12 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   // Toggle drone layer visibility
   useEffect(() => {
     if (!map || !map.current || !mapLoaded) return;
-    
+
     const mapInstance = map.current;
-    
+
     // Check if map is loaded and has the necessary methods
     if (!mapInstance.loaded || !mapInstance.loaded()) return;
-    
+
     try {
       if (mapInstance.getLayer("drone-polygons-fill")) {
         mapInstance.setLayoutProperty(
@@ -76,12 +76,12 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   // Toggle ACO layer visibility
   useEffect(() => {
     if (!map || !map.current || !mapLoaded) return;
-    
+
     const mapInstance = map.current;
-    
+
     // Check if map is loaded and has the necessary methods
     if (!mapInstance.loaded || !mapInstance.loaded()) return;
-    
+
     try {
       if (mapInstance.getLayer("aco-polygons-fill")) {
         mapInstance.setLayoutProperty(
@@ -151,8 +151,8 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
           />
           {/* Hexagon shape */}
           <svg
-            width="24"
-            height="24"
+            width="30"
+            height="30"
             viewBox="0 0 24 24"
             style={{ flexShrink: 0, marginRight: 8 }}
           >
@@ -248,17 +248,10 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             width="24"
             height="24"
             viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginRight: 8 }}
+            style={{ flexShrink: 0, marginRight: 8, marginBottom: 10 }}
           >
             <polygon
-              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
-              fill="none"
-              stroke="#ff6b35"
-              strokeWidth="1.5"
-              opacity="0.3"
-            />
-            <polygon
-              points="4,8 8,4 16,5 20,10 18,18 10,20 3,15"
+              points="4,8 8,4 19,5 20,12 18,18 10,20 3,15"
               fill="none"
               stroke="#ff6b35"
               strokeWidth="1.5"
@@ -307,17 +300,10 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             width="24"
             height="24"
             viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginRight: 8 }}
+            style={{ flexShrink: 0, marginRight: 8, marginBottom: 10 }}
           >
             <polygon
-              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
-              fill="none"
-              stroke="#8b4789"
-              strokeWidth="1.5"
-              opacity="0.3"
-            />
-            <polygon
-              points="5,6 9,3 15,4 19,8 20,14 17,19 11,21 5,18 3,12"
+              points="5,6 9,7 13,4 19,8 20,10 17,19 15,21 5,18 1,12"
               fill="none"
               stroke="#8b4789"
               strokeWidth="1.5"
