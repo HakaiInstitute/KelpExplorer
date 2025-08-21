@@ -1,13 +1,23 @@
 import { useState, useEffect, useRef } from "react";
-import { TextField, Autocomplete, Paper, Box, Typography } from "@mui/material";
+import {
+  TextField,
+  Autocomplete,
+  Paper,
+  Box,
+  Typography,
+  IconButton,
+  Fade,
+} from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
+import CloseIcon from "@mui/icons-material/Close";
 import mapboxgl from "mapbox-gl";
 
 const SearchBar = ({ mapRef }) => {
   const [inputValue, setInputValue] = useState("");
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const searchTimeout = useRef(null);
 
   // Define bounding box for Central Coast of BC
@@ -121,10 +131,10 @@ const SearchBar = ({ mapRef }) => {
     };
   }, [inputValue]);
 
-  const handlePlaceSelect = (event, value) => {
-    if (value && value.coordinates && mapRef?.current?.current) {
+  const handlePlaceSelect = (_, value) => {
+    if (value && value.coordinates && mapRef?.current) {
       const [lon, lat] = value.coordinates;
-      const mapInstance = mapRef.current.current;
+      const mapInstance = mapRef.current;
 
       // Fly to the selected location
       mapInstance.flyTo({
@@ -146,88 +156,162 @@ const SearchBar = ({ mapRef }) => {
       setTimeout(() => {
         marker.remove();
       }, 5000);
+
+      // Close the search popup
+      setIsOpen(false);
+      setInputValue("");
     }
   };
 
   return (
-    <Paper
-      elevation={3}
-      sx={{
-        position: "absolute",
-        top: 10,
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 1000,
-        width: 400,
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        backdropFilter: "blur(10px)",
-      }}
-    >
-      <Box sx={{ p: 1 }}>
-        <Autocomplete
-          freeSolo
-          options={options}
-          loading={loading}
-          inputValue={inputValue}
-          onInputChange={(event, newInputValue) => {
-            setInputValue(newInputValue);
+    <>
+      {/* Magnifying glass icon positioned below legend */}
+      <IconButton
+        onClick={() => setIsOpen(true)}
+        sx={{
+          position: "absolute",
+          top: 320,
+          right: 20,
+          zIndex: 1000,
+          backgroundColor: "rgba(255, 255, 255, 0.95)",
+          backdropFilter: "blur(10px)",
+          border: "1px solid rgba(0, 0, 0, 0.12)",
+          "&:hover": {
+            backgroundColor: "rgba(255, 255, 255, 1)",
+          },
+        }}
+      >
+        <SearchIcon />
+      </IconButton>
+
+      {/* Search popup window */}
+      <Fade in={isOpen}>
+        <Paper
+          elevation={8}
+          sx={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 1500,
+            width: 450,
+            backgroundColor: "rgba(255, 255, 255, 0.98)",
+            backdropFilter: "blur(10px)",
+            borderRadius: 2,
           }}
-          onChange={handlePlaceSelect}
-          getOptionLabel={(option) => {
-            if (typeof option === "string") {
-              return option;
-            }
-            return option.label || "";
-          }}
-          renderOption={(props, option) => (
-            <Box
-              component="li"
-              {...props}
-              sx={{ display: "flex", alignItems: "center", gap: 1 }}
-            >
-              <LocationOnIcon fontSize="small" color="action" />
-              <Typography variant="body2">{option.label}</Typography>
+        >
+          <Box sx={{ p: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
+              <Typography
+                variant="h6"
+                sx={{ flex: 1, fontSize: "1rem", fontWeight: 600 }}
+              >
+                Search Places
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  setIsOpen(false);
+                  setInputValue("");
+                }}
+                size="small"
+              >
+                <CloseIcon />
+              </IconButton>
             </Box>
-          )}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              placeholder="Search for a place..."
-              variant="outlined"
-              size="small"
-              InputProps={{
-                ...params.InputProps,
-                startAdornment: (
-                  <SearchIcon sx={{ color: "action.active", mr: 1 }} />
-                ),
+
+            <Autocomplete
+              freeSolo
+              options={options}
+              loading={loading}
+              inputValue={inputValue}
+              onInputChange={(_, newInputValue) => {
+                setInputValue(newInputValue);
               }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  backgroundColor: "white",
-                  "& fieldset": {
-                    borderColor: "rgba(0, 0, 0, 0.23)",
-                  },
-                  "&:hover fieldset": {
-                    borderColor: "primary.main",
-                  },
-                  "&.Mui-focused fieldset": {
-                    borderColor: "primary.main",
+              onChange={handlePlaceSelect}
+              getOptionLabel={(option) => {
+                if (typeof option === "string") {
+                  return option;
+                }
+                return option.label || "";
+              }}
+              componentsProps={{
+                popper: {
+                  sx: {
+                    zIndex: 1600,
                   },
                 },
               }}
+              renderOption={(props, option) => (
+                <Box
+                  component="li"
+                  {...props}
+                  sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                >
+                  <LocationOnIcon fontSize="small" color="action" />
+                  <Typography variant="body2">{option.label}</Typography>
+                </Box>
+              )}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  placeholder="Search for a place..."
+                  variant="outlined"
+                  size="small"
+                  autoFocus
+                  InputProps={{
+                    ...params.InputProps,
+                    startAdornment: (
+                      <SearchIcon sx={{ color: "action.active", mr: 1 }} />
+                    ),
+                  }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      backgroundColor: "white",
+                      "& fieldset": {
+                        borderColor: "rgba(0, 0, 0, 0.23)",
+                      },
+                      "&:hover fieldset": {
+                        borderColor: "primary.main",
+                      },
+                      "&.Mui-focused fieldset": {
+                        borderColor: "primary.main",
+                      },
+                    },
+                  }}
+                />
+              )}
+              noOptionsText={
+                inputValue.length < 2
+                  ? "Type at least 2 characters to search"
+                  : "No places found in Central Coast BC"
+              }
+              sx={{
+                width: "100%",
+              }}
             />
-          )}
-          noOptionsText={
-            inputValue.length < 2
-              ? "Type at least 2 characters to search"
-              : "No places found in Central Coast BC"
-          }
+          </Box>
+        </Paper>
+      </Fade>
+
+      {/* Backdrop to close popup when clicking outside */}
+      {isOpen && (
+        <Box
+          onClick={() => {
+            setIsOpen(false);
+            setInputValue("");
+          }}
           sx={{
-            width: "100%",
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.3)",
+            zIndex: 1400,
           }}
         />
-      </Box>
-    </Paper>
+      )}
+    </>
   );
 };
 

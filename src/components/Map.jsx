@@ -440,8 +440,8 @@ const Map = ({
                 "fill-opacity": 0.0,
               },
               layout: {
-                "visibility": "none" // Start hidden
-              }
+                visibility: "none", // Start hidden
+              },
             });
 
             // Add an outline layer for the ACO polygons
@@ -451,12 +451,12 @@ const Map = ({
               source: "aco-polygons",
               paint: {
                 "line-color": "#8b4789",
-                "line-width": 2,
+                "line-width": 1.2,
                 "line-opacity": 1,
               },
               layout: {
-                "visibility": "none" // Start hidden
-              }
+                visibility: "none", // Start hidden
+              },
             });
 
             // Add hover effect for ACO polygons
@@ -591,8 +591,8 @@ const Map = ({
                 "fill-opacity": 0.0,
               },
               layout: {
-                "visibility": "none" // Start hidden
-              }
+                visibility: "none", // Start hidden
+              },
             });
 
             // Add an outline layer for the drone polygons
@@ -602,12 +602,12 @@ const Map = ({
               source: "drone-polygons",
               paint: {
                 "line-color": "#ff6b35",
-                "line-width": 2,
+                "line-width": 1.2,
                 "line-opacity": 1,
               },
               layout: {
-                "visibility": "none" // Start hidden
-              }
+                visibility: "none", // Start hidden
+              },
             });
 
             // Add labels for drone polygons if they have name properties
@@ -620,7 +620,7 @@ const Map = ({
                 "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
                 "text-size": 12,
                 "text-anchor": "center",
-                "visibility": "none" // Start hidden
+                visibility: "none", // Start hidden
               },
               paint: {
                 "text-color": "#ff6b35",
