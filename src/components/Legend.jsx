@@ -169,7 +169,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
             onClick={() => setSatelliteVisible(!satelliteVisible)}
           >
-            Satellite Kelp Density
+            Satellite Kelp Extent
           </Typography>
         </Box>
 

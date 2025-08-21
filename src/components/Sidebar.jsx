@@ -18,6 +18,7 @@ import HexagonStats from "./stats/HexagonStats";
 import DroneStats from "./stats/DroneStats";
 import ACOStats from "./stats/ACOStats";
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
+import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
 
 const Sidebar = ({
   showSidebar,
@@ -34,6 +35,8 @@ const Sidebar = ({
   const theme = useTheme();
   const [showLandsatComparison, setShowLandsatComparison] = useState(false);
   const [overlappingHexagon, setOverlappingHexagon] = useState(null);
+  const [showACOLandsatComparison, setShowACOLandsatComparison] = useState(false);
+  const [overlappingHexagonsForACO, setOverlappingHexagonsForACO] = useState([]);
 
   // Find the hexagon that overlaps with the selected drone polygon
   useEffect(() => {
@@ -47,6 +50,19 @@ const Sidebar = ({
       setShowLandsatComparison(false);
     }
   }, [selectedDronePolygon, sidebarType, mapRef]);
+
+  // Find hexagons that overlap with the selected ACO polygon
+  useEffect(() => {
+    if (selectedACOPolygon && mapRef?.current && sidebarType === "aco") {
+      // Add a small delay to ensure the map has rendered the ACO polygon
+      setTimeout(() => {
+        findOverlappingHexagonsForACO();
+      }, 100);
+    } else {
+      setOverlappingHexagonsForACO([]);
+      setShowACOLandsatComparison(false);
+    }
+  }, [selectedACOPolygon, sidebarType, mapRef]);
 
   const findOverlappingHexagon = () => {
     if (!mapRef?.current || !selectedDronePolygon) {
@@ -147,8 +163,98 @@ const Sidebar = ({
     }
   };
 
+  const findOverlappingHexagonsForACO = () => {
+    if (!mapRef?.current || !selectedACOPolygon) {
+      console.log("Map ref or ACO polygon not available");
+      return;
+    }
+
+    const map = mapRef.current;
+
+    try {
+      // Query all rendered ACO features to find the selected one
+      const canvas = map.getCanvas();
+      const width = canvas.width;
+      const height = canvas.height;
+
+      // Query the entire viewport for ACO polygons
+      const acoFeatures = map.queryRenderedFeatures(
+        [
+          [0, 0],
+          [width, height],
+        ],
+        {
+          layers: ["aco-polygons-fill"],
+        }
+      );
+
+      console.log(`Found ${acoFeatures.length} ACO features in viewport`);
+
+      // Find the ACO feature matching the selected region
+      const acoFeature = acoFeatures.find(
+        (f) => f.properties.Regn_name === selectedACOPolygon.regionName
+      );
+
+      if (!acoFeature) {
+        console.log(
+          "Could not find matching ACO feature for region:",
+          selectedACOPolygon.regionName
+        );
+        setOverlappingHexagonsForACO([]);
+        return;
+      }
+
+      // Get the bounding box of the ACO polygon
+      const coordinates = acoFeature.geometry.coordinates[0];
+      let minLng = Infinity, maxLng = -Infinity;
+      let minLat = Infinity, maxLat = -Infinity;
+      
+      coordinates.forEach((coord) => {
+        minLng = Math.min(minLng, coord[0]);
+        maxLng = Math.max(maxLng, coord[0]);
+        minLat = Math.min(minLat, coord[1]);
+        maxLat = Math.max(maxLat, coord[1]);
+      });
+
+      // Convert bounding box to screen coordinates
+      const topLeft = map.project([minLng, maxLat]);
+      const bottomRight = map.project([maxLng, minLat]);
+
+      // Query hexagons within the bounding box
+      const hexagonFeatures = map.queryRenderedFeatures(
+        [[topLeft.x, topLeft.y], [bottomRight.x, bottomRight.y]],
+        {
+          layers: ["kelp-hexagons-fill"],
+        }
+      );
+
+      // For more precise overlap detection, we could check if hexagon centers
+      // are within the ACO polygon, but for now we'll use all hexagons in bbox
+      const uniqueHexagons = new Map();
+      hexagonFeatures.forEach((feature) => {
+        const gridId = feature.properties.GRID_ID;
+        if (gridId && !uniqueHexagons.has(gridId)) {
+          uniqueHexagons.set(gridId, feature.properties);
+        }
+      });
+
+      const overlappingHexagons = Array.from(uniqueHexagons.values());
+      console.log(
+        `Found ${overlappingHexagons.length} overlapping hexagons for ACO region`
+      );
+      setOverlappingHexagonsForACO(overlappingHexagons);
+    } catch (error) {
+      console.error("Error finding overlapping hexagons for ACO:", error);
+      setOverlappingHexagonsForACO([]);
+    }
+  };
+
   const handleCompareWithLandsat = () => {
     setShowLandsatComparison(true);
+  };
+
+  const handleCompareACOWithLandsat = () => {
+    setShowACOLandsatComparison(true);
   };
 
   if (!showSidebar) return null;
@@ -162,6 +268,17 @@ const Sidebar = ({
     );
 
     return [...new Set(siteData.map((d) => d.year))].sort();
+  };
+
+  // Get years that have ACO data for comparison
+  const getACOYears = () => {
+    if (!acoKelpData || !selectedACOPolygon) return [];
+
+    const regionData = acoKelpData.filter(
+      (d) => d.Regn_name === selectedACOPolygon.regionName
+    );
+
+    return [...new Set(regionData.map((d) => d.year))].sort();
   };
 
   return (
@@ -268,6 +385,22 @@ const Sidebar = ({
               </Button>
             )}
 
+          {/* Compare with Landsat button - for ACO data */}
+          {sidebarType === "aco" &&
+            overlappingHexagonsForACO.length > 0 &&
+            !showACOLandsatComparison && (
+              <Button
+                variant="contained"
+                onClick={handleCompareACOWithLandsat}
+                sx={{
+                  mb: 2,
+                }}
+                fullWidth
+              >
+                Compare with Landsat Data ({overlappingHexagonsForACO.length} hexagons)
+              </Button>
+            )}
+
           <Typography
             variant="subtitle1"
             sx={{
@@ -353,7 +486,7 @@ const Sidebar = ({
               )}
           </Box>
 
-          {/* Landsat Comparison Section */}
+          {/* Landsat Comparison Section for Drone */}
           {showLandsatComparison && overlappingHexagon && (
             <>
               <Divider sx={{ my: 3 }} />
@@ -400,6 +533,57 @@ const Sidebar = ({
               <LandsatComparisonChart
                 hexagonData={overlappingHexagon}
                 droneYears={getDroneYears()}
+              />
+            </>
+          )}
+
+          {/* Landsat Comparison Section for ACO */}
+          {showACOLandsatComparison && overlappingHexagonsForACO.length > 0 && (
+            <>
+              <Divider sx={{ my: 3 }} />
+
+              <Box
+                sx={{
+                  mb: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Typography
+                  variant="subtitle1"
+                  sx={{
+                    color: "text.primary",
+                    fontWeight: 500,
+                  }}
+                >
+                  Landsat Satellite Data Comparison
+                </Typography>
+                <IconButton
+                  size="small"
+                  onClick={() => setShowACOLandsatComparison(false)}
+                  sx={{ color: "text.secondary" }}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </Box>
+
+              <Typography
+                variant="caption"
+                sx={{
+                  display: "block",
+                  mb: 2,
+                  color: "text.secondary",
+                  fontSize: "0.75rem",
+                  fontStyle: "italic",
+                }}
+              >
+                Aggregated satellite data from {overlappingHexagonsForACO.length} overlapping hexagon{overlappingHexagonsForACO.length > 1 ? 's' : ''}
+              </Typography>
+
+              <ACOLandsatComparisonChart
+                overlappingHexagons={overlappingHexagonsForACO}
+                acoYears={getACOYears()}
               />
             </>
           )}
