@@ -219,7 +219,12 @@ const TimeSlider = ({
             valueLabelDisplay="auto"
             sx={{
               "& .MuiSlider-track": {
+                display: "none",  // Hide the filled track
+              },
+              "& .MuiSlider-rail": {
                 background: "linear-gradient(90deg, #667eea 0%, #22c55e 100%)",
+                opacity: 1,  // Full opacity for the rail
+                height: 8,
               },
               "& .MuiSlider-thumb": {
                 backgroundColor: "#fff",
@@ -228,8 +233,15 @@ const TimeSlider = ({
                   boxShadow: "0 0 0 8px rgba(102, 126, 234, 0.16)",
                 },
               },
+              "& .MuiSlider-mark": {
+                display: "none",  // Hide the mark dots
+              },
               "& .MuiSlider-markLabel": {
-                fontSize: "0.rem",
+                fontSize: "0.7rem",
+                color: "text.secondary",  // Consistent color for all labels
+                "&.MuiSlider-markLabelActive": {
+                  color: "text.secondary",  // Keep same color when active
+                },
               },
             }}
           />
