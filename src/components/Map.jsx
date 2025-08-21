@@ -439,6 +439,9 @@ const Map = ({
                 "fill-color": "#8b4789", // Purple color for ACO areas
                 "fill-opacity": 0.0,
               },
+              layout: {
+                "visibility": "none" // Start hidden
+              }
             });
 
             // Add an outline layer for the ACO polygons
@@ -451,6 +454,9 @@ const Map = ({
                 "line-width": 2,
                 "line-opacity": 1,
               },
+              layout: {
+                "visibility": "none" // Start hidden
+              }
             });
 
             // Add hover effect for ACO polygons
@@ -584,6 +590,9 @@ const Map = ({
                 "fill-color": "#ff6b35", // Orange color for drone areas
                 "fill-opacity": 0.0,
               },
+              layout: {
+                "visibility": "none" // Start hidden
+              }
             });
 
             // Add an outline layer for the drone polygons
@@ -596,6 +605,9 @@ const Map = ({
                 "line-width": 2,
                 "line-opacity": 1,
               },
+              layout: {
+                "visibility": "none" // Start hidden
+              }
             });
 
             // Add labels for drone polygons if they have name properties
@@ -608,6 +620,7 @@ const Map = ({
                 "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
                 "text-size": 12,
                 "text-anchor": "center",
+                "visibility": "none" // Start hidden
               },
               paint: {
                 "text-color": "#ff6b35",

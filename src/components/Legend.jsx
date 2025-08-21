@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 
 const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   const [satelliteVisible, setSatelliteVisible] = useState(true);
-  const [droneVisible, setDroneVisible] = useState(true);
-  const [acoVisible, setACOVisible] = useState(true);
+  const [droneVisible, setDroneVisible] = useState(false);
+  const [acoVisible, setACOVisible] = useState(false);
 
   // Toggle satellite (Landsat) layer visibility
   useEffect(() => {
