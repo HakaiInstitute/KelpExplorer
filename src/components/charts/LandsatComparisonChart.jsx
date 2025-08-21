@@ -20,21 +20,30 @@ const LandsatComparisonChart = ({ hexagonData, droneYears, showInfoPanel = false
     // Clear previous chart
     d3.select(svgRef.current).selectAll("*").remove();
 
-    // Extract Landsat data for the years that have drone data
+    // Create complete year range from drone data
+    const minYear = Math.min(...droneYears);
+    const maxYear = Math.max(...droneYears);
+    const allYears = [];
+    for (let year = minYear; year <= maxYear; year++) {
+      allYears.push(year);
+    }
+
+    // Extract Landsat data for complete year range
     const landsatData = [];
     const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
 
-    droneYears.forEach((year) => {
+    allYears.forEach((year) => {
       const key = `nKelp_Sum_${year}`;
-      if (hexagonData[key] !== undefined) {
-        landsatData.push({
-          year: year,
-          value: hexagonData[key] * PIXEL_TO_M2,
-        });
-      }
+      landsatData.push({
+        year: year,
+        value: hexagonData[key] !== undefined ? hexagonData[key] * PIXEL_TO_M2 : 0,
+      });
     });
 
-    if (landsatData.length === 0) {
+    // Filter out years with actual data for regression calculation
+    const dataPointsForRegression = landsatData.filter(d => d.value > 0);
+    
+    if (dataPointsForRegression.length === 0) {
       d3.select(svgRef.current)
         .append("text")
         .attr("x", 180)
@@ -46,19 +55,25 @@ const LandsatComparisonChart = ({ hexagonData, droneYears, showInfoPanel = false
       return;
     }
 
-    // Calculate linear regression
-    const years = landsatData.map((d) => d.year);
-    const values = landsatData.map((d) => d.value);
+    // Calculate linear regression using only years with data
+    const years = allYears;
+    const values = landsatData.map(d => d.value);
 
-    const n = years.length;
-    const sumX = years.reduce((a, b) => a + b, 0);
-    const sumY = values.reduce((a, b) => a + b, 0);
-    const sumXY = years.reduce((acc, x, i) => acc + x * values[i], 0);
-    const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
+    let slope = 0;
+    let intercept = 0;
 
-    const slope =
-      n > 1 ? (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX) : 0;
-    const intercept = n > 1 ? (sumY - slope * sumX) / n : values[0];
+    if (dataPointsForRegression.length >= 2) {
+      const regressionYears = dataPointsForRegression.map(d => d.year);
+      const regressionValues = dataPointsForRegression.map(d => d.value);
+      const n = regressionYears.length;
+      const sumX = regressionYears.reduce((a, b) => a + b, 0);
+      const sumY = regressionValues.reduce((a, b) => a + b, 0);
+      const sumXY = regressionYears.reduce((acc, x, i) => acc + x * regressionValues[i], 0);
+      const sumX2 = regressionYears.reduce((acc, x) => acc + x * x, 0);
+
+      slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+      intercept = (sumY - slope * sumX) / n;
+    }
 
     // Set trend info
     const trendText = slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
@@ -69,11 +84,13 @@ const LandsatComparisonChart = ({ hexagonData, droneYears, showInfoPanel = false
       changePerYear: Math.round(changePerYear).toLocaleString(),
     });
 
-    // Generate regression line points
-    const regressionLine = years.map((year) => ({
-      x: year,
-      y: slope * year + intercept,
-    }));
+    // Generate regression line points for years with data
+    const regressionLine = dataPointsForRegression.length >= 2 
+      ? dataPointsForRegression.map((d) => ({
+          x: d.year,
+          y: slope * d.year + intercept,
+        }))
+      : [];
 
     // Set dimensions and margins - reduced for comparison view
     const margin = { top: 10, right: 30, bottom: 40, left: 60 };
@@ -185,8 +202,8 @@ const LandsatComparisonChart = ({ hexagonData, droneYears, showInfoPanel = false
         d3.selectAll(".d3-tooltip").remove();
       });
 
-    // Add the regression line if we have more than one data point
-    if (n > 1) {
+    // Add the regression line if we have data
+    if (regressionLine.length > 1) {
       const lineGenerator = d3
         .line()
         .x((d) => xScale(d.x) + xScale.bandwidth() / 2)

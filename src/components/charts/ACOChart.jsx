@@ -39,12 +39,20 @@ const ACOChart = ({
       return;
     }
 
-    // Get unique years and species
-    const years = [...new Set(regionData.map((d) => d.year))].sort();
+    // Get unique years from data and create complete year range
+    const dataYears = [...new Set(regionData.map((d) => d.year))].sort();
     const speciesList = [...new Set(regionData.map((d) => d.species))].sort();
     setSpecies(speciesList);
 
-    // Restructure data for stacking
+    // Create complete year range from min to max year
+    const minYear = Math.min(...dataYears);
+    const maxYear = Math.max(...dataYears);
+    const years = [];
+    for (let year = minYear; year <= maxYear; year++) {
+      years.push(year);
+    }
+
+    // Restructure data for stacking with complete year range
     const dataByYear = years.map((year) => {
       const yearData = { year };
       let total = 0;
@@ -59,16 +67,24 @@ const ACOChart = ({
       return yearData;
     });
 
-    // Calculate trend
-    const totals = dataByYear.map((d) => d.total);
-    const n = years.length;
-    const sumX = years.reduce((a, b) => a + b, 0);
-    const sumY = totals.reduce((a, b) => a + b, 0);
-    const sumXY = years.reduce((acc, x, i) => acc + x * totals[i], 0);
-    const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
+    // Calculate trend using only years with data (non-zero totals)
+    const dataPointsForTrend = dataByYear.filter(d => d.total > 0);
+    
+    let slope = 0;
+    let intercept = 0;
+    
+    if (dataPointsForTrend.length >= 2) {
+      const trendYears = dataPointsForTrend.map(d => d.year);
+      const trendTotals = dataPointsForTrend.map(d => d.total);
+      const n = dataPointsForTrend.length;
+      const sumX = trendYears.reduce((a, b) => a + b, 0);
+      const sumY = trendTotals.reduce((a, b) => a + b, 0);
+      const sumXY = trendYears.reduce((acc, x, i) => acc + x * trendTotals[i], 0);
+      const sumX2 = trendYears.reduce((acc, x) => acc + x * x, 0);
 
-    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-    const intercept = (sumY - slope * sumX) / n;
+      slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+      intercept = (sumY - slope * sumX) / n;
+    }
 
     // Set trend info
     const trendText =
@@ -190,27 +206,31 @@ const ACOChart = ({
         d3.selectAll(".d3-tooltip").remove();
       });
 
-    // Generate regression line points
-    const regressionLine = years.map((year) => ({
-      x: year,
-      y: slope * year + intercept,
-    }));
+    // Generate regression line points for years with data
+    const regressionLine = dataPointsForTrend.length >= 2 
+      ? dataPointsForTrend.map((d) => ({
+          x: d.year,
+          y: slope * d.year + intercept,
+        }))
+      : [];
 
-    // Add regression line
-    const lineGenerator = d3
-      .line()
-      .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
-      .y((d) => yScale(d.y));
+    // Add regression line if we have data
+    if (regressionLine.length > 1) {
+      const lineGenerator = d3
+        .line()
+        .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+        .y((d) => yScale(d.y));
 
-    svg
-      .append("path")
-      .datum(regressionLine)
-      .attr("fill", "none")
-      .attr("stroke", "#ef4444")
-      .attr("stroke-width", 2)
-      .attr("stroke-dasharray", "5,5")
-      .attr("d", lineGenerator)
-      .attr("opacity", 0.7);
+      svg
+        .append("path")
+        .datum(regressionLine)
+        .attr("fill", "none")
+        .attr("stroke", "#ef4444")
+        .attr("stroke-width", 2)
+        .attr("stroke-dasharray", "5,5")
+        .attr("d", lineGenerator)
+        .attr("opacity", 0.7);
+    }
   }, [selectedACOPolygon, acoKelpData, showComparison]);
 
   const getTrendIcon = () => {

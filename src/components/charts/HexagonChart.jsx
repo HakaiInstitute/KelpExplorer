@@ -14,30 +14,41 @@ const HexagonChart = ({ selectedHexagon }) => {
     const years = [];
     const values = [];
     const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+    
+    // Create complete year range, using 0 for missing data
     for (let year = 1985; year <= 2024; year++) {
       const key = `nKelp_Sum_${year}`;
-      if (selectedHexagon[key] !== undefined) {
-        years.push(year);
-        // Convert pixels to m²
-        values.push(selectedHexagon[key] * PIXEL_TO_M2);
-      }
+      years.push(year);
+      // Convert pixels to m² or use 0 if no data
+      values.push(selectedHexagon[key] !== undefined ? selectedHexagon[key] * PIXEL_TO_M2 : 0);
     }
 
-    // Calculate linear regression
-    const n = years.length;
-    const sumX = years.reduce((a, b) => a + b, 0);
-    const sumY = values.reduce((a, b) => a + b, 0);
-    const sumXY = years.reduce((acc, x, i) => acc + x * values[i], 0);
-    const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
+    // Calculate linear regression using only years with data (non-zero values)
+    const dataPoints = years.map((year, i) => ({ year, value: values[i] }))
+                            .filter(d => d.value > 0);
+    
+    let slope = 0;
+    let intercept = 0;
+    let regressionLine = [];
+    
+    if (dataPoints.length >= 2) {
+      const dataYears = dataPoints.map(d => d.year);
+      const dataValues = dataPoints.map(d => d.value);
+      const n = dataPoints.length;
+      const sumX = dataYears.reduce((a, b) => a + b, 0);
+      const sumY = dataValues.reduce((a, b) => a + b, 0);
+      const sumXY = dataYears.reduce((acc, x, i) => acc + x * dataValues[i], 0);
+      const sumX2 = dataYears.reduce((acc, x) => acc + x * x, 0);
 
-    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-    const intercept = (sumY - slope * sumX) / n;
-
-    // Generate regression line points
-    const regressionLine = years.map((year) => ({
-      x: year,
-      y: slope * year + intercept,
-    }));
+      slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+      intercept = (sumY - slope * sumX) / n;
+      
+      // Generate regression line points for years with data
+      regressionLine = dataYears.map((year) => ({
+        x: year,
+        y: slope * year + intercept,
+      }));
+    }
 
     // Set dimensions and margins
     const margin = { top: 20, right: 30, bottom: 60, left: 60 };
@@ -129,21 +140,23 @@ const HexagonChart = ({ selectedHexagon }) => {
         d3.selectAll(".d3-tooltip").remove();
       });
 
-    // Add the regression line
-    const lineGenerator = d3
-      .line()
-      .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
-      .y((d) => yScale(d.y));
+    // Add the regression line if we have data
+    if (regressionLine.length > 1) {
+      const lineGenerator = d3
+        .line()
+        .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+        .y((d) => yScale(d.y));
 
-    svg
-      .append("path")
-      .datum(regressionLine)
-      .attr("fill", "none")
-      .attr("stroke", "#ef4444")
-      .attr("stroke-width", 2)
-      .attr("stroke-dasharray", "5,5")
-      .attr("d", lineGenerator)
-      .attr("opacity", 0.7);
+      svg
+        .append("path")
+        .datum(regressionLine)
+        .attr("fill", "none")
+        .attr("stroke", "#ef4444")
+        .attr("stroke-width", 2)
+        .attr("stroke-dasharray", "5,5")
+        .attr("d", lineGenerator)
+        .attr("opacity", 0.7);
+    }
 
     // Add legend
     const legend = svg
