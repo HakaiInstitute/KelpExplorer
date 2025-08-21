@@ -171,29 +171,9 @@ const TimeSlider = ({
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
         {/* Play controls */}
         <Box sx={{ display: "flex", gap: 0.5 }}>
-          <Tooltip title="Previous year">
-            <IconButton
-              size="small"
-              onClick={handlePrevious}
-              disabled={selectedYear === minYear}
-            >
-              <SkipPreviousIcon />
-            </IconButton>
-          </Tooltip>
-
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
             <IconButton size="small" onClick={handlePlayPause} color="primary">
               {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title="Next year">
-            <IconButton
-              size="small"
-              onClick={handleNext}
-              disabled={selectedYear === maxYear}
-            >
-              <SkipNextIcon />
             </IconButton>
           </Tooltip>
         </Box>
