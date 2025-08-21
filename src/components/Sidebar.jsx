@@ -395,11 +395,17 @@ const Sidebar = ({
                 onClick={handleCompareACOWithLandsat}
                 sx={{
                   mb: 2,
+                  textAlign: "center",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 0.25,
                 }}
                 fullWidth
               >
-                Compare with Landsat Data ({overlappingHexagonsForACO.length}{" "}
-                hexagons)
+                <span>Compare with Landsat Data</span>
+                <span style={{ fontSize: "0.75rem", fontStyle: "italic", opacity: 0.9 }}>
+                  ({overlappingHexagonsForACO.length} hexagons)
+                </span>
               </Button>
             )}
 
