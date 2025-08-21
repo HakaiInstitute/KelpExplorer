@@ -136,12 +136,13 @@ const SearchBar = ({ mapRef }) => {
       const [lon, lat] = value.coordinates;
       const mapInstance = mapRef.current;
 
-      // Fly to the selected location
+      // Fly to the selected location with offset to avoid sidebar
       mapInstance.flyTo({
         center: [lon, lat],
         zoom: 12,
         essential: true,
         duration: 2000,
+        offset: [150, 0], // Offset 150px to the right to avoid sidebar
       });
 
       // Optionally add a temporary marker

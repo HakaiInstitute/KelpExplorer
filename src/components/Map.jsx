@@ -370,13 +370,15 @@ const Map = ({
               });
               const centerLng = sumLng / coordinates.length;
               const centerLat = sumLat / coordinates.length;
+              console.log(centerLng);
 
-              // Fly to the hexagon center
+              // Fly to the hexagon center with offset to avoid sidebar
               map.current.flyTo({
                 center: [centerLng, centerLat],
                 // zoom: 9, // Zoom in closer
                 duration: 1500, // Animation duration in ms
                 essential: true, // This animation is considered essential with respect to prefers-reduced-motion
+                offset: [150, 0], // Offset 150px to the right to avoid sidebar
               });
 
               setSelectedHexagon(feature.properties);
@@ -536,11 +538,12 @@ const Map = ({
                 const centerLng = sumLng / coordinates.length;
                 const centerLat = sumLat / coordinates.length;
 
-                // Fly to the polygon center
+                // Fly to the polygon center with offset to avoid sidebar
                 map.current.flyTo({
                   center: [centerLng, centerLat],
                   duration: 1500,
                   essential: true,
+                  offset: [150, 0], // Offset 150px to the right to avoid sidebar
                 });
 
                 const regionName = feature.properties.Regn_name || "Unknown";
@@ -703,12 +706,13 @@ const Map = ({
                 const centerLng = sumLng / coordinates.length;
                 const centerLat = sumLat / coordinates.length;
 
-                // Fly to the polygon center
+                // Fly to the polygon center with offset to avoid sidebar
                 map.current.flyTo({
                   center: [centerLng, centerLat],
                   // zoom: 12, // Zoom in even closer for drone areas
                   duration: 1500,
                   essential: true,
+                  offset: [150, 0], // Offset 150px to the right to avoid sidebar
                 });
 
                 const siteName =
