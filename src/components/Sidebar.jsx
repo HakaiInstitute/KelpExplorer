@@ -35,8 +35,11 @@ const Sidebar = ({
   const theme = useTheme();
   const [showLandsatComparison, setShowLandsatComparison] = useState(false);
   const [overlappingHexagon, setOverlappingHexagon] = useState(null);
-  const [showACOLandsatComparison, setShowACOLandsatComparison] = useState(false);
-  const [overlappingHexagonsForACO, setOverlappingHexagonsForACO] = useState([]);
+  const [showACOLandsatComparison, setShowACOLandsatComparison] =
+    useState(false);
+  const [overlappingHexagonsForACO, setOverlappingHexagonsForACO] = useState(
+    []
+  );
 
   // Find the hexagon that overlaps with the selected drone polygon
   useEffect(() => {
@@ -206,9 +209,11 @@ const Sidebar = ({
 
       // Get the bounding box of the ACO polygon
       const coordinates = acoFeature.geometry.coordinates[0];
-      let minLng = Infinity, maxLng = -Infinity;
-      let minLat = Infinity, maxLat = -Infinity;
-      
+      let minLng = Infinity,
+        maxLng = -Infinity;
+      let minLat = Infinity,
+        maxLat = -Infinity;
+
       coordinates.forEach((coord) => {
         minLng = Math.min(minLng, coord[0]);
         maxLng = Math.max(maxLng, coord[0]);
@@ -222,7 +227,10 @@ const Sidebar = ({
 
       // Query hexagons within the bounding box
       const hexagonFeatures = map.queryRenderedFeatures(
-        [[topLeft.x, topLeft.y], [bottomRight.x, bottomRight.y]],
+        [
+          [topLeft.x, topLeft.y],
+          [bottomRight.x, bottomRight.y],
+        ],
         {
           layers: ["kelp-hexagons-fill"],
         }
@@ -368,16 +376,9 @@ const Sidebar = ({
             !showLandsatComparison && (
               <Button
                 variant="contained"
-                // startIcon={<CompareArrowsIcon />}
                 onClick={handleCompareWithLandsat}
                 sx={{
                   mb: 2,
-                  // background:
-                  //   "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
-                  // "&:hover": {
-                  //   background:
-                  //     "linear-gradient(135deg, #5a67d8 0%, #1fb350 100%)",
-                  // },
                 }}
                 fullWidth
               >
@@ -397,71 +398,76 @@ const Sidebar = ({
                 }}
                 fullWidth
               >
-                Compare with Landsat Data ({overlappingHexagonsForACO.length} hexagons)
+                Compare with Landsat Data ({overlappingHexagonsForACO.length}{" "}
+                hexagons)
               </Button>
             )}
 
-          <Typography
-            variant="subtitle1"
-            sx={{
-              mb: 2,
-              color: "text.primary",
-              fontWeight: 500,
-            }}
-          >
-            {sidebarType === "hexagon"
-              ? "Annual Kelp Coverage (m²)"
-              : sidebarType === "aco"
-              ? "Kelp Area by Species (m²)"
-              : "Kelp Area by Species (m²)"}
-          </Typography>
+          {!showLandsatComparison && !showACOLandsatComparison && (
+            <>
+              <Typography
+                variant="subtitle1"
+                sx={{
+                  mb: 2,
+                  color: "text.primary",
+                  fontWeight: 500,
+                }}
+              >
+                {sidebarType === "hexagon"
+                  ? "Annual Kelp Coverage (m²)"
+                  : sidebarType === "aco"
+                  ? "Kelp Area by Species (m²)"
+                  : "Kelp Area by Species (m²)"}
+              </Typography>
 
-          {sidebarType === "hexagon" && (
-            <Typography
-              variant="caption"
-              sx={{
-                display: "block",
-                mb: 2,
-                mt: -1.5,
-                color: "text.secondary",
-                fontSize: "0.75rem",
-                fontStyle: "italic",
-              }}
-            >
-              From Landsat imagery (30×30m resolution)
-            </Typography>
-          )}
+              {sidebarType === "hexagon" && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: "block",
+                    mb: 2,
+                    mt: -1.5,
+                    color: "text.secondary",
+                    fontSize: "0.75rem",
+                    fontStyle: "italic",
+                  }}
+                >
+                  From Landsat imagery (30×30m resolution)
+                </Typography>
+              )}
 
-          {sidebarType === "drone" && (
-            <Typography
-              variant="caption"
-              sx={{
-                display: "block",
-                mb: 2,
-                mt: -1.5,
-                color: "text.secondary",
-                fontSize: "0.75rem",
-                fontStyle: "italic",
-              }}
-            >
-              From high-resolution drone surveys
-            </Typography>
-          )}
+              {sidebarType === "drone" && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: "block",
+                    mb: 2,
+                    mt: -1.5,
+                    color: "text.secondary",
+                    fontSize: "0.75rem",
+                    fontStyle: "italic",
+                  }}
+                >
+                  From high-resolution drone surveys
+                </Typography>
+              )}
 
-          {sidebarType === "aco" && (
-            <Typography
-              variant="caption"
-              sx={{
-                display: "block",
-                mb: 2,
-                mt: -1.5,
-                color: "text.secondary",
-                fontSize: "0.75rem",
-                fontStyle: "italic",
-              }}
-            >
-              From airplane surveys
-            </Typography>
+              {sidebarType === "aco" && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: "block",
+                    mb: 2,
+                    mt: -1.5,
+                    color: "text.secondary",
+                    fontSize: "0.75rem",
+                    fontStyle: "italic",
+                  }}
+                >
+                  From airplane surveys
+                </Typography>
+              )}
+            </>
           )}
 
           <Box ref={chartRef} sx={{ mb: 3 }}>
@@ -474,23 +480,23 @@ const Sidebar = ({
                 <DroneChart
                   selectedDronePolygon={selectedDronePolygon}
                   droneKelpData={droneKelpData}
+                  showComparison={showLandsatComparison}
+                  hideTitle={true}
                 />
               )}
-            {sidebarType === "aco" &&
-              selectedACOPolygon &&
-              acoKelpData && (
-                <ACOChart
-                  selectedACOPolygon={selectedACOPolygon}
-                  acoKelpData={acoKelpData}
-                />
-              )}
+            {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
+              <ACOChart
+                selectedACOPolygon={selectedACOPolygon}
+                acoKelpData={acoKelpData}
+                showComparison={showACOLandsatComparison}
+                hideTitle={true}
+              />
+            )}
           </Box>
 
           {/* Landsat Comparison Section for Drone */}
           {showLandsatComparison && overlappingHexagon && (
-            <>
-              <Divider sx={{ my: 3 }} />
-
+            <Box sx={{ mt: -2 }}>
               <Box
                 sx={{
                   mb: 2,
@@ -500,13 +506,13 @@ const Sidebar = ({
                 }}
               >
                 <Typography
-                  variant="subtitle1"
+                  variant="subtitle2"
                   sx={{
                     color: "text.primary",
                     fontWeight: 500,
                   }}
                 >
-                  Landsat Satellite Data Comparison
+                  vs. Landsat Satellite Data
                 </Typography>
                 <IconButton
                   size="small"
@@ -517,31 +523,17 @@ const Sidebar = ({
                 </IconButton>
               </Box>
 
-              <Typography
-                variant="caption"
-                sx={{
-                  display: "block",
-                  mb: 2,
-                  color: "text.secondary",
-                  fontSize: "0.75rem",
-                  fontStyle: "italic",
-                }}
-              >
-                Satellite data for overlapping hexagon
-              </Typography>
-
               <LandsatComparisonChart
                 hexagonData={overlappingHexagon}
                 droneYears={getDroneYears()}
+                showInfoPanel={true}
               />
-            </>
+            </Box>
           )}
 
           {/* Landsat Comparison Section for ACO */}
           {showACOLandsatComparison && overlappingHexagonsForACO.length > 0 && (
-            <>
-              <Divider sx={{ my: 3 }} />
-
+            <Box sx={{ mt: -2 }}>
               <Box
                 sx={{
                   mb: 2,
@@ -551,13 +543,13 @@ const Sidebar = ({
                 }}
               >
                 <Typography
-                  variant="subtitle1"
+                  variant="subtitle2"
                   sx={{
                     color: "text.primary",
                     fontWeight: 500,
                   }}
                 >
-                  Landsat Satellite Data Comparison
+                  vs. Landsat Satellite Data
                 </Typography>
                 <IconButton
                   size="small"
@@ -568,24 +560,12 @@ const Sidebar = ({
                 </IconButton>
               </Box>
 
-              <Typography
-                variant="caption"
-                sx={{
-                  display: "block",
-                  mb: 2,
-                  color: "text.secondary",
-                  fontSize: "0.75rem",
-                  fontStyle: "italic",
-                }}
-              >
-                Aggregated satellite data from {overlappingHexagonsForACO.length} overlapping hexagon{overlappingHexagonsForACO.length > 1 ? 's' : ''}
-              </Typography>
-
               <ACOLandsatComparisonChart
                 overlappingHexagons={overlappingHexagonsForACO}
                 acoYears={getACOYears()}
+                showInfoPanel={true}
               />
-            </>
+            </Box>
           )}
         </Box>
       </Paper>

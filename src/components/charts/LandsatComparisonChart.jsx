@@ -1,11 +1,21 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
+import { Box, Typography, Chip } from "@mui/material";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 
-const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
+const LandsatComparisonChart = ({ hexagonData, droneYears, showInfoPanel = false }) => {
   const svgRef = useRef(null);
+  const [trendInfo, setTrendInfo] = useState(null);
 
   useEffect(() => {
-    if (!hexagonData || !droneYears || droneYears.length === 0) return;
+    if (!hexagonData || !droneYears || droneYears.length === 0) {
+      // Clear previous chart
+      d3.select(svgRef.current).selectAll("*").remove();
+      setTrendInfo(null);
+      return;
+    }
 
     // Clear previous chart
     d3.select(svgRef.current).selectAll("*").remove();
@@ -28,10 +38,11 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       d3.select(svgRef.current)
         .append("text")
         .attr("x", 180)
-        .attr("y", 150)
+        .attr("y", 100)
         .style("text-anchor", "middle")
         .style("fill", "#6b7280")
         .text("No Landsat data available for drone survey years");
+      setTrendInfo(null);
       return;
     }
 
@@ -49,16 +60,25 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       n > 1 ? (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX) : 0;
     const intercept = n > 1 ? (sumY - slope * sumX) / n : values[0];
 
+    // Set trend info
+    const trendText = slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const changePerYear = Math.abs(slope).toFixed(1);
+    setTrendInfo({
+      trend: trendText,
+      slope: slope,
+      changePerYear: Math.round(changePerYear).toLocaleString(),
+    });
+
     // Generate regression line points
     const regressionLine = years.map((year) => ({
       x: year,
       y: slope * year + intercept,
     }));
 
-    // Set dimensions and margins - matching DroneChart exactly
-    const margin = { top: 50, right: 30, bottom: 60, left: 60 };
+    // Set dimensions and margins - reduced for comparison view
+    const margin = { top: 10, right: 30, bottom: 40, left: 60 };
     const width = 360 - margin.left - margin.right;
-    const height = 300 - margin.top - margin.bottom;
+    const height = 180 - margin.top - margin.bottom;
 
     // Create SVG
     const svg = d3
@@ -68,7 +88,7 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    // Create scales - using same padding as DroneChart
+    // Create scales
     const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
 
     const yScale = d3
@@ -77,27 +97,13 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
       .nice()
       .range([height, 0]);
 
-    // Add data source label at top
-    // svg
-    //   .append("text")
-    //   .attr("x", width / 2)
-    //   .attr("y", -30)
-    //   .attr("text-anchor", "middle")
-    //   .style("font-size", "11px")
-    //   .style("fill", "#10b981")
-    //   .style("font-weight", "500")
-    //   .text("Landsat 30m resolution satellite data");
-
-    // Add X axis
+    // Add X axis with horizontal labels
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(d3.axisBottom(xScale))
       .selectAll("text")
-      .style("text-anchor", "end")
-      .attr("dx", "-.8em")
-      .attr("dy", ".15em")
-      .attr("transform", "rotate(-45)");
+      .style("text-anchor", "middle");
 
     // Add Y axis
     svg.append("g").call(d3.axisLeft(yScale));
@@ -196,30 +202,71 @@ const LandsatComparisonChart = ({ hexagonData, droneYears }) => {
         .attr("d", lineGenerator)
         .attr("opacity", 0.7);
     }
-
-    // Add trend information text
-    const trendText =
-      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
-    const trendColor =
-      slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
-    const changePerYear = Math.abs(slope).toFixed(1);
-
-    svg
-      .append("text")
-      .attr("x", width / 2)
-      .attr("y", height + margin.bottom - 5)
-      .attr("text-anchor", "middle")
-      .style("font-size", "11px")
-      .style("fill", trendColor)
-      .style("font-weight", "500")
-      .text(
-        `Landsat Trend: ${trendText} (${slope > 0 ? "+" : "-"}${Math.round(
-          changePerYear
-        ).toLocaleString()} m²/year)`
-      );
   }, [hexagonData, droneYears]);
 
-  return <svg ref={svgRef}></svg>;
+  const getTrendIcon = () => {
+    if (!trendInfo) return null;
+    if (trendInfo.trend === "Increasing") return <TrendingUpIcon fontSize="small" />;
+    if (trendInfo.trend === "Decreasing") return <TrendingDownIcon fontSize="small" />;
+    return <TrendingFlatIcon fontSize="small" />;
+  };
+
+  const getTrendColor = () => {
+    if (!trendInfo) return "#6b7280";
+    if (trendInfo.trend === "Increasing") return "#22c55e";
+    if (trendInfo.trend === "Decreasing") return "#ef4444";
+    return "#6b7280";
+  };
+
+  // If showInfoPanel is false, just return the chart
+  if (!showInfoPanel) {
+    return <svg ref={svgRef}></svg>;
+  }
+
+  return (
+    <Box>
+      {/* Info Panel */}
+      <Box sx={{ mb: 2, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+          Landsat Satellite Data Comparison
+        </Typography>
+        
+        {/* Bar Legend */}
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 1 }}>
+          <Box
+            sx={{
+              width: 12,
+              height: 12,
+              background: "linear-gradient(180deg, #10b981 0%, #059669 100%)",
+              borderRadius: 0.5,
+            }}
+          />
+          <Typography variant="caption">Landsat coverage (30×30m resolution)</Typography>
+        </Box>
+
+        {/* Trend Info */}
+        {trendInfo && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Chip
+              icon={getTrendIcon()}
+              label={`Landsat ${trendInfo.trend}: ${trendInfo.slope > 0 ? "+" : "-"}${
+                trendInfo.changePerYear
+              } m²/year`}
+              size="small"
+              sx={{
+                bgcolor: getTrendColor(),
+                color: "white",
+                "& .MuiChip-icon": { color: "white" },
+              }}
+            />
+          </Box>
+        )}
+      </Box>
+
+      {/* Chart */}
+      <svg ref={svgRef}></svg>
+    </Box>
+  );
 };
 
 export default LandsatComparisonChart;

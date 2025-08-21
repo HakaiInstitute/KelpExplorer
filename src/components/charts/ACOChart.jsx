@@ -1,8 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
+import { Box, Typography, Chip } from "@mui/material";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 
-const ACOChart = ({ selectedACOPolygon, acoKelpData }) => {
+const ACOChart = ({
+  selectedACOPolygon,
+  acoKelpData,
+  showComparison = false,
+  hideTitle = false,
+}) => {
   const svgRef = useRef(null);
+  const [trendInfo, setTrendInfo] = useState(null);
+  const [species, setSpecies] = useState([]);
 
   useEffect(() => {
     if (!selectedACOPolygon || !acoKelpData) return;
@@ -19,22 +30,25 @@ const ACOChart = ({ selectedACOPolygon, acoKelpData }) => {
       d3.select(svgRef.current)
         .append("text")
         .attr("x", 180)
-        .attr("y", 150)
+        .attr("y", 100)
         .style("text-anchor", "middle")
         .style("fill", "#6b7280")
         .text("No data available for this region");
+      setTrendInfo(null);
+      setSpecies([]);
       return;
     }
 
     // Get unique years and species
     const years = [...new Set(regionData.map((d) => d.year))].sort();
-    const species = [...new Set(regionData.map((d) => d.species))].sort();
+    const speciesList = [...new Set(regionData.map((d) => d.species))].sort();
+    setSpecies(speciesList);
 
     // Restructure data for stacking
     const dataByYear = years.map((year) => {
       const yearData = { year };
       let total = 0;
-      species.forEach((sp) => {
+      speciesList.forEach((sp) => {
         const record = regionData.find(
           (d) => d.year === year && d.species === sp
         );
@@ -45,10 +59,31 @@ const ACOChart = ({ selectedACOPolygon, acoKelpData }) => {
       return yearData;
     });
 
-    // Set dimensions and margins - adjusted for top legend
-    const margin = { top: 50, right: 30, bottom: 60, left: 60 };
+    // Calculate trend
+    const totals = dataByYear.map((d) => d.total);
+    const n = years.length;
+    const sumX = years.reduce((a, b) => a + b, 0);
+    const sumY = totals.reduce((a, b) => a + b, 0);
+    const sumXY = years.reduce((acc, x, i) => acc + x * totals[i], 0);
+    const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
+
+    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+    const intercept = (sumY - slope * sumX) / n;
+
+    // Set trend info
+    const trendText =
+      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const changePerYear = Math.abs(slope).toFixed(1);
+    setTrendInfo({
+      trend: trendText,
+      slope: slope,
+      changePerYear: changePerYear,
+    });
+
+    // Set dimensions and margins - reduced top margin since info is now separate
+    const margin = { top: 10, right: 30, bottom: 40, left: 60 };
     const width = 360 - margin.left - margin.right;
-    const height = 300 - margin.top - margin.bottom;
+    const height = (showComparison ? 180 : 240) - margin.top - margin.bottom;
 
     // Create SVG
     const svg = d3
@@ -67,62 +102,28 @@ const ACOChart = ({ selectedACOPolygon, acoKelpData }) => {
       .nice()
       .range([height, 0]);
 
-    // Color scale for species
+    // Color scale for species - changed purple to avoid conflict with comparison chart
     const colorScale = d3
       .scaleOrdinal()
-      .domain(species)
-      .range(["#3b82f6", "#f59e0b", "#8b5cf6"]);
-
-    // Add horizontal legend at the top
-    const legend = svg
-      .append("g")
-      .attr("transform", `translate(${width / 2}, -30)`);
-
-    const legendItemWidth = 80;
-    const legendStartX = -(species.length * legendItemWidth) / 2;
-
-    species.forEach((sp, i) => {
-      const legendItem = legend
-        .append("g")
-        .attr(
-          "transform",
-          `translate(${legendStartX + i * legendItemWidth}, 0)`
-        );
-
-      legendItem
-        .append("rect")
-        .attr("width", 12)
-        .attr("height", 12)
-        .attr("fill", colorScale(sp));
-
-      legendItem
-        .append("text")
-        .attr("x", 16)
-        .attr("y", 9)
-        .style("font-size", "11px")
-        .style("alignment-baseline", "middle")
-        .text(sp);
-    });
+      .domain(speciesList)
+      .range(["#3b82f6", "#f59e0b", "#ec4899"]);
 
     // Stack the data
     const stack = d3
       .stack()
-      .keys(species)
+      .keys(speciesList)
       .order(d3.stackOrderNone)
       .offset(d3.stackOffsetNone);
 
     const stackedData = stack(dataByYear);
 
-    // Add X axis
+    // Add X axis with horizontal labels
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(d3.axisBottom(xScale))
       .selectAll("text")
-      .style("text-anchor", "end")
-      .attr("dx", "-.8em")
-      .attr("dy", ".15em")
-      .attr("transform", "rotate(-45)");
+      .style("text-anchor", "middle");
 
     // Add Y axis
     svg.append("g").call(d3.axisLeft(yScale));
@@ -189,17 +190,6 @@ const ACOChart = ({ selectedACOPolygon, acoKelpData }) => {
         d3.selectAll(".d3-tooltip").remove();
       });
 
-    // Calculate and add regression line for total values
-    const totals = dataByYear.map((d) => d.total);
-    const n = years.length;
-    const sumX = years.reduce((a, b) => a + b, 0);
-    const sumY = totals.reduce((a, b) => a + b, 0);
-    const sumXY = years.reduce((acc, x, i) => acc + x * totals[i], 0);
-    const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
-
-    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-    const intercept = (sumY - slope * sumX) / n;
-
     // Generate regression line points
     const regressionLine = years.map((year) => ({
       x: year,
@@ -221,28 +211,86 @@ const ACOChart = ({ selectedACOPolygon, acoKelpData }) => {
       .attr("stroke-dasharray", "5,5")
       .attr("d", lineGenerator)
       .attr("opacity", 0.7);
+  }, [selectedACOPolygon, acoKelpData, showComparison]);
 
-    // Add trend information text
-    const trendText =
-      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
-    const trendColor =
-      slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
-    const changePerYear = Math.abs(slope).toFixed(1);
+  const getTrendIcon = () => {
+    if (!trendInfo) return null;
+    if (trendInfo.trend === "Increasing")
+      return <TrendingUpIcon fontSize="small" />;
+    if (trendInfo.trend === "Decreasing")
+      return <TrendingDownIcon fontSize="small" />;
+    return <TrendingFlatIcon fontSize="small" />;
+  };
 
-    svg
-      .append("text")
-      .attr("x", width / 2)
-      .attr("y", height + margin.bottom - 5)
-      .attr("text-anchor", "middle")
-      .style("font-size", "11px")
-      .style("fill", trendColor)
-      .style("font-weight", "500")
-      .text(
-        `Trend: ${trendText} (${slope > 0 ? "+" : "-"}${changePerYear} m²/year)`
-      );
-  }, [selectedACOPolygon, acoKelpData]);
+  const getTrendColor = () => {
+    if (!trendInfo) return "#6b7280";
+    if (trendInfo.trend === "Increasing") return "#22c55e";
+    if (trendInfo.trend === "Decreasing") return "#ef4444";
+    return "#6b7280";
+  };
 
-  return <svg ref={svgRef}></svg>;
+  // Color scale for species legend
+  const getSpeciesColor = (sp) => {
+    const colorScale = d3
+      .scaleOrdinal()
+      .domain(species)
+      .range(["#3b82f6", "#f59e0b", "#ec4899"]);
+    return colorScale(sp);
+  };
+
+  return (
+    <Box>
+      {/* Info Panel */}
+      <Box sx={{ mb: 2, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+        {!hideTitle && (
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+            Kelp Area by Species (m²)
+          </Typography>
+        )}
+
+        {/* Species Legend */}
+        <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}>
+          {species.map((sp) => (
+            <Box
+              key={sp}
+              sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+            >
+              <Box
+                sx={{
+                  width: 12,
+                  height: 12,
+                  bgcolor: getSpeciesColor(sp),
+                  borderRadius: 0.5,
+                }}
+              />
+              <Typography variant="caption">{sp}</Typography>
+            </Box>
+          ))}
+        </Box>
+
+        {/* Trend Info */}
+        {trendInfo && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Chip
+              icon={getTrendIcon()}
+              label={`${trendInfo.trend}: ${trendInfo.slope > 0 ? "+" : "-"}${
+                trendInfo.changePerYear
+              } m²/year`}
+              size="small"
+              sx={{
+                bgcolor: getTrendColor(),
+                color: "white",
+                "& .MuiChip-icon": { color: "white" },
+              }}
+            />
+          </Box>
+        )}
+      </Box>
+
+      {/* Chart */}
+      <svg ref={svgRef}></svg>
+    </Box>
+  );
 };
 
 export default ACOChart;
