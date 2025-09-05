@@ -144,6 +144,7 @@ const Map = ({
             data: kelpData,
           });
 
+          // Add basemap layers
           map.current.addSource("gee-rgb-landsat-basemap", {
             type: "raster",
             tiles: [
@@ -154,7 +155,7 @@ const Map = ({
           });
 
           map.current.addLayer({
-            id: "landsat-rgb",
+            id: "landsat-rgb-basemap",
             type: "raster",
             source: "gee-rgb-landsat-basemap",
           });
@@ -169,9 +170,12 @@ const Map = ({
           });
 
           map.current.addLayer({
-            id: "landsat-false-colour",
+            id: "landsat-ngb-basemap",
             type: "raster",
             source: "gee-ngb-landsat-basemap",
+            layout: {
+              visibility: "none", // Start hidden
+            },
           });
 
           // Calculate statistics across ALL years for consistent scale

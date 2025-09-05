@@ -3,9 +3,56 @@ import { useState, useEffect } from "react";
 import { kelpColorScale } from "../utils/colorScale";
 
 const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
+  const [landsatRgbVisible, setLandsatRgbVisible] = useState(true);
+  const [landsatNgbVisible, setLandsatNgbVisible] = useState(false);
   const [satelliteVisible, setSatelliteVisible] = useState(true);
   const [droneVisible, setDroneVisible] = useState(false);
   const [acoVisible, setACOVisible] = useState(false);
+  // Toggle Landsat False Colour basemap layer visibility
+  useEffect(() => {
+    if (!map || !map.current || !mapLoaded) return;
+
+    const mapInstance = map.current;
+    const layerId = "landsat-ngb-basemap";
+    // Check if map is loaded and has the necessary methods
+    if (!mapInstance.loaded || !mapInstance.loaded()) return;
+
+    // Toggle basemap visibility
+    try {
+      if (mapInstance.getLayer(layerId)) {
+        mapInstance.setLayoutProperty(
+          layerId,
+          "visibility",
+          landsatNgbVisible ? "visible" : "none",
+        );
+      }
+    } catch (error) {
+      console.warn("Error toggling satellite layer:", error);
+    }
+  }, [landsatNgbVisible, map, mapLoaded]);
+
+  // Toggle Landsat RGB basemap layer visibility
+  useEffect(() => {
+    if (!map || !map.current || !mapLoaded) return;
+
+    const mapInstance = map.current;
+    const layerId = "landsat-rgb-basemap";
+    // Check if map is loaded and has the necessary methods
+    if (!mapInstance.loaded || !mapInstance.loaded()) return;
+
+    // Toggle basemap visibility
+    try {
+      if (mapInstance.getLayer(layerId)) {
+        mapInstance.setLayoutProperty(
+          layerId,
+          "visibility",
+          landsatRgbVisible ? "visible" : "none",
+        );
+      }
+    } catch (error) {
+      console.warn("Error toggling satellite layer:", error);
+    }
+  }, [landsatRgbVisible, map, mapLoaded]);
 
   // Define a cutoff value where colors become mostly purple (20% of typical max)
   // Assuming typical max is around 1.25 million m², 20% would be 250,000 m²
@@ -139,6 +186,50 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       >
         Map Legend
       </Typography> */}
+
+      {/* Satellite Basemaps Section */}
+      <Box sx={{ mb: 2 }}>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Checkbox
+            checked={landsatRgbVisible}
+            onChange={(e) => setLandsatRgbVisible(e.target.checked)}
+            size="small"
+            sx={{
+              p: 0,
+              mr: 1,
+              "& .MuiSvgIcon-root": { fontSize: 18 },
+            }}
+          />
+          <Typography
+            variant="subtitle2"
+            sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
+            onClick={() => setLandsatRgbVisible(!landsatRgbVisible)}
+          >
+            RGB Landsat Basemap
+          </Typography>
+        </Box>
+      </Box>
+      <Box sx={{ mb: 2 }}>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          <Checkbox
+            checked={landsatNgbVisible}
+            onChange={(e) => setLandsatNgbVisible(e.target.checked)}
+            size="small"
+            sx={{
+              p: 0,
+              mr: 1,
+              "& .MuiSvgIcon-root": { fontSize: 18 },
+            }}
+          />
+          <Typography
+            variant="subtitle2"
+            sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
+            onClick={() => setLandsatNgbVisible(!landsatNgbVisible)}
+          >
+            False Colour Landsat Basemap
+          </Typography>
+        </Box>
+      </Box>
 
       {/* Satellite Data Section */}
       <Box sx={{ mb: 2 }}>
