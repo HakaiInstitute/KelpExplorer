@@ -87,7 +87,7 @@ const Map = ({
         let parsedDroneData = null;
         try {
           const droneDataResponse = await fetch(
-            `${import.meta.env.BASE_URL}kelp_area_yearly_data.csv`
+            `${import.meta.env.BASE_URL}kelp_area_yearly_data.csv`,
           );
           const droneDataText = await droneDataResponse.text();
           parsedDroneData = d3.csvParse(droneDataText, (d) => ({
@@ -105,7 +105,7 @@ const Map = ({
         let parsedACOData = null;
         try {
           const acoDataResponse = await fetch(
-            `${import.meta.env.BASE_URL}aco_yearly_averaged_kelp_data.csv`
+            `${import.meta.env.BASE_URL}aco_yearly_averaged_kelp_data.csv`,
           );
           const acoDataText = await acoDataResponse.text();
           parsedACOData = d3.csvParse(acoDataText, (d) => ({
@@ -125,7 +125,7 @@ const Map = ({
           const response = await fetch(
             `${
               import.meta.env.BASE_URL
-            }HexGrid_CentralCoast10k_annual_20250805.json`
+            }HexGrid_CentralCoast10k_annual_20250805.json`,
           );
           const kelpData = await response.json();
 
@@ -144,35 +144,35 @@ const Map = ({
             data: kelpData,
           });
 
-            map.current.addSource('gee-rgb-landsat-basemap', {
-                'type': 'raster',
-                'tiles': [
-                    'https://earthengine.googleapis.com/v1/projects/ee-taylordenouden/maps/312e8ea16a82534c1b1014b5e3b776da-801e7b03889ebdc97afec1adadef8a5d/tiles/{z}/{x}/{y}'
-                ],
-                'tileSize': 256,
-                'attribution': 'Landsat 9 via Google Earth Engine'
-            });
+          map.current.addSource("gee-rgb-landsat-basemap", {
+            type: "raster",
+            tiles: [
+              "https://earthengine.googleapis.com/v1/projects/ee-taylordenouden/maps/312e8ea16a82534c1b1014b5e3b776da-801e7b03889ebdc97afec1adadef8a5d/tiles/{z}/{x}/{y}",
+            ],
+            tileSize: 256,
+            attribution: "Landsat 9 via Google Earth Engine",
+          });
 
-            map.current.addLayer({
-                'id': 'landsat-rgb',
-                'type': 'raster',
-                'source': 'gee-rgb-landsat-basemap'
-            });
+          map.current.addLayer({
+            id: "landsat-rgb",
+            type: "raster",
+            source: "gee-rgb-landsat-basemap",
+          });
 
-            map.current.addSource('gee-ngb-landsat-basemap', {
-                'type': 'raster',
-                'tiles': [
-                    'https://earthengine.googleapis.com/v1/projects/ee-taylordenouden/maps/1e83aa36f5650bd2c41ed8b541bd8ce5-0700479aa1747c98ab887b9e03c286ee/tiles/{z}/{x}/{y}'
-                ],
-                'tileSize': 256,
-                'attribution': 'Landsat 9 via Google Earth Engine'
-            });
+          map.current.addSource("gee-ngb-landsat-basemap", {
+            type: "raster",
+            tiles: [
+              "https://earthengine.googleapis.com/v1/projects/ee-taylordenouden/maps/1e83aa36f5650bd2c41ed8b541bd8ce5-0700479aa1747c98ab887b9e03c286ee/tiles/{z}/{x}/{y}",
+            ],
+            tileSize: 256,
+            attribution: "Landsat 9 via Google Earth Engine",
+          });
 
-            map.current.addLayer({
-                'id': 'landsat-false-colour',
-                'type': 'raster',
-                'source': 'gee-ngb-landsat-basemap'
-            });
+          map.current.addLayer({
+            id: "landsat-false-colour",
+            type: "raster",
+            source: "gee-ngb-landsat-basemap",
+          });
 
           // Calculate statistics across ALL years for consistent scale
           let overallMinKelp = Infinity;
@@ -252,14 +252,14 @@ const Map = ({
               if (hoveredHexId !== null) {
                 map.current.setFeatureState(
                   { source: "kelp-hexagons", id: hoveredHexId },
-                  { hover: false }
+                  { hover: false },
                 );
               }
 
               hoveredHexId = e.features[0].id;
               map.current.setFeatureState(
                 { source: "kelp-hexagons", id: hoveredHexId },
-                { hover: true }
+                { hover: true },
               );
 
               // Show popup with feature properties
@@ -296,7 +296,7 @@ const Map = ({
             if (hoveredHexId !== null) {
               map.current.setFeatureState(
                 { source: "kelp-hexagons", id: hoveredHexId },
-                { hover: false }
+                { hover: false },
               );
             }
             hoveredHexId = null;
@@ -364,7 +364,7 @@ const Map = ({
           // Load and add ACO (airplane) polygon data
           try {
             const acoResponse = await fetch(
-              `${import.meta.env.BASE_URL}Kelp_CC_ACO_Subregions_Polygons.json`
+              `${import.meta.env.BASE_URL}Kelp_CC_ACO_Subregions_Polygons.json`,
             );
             const acoData = await acoResponse.json();
 
@@ -414,7 +414,7 @@ const Map = ({
                 if (hoveredACOId !== null) {
                   map.current.setFeatureState(
                     { source: "aco-polygons", id: hoveredACOId },
-                    { hover: false }
+                    { hover: false },
                   );
                 }
 
@@ -429,7 +429,7 @@ const Map = ({
 
                 map.current.setFeatureState(
                   { source: "aco-polygons", id: hoveredACOId },
-                  { hover: true }
+                  { hover: true },
                 );
 
                 // Show popup with ACO polygon properties
@@ -458,7 +458,7 @@ const Map = ({
               if (hoveredACOId !== null) {
                 map.current.setFeatureState(
                   { source: "aco-polygons", id: hoveredACOId },
-                  { hover: false }
+                  { hover: false },
                 );
                 hoveredACOId = null;
               }
@@ -512,7 +512,7 @@ const Map = ({
           // Load and add drone polygon data
           try {
             const droneResponse = await fetch(
-              `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`
+              `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`,
             );
             const droneData = await droneResponse.json();
 
@@ -581,7 +581,7 @@ const Map = ({
                 if (hoveredDroneId !== null) {
                   map.current.setFeatureState(
                     { source: "drone-polygons", id: hoveredDroneId },
-                    { hover: false }
+                    { hover: false },
                   );
                 }
 
@@ -596,7 +596,7 @@ const Map = ({
 
                 map.current.setFeatureState(
                   { source: "drone-polygons", id: hoveredDroneId },
-                  { hover: true }
+                  { hover: true },
                 );
 
                 // Show popup with drone polygon properties
@@ -626,7 +626,7 @@ const Map = ({
               if (hoveredDroneId !== null) {
                 map.current.setFeatureState(
                   { source: "drone-polygons", id: hoveredDroneId },
-                  { hover: false }
+                  { hover: false },
                 );
                 hoveredDroneId = null;
               }
@@ -673,7 +673,12 @@ const Map = ({
             map.current.setPaintProperty(
               "drone-polygons-fill",
               "fill-opacity",
-              ["case", ["boolean", ["feature-state", "hover"], false], 0.3, 0.0]
+              [
+                "case",
+                ["boolean", ["feature-state", "hover"], false],
+                0.3,
+                0.0,
+              ],
             );
           } catch (error) {
             console.error("Error loading drone data:", error);
@@ -689,7 +694,7 @@ const Map = ({
       if (!mapboxgl.supported()) {
         console.error("WebGL is not supported in this browser");
         setMapError(
-          "Your browser does not support WebGL, which is required for Mapbox GL JS"
+          "Your browser does not support WebGL, which is required for Mapbox GL JS",
         );
       }
     } catch (error) {
