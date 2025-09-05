@@ -144,6 +144,36 @@ const Map = ({
             data: kelpData,
           });
 
+            map.current.addSource('gee-rgb-landsat-basemap', {
+                'type': 'raster',
+                'tiles': [
+                    'https://earthengine.googleapis.com/v1/projects/ee-taylordenouden/maps/312e8ea16a82534c1b1014b5e3b776da-801e7b03889ebdc97afec1adadef8a5d/tiles/{z}/{x}/{y}'
+                ],
+                'tileSize': 256,
+                'attribution': 'Landsat 9 via Google Earth Engine'
+            });
+
+            map.current.addLayer({
+                'id': 'landsat-rgb',
+                'type': 'raster',
+                'source': 'gee-rgb-landsat-basemap'
+            });
+
+            map.current.addSource('gee-ngb-landsat-basemap', {
+                'type': 'raster',
+                'tiles': [
+                    'https://earthengine.googleapis.com/v1/projects/ee-taylordenouden/maps/1e83aa36f5650bd2c41ed8b541bd8ce5-0700479aa1747c98ab887b9e03c286ee/tiles/{z}/{x}/{y}'
+                ],
+                'tileSize': 256,
+                'attribution': 'Landsat 9 via Google Earth Engine'
+            });
+
+            map.current.addLayer({
+                'id': 'landsat-false-colour',
+                'type': 'raster',
+                'source': 'gee-ngb-landsat-basemap'
+            });
+
           // Calculate statistics across ALL years for consistent scale
           let overallMinKelp = Infinity;
           let overallMaxKelpValue = -Infinity;
