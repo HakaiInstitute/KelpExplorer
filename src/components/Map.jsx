@@ -500,7 +500,9 @@ const Map = ({
                     <h4 style="margin: 0 0 4px 0; color: #8b4789;">Airplane Survey Area</h4>
                     <div style="font-weight: 500;">${properties.Regn_name}</div>
                     <div style="font-size: 12px; color: #666; margin-top: 4px;">
-                      Area: ${Math.round((properties.Regn_area || 0) * 1000000).toLocaleString()} m²
+                      Area: ${Math.round(
+                        (properties.Regn_area || 0) * 1000000
+                      ).toLocaleString()} m²
                     </div>
                   </div>
                 `;
@@ -671,7 +673,10 @@ const Map = ({
                     <h4 style="margin: 0 0 4px 0; color: #ff6b35;">Drone Survey Area</h4>
                     <div style="font-weight: 500;">${properties.siteName}</div>
                     <div style="font-size: 12px; color: #666; margin-top: 4px;">
-                      Area: ${(properties.Shape_Area || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} m²
+                      Area: ${(properties.Shape_Area || 0).toLocaleString(
+                        undefined,
+                        { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                      )} m²
                     </div>
                   </div>
                 `;
