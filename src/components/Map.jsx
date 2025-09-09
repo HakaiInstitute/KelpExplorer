@@ -650,6 +650,39 @@ const Map = ({
                 0.0,
               ],
             );
+
+              // Add basemap layers
+              map.current.addSource("landsat-kelp-raster", {
+                  type: "raster",
+                  url: "mapbox://hakai.33d9zmrn",
+              });
+
+              // Add the layer with your custom color expression
+              map.current.addLayer({
+                  id: "landsat-kelp-raw",
+                  type: "raster",
+                  source: "landsat-kelp-raster",
+                  paint: {
+                      "raster-opacity": 0.8, // Adjust transparency
+                      "raster-color": [
+                          "interpolate",
+                          ["linear"],
+                          ["raster-value"],
+                          0,
+                          "rgba(214, 249, 207, 1)",
+                          0.2,
+                          "rgba(156, 231, 156, 1)",
+                          0.4,
+                          "rgba(89, 198, 107, 1)",
+                          0.6,
+                          "rgba(18, 154, 71, 1)",
+                          0.8,
+                          "rgba(0, 104, 55, 1)",
+                          1,
+                          "rgba(0, 54, 36, 1)",
+                      ],
+                  },
+              });
           } catch (error) {
             console.error("Error loading drone data:", error);
             // Don't set error state as this is optional data
