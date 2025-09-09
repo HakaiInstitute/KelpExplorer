@@ -11,8 +11,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
 import SkipNextIcon from "@mui/icons-material/SkipNext";
-import * as d3 from "d3";
-import { interpolateViridis } from "d3-scale-chromatic";
+import { createColorSteps } from "../utils/colorScale";
 
 const TimeSlider = ({
   mapRef,
@@ -49,53 +48,8 @@ const TimeSlider = ({
         // Update the fill color expression to use the selected year's data
         const yearKey = `nKelp_Sum_${selectedYear}`;
 
-        // Create color scale with power transformation for Viridis (matching Map.jsx)
-        // REVERSED: yellow for low values, purple for high values
-        // Using power of 10 with reversed scale to emphasize low values
-        const colorScale = function(normalizedValue) {
-          // Reverse the value (1 - value) so low values get yellow
-          const reversed = 1 - normalizedValue;
-          const tNew = Math.pow(reversed, 10);
-          return interpolateViridis(tNew);
-        };
-
-        // Create dynamic color steps based on the overall maximum
-        // Start with white for exactly 0, then yellow for anything > 0
-        const colorSteps = [];
-        
-        // White for exactly 0 pixels (no kelp)
-        colorSteps.push("#ffffff");
-        
-        if (overallMaxKelp && overallMaxKelp > 0) {
-          // First threshold: 1 pixel gets bright yellow
-          colorSteps.push(1); // 1 pixel threshold
-          colorSteps.push(colorScale(1 / overallMaxKelp)); // Very close to 0%, so very yellow
-
-          // Add finer steps at the low end (0.5%, 1%, 2%, 3%, 5%, 7%)
-          const stepPercentages = [0.005, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
-          
-          stepPercentages.forEach(percentage => {
-            const threshold = Math.round(overallMaxKelp * percentage);
-            // Skip if threshold is 1 or less (we already handled that)
-            if (threshold > 1) {
-              colorSteps.push(threshold);
-              colorSteps.push(colorScale(percentage));
-            }
-          });
-        } else {
-          // Fallback to default scale if max not available yet
-          colorSteps.push(1); // 1 pixel
-          colorSteps.push(colorScale(0.001)); // Very yellow
-          
-          const stepPercentages = [0.005, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
-          stepPercentages.forEach(percentage => {
-            const threshold = Math.round(1000 * percentage); // Use 1000 as fallback max
-            if (threshold > 1) {
-              colorSteps.push(threshold);
-              colorSteps.push(colorScale(percentage));
-            }
-          });
-        }
+        // Create color steps using the utility function
+        const colorSteps = createColorSteps(overallMaxKelp);
 
         map.setPaintProperty("kelp-hexagons-fill", "fill-color", [
           "step",

@@ -1,6 +1,6 @@
-import { interpolateViridis } from "d3-scale-chromatic";
 import { Paper, Typography, Box, Divider, Checkbox } from "@mui/material";
 import { useState, useEffect } from "react";
+import { kelpColorScale } from "../utils/colorScale";
 
 const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   const [satelliteVisible, setSatelliteVisible] = useState(true);
@@ -162,7 +162,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
           >
             <polygon
               points="6,12 9,6 15,6 18,12 15,18 9,18"
-              fill={interpolateViridis(Math.pow(0.5, 10))} // Medium value with reversed scale
+              fill={kelpColorScale(0.5)} // Medium value with reversed scale
               stroke="#000"
               strokeWidth="0.5"
               opacity="0.7"
@@ -188,15 +188,15 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
                 // Compact scale stopping at 20% of max (where it's mostly purple)
                 background: `linear-gradient(to right, 
                   #ffffff 0%, 
-                  ${interpolateViridis(Math.pow(1 - 0.0001, 10))} 2%, 
-                  ${interpolateViridis(Math.pow(1 - 0.0005, 10))} 5%, 
-                  ${interpolateViridis(Math.pow(1 - 0.001, 10))} 10%, 
-                  ${interpolateViridis(Math.pow(1 - 0.005, 10))} 20%, 
-                  ${interpolateViridis(Math.pow(1 - 0.01, 10))} 30%, 
-                  ${interpolateViridis(Math.pow(1 - 0.02, 10))} 40%, 
-                  ${interpolateViridis(Math.pow(1 - 0.05, 10))} 60%, 
-                  ${interpolateViridis(Math.pow(1 - 0.1, 10))} 80%, 
-                  ${interpolateViridis(Math.pow(1 - 0.2, 10))} 100%)`,
+                  ${kelpColorScale(0.0001)} 2%, 
+                  ${kelpColorScale(0.0005)} 5%, 
+                  ${kelpColorScale(0.001)} 10%, 
+                  ${kelpColorScale(0.005)} 20%, 
+                  ${kelpColorScale(0.01)} 30%, 
+                  ${kelpColorScale(0.02)} 40%, 
+                  ${kelpColorScale(0.05)} 60%, 
+                  ${kelpColorScale(0.1)} 80%, 
+                  ${kelpColorScale(0.2)} 100%)`,
                 border: "1px solid",
                 borderColor: "divider",
                 borderRadius: 0.5,
