@@ -63,7 +63,7 @@ const Map = ({
       }
 
       // Add navigation controls
-      map.current.addControl(new mapboxgl.NavigationControl(), "top-right");
+      map.current.addControl(new mapboxgl.NavigationControl(), "bottom-right");
       const scale = new mapboxgl.ScaleControl({
         maxWidth: 55,
       });
