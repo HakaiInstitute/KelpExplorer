@@ -97,7 +97,7 @@ const TimeSlider = ({
     const timeout = setTimeout(updateMapLayers, 500);
 
     return () => clearTimeout(timeout);
-  }, [selectedYear, mapRef, droneKelpData]);
+  }, [selectedYear, mapRef, droneKelpData, overallMaxKelp]); // Include overallMaxKelp
 
   // Auto-play functionality
   useEffect(() => {
