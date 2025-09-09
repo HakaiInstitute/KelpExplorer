@@ -64,7 +64,11 @@ const Map = ({
 
       // Add navigation controls
       map.current.addControl(new mapboxgl.NavigationControl(), "top-right");
+      const scale = new mapboxgl.ScaleControl({
+        maxWidth: 55,
+      });
 
+      map.current.addControl(scale, "bottom-left");
       // Track all events for debugging
       map.current.on("error", (e) => {
         console.error("Mapbox error:", e);
