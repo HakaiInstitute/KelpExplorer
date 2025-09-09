@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
-import { interpolateBuGn } from "d3-scale-chromatic";
+import { interpolateViridis } from "d3-scale-chromatic";
 import * as d3 from "d3";
 import "mapbox-gl/dist/mapbox-gl.css";
 
@@ -252,16 +252,50 @@ const Map = ({
             max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
           });
 
-          // Create color steps based on the overall maximum
-          // Use 10 steps from 0 to max
-          const colorSteps = [];
-          colorSteps.push("#ffffff"); // Start with white for 0
+          // Create color scale with power transformation for Viridis
+          // REVERSED: yellow for low values, purple for high values
+          // Using power of 10 with reversed scale to emphasize low values
+          const colorScale = function (normalizedValue) {
+            // Reverse the value (1 - value) so low values get yellow
+            const reversed = 1 - normalizedValue;
+            const tNew = Math.pow(reversed, 10);
+            return interpolateViridis(tNew);
+          };
 
-          for (let i = 1; i <= 10; i++) {
-            const threshold = Math.round((overallMaxKelpValue * i) / 10);
-            colorSteps.push(threshold);
-            colorSteps.push(d3.interpolateGreens(i / 10));
-          }
+          // Create color steps based on the overall maximum
+          // Start with white for exactly 0, then yellow for anything > 0
+          const colorSteps = [];
+
+          // White for exactly 0 pixels (no kelp)
+          colorSteps.push("#ffffff");
+
+          // First threshold: 1 pixel gets bright yellow
+          colorSteps.push(1); // 1 pixel threshold
+          colorSteps.push(colorScale(1 / overallMaxKelpValue)); // Very close to 0%, so very yellow
+
+          // Add finer steps at the low end (0.5%, 1%, 2%, 3%, 5%, 7%)
+          const stepPercentages = [
+            0.005, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5,
+            0.6, 0.7, 0.8, 0.9, 1.0,
+          ];
+
+          stepPercentages.forEach((percentage) => {
+            const threshold = Math.round(overallMaxKelpValue * percentage);
+            // Skip if threshold is 1 or less (we already handled that)
+            if (threshold > 1) {
+              colorSteps.push(threshold);
+              colorSteps.push(colorScale(percentage));
+            }
+          });
+
+          console.log("Color thresholds (pixels):", [
+            0,
+            1,
+            ...stepPercentages
+              .map((p) => Math.round(overallMaxKelpValue * p))
+              .filter((t) => t > 1),
+          ]);
+          console.log("Max kelp value:", overallMaxKelpValue);
 
           // Add a fill layer for the hexagons with dynamic color scale
           // Use the selected year for initial display

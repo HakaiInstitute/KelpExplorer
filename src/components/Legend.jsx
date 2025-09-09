@@ -1,4 +1,4 @@
-import { interpolateGreens } from "d3-scale-chromatic";
+import { interpolateViridis } from "d3-scale-chromatic";
 import { Paper, Typography, Box, Divider, Checkbox } from "@mui/material";
 import { useState, useEffect } from "react";
 
@@ -6,6 +6,10 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
   const [satelliteVisible, setSatelliteVisible] = useState(true);
   const [droneVisible, setDroneVisible] = useState(false);
   const [acoVisible, setACOVisible] = useState(false);
+
+  // Define a cutoff value where colors become mostly purple (20% of typical max)
+  // Assuming typical max is around 1.25 million m², 20% would be 250,000 m²
+  const cutoffValue = 250000; // 250,000 m² as the cutoff
 
   // Toggle satellite (Landsat) layer visibility
   useEffect(() => {
@@ -158,7 +162,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
           >
             <polygon
               points="6,12 9,6 15,6 18,12 15,18 9,18"
-              fill={interpolateGreens(0.6)}
+              fill={interpolateViridis(Math.pow(0.5, 10))} // Medium value with reversed scale
               stroke="#000"
               strokeWidth="0.5"
               opacity="0.7"
@@ -173,24 +177,26 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
           </Typography>
         </Box>
 
-        {/* Gradient bar with hexagon */}
+        {/* Gradient bar with reversed Viridis scale - compacted */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Box sx={{ flex: 1 }}>
             <Box
               sx={{
                 width: "100%",
                 height: 20,
-                background: `linear-gradient(to right, #ffffff, ${interpolateGreens(
-                  0.1
-                )} 10%, ${interpolateGreens(0.2)} 20%, ${interpolateGreens(
-                  0.3
-                )} 30%, ${interpolateGreens(0.4)} 40%, ${interpolateGreens(
-                  0.5
-                )} 50%, ${interpolateGreens(0.6)} 60%, ${interpolateGreens(
-                  0.7
-                )} 70%, ${interpolateGreens(0.8)} 80%, ${interpolateGreens(
-                  0.9
-                )} 90%, ${interpolateGreens(1.0)})`,
+                // Create gradient with reversed Viridis (yellow to purple)
+                // Compact scale stopping at 20% of max (where it's mostly purple)
+                background: `linear-gradient(to right, 
+                  #ffffff 0%, 
+                  ${interpolateViridis(Math.pow(1 - 0.0001, 10))} 2%, 
+                  ${interpolateViridis(Math.pow(1 - 0.0005, 10))} 5%, 
+                  ${interpolateViridis(Math.pow(1 - 0.001, 10))} 10%, 
+                  ${interpolateViridis(Math.pow(1 - 0.005, 10))} 20%, 
+                  ${interpolateViridis(Math.pow(1 - 0.01, 10))} 30%, 
+                  ${interpolateViridis(Math.pow(1 - 0.02, 10))} 40%, 
+                  ${interpolateViridis(Math.pow(1 - 0.05, 10))} 60%, 
+                  ${interpolateViridis(Math.pow(1 - 0.1, 10))} 80%, 
+                  ${interpolateViridis(Math.pow(1 - 0.2, 10))} 100%)`,
                 border: "1px solid",
                 borderColor: "divider",
                 borderRadius: 0.5,
@@ -203,15 +209,50 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
                 mt: 0.5,
                 fontSize: "0.75rem",
                 color: "text.secondary",
+                position: "relative",
               }}
             >
-              <Typography variant="caption">
-                {kelpStats.min.toLocaleString()} m²
+              <Typography
+                variant="caption"
+                sx={{ position: "absolute", left: 0 }}
+              >
+                0
               </Typography>
-              <Typography variant="caption">
-                {kelpStats.max.toLocaleString()} m²
+
+              <Typography
+                variant="caption"
+                sx={{
+                  position: "absolute",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                }}
+              >
+                {Math.round(
+                  Math.min(kelpStats.max * 0.03, cutoffValue * 0.15)
+                ).toLocaleString()}
+              </Typography>
+
+              <Typography
+                variant="caption"
+                sx={{ position: "absolute", right: 0 }}
+              >
+                >{cutoffValue.toLocaleString()}
               </Typography>
             </Box>
+            {/* Add unit label */}
+            <Typography
+              variant="caption"
+              sx={{
+                display: "block",
+                textAlign: "center",
+                mt: 2.5,
+                fontSize: "0.65rem",
+                color: "text.secondary",
+                fontStyle: "italic",
+              }}
+            >
+              Kelp area (m²)
+            </Typography>
           </Box>
         </Box>
 
