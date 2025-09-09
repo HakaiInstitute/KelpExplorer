@@ -11,7 +11,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
 import SkipNextIcon from "@mui/icons-material/SkipNext";
-import * as d3 from "d3";
+import { createColorSteps } from "../utils/colorScale";
 
 const TimeSlider = ({
   mapRef,
@@ -48,23 +48,8 @@ const TimeSlider = ({
         // Update the fill color expression to use the selected year's data
         const yearKey = `nKelp_Sum_${selectedYear}`;
 
-        // Create dynamic color steps based on the overall maximum
-        const colorSteps = [];
-        colorSteps.push("#ffffff"); // Start with white for 0
-
-        if (overallMaxKelp && overallMaxKelp > 0) {
-          for (let i = 1; i <= 10; i++) {
-            const threshold = Math.round((overallMaxKelp * i) / 10);
-            colorSteps.push(threshold);
-            colorSteps.push(d3.interpolateGreens(i / 10));
-          }
-        } else {
-          // Fallback to default scale if max not available yet
-          for (let i = 1; i <= 10; i++) {
-            colorSteps.push(i * 100);
-            colorSteps.push(d3.interpolateGreens(i / 10));
-          }
-        }
+        // Create color steps using the utility function
+        const colorSteps = createColorSteps(overallMaxKelp);
 
         map.setPaintProperty("kelp-hexagons-fill", "fill-color", [
           "step",
@@ -112,7 +97,7 @@ const TimeSlider = ({
     const timeout = setTimeout(updateMapLayers, 500);
 
     return () => clearTimeout(timeout);
-  }, [selectedYear, mapRef, droneKelpData]);
+  }, [selectedYear, mapRef, droneKelpData, overallMaxKelp]); // Include overallMaxKelp
 
   // Auto-play functionality
   useEffect(() => {

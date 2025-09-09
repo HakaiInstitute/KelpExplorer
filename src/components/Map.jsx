@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
-import { interpolateBuGn } from "d3-scale-chromatic";
 import * as d3 from "d3";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { createColorSteps } from "../utils/colorScale";
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -35,62 +35,7 @@ const Map = ({
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
 
-  // Calculate overall min/max across all years (for consistent legend scale)
-  useEffect(() => {
-    if (!mapRef?.current) return;
-
-    const mapInstance = mapRef.current;
-
-    // Check if map is loaded and source exists
-    if (!mapInstance.loaded() || !mapInstance.getSource("kelp-hexagons")) {
-      return;
-    }
-
-    const source = mapInstance.getSource("kelp-hexagons");
-
-    if (source && source._data) {
-      const kelpData = source._data;
-
-      let overallMin = Infinity;
-      let overallMax = -Infinity;
-
-      // Check all years from 1985 to 2024
-      for (let year = 1985; year <= 2024; year++) {
-        const yearKey = `nKelp_Sum_${year}`;
-
-        kelpData.features.forEach((feature) => {
-          if (feature.properties[yearKey] != null) {
-            const kelpCount = feature.properties[yearKey] || 0;
-            if (kelpCount < overallMin) overallMin = kelpCount;
-            if (kelpCount > overallMax) overallMax = kelpCount;
-          }
-        });
-      }
-
-      // Handle edge cases
-      if (overallMin === Infinity) {
-        overallMin = 0;
-      }
-
-      // Store the max for color scaling
-      setOverallMaxKelp(overallMax);
-
-      // Convert pixel values to m² for consistency
-      const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-
-      console.log(
-        `Overall stats across all years: min=${overallMin} pixels, max=${overallMax} pixels`
-      );
-      console.log(
-        `Converted: min=0 m², max=${Math.round(overallMax * PIXEL_TO_M2)} m²`
-      );
-
-      setKelpStats({
-        min: 0, // Always start from 0 for clarity
-        max: Math.round(overallMax * PIXEL_TO_M2),
-      });
-    }
-  }, [mapRef, setKelpStats]); // Only run once when map is ready
+  // Remove the duplicate useEffect hooks - we'll handle everything in the map load event
 
   useEffect(() => {
     // Prevent re-initialization
@@ -252,16 +197,11 @@ const Map = ({
             max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
           });
 
-          // Create color steps based on the overall maximum
-          // Use 10 steps from 0 to max
-          const colorSteps = [];
-          colorSteps.push("#ffffff"); // Start with white for 0
+          // Create color steps using the utility function
+          const colorSteps = createColorSteps(overallMaxKelpValue);
 
-          for (let i = 1; i <= 10; i++) {
-            const threshold = Math.round((overallMaxKelpValue * i) / 10);
-            colorSteps.push(threshold);
-            colorSteps.push(d3.interpolateGreens(i / 10));
-          }
+          console.log('Max kelp value:', overallMaxKelpValue);
+          console.log('Color steps created:', colorSteps.length / 2, 'thresholds');
 
           // Add a fill layer for the hexagons with dynamic color scale
           // Use the selected year for initial display
