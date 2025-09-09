@@ -47,8 +47,6 @@ const Map = ({
       return;
     }
 
-    console.log("Initializing map...");
-
     try {
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
@@ -73,12 +71,11 @@ const Map = ({
         setMapError(e.error?.message || "Unknown map error");
       });
 
-      map.current.on("style.load", () => {
-        console.log("Style loaded successfully");
-      });
+      // map.current.on("style.load", () => {
+      //   console.log("Style loaded successfully");
+      // });
 
       map.current.on("load", async () => {
-        console.log("Map fully loaded!");
         setMapLoaded(true); // Keep this for parent component
         // Don't show the map yet - wait until after bounds are set
 
@@ -96,11 +93,6 @@ const Map = ({
             avg_area: +d.avg_area,
           }));
           setDroneKelpData(parsedDroneData);
-          console.log(
-            "Drone kelp data loaded:",
-            parsedDroneData.length,
-            "records"
-          );
         } catch (error) {
           console.error("Error loading drone kelp data:", error);
         }
@@ -120,7 +112,6 @@ const Map = ({
             low_data_flag: d.low_data_flag,
           }));
           setACOKelpData(parsedACOData);
-          console.log("ACO kelp data loaded:", parsedACOData.length, "records");
         } catch (error) {
           console.error("Error loading ACO kelp data:", error);
         }
@@ -133,11 +124,6 @@ const Map = ({
             }HexGrid_CentralCoast10k_annual_20250805.json`
           );
           const kelpData = await response.json();
-
-          console.log("Kelp data loaded:", {
-            type: kelpData.type,
-            features: kelpData.features?.length || 0,
-          });
 
           // Ensure features have IDs for hover effect
           if (kelpData.features) {
@@ -183,15 +169,6 @@ const Map = ({
           // Convert pixel values to m² for consistency
           const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
 
-          console.log(
-            `Initial overall stats: min=${overallMinKelp} pixels, max=${overallMaxKelpValue} pixels`
-          );
-          console.log(
-            `Initial converted: min=0 m², max=${Math.round(
-              overallMaxKelpValue * PIXEL_TO_M2
-            )} m²`
-          );
-
           setKelpStats({
             min: 0, // Always start from 0 for clarity
             max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
@@ -199,9 +176,6 @@ const Map = ({
 
           // Create color steps using the utility function
           const colorSteps = createColorSteps(overallMaxKelpValue);
-
-          console.log('Max kelp value:', overallMaxKelpValue);
-          console.log('Color steps created:', colorSteps.length / 2, 'thresholds');
 
           // Add a fill layer for the hexagons with dynamic color scale
           // Use the selected year for initial display
@@ -310,7 +284,6 @@ const Map = ({
               });
               const centerLng = sumLng / coordinates.length;
               const centerLat = sumLat / coordinates.length;
-              console.log(centerLng);
 
               // Fly to the hexagon center with offset to avoid sidebar
               map.current.flyTo({
@@ -360,11 +333,6 @@ const Map = ({
               `${import.meta.env.BASE_URL}Kelp_CC_ACO_Subregions_Polygons.json`
             );
             const acoData = await acoResponse.json();
-
-            console.log("ACO data loaded:", {
-              type: acoData.type,
-              features: acoData.features?.length || 0,
-            });
 
             // Add the ACO polygons source
             map.current.addSource("aco-polygons", {
@@ -432,7 +400,6 @@ const Map = ({
 
                 // Show popup with ACO polygon properties
                 const properties = feature.properties;
-                console.log(properties);
 
                 const coordinates = e.lngLat;
                 const html = `
@@ -514,11 +481,6 @@ const Map = ({
               `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`
             );
             const droneData = await droneResponse.json();
-
-            console.log("Drone data loaded:", {
-              type: droneData.type,
-              features: droneData.features?.length || 0,
-            });
 
             // Add the drone polygons source
             map.current.addSource("drone-polygons", {
@@ -605,7 +567,6 @@ const Map = ({
 
                 // Show popup with drone polygon properties
                 const properties = feature.properties;
-                console.log(properties);
 
                 const coordinates = e.lngLat;
                 const html = `

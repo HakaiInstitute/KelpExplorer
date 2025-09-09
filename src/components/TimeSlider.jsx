@@ -67,11 +67,6 @@ const TimeSlider = ({
             .map((d) => d.siteName) || []
         );
 
-        console.log(
-          `Updating drone polygons for year ${selectedYear}, sites with data:`,
-          Array.from(sitesWithData)
-        );
-
         // Update fill opacity - 0 for no data (outline only), 0.3 for has data
         map.setPaintProperty("drone-polygons-fill", "fill-opacity", [
           "case",
