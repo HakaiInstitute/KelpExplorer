@@ -50,7 +50,7 @@ const Map = ({
     try {
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
-        style: "mapbox://styles/mapbox/light-v11",
+        style: "mapbox://styles/mapbox/light-v11?optimize=true",
         center: [-128.5, 50.8],
         zoom: 10,
         attributionControl: true,
@@ -206,8 +206,26 @@ const Map = ({
             },
           });
 
+          // Add a highlight layer for selected hexagons
+          map.current.addLayer({
+            id: "kelp-hexagons-selected",
+            type: "line",
+            source: "kelp-hexagons",
+            paint: {
+              "line-color": "#ff0000", // Red highlight
+              "line-width": 1,
+              "line-opacity": [
+                "case",
+                ["boolean", ["feature-state", "selected"], false],
+                1.5, // Show highlight when selected
+                0.0, // Hide when not selected
+              ],
+            },
+          });
+
           // Add hover effect
           let hoveredHexId = null;
+          let selectedHexId = null;
 
           // Create popup
           const popup = new mapboxgl.Popup({
@@ -247,12 +265,8 @@ const Map = ({
                   <div style="font-size: 18px; font-weight: bold; color: #08519c; margin-bottom: 4px;">
                     ${areaM2.toLocaleString()} m²
                   </div>
-                  <div style="font-size: 12px; color: #666; margin-bottom: 4px;">
-                    (${kelpCount} pixels)
-                  </div>
-                  <div style="font-size: 12px; color: #666;">
-                    Grid ID: ${gridId}
-                  </div>
+               
+                
                 </div>
               `;
 
@@ -277,6 +291,21 @@ const Map = ({
           map.current.on("click", "kelp-hexagons-fill", (e) => {
             if (e.features.length > 0) {
               const feature = e.features[0];
+
+              // Clear previous selection
+              if (selectedHexId !== null) {
+                map.current.setFeatureState(
+                  { source: "kelp-hexagons", id: selectedHexId },
+                  { selected: false }
+                );
+              }
+
+              // Set new selection
+              selectedHexId = feature.id;
+              map.current.setFeatureState(
+                { source: "kelp-hexagons", id: selectedHexId },
+                { selected: true }
+              );
 
               // Calculate the center of the hexagon
               const coordinates = feature.geometry.coordinates[0];
@@ -338,6 +367,15 @@ const Map = ({
             );
             const acoData = await acoResponse.json();
 
+            // Ensure features have IDs for hover effect
+            if (acoData.features) {
+              acoData.features.forEach((feature, index) => {
+                if (!feature.id) {
+                  feature.id = index;
+                }
+              });
+            }
+
             // Add the ACO polygons source
             map.current.addSource("aco-polygons", {
               type: "geojson",
@@ -351,7 +389,12 @@ const Map = ({
               source: "aco-polygons",
               paint: {
                 "fill-color": "#8b4789", // Purple color for ACO areas
-                "fill-opacity": 0.0,
+                "fill-opacity": [
+                  "case",
+                  ["boolean", ["feature-state", "hover"], false],
+                  0.6, // hover opacity
+                  0.0, // default invisible
+                ],
               },
               layout: {
                 visibility: "none", // Start hidden
@@ -410,11 +453,7 @@ const Map = ({
                   <div style="padding: 8px; background: #f4ebf4;">
                     <h4 style="margin: 0 0 4px 0; color: #8b4789;">Airplane Survey Area</h4>
                     <div style="font-weight: 500;">${properties.Regn_name}</div>
-                    <div style="font-size: 12px; color: #666; margin-top: 4px;">
-                      Area: ${Math.round(
-                        (properties.Regn_area || 0) * 1000000
-                      ).toLocaleString()} m²
-                    </div>
+                
                   </div>
                 `;
 
@@ -467,24 +506,24 @@ const Map = ({
                 setShowSidebar(true);
               }
             });
-
-            // Update paint property for ACO hover effect
-            map.current.setPaintProperty("aco-polygons-fill", "fill-opacity", [
-              "case",
-              ["boolean", ["feature-state", "hover"], false],
-              0.3,
-              0.0,
-            ]);
           } catch (error) {
             console.error("Error loading ACO data:", error);
             // Don't set error state as this is optional data
           }
+          // Load and add drone polygon data
           // Load and add drone polygon data
           try {
             const droneResponse = await fetch(
               `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`
             );
             const droneData = await droneResponse.json();
+
+            // Ensure features have IDs for hover effect
+            if (droneData.features) {
+              droneData.features.forEach((feature, index) => {
+                feature.id = index; // always assign stable ID
+              });
+            }
 
             // Add the drone polygons source
             map.current.addSource("drone-polygons", {
@@ -498,8 +537,13 @@ const Map = ({
               type: "fill",
               source: "drone-polygons",
               paint: {
-                "fill-color": "#ff6b35", // Orange color for drone areas
-                "fill-opacity": 0.0,
+                "fill-color": "#ff6b35", // Orange for drone areas
+                "fill-opacity": [
+                  "case",
+                  ["boolean", ["feature-state", "hover"], false],
+                  0.6, // hover opacity
+                  0.0, // default invisible
+                ],
               },
               layout: {
                 visibility: "none", // Start hidden
@@ -540,14 +584,18 @@ const Map = ({
               },
             });
 
-            // Add hover effect for drone polygons
+            // Hover state
             let hoveredDroneId = null;
+            const popup = new mapboxgl.Popup({
+              closeButton: false,
+              closeOnClick: false,
+            });
 
             map.current.on("mousemove", "drone-polygons-fill", (e) => {
               map.current.getCanvas().style.cursor = "pointer";
 
               if (e.features.length > 0) {
-                // Remove previous hover state
+                // Remove previous hover
                 if (hoveredDroneId !== null) {
                   map.current.setFeatureState(
                     { source: "drone-polygons", id: hoveredDroneId },
@@ -555,44 +603,31 @@ const Map = ({
                   );
                 }
 
-                // Set new hover state
                 const feature = e.features[0];
-                hoveredDroneId =
-                  feature.id || feature.properties.id || Math.random();
-
-                if (!feature.id) {
-                  feature.id = hoveredDroneId;
-                }
+                hoveredDroneId = feature.id;
 
                 map.current.setFeatureState(
                   { source: "drone-polygons", id: hoveredDroneId },
                   { hover: true }
                 );
 
-                // Show popup with drone polygon properties
+                // Show popup
                 const properties = feature.properties;
-
                 const coordinates = e.lngLat;
                 const html = `
-                  <div style="padding: 8px; background: #fff5f0;">
-                    <h4 style="margin: 0 0 4px 0; color: #ff6b35;">Drone Survey Area</h4>
-                    <div style="font-weight: 500;">${properties.siteName}</div>
-                    <div style="font-size: 12px; color: #666; margin-top: 4px;">
-                      Area: ${(properties.Shape_Area || 0).toLocaleString(
-                        undefined,
-                        { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-                      )} m²
-                    </div>
-                  </div>
-                `;
-
+        <div style="padding: 8px; background: #fff5f0;">
+          <h4 style="margin: 0 0 4px 0; color: #ff6b35;">Drone Survey Area</h4>
+          <div style="font-weight: 500;">${
+            properties.siteName || properties.name || "Unknown"
+          }</div>
+        </div>
+      `;
                 popup.setLngLat(coordinates).setHTML(html).addTo(map.current);
               }
             });
 
             map.current.on("mouseleave", "drone-polygons-fill", () => {
               map.current.getCanvas().style.cursor = "";
-
               if (hoveredDroneId !== null) {
                 map.current.setFeatureState(
                   { source: "drone-polygons", id: hoveredDroneId },
@@ -603,12 +638,12 @@ const Map = ({
               popup.remove();
             });
 
-            // Add click handler for drone polygons
+            // Click handler
             map.current.on("click", "drone-polygons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
 
-                // Calculate the center of the polygon
+                // Calculate polygon center
                 const coordinates = feature.geometry.coordinates[0];
                 let sumLng = 0,
                   sumLat = 0;
@@ -619,13 +654,12 @@ const Map = ({
                 const centerLng = sumLng / coordinates.length;
                 const centerLat = sumLat / coordinates.length;
 
-                // Fly to the polygon center with offset to avoid sidebar
+                // Fly to center with sidebar offset
                 map.current.flyTo({
                   center: [centerLng, centerLat],
-                  // zoom: 12, // Zoom in even closer for drone areas
                   duration: 1500,
                   essential: true,
-                  offset: [150, 0], // Offset 150px to the right to avoid sidebar
+                  offset: [150, 0],
                 });
 
                 const siteName =
@@ -638,13 +672,6 @@ const Map = ({
                 setShowSidebar(true);
               }
             });
-
-            // Update paint property for drone hover effect
-            map.current.setPaintProperty(
-              "drone-polygons-fill",
-              "fill-opacity",
-              ["case", ["boolean", ["feature-state", "hover"], false], 0.3, 0.0]
-            );
           } catch (error) {
             console.error("Error loading drone data:", error);
             // Don't set error state as this is optional data

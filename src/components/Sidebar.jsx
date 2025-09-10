@@ -354,13 +354,13 @@ const Sidebar = ({
               : "Drone Survey Data"}
           </Typography>
 
-          <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.95 }}>
+          {/* <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.95 }}>
             {sidebarType === "hexagon"
               ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
               : sidebarType === "aco"
               ? `Region: ${selectedACOPolygon?.regionName || "Unknown"}`
               : `Site: ${selectedDronePolygon?.siteName || "Unknown"}`}
-          </Typography>
+          </Typography> */}
         </Box>
 
         {/* Chart and Stats Content */}
@@ -403,7 +403,13 @@ const Sidebar = ({
                 fullWidth
               >
                 <span>Compare with Landsat Data</span>
-                <span style={{ fontSize: "0.75rem", fontStyle: "italic", opacity: 0.9 }}>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontStyle: "italic",
+                    opacity: 0.9,
+                  }}
+                >
                   ({overlappingHexagonsForACO.length} hexagons)
                 </span>
               </Button>
