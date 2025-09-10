@@ -212,7 +212,7 @@ const Map = ({
             type: "line",
             source: "kelp-hexagons",
             paint: {
-              "line-color": "#ff0000", // Red highlight
+              "line-color": "#ff69b4", // Pink highlight
               "line-width": 1,
               "line-opacity": [
                 "case",
@@ -226,6 +226,8 @@ const Map = ({
           // Add hover effect
           let hoveredHexId = null;
           let selectedHexId = null;
+          let selectedDroneId = null;
+          let selectedACOId = null;
 
           // Create popups for all layers - declare them here so they're accessible to all handlers
           const hexPopup = new mapboxgl.Popup({
@@ -326,15 +328,55 @@ const Map = ({
 
           // Add click handler for hexagons
           map.current.on("click", "kelp-hexagons-fill", (e) => {
+            // Check if higher priority layers are visible and if we're clicking on them
+            const droneLayerVisible = map.current.getLayoutProperty("drone-polygons-fill", "visibility") === "visible";
+            if (droneLayerVisible) {
+              const droneFeatures = map.current.queryRenderedFeatures(e.point, {
+                layers: ["drone-polygons-fill"]
+              });
+              if (droneFeatures.length > 0) {
+                // We're clicking on a drone polygon, don't handle hex click
+                return;
+              }
+            }
+            
+            const acoLayerVisible = map.current.getLayoutProperty("aco-polygons-fill", "visibility") === "visible";
+            if (acoLayerVisible) {
+              const acoFeatures = map.current.queryRenderedFeatures(e.point, {
+                layers: ["aco-polygons-fill"]
+              });
+              if (acoFeatures.length > 0) {
+                // We're clicking on an ACO polygon, don't handle hex click
+                return;
+              }
+            }
+            
             if (e.features.length > 0) {
               const feature = e.features[0];
 
-              // Clear previous selection
+              // Clear previous hex selection
               if (selectedHexId !== null) {
                 map.current.setFeatureState(
                   { source: "kelp-hexagons", id: selectedHexId },
                   { selected: false }
                 );
+              }
+
+              // Clear drone and ACO selections
+              if (selectedDroneId !== null) {
+                map.current.setFeatureState(
+                  { source: "drone-polygons", id: selectedDroneId },
+                  { selected: false }
+                );
+                selectedDroneId = null;
+              }
+              
+              if (selectedACOId !== null) {
+                map.current.setFeatureState(
+                  { source: "aco-polygons", id: selectedACOId },
+                  { selected: false }
+                );
+                selectedACOId = null;
               }
 
               // Set new selection
@@ -454,6 +496,23 @@ const Map = ({
               },
             });
 
+            // Add a highlight layer for selected ACO polygons
+            map.current.addLayer({
+              id: "aco-polygons-selected",
+              type: "line",
+              source: "aco-polygons",
+              paint: {
+                "line-color": "#ff69b4", // Pink highlight for ACO
+                "line-width": 3,
+                "line-opacity": [
+                  "case",
+                  ["boolean", ["feature-state", "selected"], false],
+                  1.0, // Show highlight when selected
+                  0.0, // Hide when not selected
+                ],
+              },
+            });
+
             // Add hover effect for ACO polygons
             let hoveredACOId = null;
 
@@ -530,6 +589,31 @@ const Map = ({
             map.current.on("click", "aco-polygons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
+                const featureId = feature.properties._featureId;
+
+                // Clear previous selection
+                if (selectedACOId !== null) {
+                  map.current.setFeatureState(
+                    { source: "aco-polygons", id: selectedACOId },
+                    { selected: false }
+                  );
+                }
+
+                // Clear hexagon selection
+                if (selectedHexId !== null) {
+                  map.current.setFeatureState(
+                    { source: "kelp-hexagons", id: selectedHexId },
+                    { selected: false }
+                  );
+                  selectedHexId = null;
+                }
+
+                // Set new selection
+                selectedACOId = featureId;
+                map.current.setFeatureState(
+                  { source: "aco-polygons", id: selectedACOId },
+                  { selected: true }
+                );
 
                 // Calculate the center of the polygon
                 const coordinates = feature.geometry.coordinates[0];
@@ -631,6 +715,23 @@ const Map = ({
               },
             });
 
+            // Add a highlight layer for selected drone polygons
+            map.current.addLayer({
+              id: "drone-polygons-selected",
+              type: "line",
+              source: "drone-polygons",
+              paint: {
+                "line-color": "#ff69b4", // Pink highlight for drone
+                "line-width": 3,
+                "line-opacity": [
+                  "case",
+                  ["boolean", ["feature-state", "selected"], false],
+                  1.0, // Show highlight when selected
+                  0.0, // Hide when not selected
+                ],
+              },
+            });
+
             // Add labels for drone polygons if they have name properties
             map.current.addLayer({
               id: "drone-polygons-labels",
@@ -650,7 +751,7 @@ const Map = ({
               },
             });
 
-            // Hover state for drone polygons
+            // Hover state for drone polygons            
             map.current.on("mousemove", "drone-polygons-fill", (e) => {
               map.current.getCanvas().style.cursor = "pointer";
               
@@ -695,6 +796,40 @@ const Map = ({
             map.current.on("click", "drone-polygons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
+                const featureId = feature.properties._featureId;
+
+                // Clear previous drone selection
+                if (selectedDroneId !== null) {
+                  map.current.setFeatureState(
+                    { source: "drone-polygons", id: selectedDroneId },
+                    { selected: false }
+                  );
+                }
+
+                // Clear hexagon selection
+                if (selectedHexId !== null) {
+                  map.current.setFeatureState(
+                    { source: "kelp-hexagons", id: selectedHexId },
+                    { selected: false }
+                  );
+                  selectedHexId = null;
+                }
+
+                // Clear ACO selection
+                if (selectedACOId !== null) {
+                  map.current.setFeatureState(
+                    { source: "aco-polygons", id: selectedACOId },
+                    { selected: false }
+                  );
+                  selectedACOId = null;
+                }
+
+                // Set new drone selection
+                selectedDroneId = featureId;
+                map.current.setFeatureState(
+                  { source: "drone-polygons", id: selectedDroneId },
+                  { selected: true }
+                );
 
                 // Calculate polygon center
                 const coordinates = feature.geometry.coordinates[0];
