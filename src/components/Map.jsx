@@ -227,14 +227,51 @@ const Map = ({
           let hoveredHexId = null;
           let selectedHexId = null;
 
-          // Create popup
-          const popup = new mapboxgl.Popup({
+          // Create popups for all layers - declare them here so they're accessible to all handlers
+          const hexPopup = new mapboxgl.Popup({
+            closeButton: false,
+            closeOnClick: false,
+          });
+          
+          const acoPopup = new mapboxgl.Popup({
+            closeButton: false,
+            closeOnClick: false,
+          });
+          
+          const dronePopup = new mapboxgl.Popup({
             closeButton: false,
             closeOnClick: false,
           });
 
           map.current.on("mousemove", "kelp-hexagons-fill", (e) => {
             map.current.getCanvas().style.cursor = "pointer";
+            
+            // Check if higher priority layers are visible and if we're over them
+            const droneLayerVisible = map.current.getLayoutProperty("drone-polygons-fill", "visibility") === "visible";
+            if (droneLayerVisible) {
+              const droneFeatures = map.current.queryRenderedFeatures(e.point, {
+                layers: ["drone-polygons-fill"]
+              });
+              if (droneFeatures.length > 0) {
+                // We're over a drone polygon, don't show hex popup
+                return;
+              }
+            }
+            
+            const acoLayerVisible = map.current.getLayoutProperty("aco-polygons-fill", "visibility") === "visible";
+            if (acoLayerVisible) {
+              const acoFeatures = map.current.queryRenderedFeatures(e.point, {
+                layers: ["aco-polygons-fill"]
+              });
+              if (acoFeatures.length > 0) {
+                // We're over an ACO polygon, don't show hex popup
+                return;
+              }
+            }
+            
+            // Hide other popups if they exist
+            if (acoPopup) acoPopup.remove();
+            if (dronePopup) dronePopup.remove();
 
             if (e.features.length > 0) {
               if (hoveredHexId !== null) {
@@ -270,7 +307,7 @@ const Map = ({
                 </div>
               `;
 
-              popup.setLngLat(coordinates).setHTML(html).addTo(map.current);
+              hexPopup.setLngLat(coordinates).setHTML(html).addTo(map.current);
             }
           });
 
@@ -284,7 +321,7 @@ const Map = ({
               );
             }
             hoveredHexId = null;
-            popup.remove();
+            hexPopup.remove();
           });
 
           // Add click handler for hexagons
@@ -367,19 +404,20 @@ const Map = ({
             );
             const acoData = await acoResponse.json();
 
-            // Ensure features have IDs for hover effect
+            // Add a unique ID property to each feature
             if (acoData.features) {
               acoData.features.forEach((feature, index) => {
-                if (!feature.id) {
-                  feature.id = index;
-                }
+                // Add ID as a property
+                feature.properties = feature.properties || {};
+                feature.properties._featureId = index + 3000;
               });
             }
 
-            // Add the ACO polygons source
+            // Add the ACO polygons source with promoteId
             map.current.addSource("aco-polygons", {
               type: "geojson",
               data: acoData,
+              promoteId: "_featureId" // Use our custom property as the feature ID
             });
 
             // Add a fill layer for the ACO polygons
@@ -421,6 +459,22 @@ const Map = ({
 
             map.current.on("mousemove", "aco-polygons-fill", (e) => {
               map.current.getCanvas().style.cursor = "pointer";
+              
+              // Check if drone layer is visible - if so, check if we're over a drone polygon
+              const droneLayerVisible = map.current.getLayoutProperty("drone-polygons-fill", "visibility") === "visible";
+              if (droneLayerVisible) {
+                const droneFeatures = map.current.queryRenderedFeatures(e.point, {
+                  layers: ["drone-polygons-fill"]
+                });
+                if (droneFeatures.length > 0) {
+                  // We're over a drone polygon, don't show ACO popup
+                  return;
+                }
+              }
+              
+              // Hide other popups
+              if (hexPopup) hexPopup.remove();
+              if (dronePopup) dronePopup.remove();
 
               if (e.features.length > 0) {
                 // Remove previous hover state
@@ -433,17 +487,15 @@ const Map = ({
 
                 // Set new hover state
                 const feature = e.features[0];
-                hoveredACOId =
-                  feature.id || feature.properties.id || Math.random();
-
-                if (!feature.id) {
-                  feature.id = hoveredACOId;
+                // When using promoteId, the ID comes from the promoted property
+                hoveredACOId = feature.properties._featureId || feature.id;
+                
+                if (hoveredACOId !== null && hoveredACOId !== undefined) {
+                  map.current.setFeatureState(
+                    { source: "aco-polygons", id: hoveredACOId },
+                    { hover: true }
+                  );
                 }
-
-                map.current.setFeatureState(
-                  { source: "aco-polygons", id: hoveredACOId },
-                  { hover: true }
-                );
 
                 // Show popup with ACO polygon properties
                 const properties = feature.properties;
@@ -457,7 +509,7 @@ const Map = ({
                   </div>
                 `;
 
-                popup.setLngLat(coordinates).setHTML(html).addTo(map.current);
+                acoPopup.setLngLat(coordinates).setHTML(html).addTo(map.current);
               }
             });
 
@@ -471,7 +523,7 @@ const Map = ({
                 );
                 hoveredACOId = null;
               }
-              popup.remove();
+              acoPopup.remove();
             });
 
             // Add click handler for ACO polygons
@@ -518,17 +570,21 @@ const Map = ({
             );
             const droneData = await droneResponse.json();
 
-            // Ensure features have IDs for hover effect
+            // Add a unique ID property to each feature
             if (droneData.features) {
               droneData.features.forEach((feature, index) => {
-                feature.id = index; // always assign stable ID
+                // Add ID as a property instead of feature.id
+                feature.properties = feature.properties || {};
+                feature.properties._featureId = index + 5000;
               });
+              console.log('Drone polygons: Assigned IDs to', droneData.features.length, 'features');
             }
 
-            // Add the drone polygons source
+            // Add the drone polygons source with promoteId
             map.current.addSource("drone-polygons", {
               type: "geojson",
               data: droneData,
+              promoteId: "_featureId" // Use our custom property as the feature ID
             });
 
             // Add a fill layer for the drone polygons
@@ -538,12 +594,22 @@ const Map = ({
               source: "drone-polygons",
               paint: {
                 "fill-color": "#ff6b35", // Orange for drone areas
-                "fill-opacity": [
-                  "case",
-                  ["boolean", ["feature-state", "hover"], false],
-                  0.6, // hover opacity
-                  0.0, // default invisible
-                ],
+                "fill-opacity": 0.0, // Start invisible
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            // Add a separate hover layer for drone polygons
+            map.current.addLayer({
+              id: "drone-polygons-hover",
+              type: "fill",
+              source: "drone-polygons",
+              filter: ["==", ["get", "_featureId"], -1], // Start with no features
+              paint: {
+                "fill-color": "#ff6b35",
+                "fill-opacity": 0.6,
               },
               layout: {
                 visibility: "none", // Start hidden
@@ -584,32 +650,24 @@ const Map = ({
               },
             });
 
-            // Hover state
-            let hoveredDroneId = null;
-            const popup = new mapboxgl.Popup({
-              closeButton: false,
-              closeOnClick: false,
-            });
-
+            // Hover state for drone polygons
             map.current.on("mousemove", "drone-polygons-fill", (e) => {
               map.current.getCanvas().style.cursor = "pointer";
+              
+              // Hide other popups - drone has highest priority
+              if (hexPopup) hexPopup.remove();
+              if (acoPopup) acoPopup.remove();
 
               if (e.features.length > 0) {
-                // Remove previous hover
-                if (hoveredDroneId !== null) {
-                  map.current.setFeatureState(
-                    { source: "drone-polygons", id: hoveredDroneId },
-                    { hover: false }
-                  );
-                }
-
                 const feature = e.features[0];
-                hoveredDroneId = feature.id;
-
-                map.current.setFeatureState(
-                  { source: "drone-polygons", id: hoveredDroneId },
-                  { hover: true }
-                );
+                // Get the feature ID from properties
+                const featureId = feature.properties._featureId;
+                console.log('Drone hover: Feature ID =', featureId);
+                
+                // Update the filter to show only the hovered polygon
+                if (featureId !== null && featureId !== undefined) {
+                  map.current.setFilter("drone-polygons-hover", ["==", ["get", "_featureId"], featureId]);
+                }
 
                 // Show popup
                 const properties = feature.properties;
@@ -622,20 +680,15 @@ const Map = ({
           }</div>
         </div>
       `;
-                popup.setLngLat(coordinates).setHTML(html).addTo(map.current);
+                dronePopup.setLngLat(coordinates).setHTML(html).addTo(map.current);
               }
             });
 
             map.current.on("mouseleave", "drone-polygons-fill", () => {
               map.current.getCanvas().style.cursor = "";
-              if (hoveredDroneId !== null) {
-                map.current.setFeatureState(
-                  { source: "drone-polygons", id: hoveredDroneId },
-                  { hover: false }
-                );
-                hoveredDroneId = null;
-              }
-              popup.remove();
+              // Clear the hover filter
+              map.current.setFilter("drone-polygons-hover", ["==", ["get", "_featureId"], -1]);
+              dronePopup.remove();
             });
 
             // Click handler

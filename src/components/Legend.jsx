@@ -57,6 +57,13 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
           droneVisible ? "visible" : "none"
         );
       }
+      if (mapInstance.getLayer("drone-polygons-hover")) {
+        mapInstance.setLayoutProperty(
+          "drone-polygons-hover",
+          "visibility",
+          droneVisible ? "visible" : "none"
+        );
+      }
       if (mapInstance.getLayer("drone-polygons-outline")) {
         mapInstance.setLayoutProperty(
           "drone-polygons-outline",
