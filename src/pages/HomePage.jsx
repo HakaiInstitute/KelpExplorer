@@ -18,9 +18,7 @@ function HomePage() {
       {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-content">
-          <h1 className="hero-title">
-            KelpExplorer: Mapping BC's Kelp Forests
-          </h1>
+          <h1 className="hero-title">Mapping BC's Kelp Forests</h1>
           <p className="hero-description">
             KelpExplorer is an interactive tool that makes kelp forest science
             accessible to everyone. Explore where kelp forests grow along
