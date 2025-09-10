@@ -2,7 +2,7 @@ import { Paper, Typography, Box, Divider, Checkbox } from "@mui/material";
 import { useState, useEffect } from "react";
 import { kelpColorScale } from "../utils/colorScale";
 
-const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
+const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30 }) => {
   const [satelliteVisible, setSatelliteVisible] = useState(true);
   const [droneVisible, setDroneVisible] = useState(false);
   const [acoVisible, setACOVisible] = useState(false);
@@ -121,7 +121,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024 }) => {
       elevation={4}
       sx={{
         position: "absolute",
-        top: 30,
+        top: topOffset,
         right: 20,
         zIndex: 1000,
         padding: 2.5,

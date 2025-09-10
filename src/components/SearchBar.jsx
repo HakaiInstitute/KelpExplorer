@@ -13,7 +13,7 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import CloseIcon from "@mui/icons-material/Close";
 import mapboxgl from "mapbox-gl";
 
-const SearchBar = ({ mapRef }) => {
+const SearchBar = ({ mapRef, topOffset = 320 }) => {
   const [inputValue, setInputValue] = useState("");
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -171,7 +171,7 @@ const SearchBar = ({ mapRef }) => {
         onClick={() => setIsOpen(true)}
         sx={{
           position: "absolute",
-          top: 320,
+          top: topOffset,
           right: 20,
           zIndex: 1000,
           backgroundColor: "rgba(255, 255, 255, 0.95)",
