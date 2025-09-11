@@ -56,7 +56,7 @@ function MapPage() {
         kelpStats={kelpStats} 
         map={mapRef}
         selectedYear={selectedYear}
-        topOffset={70}
+        topOffset={90}
       />
 
       {/* Time Slider */}

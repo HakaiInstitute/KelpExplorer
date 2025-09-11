@@ -303,6 +303,8 @@ const Sidebar = ({
           border: "none",
           boxShadow: "none",
           padding: 2,
+          marginTop: "70px", // Push sidebar below header
+          height: "calc(100vh - 70px)", // Adjust height to account for header
           pointerEvents: "none", // Allow mouse events to pass through to map
         },
       }}
