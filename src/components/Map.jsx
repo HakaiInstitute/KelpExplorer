@@ -271,8 +271,9 @@ const Map = ({
             },
           });
 
-          // Add hover effect
+          // Add hover effect and selection tracking
           let hoveredHexId = null;
+          let hoveredACOId = null;
           let selectedHexId = null;
           let selectedDroneId = null;
           let selectedACOId = null;
@@ -294,9 +295,7 @@ const Map = ({
           });
 
           map.current.on("mousemove", "kelp-hexagons-fill", (e) => {
-            map.current.getCanvas().style.cursor = "pointer";
-
-            // Check if higher priority layers are visible and if we're over them
+            // Check if higher priority layers are visible and if we're over them FIRST
             const droneLayerVisible =
               map.current.getLayoutProperty(
                 "drone-polygons-fill",
@@ -307,7 +306,7 @@ const Map = ({
                 layers: ["drone-polygons-fill"],
               });
               if (droneFeatures.length > 0) {
-                // We're over a drone polygon, don't show hex popup
+                // We're over a drone polygon, don't do anything for hexagon
                 return;
               }
             }
@@ -322,14 +321,31 @@ const Map = ({
                 layers: ["aco-polygons-fill"],
               });
               if (acoFeatures.length > 0) {
-                // We're over an ACO polygon, don't show hex popup
+                // We're over an ACO polygon, don't do anything for hexagon
                 return;
               }
             }
 
+            map.current.getCanvas().style.cursor = "pointer";
+
             // Hide other popups if they exist
             if (acoPopup) acoPopup.remove();
             if (dronePopup) dronePopup.remove();
+
+            // Clear hover states of higher priority layers
+            map.current.setFilter("drone-polygons-hover", [
+              "==",
+              ["get", "_featureId"],
+              -1,
+            ]);
+
+            if (hoveredACOId !== null) {
+              map.current.setFeatureState(
+                { source: "aco-polygons", id: hoveredACOId },
+                { hover: false }
+              );
+              hoveredACOId = null;
+            }
 
             if (e.features.length > 0) {
               if (hoveredHexId !== null) {
@@ -624,12 +640,9 @@ const Map = ({
             });
 
             // Add hover effect for ACO polygons
-            let hoveredACOId = null;
 
             map.current.on("mousemove", "aco-polygons-fill", (e) => {
-              map.current.getCanvas().style.cursor = "pointer";
-
-              // Check if drone layer is visible - if so, check if we're over a drone polygon
+              // Check if drone layer is visible - if so, check if we're over a drone polygon FIRST
               const droneLayerVisible =
                 map.current.getLayoutProperty(
                   "drone-polygons-fill",
@@ -643,14 +656,32 @@ const Map = ({
                   }
                 );
                 if (droneFeatures.length > 0) {
-                  // We're over a drone polygon, don't show ACO popup
+                  // We're over a drone polygon, don't do anything for ACO
                   return;
                 }
               }
 
+              map.current.getCanvas().style.cursor = "pointer";
+
               // Hide other popups
               if (hexPopup) hexPopup.remove();
               if (dronePopup) dronePopup.remove();
+
+              // Clear hover states of higher priority layers (drone hover filter)
+              map.current.setFilter("drone-polygons-hover", [
+                "==",
+                ["get", "_featureId"],
+                -1,
+              ]);
+
+              // Clear hover states of lower priority layers (hexagons)
+              if (hoveredHexId !== null) {
+                map.current.setFeatureState(
+                  { source: "kelp-hexagons", id: hoveredHexId },
+                  { hover: false }
+                );
+                hoveredHexId = null;
+              }
 
               if (e.features.length > 0) {
                 // Remove previous hover state
@@ -891,6 +922,23 @@ const Map = ({
               // Hide other popups - drone has highest priority
               if (hexPopup) hexPopup.remove();
               if (acoPopup) acoPopup.remove();
+
+              // Clear hover states of lower priority layers
+              if (hoveredACOId !== null) {
+                map.current.setFeatureState(
+                  { source: "aco-polygons", id: hoveredACOId },
+                  { hover: false }
+                );
+                hoveredACOId = null;
+              }
+              
+              if (hoveredHexId !== null) {
+                map.current.setFeatureState(
+                  { source: "kelp-hexagons", id: hoveredHexId },
+                  { hover: false }
+                );
+                hoveredHexId = null;
+              }
 
               if (e.features.length > 0) {
                 const feature = e.features[0];
