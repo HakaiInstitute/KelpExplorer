@@ -81,6 +81,7 @@ function MapPage() {
         setSelectedACOPolygon={setSelectedACOPolygon}
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
+        showSidebar={showSidebar}
         setDroneKelpData={setDroneKelpData}
         setACOKelpData={setACOKelpData}
         selectedYear={selectedYear}
