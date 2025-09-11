@@ -2,7 +2,7 @@ import { Paper, Typography, Box, Divider, Checkbox } from "@mui/material";
 import { useState, useEffect } from "react";
 import { kelpColorScale } from "../utils/colorScale";
 
-const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30 }) => {
+const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30, onLayerVisibilityChange }) => {
   const [satelliteVisible, setSatelliteVisible] = useState(true);
   const [droneVisible, setDroneVisible] = useState(false);
   const [acoVisible, setACOVisible] = useState(false);
@@ -152,7 +152,14 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
           <Checkbox
             checked={satelliteVisible}
-            onChange={(e) => setSatelliteVisible(e.target.checked)}
+            onChange={(e) => {
+              const newValue = e.target.checked;
+              setSatelliteVisible(newValue);
+              // Call callback after a brief delay to ensure state is updated and useEffect has run
+              setTimeout(() => {
+                onLayerVisibilityChange?.('satellite', newValue);
+              }, 0);
+            }}
             size="small"
             sx={{
               p: 0,
@@ -178,7 +185,14 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
           <Typography
             variant="subtitle2"
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-            onClick={() => setSatelliteVisible(!satelliteVisible)}
+            onClick={() => {
+              const newValue = !satelliteVisible;
+              setSatelliteVisible(newValue);
+              // Call callback after a brief delay to ensure state is updated and useEffect has run
+              setTimeout(() => {
+                onLayerVisibilityChange?.('satellite', newValue);
+              }, 0);
+            }}
           >
             Satellite Kelp Extent
           </Typography>
@@ -284,7 +298,14 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
           <Checkbox
             checked={droneVisible}
-            onChange={(e) => setDroneVisible(e.target.checked)}
+            onChange={(e) => {
+              const newValue = e.target.checked;
+              setDroneVisible(newValue);
+              // Call callback after a brief delay to ensure state is updated and useEffect has run
+              setTimeout(() => {
+                onLayerVisibilityChange?.('drone', newValue);
+              }, 0);
+            }}
             size="small"
             sx={{
               p: 0,
@@ -311,7 +332,14 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             <Typography
               variant="subtitle2"
               sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-              onClick={() => setDroneVisible(!droneVisible)}
+              onClick={() => {
+                const newValue = !droneVisible;
+                setDroneVisible(newValue);
+                // Call callback after a brief delay to ensure state is updated and useEffect has run
+                setTimeout(() => {
+                  onLayerVisibilityChange?.('drone', newValue);
+                }, 0);
+              }}
             >
               Drone Survey Coverage
             </Typography>
@@ -337,7 +365,14 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
           <Checkbox
             checked={acoVisible}
-            onChange={(e) => setACOVisible(e.target.checked)}
+            onChange={(e) => {
+              const newValue = e.target.checked;
+              setACOVisible(newValue);
+              // Call callback after a brief delay to ensure state is updated and useEffect has run
+              setTimeout(() => {
+                onLayerVisibilityChange?.('aco', newValue);
+              }, 0);
+            }}
             size="small"
             sx={{
               p: 0,
@@ -364,7 +399,14 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             <Typography
               variant="subtitle2"
               sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-              onClick={() => setACOVisible(!acoVisible)}
+              onClick={() => {
+                const newValue = !acoVisible;
+                setACOVisible(newValue);
+                // Call callback after a brief delay to ensure state is updated and useEffect has run
+                setTimeout(() => {
+                  onLayerVisibilityChange?.('aco', newValue);
+                }, 0);
+              }}
             >
               Airborne Survey Coverage
             </Typography>

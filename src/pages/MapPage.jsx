@@ -57,6 +57,68 @@ function MapPage() {
         map={mapRef}
         selectedYear={selectedYear}
         topOffset={90}
+        onLayerVisibilityChange={(layerType, visible) => {
+          // Clear selections and close sidebar when layers are hidden
+          if (!visible && mapRef.current) {
+            // Clear parent state
+            if (layerType === 'satellite') {
+              setSelectedHexagon(null);
+            } else if (layerType === 'drone') {
+              setSelectedDronePolygon(null);
+            } else if (layerType === 'aco') {
+              setSelectedACOPolygon(null);
+            }
+            
+            // Clear map-level feature highlighting by querying and clearing all features of this type
+            try {
+              const canvas = mapRef.current.getCanvas();
+              const bbox = [[0, 0], [canvas.width, canvas.height]];
+              
+              let layerName, sourceName;
+              if (layerType === 'satellite') {
+                layerName = 'kelp-hexagons-fill';
+                sourceName = 'kelp-hexagons';
+              } else if (layerType === 'drone') {
+                layerName = 'drone-polygons-fill';
+                sourceName = 'drone-polygons';
+              } else if (layerType === 'aco') {
+                layerName = 'aco-polygons-fill';
+                sourceName = 'aco-polygons';
+              }
+              
+              if (layerName && sourceName) {
+                const features = mapRef.current.queryRenderedFeatures(bbox, { layers: [layerName] });
+                features.forEach(feature => {
+                  const featureId = feature.id || feature.properties?._featureId;
+                  if (featureId !== null && featureId !== undefined) {
+                    try {
+                      if (layerType === 'drone') {
+                        // Drone uses hover filter, so clear it
+                        mapRef.current.setFilter("drone-polygons-hover", [
+                          "==",
+                          ["get", "_featureId"],
+                          -1,
+                        ]);
+                      }
+                      // Clear selection state for all layer types
+                      mapRef.current.setFeatureState(
+                        { source: sourceName, id: featureId },
+                        { selected: false }
+                      );
+                    } catch (err) {
+                      // Ignore individual feature errors
+                    }
+                  }
+                });
+              }
+            } catch (err) {
+              // Ignore clearing errors
+            }
+            
+            // Close sidebar when any layer is hidden (simple approach)
+            setShowSidebar(false);
+          }
+        }}
       />
 
       {/* Time Slider */}
