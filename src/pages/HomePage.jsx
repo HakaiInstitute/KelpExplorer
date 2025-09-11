@@ -15,6 +15,15 @@ function HomePage() {
         </div>
       </header>
 
+      {/* Kelp Image Banner */}
+      <section className="kelp-banner">
+        <img
+          src={`${import.meta.env.BASE_URL}images/20210809_Kelp-Mapping_Owen-Bay-2.jpg`}
+          alt="Kelp forest mapping at Owen Bay"
+          className="kelp-banner-image"
+        />
+      </section>
+
       {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-content">
