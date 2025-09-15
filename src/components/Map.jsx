@@ -562,6 +562,39 @@ const Map = ({
             duration: 0,
           });
 
+          // Load and add kelp extent polygons as persistent background layer
+          try {
+            console.log('Loading kelp extent polygon data...');
+            const kelpExtentResponse = await fetch(
+              `${import.meta.env.BASE_URL}Landsat_kelp_extent_pixelPolygons.json`
+            );
+            const kelpExtentData = await kelpExtentResponse.json();
+            console.log('Kelp extent data loaded, features count:', kelpExtentData.features?.length);
+
+            // Add the kelp extent source
+            map.current.addSource("kelp-extent", {
+              type: "geojson",
+              data: kelpExtentData,
+            });
+
+            // Add outline layer for kelp extent - this will be persistent and shown under other layers
+            map.current.addLayer({
+              id: "kelp-extent-outline",
+              type: "line",
+              source: "kelp-extent",
+              paint: {
+                "line-color": "#2E8B57", // Sea green color for kelp extent
+                "line-width": 1,
+                "line-opacity": 0.6,
+              },
+            }, "kelp-hexagons-fill"); // Insert before the hexagon fill layer so it appears underneath
+
+            console.log('Kelp extent layer added as background');
+          } catch (error) {
+            console.error("Error loading kelp extent data:", error);
+            // Don't set error state as this is optional background data
+          }
+
           // Now that bounds are set, show the map
           setIsDataLoaded(true);
 

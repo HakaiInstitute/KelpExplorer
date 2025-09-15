@@ -403,6 +403,53 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
           </Box>
         </Box>
       </Box>
+
+      <Divider sx={{ my: 1.5 }} />
+
+      {/* Kelp Extent Background Section - Non-selectable */}
+      <Box sx={{ mb: 0 }}>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          {/* No radio button - this is just informational */}
+          <Box sx={{ width: 18, height: 18, mr: 1, mb: 2 }} /> {/* Spacer to align with other items */}
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ flexShrink: 0, marginRight: 8, marginBottom: 10 }}
+          >
+            <polygon
+              points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+              fill="none"
+              stroke="#2E8B57"
+              strokeWidth="1.5"
+              opacity="0.6"
+            />
+          </svg>
+          <Box>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontSize: "0.875rem",
+                fontWeight: 500,
+                color: "text.secondary" // Slightly muted to indicate non-interactive
+              }}
+            >
+              Kelp Extent Boundary
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: "0.65rem",
+                color: "text.secondary",
+                fontStyle: "italic",
+                display: "block",
+              }}
+            >
+              (All years combined)
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
     </Paper>
   );
 };
