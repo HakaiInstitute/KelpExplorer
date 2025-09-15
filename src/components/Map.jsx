@@ -567,10 +567,12 @@ const Map = ({
 
           // Load and add ACO (airplane) polygon data
           try {
+            console.log('Loading ACO polygon data...');
             const acoResponse = await fetch(
               `${import.meta.env.BASE_URL}Kelp_CC_ACO_Subregions_Polygons.json`
             );
             const acoData = await acoResponse.json();
+            console.log('ACO data loaded, features count:', acoData.features?.length);
 
             // Add a unique ID property to each feature
             if (acoData.features) {
@@ -587,6 +589,7 @@ const Map = ({
               data: acoData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
+            console.log('ACO source added');
 
             // Add a fill layer for the ACO polygons
             map.current.addLayer({
@@ -599,13 +602,14 @@ const Map = ({
                   "case",
                   ["boolean", ["feature-state", "hover"], false],
                   0.6, // hover opacity
-                  0.0, // default invisible
+                  0.2, // default visible with low opacity
                 ],
               },
               layout: {
                 visibility: "none", // Start hidden
               },
             });
+            console.log('ACO fill layer added');
 
             // Add an outline layer for the ACO polygons
             map.current.addLayer({
@@ -804,15 +808,18 @@ const Map = ({
             });
           } catch (error) {
             console.error("Error loading ACO data:", error);
+            console.error('ACO error details:', error.message, error.stack);
             // Don't set error state as this is optional data
           }
           // Load and add drone polygon data
           // Load and add drone polygon data
           try {
+            console.log('Loading drone polygon data...');
             const droneResponse = await fetch(
               `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`
             );
             const droneData = await droneResponse.json();
+            console.log('Drone data loaded, features count:', droneData.features?.length);
 
             // Add a unique ID property to each feature
             if (droneData.features) {
@@ -834,6 +841,7 @@ const Map = ({
               data: droneData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
+            console.log('Drone source added');
 
             // Add a fill layer for the drone polygons
             map.current.addLayer({
@@ -842,12 +850,13 @@ const Map = ({
               source: "drone-polygons",
               paint: {
                 "fill-color": "#ff6b35", // Orange for drone areas
-                "fill-opacity": 0.0, // Start invisible
+                "fill-opacity": 0.2, // Start with low opacity so it's visible when toggled on
               },
               layout: {
                 visibility: "none", // Start hidden
               },
             });
+            console.log('Drone fill layer added');
 
             // Add a separate hover layer for drone polygons
             map.current.addLayer({
@@ -1054,6 +1063,7 @@ const Map = ({
             });
           } catch (error) {
             console.error("Error loading drone data:", error);
+            console.error('Drone error details:', error.message, error.stack);
             // Don't set error state as this is optional data
           }
         } catch (error) {

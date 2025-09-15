@@ -1,125 +1,153 @@
-import { Paper, Typography, Box, Divider, Checkbox } from "@mui/material";
-import { useState, useEffect } from "react";
+import { Paper, Typography, Box, Divider, Radio } from "@mui/material";
+import { useState, useEffect, useRef } from "react";
 import { kelpColorScale } from "../utils/colorScale";
 
 const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30, onLayerVisibilityChange }) => {
-  const [satelliteVisible, setSatelliteVisible] = useState(true);
-  const [droneVisible, setDroneVisible] = useState(false);
-  const [acoVisible, setACOVisible] = useState(false);
+  const [selectedLayer, setSelectedLayer] = useState('satellite');
+  const [layersReady, setLayersReady] = useState(false);
+  const checkInterval = useRef(null);
 
   // Define a cutoff value where colors become mostly purple (20% of typical max)
   // Assuming typical max is around 1.25 million m², 20% would be 250,000 m²
   const cutoffValue = 250000; // 250,000 m² as the cutoff
 
-  // Toggle satellite (Landsat) layer visibility
+  // Check periodically if all layers are loaded
   useEffect(() => {
     if (!map || !map.current || !mapLoaded) return;
 
-    const mapInstance = map.current;
+    const checkLayers = () => {
+      const mapInstance = map.current;
+      if (!mapInstance || !mapInstance.loaded()) return false;
 
-    // Check if map is loaded and has the necessary methods
-    if (!mapInstance.loaded || !mapInstance.loaded()) return;
+      // Check if all expected layers exist
+      const requiredLayers = [
+        "kelp-hexagons-fill",
+        "kelp-hexagons-outline",
+        "drone-polygons-fill",
+        "drone-polygons-hover",
+        "drone-polygons-outline",
+        "aco-polygons-fill",
+        "aco-polygons-outline"
+      ];
+
+      const allLayersExist = requiredLayers.every(layerId => {
+        const exists = mapInstance.getLayer(layerId) !== undefined;
+        if (!exists) {
+          console.log(`Layer ${layerId} not found yet`);
+        }
+        return exists;
+      });
+
+      if (allLayersExist) {
+        console.log('All layers are ready!');
+        setLayersReady(true);
+        return true;
+      }
+      return false;
+    };
+
+    // Check immediately
+    if (checkLayers()) {
+      return;
+    }
+
+    // Then check periodically
+    checkInterval.current = setInterval(() => {
+      if (checkLayers()) {
+        clearInterval(checkInterval.current);
+      }
+    }, 500); // Check every 500ms
+
+    // Cleanup
+    return () => {
+      if (checkInterval.current) {
+        clearInterval(checkInterval.current);
+      }
+    };
+  }, [map, mapLoaded]);
+
+  // Single useEffect to handle all layer visibility changes
+  useEffect(() => {
+    if (!map || !map.current || !mapLoaded || !layersReady) {
+      console.log('Not ready to toggle layers:', { map: !!map, mapCurrent: !!map?.current, mapLoaded, layersReady });
+      return;
+    }
+
+    const mapInstance = map.current;
+    console.log('Toggling layers for selectedLayer:', selectedLayer);
 
     try {
+      // Toggle satellite layers
+      const satelliteVisible = selectedLayer === 'satellite' ? "visible" : "none";
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
-        mapInstance.setLayoutProperty(
-          "kelp-hexagons-fill",
-          "visibility",
-          satelliteVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("kelp-hexagons-fill", "visibility", satelliteVisible);
       }
       if (mapInstance.getLayer("kelp-hexagons-outline")) {
-        mapInstance.setLayoutProperty(
-          "kelp-hexagons-outline",
-          "visibility",
-          satelliteVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("kelp-hexagons-outline", "visibility", satelliteVisible);
       }
-    } catch (error) {
-      console.warn("Error toggling satellite layer:", error);
-    }
-  }, [satelliteVisible, map, mapLoaded]);
 
-  // Toggle drone layer visibility
-  useEffect(() => {
-    if (!map || !map.current || !mapLoaded) return;
-
-    const mapInstance = map.current;
-
-    // Check if map is loaded and has the necessary methods
-    if (!mapInstance.loaded || !mapInstance.loaded()) return;
-
-    try {
+      // Toggle drone layers
+      const droneVisible = selectedLayer === 'drone' ? "visible" : "none";
       if (mapInstance.getLayer("drone-polygons-fill")) {
-        mapInstance.setLayoutProperty(
-          "drone-polygons-fill",
-          "visibility",
-          droneVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("drone-polygons-fill", "visibility", droneVisible);
+        // Set opacity when showing
+        if (selectedLayer === 'drone') {
+          mapInstance.setPaintProperty("drone-polygons-fill", "fill-opacity", 0.3);
+        }
       }
       if (mapInstance.getLayer("drone-polygons-hover")) {
-        mapInstance.setLayoutProperty(
-          "drone-polygons-hover",
-          "visibility",
-          droneVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("drone-polygons-hover", "visibility", droneVisible);
       }
       if (mapInstance.getLayer("drone-polygons-outline")) {
-        mapInstance.setLayoutProperty(
-          "drone-polygons-outline",
-          "visibility",
-          droneVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("drone-polygons-outline", "visibility", droneVisible);
       }
-      // Also toggle labels if they exist
       if (mapInstance.getLayer("drone-polygons-labels")) {
-        mapInstance.setLayoutProperty(
-          "drone-polygons-labels",
-          "visibility",
-          droneVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("drone-polygons-labels", "visibility", droneVisible);
       }
-    } catch (error) {
-      console.warn("Error toggling drone layer:", error);
-    }
-  }, [droneVisible, map, mapLoaded]);
 
-  // Toggle ACO layer visibility
-  useEffect(() => {
-    if (!map || !map.current || !mapLoaded) return;
-
-    const mapInstance = map.current;
-
-    // Check if map is loaded and has the necessary methods
-    if (!mapInstance.loaded || !mapInstance.loaded()) return;
-
-    try {
+      // Toggle ACO layers
+      const acoVisible = selectedLayer === 'aco' ? "visible" : "none";
       if (mapInstance.getLayer("aco-polygons-fill")) {
-        mapInstance.setLayoutProperty(
-          "aco-polygons-fill",
-          "visibility",
-          acoVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("aco-polygons-fill", "visibility", acoVisible);
+        // Set opacity when showing
+        if (selectedLayer === 'aco') {
+          mapInstance.setPaintProperty("aco-polygons-fill", "fill-opacity", 0.3);
+        }
       }
       if (mapInstance.getLayer("aco-polygons-outline")) {
-        mapInstance.setLayoutProperty(
-          "aco-polygons-outline",
-          "visibility",
-          acoVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("aco-polygons-outline", "visibility", acoVisible);
       }
-      // Also toggle labels if they exist
       if (mapInstance.getLayer("aco-polygons-labels")) {
-        mapInstance.setLayoutProperty(
-          "aco-polygons-labels",
-          "visibility",
-          acoVisible ? "visible" : "none"
-        );
+        mapInstance.setLayoutProperty("aco-polygons-labels", "visibility", acoVisible);
       }
+
+      console.log('Layer visibility updated successfully');
     } catch (error) {
-      console.warn("Error toggling ACO layer:", error);
+      console.error("Error toggling layers:", error);
     }
-  }, [acoVisible, map, mapLoaded]);
+  }, [selectedLayer, map, mapLoaded, layersReady]);
+
+  const handleLayerChange = (newLayer) => {
+    console.log('Changing layer to:', newLayer);
+    setSelectedLayer(newLayer);
+    
+    // Call the callback to notify parent
+    setTimeout(() => {
+      if (newLayer === 'satellite') {
+        onLayerVisibilityChange?.('satellite', true);
+        onLayerVisibilityChange?.('drone', false);
+        onLayerVisibilityChange?.('aco', false);
+      } else if (newLayer === 'drone') {
+        onLayerVisibilityChange?.('satellite', false);
+        onLayerVisibilityChange?.('drone', true);
+        onLayerVisibilityChange?.('aco', false);
+      } else if (newLayer === 'aco') {
+        onLayerVisibilityChange?.('satellite', false);
+        onLayerVisibilityChange?.('drone', false);
+        onLayerVisibilityChange?.('aco', true);
+      }
+    }, 100);
+  };
 
   if (!mapLoaded) return null;
 
@@ -140,26 +168,12 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
         width: "fit-content",
       }}
     >
-      {/* <Typography
-        variant="h6"
-        sx={{ mb: 2, fontSize: "1rem", fontWeight: 600 }}
-      >
-        Map Legend
-      </Typography> */}
-
       {/* Satellite Data Section */}
       <Box sx={{ mb: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          <Checkbox
-            checked={satelliteVisible}
-            onChange={(e) => {
-              const newValue = e.target.checked;
-              setSatelliteVisible(newValue);
-              // Call callback after a brief delay to ensure state is updated and useEffect has run
-              setTimeout(() => {
-                onLayerVisibilityChange?.('satellite', newValue);
-              }, 0);
-            }}
+          <Radio
+            checked={selectedLayer === 'satellite'}
+            onChange={() => handleLayerChange('satellite')}
             size="small"
             sx={{
               p: 0,
@@ -185,14 +199,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
           <Typography
             variant="subtitle2"
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-            onClick={() => {
-              const newValue = !satelliteVisible;
-              setSatelliteVisible(newValue);
-              // Call callback after a brief delay to ensure state is updated and useEffect has run
-              setTimeout(() => {
-                onLayerVisibilityChange?.('satellite', newValue);
-              }, 0);
-            }}
+            onClick={() => handleLayerChange('satellite')}
           >
             Satellite Kelp Extent
           </Typography>
@@ -257,7 +264,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
                 variant="caption"
                 sx={{ position: "absolute", right: 0 }}
               >
-                >{cutoffValue.toLocaleString()}
+                &gt;{cutoffValue.toLocaleString()}
               </Typography>
             </Box>
             {/* Add unit label */}
@@ -296,16 +303,9 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
       {/* Drone Data Section */}
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          <Checkbox
-            checked={droneVisible}
-            onChange={(e) => {
-              const newValue = e.target.checked;
-              setDroneVisible(newValue);
-              // Call callback after a brief delay to ensure state is updated and useEffect has run
-              setTimeout(() => {
-                onLayerVisibilityChange?.('drone', newValue);
-              }, 0);
-            }}
+          <Radio
+            checked={selectedLayer === 'drone'}
+            onChange={() => handleLayerChange('drone')}
             size="small"
             sx={{
               p: 0,
@@ -322,7 +322,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
           >
             <polygon
               points="4,8 8,4 19,5 20,12 18,18 10,20 3,15"
-              fill="none"
+              fill="rgba(255, 107, 53, 0.3)"
               stroke="#ff6b35"
               strokeWidth="1.5"
               opacity="1"
@@ -332,14 +332,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             <Typography
               variant="subtitle2"
               sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-              onClick={() => {
-                const newValue = !droneVisible;
-                setDroneVisible(newValue);
-                // Call callback after a brief delay to ensure state is updated and useEffect has run
-                setTimeout(() => {
-                  onLayerVisibilityChange?.('drone', newValue);
-                }, 0);
-              }}
+              onClick={() => handleLayerChange('drone')}
             >
               Drone Survey Coverage
             </Typography>
@@ -363,16 +356,9 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
       {/* ACO (Airplane) Data Section */}
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          <Checkbox
-            checked={acoVisible}
-            onChange={(e) => {
-              const newValue = e.target.checked;
-              setACOVisible(newValue);
-              // Call callback after a brief delay to ensure state is updated and useEffect has run
-              setTimeout(() => {
-                onLayerVisibilityChange?.('aco', newValue);
-              }, 0);
-            }}
+          <Radio
+            checked={selectedLayer === 'aco'}
+            onChange={() => handleLayerChange('aco')}
             size="small"
             sx={{
               p: 0,
@@ -389,7 +375,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
           >
             <polygon
               points="5,6 9,7 13,4 19,8 20,10 17,19 15,21 5,18 1,12"
-              fill="none"
+              fill="rgba(139, 71, 137, 0.3)"
               stroke="#8b4789"
               strokeWidth="1.5"
               opacity="1"
@@ -399,14 +385,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             <Typography
               variant="subtitle2"
               sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-              onClick={() => {
-                const newValue = !acoVisible;
-                setACOVisible(newValue);
-                // Call callback after a brief delay to ensure state is updated and useEffect has run
-                setTimeout(() => {
-                  onLayerVisibilityChange?.('aco', newValue);
-                }, 0);
-              }}
+              onClick={() => handleLayerChange('aco')}
             >
               Airborne Survey Coverage
             </Typography>
