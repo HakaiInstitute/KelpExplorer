@@ -36,31 +36,36 @@ const Map = ({
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
 
-  // Clear map selections when sidebar is closed  
+  // Clear map selections when sidebar is closed
   useEffect(() => {
     if (!showSidebar && map.current) {
       // Clear parent state
       setSelectedHexagon(null);
-      setSelectedDronePolygon(null);  
+      setSelectedDronePolygon(null);
       setSelectedACOPolygon(null);
-      
+
       // For feature state clearing, we need to query rendered features and clear their selection states
       // This is more reliable than trying to iterate through source data
       try {
         const canvas = map.current.getCanvas();
-        const bbox = [[0, 0], [canvas.width, canvas.height]];
-        
+        const bbox = [
+          [0, 0],
+          [canvas.width, canvas.height],
+        ];
+
         // Query all rendered features in the viewport for each layer
         const layerSources = [
           { layer: "kelp-hexagons-fill", source: "kelp-hexagons" },
           { layer: "aco-polygons-fill", source: "aco-polygons" },
-          { layer: "drone-polygons-fill", source: "drone-polygons" }
+          { layer: "drone-polygons-fill", source: "drone-polygons" },
         ];
-        
-        layerSources.forEach(({layer, source}) => {
+
+        layerSources.forEach(({ layer, source }) => {
           try {
-            const features = map.current.queryRenderedFeatures(bbox, { layers: [layer] });
-            features.forEach(feature => {
+            const features = map.current.queryRenderedFeatures(bbox, {
+              layers: [layer],
+            });
+            features.forEach((feature) => {
               const featureId = feature.id || feature.properties?._featureId;
               if (featureId !== null && featureId !== undefined) {
                 try {
@@ -81,7 +86,12 @@ const Map = ({
         // Ignore canvas access errors
       }
     }
-  }, [showSidebar, setSelectedHexagon, setSelectedDronePolygon, setSelectedACOPolygon]);
+  }, [
+    showSidebar,
+    setSelectedHexagon,
+    setSelectedDronePolygon,
+    setSelectedACOPolygon,
+  ]);
 
   // Remove the duplicate useEffect hooks - we'll handle everything in the map load event
 
@@ -402,11 +412,17 @@ const Map = ({
           map.current.on("click", (e) => {
             // Safety check for e.point
             if (!e.point) return;
-            
+
             // Check if we clicked on any feature layer
-            const layers = ["kelp-hexagons-fill", "aco-polygons-fill", "drone-polygons-fill"];
-            const features = map.current.queryRenderedFeatures(e.point, { layers });
-            
+            const layers = [
+              "kelp-hexagons-fill",
+              "aco-polygons-fill",
+              "drone-polygons-fill",
+            ];
+            const features = map.current.queryRenderedFeatures(e.point, {
+              layers,
+            });
+
             // If no features were clicked, clear all selections
             if (features.length === 0) {
               // Clear hexagon selection
@@ -417,8 +433,8 @@ const Map = ({
                 );
                 selectedHexId = null;
               }
-              
-              // Clear drone selection  
+
+              // Clear drone selection
               if (selectedDroneId !== null) {
                 map.current.setFeatureState(
                   { source: "drone-polygons", id: selectedDroneId },
@@ -426,7 +442,7 @@ const Map = ({
                 );
                 selectedDroneId = null;
               }
-              
+
               // Clear ACO selection
               if (selectedACOId !== null) {
                 map.current.setFeatureState(
@@ -435,7 +451,7 @@ const Map = ({
                 );
                 selectedACOId = null;
               }
-              
+
               // Clear parent state and close sidebar
               setSelectedHexagon(null);
               setSelectedDronePolygon(null);
@@ -543,8 +559,8 @@ const Map = ({
           map.current.setPaintProperty("kelp-hexagons-fill", "fill-opacity", [
             "case",
             ["boolean", ["feature-state", "hover"], false],
-            0.9,
             0.7,
+            0.6,
           ]);
 
           // Fit map to the bounds of the data
@@ -564,12 +580,17 @@ const Map = ({
 
           // Load and add kelp extent polygons as persistent background layer
           try {
-            console.log('Loading kelp extent polygon data...');
+            console.log("Loading kelp extent polygon data...");
             const kelpExtentResponse = await fetch(
-              `${import.meta.env.BASE_URL}Landsat_kelp_extent_pixelPolygons.json`
+              `${
+                import.meta.env.BASE_URL
+              }Landsat_kelp_extent_smoothedPolygons.geojson`
             );
             const kelpExtentData = await kelpExtentResponse.json();
-            console.log('Kelp extent data loaded, features count:', kelpExtentData.features?.length);
+            console.log(
+              "Kelp extent data loaded, features count:",
+              kelpExtentData.features?.length
+            );
 
             // Add the kelp extent source
             map.current.addSource("kelp-extent", {
@@ -578,18 +599,21 @@ const Map = ({
             });
 
             // Add outline layer for kelp extent - this will be persistent and shown under other layers
-            map.current.addLayer({
-              id: "kelp-extent-outline",
-              type: "line",
-              source: "kelp-extent",
-              paint: {
-                "line-color": "#2E8B57", // Sea green color for kelp extent
-                "line-width": 1,
-                "line-opacity": 0.6,
+            map.current.addLayer(
+              {
+                id: "kelp-extent-outline",
+                type: "line",
+                source: "kelp-extent",
+                paint: {
+                  "line-color": "#2E8B57", // Sea green color for kelp extent
+                  "line-width": 1,
+                  "line-opacity": 0.6,
+                },
               },
-            }, "kelp-hexagons-fill"); // Insert before the hexagon fill layer so it appears underneath
+              "kelp-hexagons-fill"
+            ); // Insert before the hexagon fill layer so it appears underneath
 
-            console.log('Kelp extent layer added as background');
+            console.log("Kelp extent layer added as background");
           } catch (error) {
             console.error("Error loading kelp extent data:", error);
             // Don't set error state as this is optional background data
@@ -600,12 +624,15 @@ const Map = ({
 
           // Load and add ACO (airplane) polygon data
           try {
-            console.log('Loading ACO polygon data...');
+            console.log("Loading ACO polygon data...");
             const acoResponse = await fetch(
               `${import.meta.env.BASE_URL}Kelp_CC_ACO_Subregions_Polygons.json`
             );
             const acoData = await acoResponse.json();
-            console.log('ACO data loaded, features count:', acoData.features?.length);
+            console.log(
+              "ACO data loaded, features count:",
+              acoData.features?.length
+            );
 
             // Add a unique ID property to each feature
             if (acoData.features) {
@@ -622,7 +649,7 @@ const Map = ({
               data: acoData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
-            console.log('ACO source added');
+            console.log("ACO source added");
 
             // Add a fill layer for the ACO polygons
             map.current.addLayer({
@@ -642,7 +669,7 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-            console.log('ACO fill layer added');
+            console.log("ACO fill layer added");
 
             // Add an outline layer for the ACO polygons
             map.current.addLayer({
@@ -841,18 +868,21 @@ const Map = ({
             });
           } catch (error) {
             console.error("Error loading ACO data:", error);
-            console.error('ACO error details:', error.message, error.stack);
+            console.error("ACO error details:", error.message, error.stack);
             // Don't set error state as this is optional data
           }
           // Load and add drone polygon data
           // Load and add drone polygon data
           try {
-            console.log('Loading drone polygon data...');
+            console.log("Loading drone polygon data...");
             const droneResponse = await fetch(
               `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`
             );
             const droneData = await droneResponse.json();
-            console.log('Drone data loaded, features count:', droneData.features?.length);
+            console.log(
+              "Drone data loaded, features count:",
+              droneData.features?.length
+            );
 
             // Add a unique ID property to each feature
             if (droneData.features) {
@@ -874,7 +904,7 @@ const Map = ({
               data: droneData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
-            console.log('Drone source added');
+            console.log("Drone source added");
 
             // Add a fill layer for the drone polygons
             map.current.addLayer({
@@ -889,7 +919,7 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-            console.log('Drone fill layer added');
+            console.log("Drone fill layer added");
 
             // Add a separate hover layer for drone polygons
             map.current.addLayer({
@@ -973,7 +1003,7 @@ const Map = ({
                 );
                 hoveredACOId = null;
               }
-              
+
               if (hoveredHexId !== null) {
                 map.current.setFeatureState(
                   { source: "kelp-hexagons", id: hoveredHexId },
@@ -1096,7 +1126,7 @@ const Map = ({
             });
           } catch (error) {
             console.error("Error loading drone data:", error);
-            console.error('Drone error details:', error.message, error.stack);
+            console.error("Drone error details:", error.message, error.stack);
             // Don't set error state as this is optional data
           }
         } catch (error) {
