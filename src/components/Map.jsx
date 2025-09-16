@@ -8,6 +8,11 @@ import { createColorSteps } from "../utils/colorScale";
 mapboxgl.accessToken =
   "pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg";
 
+// Validate token
+if (!mapboxgl.accessToken || mapboxgl.accessToken === "") {
+  console.error("Mapbox access token is not set!");
+}
+
 const Map = ({
   mapRef,
   setMapLoaded,
@@ -56,8 +61,8 @@ const Map = ({
         // Query all rendered features in the viewport for each layer
         const layerSources = [
           { layer: "kelp-hexagons-fill", source: "kelp-hexagons" },
-          { layer: "aco-polygons-fill", source: "aco-polygons" },
-          { layer: "drone-polygons-fill", source: "drone-polygons" },
+          { layer: "aco-hexagons-fill", source: "aco-hexagons" },
+          { layer: "drone-hexagons-fill", source: "drone-hexagons" },
         ];
 
         layerSources.forEach(({ layer, source }) => {
@@ -106,32 +111,72 @@ const Map = ({
     }
 
     try {
-      map.current = new mapboxgl.Map({
-        container: mapContainer.current,
-        style: "mapbox://styles/mapbox/light-v11?optimize=true",
-        center: [-128.5, 50.8],
-        zoom: 10,
-        attributionControl: true,
-        preserveDrawingBuffer: true,
-      });
+      // Retry logic for map initialization
+      let retryCount = 0;
+      const maxRetries = 3;
 
-      // Share the map instance with parent
-      if (mapRef) {
-        mapRef.current = map.current;
-      }
+      const initializeMap = () => {
+        try {
+          map.current = new mapboxgl.Map({
+            container: mapContainer.current,
+            style: "mapbox://styles/mapbox/light-v11", // Remove ?optimize=true temporarily
+            center: [-128.5, 50.8],
+            zoom: 10,
+            attributionControl: true,
+            preserveDrawingBuffer: true,
+            failIfMajorPerformanceCaveat: false, // Add this to prevent WebGL failures
+          });
 
-      // Add navigation controls
-      map.current.addControl(new mapboxgl.NavigationControl(), "bottom-right");
-      const scale = new mapboxgl.ScaleControl({
-        maxWidth: 55,
-      });
+          // Share the map instance with parent
+          if (mapRef) {
+            mapRef.current = map.current;
+          }
 
-      map.current.addControl(scale, "bottom-left");
-      // Track all events for debugging
-      map.current.on("error", (e) => {
-        console.error("Mapbox error:", e);
-        setMapError(e.error?.message || "Unknown map error");
-      });
+          // Add navigation controls
+          map.current.addControl(
+            new mapboxgl.NavigationControl(),
+            "bottom-right"
+          );
+          const scale = new mapboxgl.ScaleControl({
+            maxWidth: 55,
+          });
+
+          map.current.addControl(scale, "bottom-left");
+
+          // Track all events for debugging
+          map.current.on("error", (e) => {
+            console.error("Mapbox error details:", e);
+            console.error("Error object:", e.error);
+            console.error("Source ID:", e.sourceId);
+
+            // Check if it's a network error
+            if (e.error && e.error.status === 0) {
+              console.error(
+                "Network error - possibly CORS or connection issue"
+              );
+            }
+
+            // Don't always show error to user for tile loading issues
+            if (!e.sourceId || !e.sourceId.includes("tiles")) {
+              setMapError(e.error?.message || "Unknown map error");
+            }
+          });
+        } catch (initError) {
+          console.error("Map initialization attempt failed:", initError);
+          if (retryCount < maxRetries) {
+            retryCount++;
+            console.log(
+              `Retrying map initialization (attempt ${retryCount}/${maxRetries})...`
+            );
+            setTimeout(initializeMap, 1000 * retryCount); // Exponential backoff
+          } else {
+            throw initError;
+          }
+        }
+      };
+
+      // Start initialization
+      initializeMap();
 
       // map.current.on("style.load", () => {
       //   console.log("Style loaded successfully");
@@ -308,12 +353,12 @@ const Map = ({
             // Check if higher priority layers are visible and if we're over them FIRST
             const droneLayerVisible =
               map.current.getLayoutProperty(
-                "drone-polygons-fill",
+                "drone-hexagons-fill",
                 "visibility"
               ) === "visible";
             if (droneLayerVisible) {
               const droneFeatures = map.current.queryRenderedFeatures(e.point, {
-                layers: ["drone-polygons-fill"],
+                layers: ["drone-hexagons-fill"],
               });
               if (droneFeatures.length > 0) {
                 // We're over a drone polygon, don't do anything for hexagon
@@ -323,15 +368,15 @@ const Map = ({
 
             const acoLayerVisible =
               map.current.getLayoutProperty(
-                "aco-polygons-fill",
+                "aco-hexagons-fill",
                 "visibility"
               ) === "visible";
             if (acoLayerVisible) {
               const acoFeatures = map.current.queryRenderedFeatures(e.point, {
-                layers: ["aco-polygons-fill"],
+                layers: ["aco-hexagons-fill"],
               });
               if (acoFeatures.length > 0) {
-                // We're over an ACO polygon, don't do anything for hexagon
+                // We're over an ACO hexagon, don't do anything for satellite hexagon
                 return;
               }
             }
@@ -343,7 +388,7 @@ const Map = ({
             if (dronePopup) dronePopup.remove();
 
             // Clear hover states of higher priority layers
-            map.current.setFilter("drone-polygons-hover", [
+            map.current.setFilter("drone-hexagons-hover", [
               "==",
               ["get", "_featureId"],
               -1,
@@ -351,7 +396,7 @@ const Map = ({
 
             if (hoveredACOId !== null) {
               map.current.setFeatureState(
-                { source: "aco-polygons", id: hoveredACOId },
+                { source: "aco-hexagons", id: hoveredACOId },
                 { hover: false }
               );
               hoveredACOId = null;
@@ -416,8 +461,8 @@ const Map = ({
             // Check if we clicked on any feature layer
             const layers = [
               "kelp-hexagons-fill",
-              "aco-polygons-fill",
-              "drone-polygons-fill",
+              "aco-hexagons-fill",
+              "drone-hexagons-fill",
             ];
             const features = map.current.queryRenderedFeatures(e.point, {
               layers,
@@ -437,7 +482,7 @@ const Map = ({
               // Clear drone selection
               if (selectedDroneId !== null) {
                 map.current.setFeatureState(
-                  { source: "drone-polygons", id: selectedDroneId },
+                  { source: "drone-hexagons", id: selectedDroneId },
                   { selected: false }
                 );
                 selectedDroneId = null;
@@ -446,7 +491,7 @@ const Map = ({
               // Clear ACO selection
               if (selectedACOId !== null) {
                 map.current.setFeatureState(
-                  { source: "aco-polygons", id: selectedACOId },
+                  { source: "aco-hexagons", id: selectedACOId },
                   { selected: false }
                 );
                 selectedACOId = null;
@@ -465,12 +510,12 @@ const Map = ({
             // Check if higher priority layers are visible and if we're clicking on them
             const droneLayerVisible =
               map.current.getLayoutProperty(
-                "drone-polygons-fill",
+                "drone-hexagons-fill",
                 "visibility"
               ) === "visible";
             if (droneLayerVisible) {
               const droneFeatures = map.current.queryRenderedFeatures(e.point, {
-                layers: ["drone-polygons-fill"],
+                layers: ["drone-hexagons-fill"],
               });
               if (droneFeatures.length > 0) {
                 // We're clicking on a drone polygon, don't handle hex click
@@ -480,15 +525,15 @@ const Map = ({
 
             const acoLayerVisible =
               map.current.getLayoutProperty(
-                "aco-polygons-fill",
+                "aco-hexagons-fill",
                 "visibility"
               ) === "visible";
             if (acoLayerVisible) {
               const acoFeatures = map.current.queryRenderedFeatures(e.point, {
-                layers: ["aco-polygons-fill"],
+                layers: ["aco-hexagons-fill"],
               });
               if (acoFeatures.length > 0) {
-                // We're clicking on an ACO polygon, don't handle hex click
+                // We're clicking on an ACO hexagon, don't handle satellite hex click
                 return;
               }
             }
@@ -507,7 +552,7 @@ const Map = ({
               // Clear drone and ACO selections
               if (selectedDroneId !== null) {
                 map.current.setFeatureState(
-                  { source: "drone-polygons", id: selectedDroneId },
+                  { source: "drone-hexagons", id: selectedDroneId },
                   { selected: false }
                 );
                 selectedDroneId = null;
@@ -515,7 +560,7 @@ const Map = ({
 
               if (selectedACOId !== null) {
                 map.current.setFeatureState(
-                  { source: "aco-polygons", id: selectedACOId },
+                  { source: "aco-hexagons", id: selectedACOId },
                   { selected: false }
                 );
                 selectedACOId = null;
@@ -622,15 +667,15 @@ const Map = ({
           // Now that bounds are set, show the map
           setIsDataLoaded(true);
 
-          // Load and add ACO (airplane) polygon data
+          // Load and add ACO (airplane) hexagon data
           try {
-            console.log("Loading ACO polygon data...");
+            console.log("Loading ACO hexagon data...");
             const acoResponse = await fetch(
-              `${import.meta.env.BASE_URL}Kelp_CC_ACO_Subregions_Polygons.json`
+              `${import.meta.env.BASE_URL}ACO_1km_Hexagons.json`
             );
             const acoData = await acoResponse.json();
             console.log(
-              "ACO data loaded, features count:",
+              "ACO hexagon data loaded, features count:",
               acoData.features?.length
             );
 
@@ -643,19 +688,19 @@ const Map = ({
               });
             }
 
-            // Add the ACO polygons source with promoteId
-            map.current.addSource("aco-polygons", {
+            // Add the ACO hexagons source with promoteId
+            map.current.addSource("aco-hexagons", {
               type: "geojson",
               data: acoData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
-            console.log("ACO source added");
+            console.log("ACO hexagons source added");
 
-            // Add a fill layer for the ACO polygons
+            // Add a fill layer for the ACO hexagons
             map.current.addLayer({
-              id: "aco-polygons-fill",
+              id: "aco-hexagons-fill",
               type: "fill",
-              source: "aco-polygons",
+              source: "aco-hexagons",
               paint: {
                 "fill-color": "#8b4789", // Purple color for ACO areas
                 "fill-opacity": [
@@ -669,13 +714,13 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-            console.log("ACO fill layer added");
+            console.log("ACO hexagons fill layer added");
 
-            // Add an outline layer for the ACO polygons
+            // Add an outline layer for the ACO hexagons
             map.current.addLayer({
-              id: "aco-polygons-outline",
+              id: "aco-hexagons-outline",
               type: "line",
-              source: "aco-polygons",
+              source: "aco-hexagons",
               paint: {
                 "line-color": "#8b4789",
                 "line-width": 1.2,
@@ -686,11 +731,11 @@ const Map = ({
               },
             });
 
-            // Add a highlight layer for selected ACO polygons
+            // Add a highlight layer for selected ACO hexagons
             map.current.addLayer({
-              id: "aco-polygons-selected",
+              id: "aco-hexagons-selected",
               type: "line",
-              source: "aco-polygons",
+              source: "aco-hexagons",
               paint: {
                 "line-color": "#ff69b4", // Pink highlight for ACO
                 "line-width": 3,
@@ -703,24 +748,24 @@ const Map = ({
               },
             });
 
-            // Add hover effect for ACO polygons
+            // Add hover effect for ACO hexagons
 
-            map.current.on("mousemove", "aco-polygons-fill", (e) => {
-              // Check if drone layer is visible - if so, check if we're over a drone polygon FIRST
+            map.current.on("mousemove", "aco-hexagons-fill", (e) => {
+              // Check if drone layer is visible - if so, check if we're over a drone hexagon FIRST
               const droneLayerVisible =
                 map.current.getLayoutProperty(
-                  "drone-polygons-fill",
+                  "drone-hexagons-fill",
                   "visibility"
                 ) === "visible";
               if (droneLayerVisible) {
                 const droneFeatures = map.current.queryRenderedFeatures(
                   e.point,
                   {
-                    layers: ["drone-polygons-fill"],
+                    layers: ["drone-hexagons-fill"],
                   }
                 );
                 if (droneFeatures.length > 0) {
-                  // We're over a drone polygon, don't do anything for ACO
+                  // We're over a drone hexagon, don't do anything for ACO
                   return;
                 }
               }
@@ -732,7 +777,7 @@ const Map = ({
               if (dronePopup) dronePopup.remove();
 
               // Clear hover states of higher priority layers (drone hover filter)
-              map.current.setFilter("drone-polygons-hover", [
+              map.current.setFilter("drone-hexagons-hover", [
                 "==",
                 ["get", "_featureId"],
                 -1,
@@ -751,7 +796,7 @@ const Map = ({
                 // Remove previous hover state
                 if (hoveredACOId !== null) {
                   map.current.setFeatureState(
-                    { source: "aco-polygons", id: hoveredACOId },
+                    { source: "aco-hexagons", id: hoveredACOId },
                     { hover: false }
                   );
                 }
@@ -763,7 +808,7 @@ const Map = ({
 
                 if (hoveredACOId !== null && hoveredACOId !== undefined) {
                   map.current.setFeatureState(
-                    { source: "aco-polygons", id: hoveredACOId },
+                    { source: "aco-hexagons", id: hoveredACOId },
                     { hover: true }
                   );
                 }
@@ -792,7 +837,7 @@ const Map = ({
 
               if (hoveredACOId !== null) {
                 map.current.setFeatureState(
-                  { source: "aco-polygons", id: hoveredACOId },
+                  { source: "aco-hexagons", id: hoveredACOId },
                   { hover: false }
                 );
                 hoveredACOId = null;
@@ -809,7 +854,7 @@ const Map = ({
                 // Clear previous selection
                 if (selectedACOId !== null) {
                   map.current.setFeatureState(
-                    { source: "aco-polygons", id: selectedACOId },
+                    { source: "aco-hexagons", id: selectedACOId },
                     { selected: false }
                   );
                 }
@@ -826,7 +871,7 @@ const Map = ({
                 // Clear drone selection
                 if (selectedDroneId !== null) {
                   map.current.setFeatureState(
-                    { source: "drone-polygons", id: selectedDroneId },
+                    { source: "drone-hexagons", id: selectedDroneId },
                     { selected: false }
                   );
                   selectedDroneId = null;
@@ -871,16 +916,15 @@ const Map = ({
             console.error("ACO error details:", error.message, error.stack);
             // Don't set error state as this is optional data
           }
-          // Load and add drone polygon data
-          // Load and add drone polygon data
+          // Load and add drone hexagon data
           try {
-            console.log("Loading drone polygon data...");
+            console.log("Loading drone hexagon data...");
             const droneResponse = await fetch(
-              `${import.meta.env.BASE_URL}Drone_AOI_Polygons.geojson`
+              `${import.meta.env.BASE_URL}Drone_200k_m2_Hexagons.geojson`
             );
             const droneData = await droneResponse.json();
             console.log(
-              "Drone data loaded, features count:",
+              "Drone hexagon data loaded, features count:",
               droneData.features?.length
             );
 
@@ -892,25 +936,25 @@ const Map = ({
                 feature.properties._featureId = index + 5000;
               });
               console.log(
-                "Drone polygons: Assigned IDs to",
+                "Drone hexagons: Assigned IDs to",
                 droneData.features.length,
                 "features"
               );
             }
 
-            // Add the drone polygons source with promoteId
-            map.current.addSource("drone-polygons", {
+            // Add the drone hexagons source with promoteId
+            map.current.addSource("drone-hexagons", {
               type: "geojson",
               data: droneData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
-            console.log("Drone source added");
+            console.log("Drone hexagons source added");
 
-            // Add a fill layer for the drone polygons
+            // Add a fill layer for the drone hexagons
             map.current.addLayer({
-              id: "drone-polygons-fill",
+              id: "drone-hexagons-fill",
               type: "fill",
-              source: "drone-polygons",
+              source: "drone-hexagons",
               paint: {
                 "fill-color": "#ff6b35", // Orange for drone areas
                 "fill-opacity": 0.2, // Start with low opacity so it's visible when toggled on
@@ -919,13 +963,13 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-            console.log("Drone fill layer added");
+            console.log("Drone hexagons fill layer added");
 
-            // Add a separate hover layer for drone polygons
+            // Add a separate hover layer for drone hexagons
             map.current.addLayer({
-              id: "drone-polygons-hover",
+              id: "drone-hexagons-hover",
               type: "fill",
-              source: "drone-polygons",
+              source: "drone-hexagons",
               filter: ["==", ["get", "_featureId"], -1], // Start with no features
               paint: {
                 "fill-color": "#ff6b35",
@@ -936,11 +980,11 @@ const Map = ({
               },
             });
 
-            // Add an outline layer for the drone polygons
+            // Add an outline layer for the drone hexagons
             map.current.addLayer({
-              id: "drone-polygons-outline",
+              id: "drone-hexagons-outline",
               type: "line",
-              source: "drone-polygons",
+              source: "drone-hexagons",
               paint: {
                 "line-color": "#ff6b35",
                 "line-width": 1.2,
@@ -951,11 +995,11 @@ const Map = ({
               },
             });
 
-            // Add a highlight layer for selected drone polygons
+            // Add a highlight layer for selected drone hexagons
             map.current.addLayer({
-              id: "drone-polygons-selected",
+              id: "drone-hexagons-selected",
               type: "line",
-              source: "drone-polygons",
+              source: "drone-hexagons",
               paint: {
                 "line-color": "#ff69b4", // Pink highlight for drone
                 "line-width": 3,
@@ -968,11 +1012,11 @@ const Map = ({
               },
             });
 
-            // Add labels for drone polygons if they have name properties
+            // Add labels for drone hexagons if they have name properties
             map.current.addLayer({
-              id: "drone-polygons-labels",
+              id: "drone-hexagons-labels",
               type: "symbol",
-              source: "drone-polygons",
+              source: "drone-hexagons",
               layout: {
                 "text-field": ["get", "name"],
                 "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
@@ -987,8 +1031,8 @@ const Map = ({
               },
             });
 
-            // Hover state for drone polygons
-            map.current.on("mousemove", "drone-polygons-fill", (e) => {
+            // Hover state for drone hexagons
+            map.current.on("mousemove", "drone-hexagons-fill", (e) => {
               map.current.getCanvas().style.cursor = "pointer";
 
               // Hide other popups - drone has highest priority
@@ -998,7 +1042,7 @@ const Map = ({
               // Clear hover states of lower priority layers
               if (hoveredACOId !== null) {
                 map.current.setFeatureState(
-                  { source: "aco-polygons", id: hoveredACOId },
+                  { source: "aco-hexagons", id: hoveredACOId },
                   { hover: false }
                 );
                 hoveredACOId = null;
@@ -1018,9 +1062,9 @@ const Map = ({
                 const featureId = feature.properties._featureId;
                 console.log("Drone hover: Feature ID =", featureId);
 
-                // Update the filter to show only the hovered polygon
+                // Update the filter to show only the hovered hexagon
                 if (featureId !== null && featureId !== undefined) {
-                  map.current.setFilter("drone-polygons-hover", [
+                  map.current.setFilter("drone-hexagons-hover", [
                     "==",
                     ["get", "_featureId"],
                     featureId,
@@ -1032,9 +1076,9 @@ const Map = ({
                 const coordinates = e.lngLat;
                 const html = `
         <div style="padding: 8px; background: #fff5f0;">
-          <h4 style="margin: 0 0 4px 0; color: #ff6b35;">Drone Survey Area</h4>
-          <div style="font-weight: 500;">${
-            properties.siteName || properties.name || "Unknown"
+          <h4 style="margin: 0 0 4px 0; color: #ff6b35;">Drone Survey Hexagon</h4>
+          <div style="font-weight: 500;">ID: ${
+            properties.GRID_ID || properties.id || "Unknown"
           }</div>
         </div>
       `;
@@ -1045,10 +1089,10 @@ const Map = ({
               }
             });
 
-            map.current.on("mouseleave", "drone-polygons-fill", () => {
+            map.current.on("mouseleave", "drone-hexagons-fill", () => {
               map.current.getCanvas().style.cursor = "";
               // Clear the hover filter
-              map.current.setFilter("drone-polygons-hover", [
+              map.current.setFilter("drone-hexagons-hover", [
                 "==",
                 ["get", "_featureId"],
                 -1,
@@ -1056,8 +1100,8 @@ const Map = ({
               dronePopup.remove();
             });
 
-            // Click handler
-            map.current.on("click", "drone-polygons-fill", (e) => {
+            // Click handler for drone hexagons
+            map.current.on("click", "drone-hexagons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
                 const featureId = feature.properties._featureId;
@@ -1065,7 +1109,7 @@ const Map = ({
                 // Clear previous drone selection
                 if (selectedDroneId !== null) {
                   map.current.setFeatureState(
-                    { source: "drone-polygons", id: selectedDroneId },
+                    { source: "drone-hexagons", id: selectedDroneId },
                     { selected: false }
                   );
                 }
@@ -1082,7 +1126,7 @@ const Map = ({
                 // Clear ACO selection
                 if (selectedACOId !== null) {
                   map.current.setFeatureState(
-                    { source: "aco-polygons", id: selectedACOId },
+                    { source: "aco-hexagons", id: selectedACOId },
                     { selected: false }
                   );
                   selectedACOId = null;
@@ -1091,11 +1135,11 @@ const Map = ({
                 // Set new drone selection
                 selectedDroneId = featureId;
                 map.current.setFeatureState(
-                  { source: "drone-polygons", id: selectedDroneId },
+                  { source: "drone-hexagons", id: selectedDroneId },
                   { selected: true }
                 );
 
-                // Calculate polygon center
+                // Calculate hexagon center
                 const coordinates = feature.geometry.coordinates[0];
                 let sumLng = 0,
                   sumLat = 0;
@@ -1114,11 +1158,15 @@ const Map = ({
                   offset: [150, 0],
                 });
 
-                const siteName =
-                  feature.properties.name ||
-                  feature.properties.siteName ||
+                // Store hexagon ID and properties
+                const hexId =
+                  feature.properties.GRID_ID ||
+                  feature.properties.id ||
                   "Unknown";
-                setSelectedDronePolygon({ siteName });
+                setSelectedDronePolygon({
+                  hexId,
+                  properties: feature.properties,
+                });
                 setSelectedHexagon(null);
                 setSidebarType("drone");
                 setShowSidebar(true);

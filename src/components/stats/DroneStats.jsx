@@ -4,7 +4,13 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 
 const DroneStats = ({ selectedDronePolygon, droneKelpData }) => {
-  const siteData = droneKelpData.filter(d => d.siteName === selectedDronePolygon.siteName);
+  // Get the siteName from either properties or directly
+  const siteName = selectedDronePolygon?.properties?.siteName || 
+                  selectedDronePolygon?.siteName;
+  
+  if (!siteName || !droneKelpData) return null;
+  
+  const siteData = droneKelpData.filter(d => d.siteName === siteName);
   
   if (siteData.length === 0) return null;
   

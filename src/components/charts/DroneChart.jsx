@@ -22,8 +22,25 @@ const DroneChart = ({
     d3.select(svgRef.current).selectAll("*").remove();
 
     // Filter data for selected site
+    // Get the siteName from either properties or directly
+    const siteName = selectedDronePolygon.properties?.siteName || 
+                    selectedDronePolygon.siteName;
+    
+    if (!siteName) {
+      d3.select(svgRef.current)
+        .append("text")
+        .attr("x", 180)
+        .attr("y", 100)
+        .style("text-anchor", "middle")
+        .style("fill", "#6b7280")
+        .text("No site name available for this hexagon");
+      setTrendInfo(null);
+      setSpecies([]);
+      return;
+    }
+
     const siteData = droneKelpData.filter(
-      (d) => d.siteName === selectedDronePolygon.siteName
+      (d) => d.siteName === siteName
     );
 
     if (siteData.length === 0) {

@@ -51,9 +51,9 @@ function MapPage() {
       {mapLoaded && <SearchBar mapRef={mapRef} topOffset={420} />}
 
       {/* Map Legend */}
-      <Legend 
-        mapLoaded={mapLoaded} 
-        kelpStats={kelpStats} 
+      <Legend
+        mapLoaded={mapLoaded}
+        kelpStats={kelpStats}
         map={mapRef}
         selectedYear={selectedYear}
         topOffset={90}
@@ -61,40 +61,46 @@ function MapPage() {
           // Clear selections and close sidebar when layers are hidden
           if (!visible && mapRef.current) {
             // Clear parent state
-            if (layerType === 'satellite') {
+            if (layerType === "satellite") {
               setSelectedHexagon(null);
-            } else if (layerType === 'drone') {
+            } else if (layerType === "drone") {
               setSelectedDronePolygon(null);
-            } else if (layerType === 'aco') {
+            } else if (layerType === "aco") {
               setSelectedACOPolygon(null);
             }
-            
+
             // Clear map-level feature highlighting by querying and clearing all features of this type
             try {
               const canvas = mapRef.current.getCanvas();
-              const bbox = [[0, 0], [canvas.width, canvas.height]];
-              
+              const bbox = [
+                [0, 0],
+                [canvas.width, canvas.height],
+              ];
+
               let layerName, sourceName;
-              if (layerType === 'satellite') {
-                layerName = 'kelp-hexagons-fill';
-                sourceName = 'kelp-hexagons';
-              } else if (layerType === 'drone') {
-                layerName = 'drone-polygons-fill';
-                sourceName = 'drone-polygons';
-              } else if (layerType === 'aco') {
-                layerName = 'aco-polygons-fill';
-                sourceName = 'aco-polygons';
+              if (layerType === "satellite") {
+                layerName = "kelp-hexagons-fill";
+                sourceName = "kelp-hexagons";
+              } else if (layerType === "drone") {
+                layerName = "drone-hexagons-fill";
+                sourceName = "drone-hexagons";
+              } else if (layerType === "aco") {
+                layerName = "aco-hexagons-fill";
+                sourceName = "aco-hexagons";
               }
-              
+
               if (layerName && sourceName) {
-                const features = mapRef.current.queryRenderedFeatures(bbox, { layers: [layerName] });
-                features.forEach(feature => {
-                  const featureId = feature.id || feature.properties?._featureId;
+                const features = mapRef.current.queryRenderedFeatures(bbox, {
+                  layers: [layerName],
+                });
+                features.forEach((feature) => {
+                  const featureId =
+                    feature.id || feature.properties?._featureId;
                   if (featureId !== null && featureId !== undefined) {
                     try {
-                      if (layerType === 'drone') {
+                      if (layerType === "drone") {
                         // Drone uses hover filter, so clear it
-                        mapRef.current.setFilter("drone-polygons-hover", [
+                        mapRef.current.setFilter("drone-hexagons-hover", [
                           "==",
                           ["get", "_featureId"],
                           -1,
@@ -114,7 +120,7 @@ function MapPage() {
             } catch (err) {
               // Ignore clearing errors
             }
-            
+
             // Close sidebar when any layer is hidden (simple approach)
             setShowSidebar(false);
           }

@@ -23,11 +23,11 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
       const requiredLayers = [
         "kelp-hexagons-fill",
         "kelp-hexagons-outline",
-        "drone-polygons-fill",
-        "drone-polygons-hover",
-        "drone-polygons-outline",
-        "aco-polygons-fill",
-        "aco-polygons-outline"
+        "drone-hexagons-fill",
+        "drone-hexagons-hover",
+        "drone-hexagons-outline",
+        "aco-hexagons-fill",
+        "aco-hexagons-outline"
       ];
 
       const allLayersExist = requiredLayers.every(layerId => {
@@ -88,37 +88,37 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
 
       // Toggle drone layers
       const droneVisible = selectedLayer === 'drone' ? "visible" : "none";
-      if (mapInstance.getLayer("drone-polygons-fill")) {
-        mapInstance.setLayoutProperty("drone-polygons-fill", "visibility", droneVisible);
+      if (mapInstance.getLayer("drone-hexagons-fill")) {
+        mapInstance.setLayoutProperty("drone-hexagons-fill", "visibility", droneVisible);
         // Set opacity when showing
         if (selectedLayer === 'drone') {
-          mapInstance.setPaintProperty("drone-polygons-fill", "fill-opacity", 0.3);
+          mapInstance.setPaintProperty("drone-hexagons-fill", "fill-opacity", 0.3);
         }
       }
-      if (mapInstance.getLayer("drone-polygons-hover")) {
-        mapInstance.setLayoutProperty("drone-polygons-hover", "visibility", droneVisible);
+      if (mapInstance.getLayer("drone-hexagons-hover")) {
+        mapInstance.setLayoutProperty("drone-hexagons-hover", "visibility", droneVisible);
       }
-      if (mapInstance.getLayer("drone-polygons-outline")) {
-        mapInstance.setLayoutProperty("drone-polygons-outline", "visibility", droneVisible);
+      if (mapInstance.getLayer("drone-hexagons-outline")) {
+        mapInstance.setLayoutProperty("drone-hexagons-outline", "visibility", droneVisible);
       }
-      if (mapInstance.getLayer("drone-polygons-labels")) {
-        mapInstance.setLayoutProperty("drone-polygons-labels", "visibility", droneVisible);
+      if (mapInstance.getLayer("drone-hexagons-labels")) {
+        mapInstance.setLayoutProperty("drone-hexagons-labels", "visibility", droneVisible);
       }
 
       // Toggle ACO layers
       const acoVisible = selectedLayer === 'aco' ? "visible" : "none";
-      if (mapInstance.getLayer("aco-polygons-fill")) {
-        mapInstance.setLayoutProperty("aco-polygons-fill", "visibility", acoVisible);
+      if (mapInstance.getLayer("aco-hexagons-fill")) {
+        mapInstance.setLayoutProperty("aco-hexagons-fill", "visibility", acoVisible);
         // Set opacity when showing
         if (selectedLayer === 'aco') {
-          mapInstance.setPaintProperty("aco-polygons-fill", "fill-opacity", 0.3);
+          mapInstance.setPaintProperty("aco-hexagons-fill", "fill-opacity", 0.3);
         }
       }
-      if (mapInstance.getLayer("aco-polygons-outline")) {
-        mapInstance.setLayoutProperty("aco-polygons-outline", "visibility", acoVisible);
+      if (mapInstance.getLayer("aco-hexagons-outline")) {
+        mapInstance.setLayoutProperty("aco-hexagons-outline", "visibility", acoVisible);
       }
-      if (mapInstance.getLayer("aco-polygons-labels")) {
-        mapInstance.setLayoutProperty("aco-polygons-labels", "visibility", acoVisible);
+      if (mapInstance.getLayer("aco-hexagons-labels")) {
+        mapInstance.setLayoutProperty("aco-hexagons-labels", "visibility", acoVisible);
       }
 
       console.log('Layer visibility updated successfully');
@@ -321,7 +321,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             style={{ flexShrink: 0, marginRight: 8, marginBottom: 10 }}
           >
             <polygon
-              points="4,8 8,4 19,5 20,12 18,18 10,20 3,15"
+              points="6,12 9,6 15,6 18,12 15,18 9,18"
               fill="rgba(255, 107, 53, 0.3)"
               stroke="#ff6b35"
               strokeWidth="1.5"
@@ -374,7 +374,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             style={{ flexShrink: 0, marginRight: 8, marginBottom: 10 }}
           >
             <polygon
-              points="5,6 9,7 13,4 19,8 20,10 17,19 15,21 5,18 1,12"
+              points="6,12 9,6 15,6 18,12 15,18 9,18"
               fill="rgba(139, 71, 137, 0.3)"
               stroke="#8b4789"
               strokeWidth="1.5"

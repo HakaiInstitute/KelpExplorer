@@ -41,10 +41,10 @@ const Sidebar = ({
     []
   );
 
-  // Find the hexagon that overlaps with the selected drone polygon
+  // Find the hexagon that overlaps with the selected drone hexagon
   useEffect(() => {
     if (selectedDronePolygon && mapRef?.current && sidebarType === "drone") {
-      // Add a small delay to ensure the map has rendered the drone polygon
+      // Add a small delay to ensure the map has rendered the drone hexagon
       setTimeout(() => {
         findOverlappingHexagon();
       }, 100);
@@ -69,7 +69,7 @@ const Sidebar = ({
 
   const findOverlappingHexagon = () => {
     if (!mapRef?.current || !selectedDronePolygon) {
-      console.log("Map ref or drone polygon not available");
+      console.log("Map ref or drone hexagon not available");
       return;
     }
 
@@ -77,41 +77,53 @@ const Sidebar = ({
 
     try {
       // Query all rendered drone features to find the selected one
-      // We'll use the entire viewport and filter by site name
+      // We'll use the entire viewport and filter by hex ID or site name
       const canvas = map.getCanvas();
       const width = canvas.width;
       const height = canvas.height;
 
-      // Query the entire viewport for drone polygons
+      // Query the entire viewport for drone hexagons
       const droneFeatures = map.queryRenderedFeatures(
         [
           [0, 0],
           [width, height],
         ],
         {
-          layers: ["drone-polygons-fill"],
+          layers: ["drone-hexagons-fill"],
         }
       );
 
-      console.log(`Found ${droneFeatures.length} drone features in viewport`);
+      console.log(`Found ${droneFeatures.length} drone hexagons in viewport`);
 
-      // Find the drone feature matching the selected site
+      // Find the drone feature matching the selected hexagon
       const droneFeature = droneFeatures.find(
-        (f) =>
-          f.properties.siteName === selectedDronePolygon.siteName ||
-          f.properties.name === selectedDronePolygon.siteName
+        (f) => {
+          // Match by hexagon ID if available
+          if (selectedDronePolygon.hexId) {
+            return f.properties.GRID_ID === selectedDronePolygon.hexId ||
+                   f.properties.id === selectedDronePolygon.hexId;
+          }
+          // Otherwise match by siteName if available
+          const siteName = selectedDronePolygon.properties?.siteName || 
+                          selectedDronePolygon.siteName;
+          if (siteName) {
+            return f.properties.siteName === siteName ||
+                   f.properties.name === siteName;
+          }
+          return false;
+        }
       );
 
       if (!droneFeature) {
         console.log(
-          "Could not find matching drone feature for site:",
-          selectedDronePolygon.siteName
+          "Could not find matching drone hexagon:",
+          selectedDronePolygon
         );
         setOverlappingHexagon(null);
         return;
       }
 
-      // Get the center point of the drone polygon
+      // Get the center point of the drone hexagon
       const coordinates = droneFeature.geometry.coordinates[0];
       let sumLng = 0,
         sumLat = 0;
@@ -122,7 +134,7 @@ const Sidebar = ({
       const centerLng = sumLng / coordinates.length;
       const centerLat = sumLat / coordinates.length;
 
-      // Query hexagons at the center point of the drone polygon
+      // Query satellite hexagons at the center point of the drone hexagon
       const point = map.project([centerLng, centerLat]);
       const features = map.queryRenderedFeatures(point, {
         layers: ["kelp-hexagons-fill"],
@@ -131,7 +143,7 @@ const Sidebar = ({
       if (features.length > 0) {
         // Found an overlapping hexagon
         console.log(
-          "Found overlapping hexagon:",
+          "Found overlapping satellite hexagon:",
           features[0].properties.GRID_ID
         );
         setOverlappingHexagon(features[0].properties);
@@ -151,12 +163,12 @@ const Sidebar = ({
         if (nearbyFeatures.length > 0) {
           // Use the first nearby hexagon found
           console.log(
-            "Found nearby hexagon:",
+            "Found nearby satellite hexagon:",
             nearbyFeatures[0].properties.GRID_ID
           );
           setOverlappingHexagon(nearbyFeatures[0].properties);
         } else {
-          console.log("No overlapping or nearby hexagon found");
+          console.log("No overlapping or nearby satellite hexagon found");
           setOverlappingHexagon(null);
         }
       }
@@ -271,8 +283,17 @@ const Sidebar = ({
   const getDroneYears = () => {
     if (!droneKelpData || !selectedDronePolygon) return [];
 
+    // Get the siteName from either properties or directly
+    const siteName = selectedDronePolygon.properties?.siteName || 
+                    selectedDronePolygon.siteName;
+    
+    if (!siteName) {
+      console.log("No siteName found in selected drone hexagon");
+      return [];
+    }
+
     const siteData = droneKelpData.filter(
-      (d) => d.siteName === selectedDronePolygon.siteName
+      (d) => d.siteName === siteName
     );
 
     return [...new Set(siteData.map((d) => d.year))].sort();
@@ -356,13 +377,13 @@ const Sidebar = ({
               : "Drone Survey Data"}
           </Typography>
 
-          {/* <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.95 }}>
+          <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.95 }}>
             {sidebarType === "hexagon"
               ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
               : sidebarType === "aco"
               ? `Region: ${selectedACOPolygon?.regionName || "Unknown"}`
-              : `Site: ${selectedDronePolygon?.siteName || "Unknown"}`}
-          </Typography> */}
+              : `Site: ${selectedDronePolygon?.properties?.siteName || selectedDronePolygon?.siteName || "Unknown"}`}
+          </Typography>
         </Box>
 
         {/* Chart and Stats Content */}

@@ -59,7 +59,7 @@ const TimeSlider = ({
       }
 
       // Update drone polygons based on whether they have data for this year
-      if (map.getLayer("drone-polygons-fill")) {
+      if (map.getLayer("drone-hexagons-fill")) {
         // Get all drone sites that have data for the selected year
         const sitesWithData = new Set(
           droneKelpData
@@ -68,7 +68,7 @@ const TimeSlider = ({
         );
 
         // Update fill opacity - 0 for no data (outline only), 0.3 for has data
-        map.setPaintProperty("drone-polygons-fill", "fill-opacity", [
+        map.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
           "case",
           ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
           0.0, // Has data for this year
@@ -76,7 +76,7 @@ const TimeSlider = ({
         ]);
 
         // Update outline to show dashed style for sites without data
-        map.setPaintProperty("drone-polygons-outline", "line-dasharray", [
+        map.setPaintProperty("drone-hexagons-outline", "line-dasharray", [
           "case",
           ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
           ["literal", [1, 0]], // Solid line for sites with data
