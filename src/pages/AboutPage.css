@@ -1,0 +1,33 @@
+/* About Page Styles */
+.about-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .about-page .MuiContainer-root {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .about-page .MuiTypography-h2 {
+    font-size: 2rem !important;
+  }
+
+  .about-page .MuiTypography-h4 {
+    font-size: 1.5rem !important;
+  }
+
+  .about-page .MuiTableContainer-root {
+    overflow-x: auto;
+  }
+
+  .about-page .MuiTable-root {
+    min-width: 800px;
+  }
+
+  .about-page .MuiBox-root[style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+  }
+}

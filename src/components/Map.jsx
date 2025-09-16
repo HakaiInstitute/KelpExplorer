@@ -631,7 +631,8 @@ const Map = ({
                 import.meta.env.BASE_URL
               }Landsat_kelp_extent_smoothedPolygons.geojson`
             );
-            const kelpExtentData = await kelpExtentResponse.json();
+            // don't show for now
+            // const kelpExtentData = await kelpExtentResponse.json();
             console.log(
               "Kelp extent data loaded, features count:",
               kelpExtentData.features?.length

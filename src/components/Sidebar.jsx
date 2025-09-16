@@ -96,23 +96,25 @@ const Sidebar = ({
       console.log(`Found ${droneFeatures.length} drone hexagons in viewport`);
 
       // Find the drone feature matching the selected hexagon
-      const droneFeature = droneFeatures.find(
-        (f) => {
-          // Match by hexagon ID if available
-          if (selectedDronePolygon.hexId) {
-            return f.properties.GRID_ID === selectedDronePolygon.hexId ||
-                   f.properties.id === selectedDronePolygon.hexId;
-          }
-          // Otherwise match by siteName if available
-          const siteName = selectedDronePolygon.properties?.siteName || 
-                          selectedDronePolygon.siteName;
-          if (siteName) {
-            return f.properties.siteName === siteName ||
-                   f.properties.name === siteName;
-          }
-          return false;
+      const droneFeature = droneFeatures.find((f) => {
+        // Match by hexagon ID if available
+        if (selectedDronePolygon.hexId) {
+          return (
+            f.properties.GRID_ID === selectedDronePolygon.hexId ||
+            f.properties.id === selectedDronePolygon.hexId
+          );
         }
-      );
+        // Otherwise match by siteName if available
+        const siteName =
+          selectedDronePolygon.properties?.siteName ||
+          selectedDronePolygon.siteName;
+        if (siteName) {
+          return (
+            f.properties.siteName === siteName || f.properties.name === siteName
+          );
+        }
+        return false;
+      });
 
       if (!droneFeature) {
         console.log(
@@ -180,76 +182,77 @@ const Sidebar = ({
 
   const findOverlappingHexagonsForACO = () => {
     if (!mapRef?.current || !selectedACOPolygon) {
-      console.log("Map ref or ACO polygon not available");
+      console.log("Map ref or ACO hexagon not available");
       return;
     }
 
     const map = mapRef.current;
 
     try {
-      // Query all rendered ACO features to find the selected one
+      // For ACO hexagons, we need to find the selected ACO hexagon first
       const canvas = map.getCanvas();
       const width = canvas.width;
       const height = canvas.height;
 
-      // Query the entire viewport for ACO polygons
+      // Query the entire viewport for ACO hexagons
       const acoFeatures = map.queryRenderedFeatures(
         [
           [0, 0],
           [width, height],
         ],
         {
-          layers: ["aco-polygons-fill"],
+          layers: ["aco-hexagons-fill"],
         }
       );
 
-      console.log(`Found ${acoFeatures.length} ACO features in viewport`);
+      console.log(`Found ${acoFeatures.length} ACO hexagons in viewport`);
 
-      // Find the ACO feature matching the selected region
-      const acoFeature = acoFeatures.find(
-        (f) => f.properties.Regn_name === selectedACOPolygon.regionName
-      );
+      // Find the ACO feature matching the selected hexagon
+      const acoFeature = acoFeatures.find((f) => {
+        // Match by hexagon ID
+        if (selectedACOPolygon.hexId) {
+          return (
+            f.properties.GRID_ID === selectedACOPolygon.hexId ||
+            f.properties.id === selectedACOPolygon.hexId
+          );
+        }
+        // Fallback to region name if available
+        return f.properties.Regn_name === selectedACOPolygon.regionName;
+      });
 
       if (!acoFeature) {
-        console.log(
-          "Could not find matching ACO feature for region:",
-          selectedACOPolygon.regionName
-        );
+        console.log("Could not find matching ACO hexagon:", selectedACOPolygon);
         setOverlappingHexagonsForACO([]);
         return;
       }
 
-      // Get the bounding box of the ACO polygon
+      // Get the center point of the ACO hexagon
       const coordinates = acoFeature.geometry.coordinates[0];
-      let minLng = Infinity,
-        maxLng = -Infinity;
-      let minLat = Infinity,
-        maxLat = -Infinity;
-
+      let sumLng = 0,
+        sumLat = 0;
       coordinates.forEach((coord) => {
-        minLng = Math.min(minLng, coord[0]);
-        maxLng = Math.max(maxLng, coord[0]);
-        minLat = Math.min(minLat, coord[1]);
-        maxLat = Math.max(maxLat, coord[1]);
+        sumLng += coord[0];
+        sumLat += coord[1];
       });
+      const centerLng = sumLng / coordinates.length;
+      const centerLat = sumLat / coordinates.length;
 
-      // Convert bounding box to screen coordinates
-      const topLeft = map.project([minLng, maxLat]);
-      const bottomRight = map.project([maxLng, minLat]);
+      // Query satellite hexagons at the center point
+      const point = map.project([centerLng, centerLat]);
 
-      // Query hexagons within the bounding box
-      const hexagonFeatures = map.queryRenderedFeatures(
-        [
-          [topLeft.x, topLeft.y],
-          [bottomRight.x, bottomRight.y],
-        ],
-        {
-          layers: ["kelp-hexagons-fill"],
-        }
-      );
+      // Use a buffer to find overlapping hexagons
+      const buffer = 100; // pixels
+      const bbox = [
+        [point.x - buffer, point.y - buffer],
+        [point.x + buffer, point.y + buffer],
+      ];
 
-      // For more precise overlap detection, we could check if hexagon centers
-      // are within the ACO polygon, but for now we'll use all hexagons in bbox
+      const hexagonFeatures = map.queryRenderedFeatures(bbox, {
+        layers: ["kelp-hexagons-fill"],
+      });
+      console.log(hexagonFeatures);
+
+      // Remove duplicates
       const uniqueHexagons = new Map();
       hexagonFeatures.forEach((feature) => {
         const gridId = feature.properties.GRID_ID;
@@ -260,7 +263,7 @@ const Sidebar = ({
 
       const overlappingHexagons = Array.from(uniqueHexagons.values());
       console.log(
-        `Found ${overlappingHexagons.length} overlapping hexagons for ACO region`
+        `Found ${overlappingHexagons.length} overlapping satellite hexagons for ACO`
       );
       setOverlappingHexagonsForACO(overlappingHexagons);
     } catch (error) {
@@ -284,17 +287,16 @@ const Sidebar = ({
     if (!droneKelpData || !selectedDronePolygon) return [];
 
     // Get the siteName from either properties or directly
-    const siteName = selectedDronePolygon.properties?.siteName || 
-                    selectedDronePolygon.siteName;
-    
+    const siteName =
+      selectedDronePolygon.properties?.siteName ||
+      selectedDronePolygon.siteName;
+
     if (!siteName) {
       console.log("No siteName found in selected drone hexagon");
       return [];
     }
 
-    const siteData = droneKelpData.filter(
-      (d) => d.siteName === siteName
-    );
+    const siteData = droneKelpData.filter((d) => d.siteName === siteName);
 
     return [...new Set(siteData.map((d) => d.year))].sort();
   };
@@ -382,7 +384,11 @@ const Sidebar = ({
               ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
               : sidebarType === "aco"
               ? `Region: ${selectedACOPolygon?.regionName || "Unknown"}`
-              : `Site: ${selectedDronePolygon?.properties?.siteName || selectedDronePolygon?.siteName || "Unknown"}`}
+              : `Site: ${
+                  selectedDronePolygon?.properties?.siteName ||
+                  selectedDronePolygon?.siteName ||
+                  "Unknown"
+                }`}
           </Typography>
         </Box>
 
