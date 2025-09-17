@@ -239,6 +239,16 @@ const Legend = ({
         }
       }
 
+      // Toggle kelp extent layer - only visible with satellite layer
+      const kelpExtentVisible = selectedLayer === "satellite" ? "visible" : "none";
+      if (mapInstance.getLayer("kelp-extent-outline")) {
+        mapInstance.setLayoutProperty(
+          "kelp-extent-outline",
+          "visibility",
+          kelpExtentVisible
+        );
+      }
+
       console.log("Layer visibility updated successfully");
     } catch (error) {
       console.error("Error toggling layers:", error);
@@ -541,7 +551,7 @@ const Legend = ({
               fill="none"
               stroke="#2E8B57"
               strokeWidth="1.5"
-              opacity="0.6"
+              opacity={selectedLayer === "satellite" ? "0.6" : "0.3"}
             />
           </svg>
           <Box>
@@ -550,7 +560,7 @@ const Legend = ({
               sx={{
                 fontSize: "0.875rem",
                 fontWeight: 500,
-                color: "text.secondary", // Slightly muted to indicate non-interactive
+                color: selectedLayer === "satellite" ? "text.primary" : "text.disabled",
               }}
             >
               Kelp Extent Boundary
@@ -559,12 +569,12 @@ const Legend = ({
               variant="caption"
               sx={{
                 fontSize: "0.65rem",
-                color: "text.secondary",
+                color: selectedLayer === "satellite" ? "text.secondary" : "text.disabled",
                 fontStyle: "italic",
                 display: "block",
               }}
             >
-              (All years combined)
+              (Visible with satellite data)
             </Typography>
           </Box>
         </Box>
