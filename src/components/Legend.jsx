@@ -106,6 +106,25 @@ const Legend = ({
           satelliteVisible
         );
       }
+      // Clear satellite selection when switching away
+      if (selectedLayer !== 'satellite') {
+        try {
+          // Clear selected state for all satellite hexagons
+          const canvas = mapInstance.getCanvas();
+          const bbox = [[0, 0], [canvas.width, canvas.height]];
+          const features = mapInstance.queryRenderedFeatures(bbox, { layers: ["kelp-hexagons-fill"] });
+          features.forEach(feature => {
+            if (feature.id !== undefined) {
+              mapInstance.setFeatureState(
+                { source: 'kelp-hexagons', id: feature.id },
+                { selected: false, hover: false }
+              );
+            }
+          });
+        } catch (e) {
+          // Ignore errors
+        }
+      }
 
       // Toggle drone layers
       const droneVisible = selectedLayer === "drone" ? "visible" : "none";
@@ -145,6 +164,28 @@ const Legend = ({
           droneVisible
         );
       }
+      // Clear drone selection when switching away
+      if (selectedLayer !== 'drone') {
+        try {
+          // Clear hover filter
+          mapInstance.setFilter("drone-hexagons-hover", ["==", ["get", "_featureId"], -1]);
+          // Clear selected state
+          const canvas = mapInstance.getCanvas();
+          const bbox = [[0, 0], [canvas.width, canvas.height]];
+          const features = mapInstance.queryRenderedFeatures(bbox, { layers: ["drone-hexagons-fill"] });
+          features.forEach(feature => {
+            const featureId = feature.id || feature.properties?._featureId;
+            if (featureId !== undefined) {
+              mapInstance.setFeatureState(
+                { source: 'drone-hexagons', id: featureId },
+                { selected: false, hover: false }
+              );
+            }
+          });
+        } catch (e) {
+          // Ignore errors
+        }
+      }
 
       // Toggle ACO layers
       const acoVisible = selectedLayer === "aco" ? "visible" : "none";
@@ -176,6 +217,26 @@ const Legend = ({
           "visibility",
           acoVisible
         );
+      }
+      // Clear ACO selection when switching away
+      if (selectedLayer !== 'aco') {
+        try {
+          // Clear selected state
+          const canvas = mapInstance.getCanvas();
+          const bbox = [[0, 0], [canvas.width, canvas.height]];
+          const features = mapInstance.queryRenderedFeatures(bbox, { layers: ["aco-hexagons-fill"] });
+          features.forEach(feature => {
+            const featureId = feature.id || feature.properties?._featureId;
+            if (featureId !== undefined) {
+              mapInstance.setFeatureState(
+                { source: 'aco-hexagons', id: featureId },
+                { selected: false, hover: false }
+              );
+            }
+          });
+        } catch (e) {
+          // Ignore errors
+        }
       }
 
       console.log("Layer visibility updated successfully");
@@ -461,12 +522,14 @@ const Legend = ({
         </Box>
       </Box>
 
-      {/* <Divider sx={{ my: 1.5 }} /> */}
+      <Divider sx={{ my: 1.5 }} />
 
       {/* Kelp Extent Background Section - Non-selectable */}
-      {/* <Box sx={{ mb: 0 }}>
+      <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+          {/* No radio button - this is just informational */}
           <Box sx={{ width: 18, height: 18, mr: 1, mb: 2 }} />{" "}
+          {/* Spacer to align with other items */}
           <svg
             width="24"
             height="24"
@@ -505,7 +568,7 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
-      </Box> */}
+      </Box>
     </Paper>
   );
 };
