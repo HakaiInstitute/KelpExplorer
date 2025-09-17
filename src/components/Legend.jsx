@@ -2,8 +2,15 @@ import { Paper, Typography, Box, Divider, Radio } from "@mui/material";
 import { useState, useEffect, useRef } from "react";
 import { kelpColorScale } from "../utils/colorScale";
 
-const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30, onLayerVisibilityChange }) => {
-  const [selectedLayer, setSelectedLayer] = useState('satellite');
+const Legend = ({
+  mapLoaded,
+  kelpStats,
+  map,
+  selectedYear = 2024,
+  topOffset = 30,
+  onLayerVisibilityChange,
+}) => {
+  const [selectedLayer, setSelectedLayer] = useState("satellite");
   const [layersReady, setLayersReady] = useState(false);
   const checkInterval = useRef(null);
 
@@ -27,10 +34,10 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
         "drone-hexagons-hover",
         "drone-hexagons-outline",
         "aco-hexagons-fill",
-        "aco-hexagons-outline"
+        "aco-hexagons-outline",
       ];
 
-      const allLayersExist = requiredLayers.every(layerId => {
+      const allLayersExist = requiredLayers.every((layerId) => {
         const exists = mapInstance.getLayer(layerId) !== undefined;
         if (!exists) {
           console.log(`Layer ${layerId} not found yet`);
@@ -39,7 +46,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
       });
 
       if (allLayersExist) {
-        console.log('All layers are ready!');
+        console.log("All layers are ready!");
         setLayersReady(true);
         return true;
       }
@@ -69,82 +76,132 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
   // Single useEffect to handle all layer visibility changes
   useEffect(() => {
     if (!map || !map.current || !mapLoaded || !layersReady) {
-      console.log('Not ready to toggle layers:', { map: !!map, mapCurrent: !!map?.current, mapLoaded, layersReady });
+      console.log("Not ready to toggle layers:", {
+        map: !!map,
+        mapCurrent: !!map?.current,
+        mapLoaded,
+        layersReady,
+      });
       return;
     }
 
     const mapInstance = map.current;
-    console.log('Toggling layers for selectedLayer:', selectedLayer);
+    console.log("Toggling layers for selectedLayer:", selectedLayer);
 
     try {
       // Toggle satellite layers
-      const satelliteVisible = selectedLayer === 'satellite' ? "visible" : "none";
+      const satelliteVisible =
+        selectedLayer === "satellite" ? "visible" : "none";
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-fill", "visibility", satelliteVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-fill",
+          "visibility",
+          satelliteVisible
+        );
       }
       if (mapInstance.getLayer("kelp-hexagons-outline")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-outline", "visibility", satelliteVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-outline",
+          "visibility",
+          satelliteVisible
+        );
       }
 
       // Toggle drone layers
-      const droneVisible = selectedLayer === 'drone' ? "visible" : "none";
+      const droneVisible = selectedLayer === "drone" ? "visible" : "none";
       if (mapInstance.getLayer("drone-hexagons-fill")) {
-        mapInstance.setLayoutProperty("drone-hexagons-fill", "visibility", droneVisible);
+        mapInstance.setLayoutProperty(
+          "drone-hexagons-fill",
+          "visibility",
+          droneVisible
+        );
         // Set opacity when showing
-        if (selectedLayer === 'drone') {
-          mapInstance.setPaintProperty("drone-hexagons-fill", "fill-opacity", 0.3);
+        if (selectedLayer === "drone") {
+          mapInstance.setPaintProperty(
+            "drone-hexagons-fill",
+            "fill-opacity",
+            0.3
+          );
         }
       }
       if (mapInstance.getLayer("drone-hexagons-hover")) {
-        mapInstance.setLayoutProperty("drone-hexagons-hover", "visibility", droneVisible);
+        mapInstance.setLayoutProperty(
+          "drone-hexagons-hover",
+          "visibility",
+          droneVisible
+        );
       }
       if (mapInstance.getLayer("drone-hexagons-outline")) {
-        mapInstance.setLayoutProperty("drone-hexagons-outline", "visibility", droneVisible);
+        mapInstance.setLayoutProperty(
+          "drone-hexagons-outline",
+          "visibility",
+          droneVisible
+        );
       }
       if (mapInstance.getLayer("drone-hexagons-labels")) {
-        mapInstance.setLayoutProperty("drone-hexagons-labels", "visibility", droneVisible);
+        mapInstance.setLayoutProperty(
+          "drone-hexagons-labels",
+          "visibility",
+          droneVisible
+        );
       }
 
       // Toggle ACO layers
-      const acoVisible = selectedLayer === 'aco' ? "visible" : "none";
+      const acoVisible = selectedLayer === "aco" ? "visible" : "none";
       if (mapInstance.getLayer("aco-hexagons-fill")) {
-        mapInstance.setLayoutProperty("aco-hexagons-fill", "visibility", acoVisible);
+        mapInstance.setLayoutProperty(
+          "aco-hexagons-fill",
+          "visibility",
+          acoVisible
+        );
         // Set opacity when showing
-        if (selectedLayer === 'aco') {
-          mapInstance.setPaintProperty("aco-hexagons-fill", "fill-opacity", 0.3);
+        if (selectedLayer === "aco") {
+          mapInstance.setPaintProperty(
+            "aco-hexagons-fill",
+            "fill-opacity",
+            0.3
+          );
         }
       }
       if (mapInstance.getLayer("aco-hexagons-outline")) {
-        mapInstance.setLayoutProperty("aco-hexagons-outline", "visibility", acoVisible);
+        mapInstance.setLayoutProperty(
+          "aco-hexagons-outline",
+          "visibility",
+          acoVisible
+        );
       }
       if (mapInstance.getLayer("aco-hexagons-labels")) {
-        mapInstance.setLayoutProperty("aco-hexagons-labels", "visibility", acoVisible);
+        mapInstance.setLayoutProperty(
+          "aco-hexagons-labels",
+          "visibility",
+          acoVisible
+        );
       }
 
-      console.log('Layer visibility updated successfully');
+      console.log("Layer visibility updated successfully");
     } catch (error) {
       console.error("Error toggling layers:", error);
     }
   }, [selectedLayer, map, mapLoaded, layersReady]);
 
   const handleLayerChange = (newLayer) => {
-    console.log('Changing layer to:', newLayer);
+    console.log("Changing layer to:", newLayer);
     setSelectedLayer(newLayer);
-    
+
     // Call the callback to notify parent
     setTimeout(() => {
-      if (newLayer === 'satellite') {
-        onLayerVisibilityChange?.('satellite', true);
-        onLayerVisibilityChange?.('drone', false);
-        onLayerVisibilityChange?.('aco', false);
-      } else if (newLayer === 'drone') {
-        onLayerVisibilityChange?.('satellite', false);
-        onLayerVisibilityChange?.('drone', true);
-        onLayerVisibilityChange?.('aco', false);
-      } else if (newLayer === 'aco') {
-        onLayerVisibilityChange?.('satellite', false);
-        onLayerVisibilityChange?.('drone', false);
-        onLayerVisibilityChange?.('aco', true);
+      if (newLayer === "satellite") {
+        onLayerVisibilityChange?.("satellite", true);
+        onLayerVisibilityChange?.("drone", false);
+        onLayerVisibilityChange?.("aco", false);
+      } else if (newLayer === "drone") {
+        onLayerVisibilityChange?.("satellite", false);
+        onLayerVisibilityChange?.("drone", true);
+        onLayerVisibilityChange?.("aco", false);
+      } else if (newLayer === "aco") {
+        onLayerVisibilityChange?.("satellite", false);
+        onLayerVisibilityChange?.("drone", false);
+        onLayerVisibilityChange?.("aco", true);
       }
     }, 100);
   };
@@ -172,8 +229,8 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
       <Box sx={{ mb: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
           <Radio
-            checked={selectedLayer === 'satellite'}
-            onChange={() => handleLayerChange('satellite')}
+            checked={selectedLayer === "satellite"}
+            onChange={() => handleLayerChange("satellite")}
             size="small"
             sx={{
               p: 0,
@@ -199,7 +256,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
           <Typography
             variant="subtitle2"
             sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-            onClick={() => handleLayerChange('satellite')}
+            onClick={() => handleLayerChange("satellite")}
           >
             Satellite Kelp Extent
           </Typography>
@@ -304,8 +361,8 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
           <Radio
-            checked={selectedLayer === 'drone'}
-            onChange={() => handleLayerChange('drone')}
+            checked={selectedLayer === "drone"}
+            onChange={() => handleLayerChange("drone")}
             size="small"
             sx={{
               p: 0,
@@ -332,7 +389,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             <Typography
               variant="subtitle2"
               sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-              onClick={() => handleLayerChange('drone')}
+              onClick={() => handleLayerChange("drone")}
             >
               Drone Survey Coverage
             </Typography>
@@ -357,8 +414,8 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
       <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
           <Radio
-            checked={selectedLayer === 'aco'}
-            onChange={() => handleLayerChange('aco')}
+            checked={selectedLayer === "aco"}
+            onChange={() => handleLayerChange("aco")}
             size="small"
             sx={{
               p: 0,
@@ -385,7 +442,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             <Typography
               variant="subtitle2"
               sx={{ fontSize: "0.875rem", fontWeight: 500, cursor: "pointer" }}
-              onClick={() => handleLayerChange('aco')}
+              onClick={() => handleLayerChange("aco")}
             >
               Airborne Survey Coverage
             </Typography>
@@ -404,13 +461,12 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
         </Box>
       </Box>
 
-      <Divider sx={{ my: 1.5 }} />
+      {/* <Divider sx={{ my: 1.5 }} /> */}
 
       {/* Kelp Extent Background Section - Non-selectable */}
-      <Box sx={{ mb: 0 }}>
+      {/* <Box sx={{ mb: 0 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
-          {/* No radio button - this is just informational */}
-          <Box sx={{ width: 18, height: 18, mr: 1, mb: 2 }} /> {/* Spacer to align with other items */}
+          <Box sx={{ width: 18, height: 18, mr: 1, mb: 2 }} />{" "}
           <svg
             width="24"
             height="24"
@@ -431,7 +487,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
               sx={{
                 fontSize: "0.875rem",
                 fontWeight: 500,
-                color: "text.secondary" // Slightly muted to indicate non-interactive
+                color: "text.secondary", // Slightly muted to indicate non-interactive
               }}
             >
               Kelp Extent Boundary
@@ -449,7 +505,7 @@ const Legend = ({ mapLoaded, kelpStats, map, selectedYear = 2024, topOffset = 30
             </Typography>
           </Box>
         </Box>
-      </Box>
+      </Box> */}
     </Paper>
   );
 };
