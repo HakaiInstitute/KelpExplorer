@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
 import {
   Table,
@@ -11,19 +11,20 @@ import {
   Chip,
   Box,
   Typography,
-  Container
+  Container,
 } from "@mui/material";
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import CancelIcon from '@mui/icons-material/Cancel';
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CancelIcon from "@mui/icons-material/Cancel";
 import "./AboutPage.css";
 import Navigation from "../components/Navigation";
 
 const AboutPage = () => {
   const location = useLocation();
+  const [imageZoomed, setImageZoomed] = useState(false);
 
   // Scroll to section when URL changes
   useEffect(() => {
-    const hash = location.hash.replace('#', '');
+    const hash = location.hash.replace("#", "");
     if (hash) {
       const element = document.getElementById(hash);
       if (element) {
@@ -63,7 +64,8 @@ const AboutPage = () => {
           resolutionDetail: "< 0.05 m",
           resolutionNote: "Can map individual kelp plants close to shore",
           temporalResolution: "On-demand",
-          temporalNote: "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
+          temporalNote:
+            "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
         },
         {
           dataSource: "Fixed-wing Aircraft",
@@ -73,7 +75,8 @@ const AboutPage = () => {
           resolutionDetail: "~ 0.1 m",
           resolutionNote: "Can map individual kelp plants close to shore",
           temporalResolution: "On-demand",
-          temporalNote: "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
+          temporalNote:
+            "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
         },
         {
           dataSource: "Satellite",
@@ -81,9 +84,11 @@ const AboutPage = () => {
           speciesData: false,
           spatialResolution: "Coarse",
           resolutionDetail: "30 m",
-          resolutionNote: "Not ideal for mapping fringing kelp forests close to shore",
+          resolutionNote:
+            "Not ideal for mapping fringing kelp forests close to shore",
           temporalResolution: "Regular",
-          temporalNote: "Landsat collecting imagery since 1984 (40+ years). Imagery every 8-16 days. Clouds and tides impact detection.",
+          temporalNote:
+            "Landsat collecting imagery since 1984 (40+ years). Imagery every 8-16 days. Clouds and tides impact detection.",
         },
       ],
     },
@@ -91,18 +96,18 @@ const AboutPage = () => {
 
   const getScaleChip = (scale) => {
     const scaleColors = {
-      "Local": "#fbbf24",
-      "Regional": "#60a5fa",
+      Local: "#fbbf24",
+      Regional: "#60a5fa",
       "Regional + Coast-wide": "#34d399",
     };
     return (
-      <Chip 
-        label={scale} 
-        size="small" 
-        sx={{ 
+      <Chip
+        label={scale}
+        size="small"
+        sx={{
           backgroundColor: scaleColors[scale],
-          color: 'white',
-          fontWeight: 600
+          color: "white",
+          fontWeight: 600,
         }}
       />
     );
@@ -111,17 +116,17 @@ const AboutPage = () => {
   const getResolutionChip = (resolution) => {
     const resColors = {
       "Very High": "#10b981",
-      "Coarse": "#f87171",
+      Coarse: "#f87171",
     };
     return (
-      <Chip 
-        label={resolution} 
-        size="small" 
+      <Chip
+        label={resolution}
+        size="small"
         variant="outlined"
-        sx={{ 
+        sx={{
           borderColor: resColors[resolution],
           color: resColors[resolution],
-          fontWeight: 600
+          fontWeight: 600,
         }}
       />
     );
@@ -132,23 +137,25 @@ const AboutPage = () => {
       {/* Header with Navigation */}
       <header className="header">
         <div className="header-content">
-          <Link to="/" className="logo">KelpExplorer</Link>
+          <Link to="/" className="logo">
+            KelpExplorer
+          </Link>
           <Navigation />
         </div>
       </header>
-      
-      <Container maxWidth="xl" sx={{ mt: '70px', pb: 6 }}>
-        <Box sx={{ textAlign: 'center', py: 6 }}>
-          <Typography 
-            variant="h2" 
-            sx={{ 
-              fontSize: '3rem',
+
+      <Container maxWidth="xl" sx={{ mt: "70px", pb: 6 }}>
+        <Box sx={{ textAlign: "center", py: 6 }}>
+          <Typography
+            variant="h2"
+            sx={{
+              fontSize: "3rem",
               fontWeight: 800,
-              background: 'linear-gradient(135deg, #0f766e 0%, #134e4a 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              mb: 2
+              background: "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+              mb: 2,
             }}
           >
             About KelpExplorer
@@ -161,34 +168,40 @@ const AboutPage = () => {
             key={section.id}
             sx={{
               mb: 4,
-              backgroundColor: 'white',
+              backgroundColor: "white",
               borderRadius: 2,
-              boxShadow: '0 10px 40px rgba(0, 0, 0, 0.08)',
-              overflow: 'hidden'
+              boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
+              overflow: "hidden",
             }}
           >
             <Box sx={{ p: 4 }}>
-              <Typography 
-                variant="h4" 
-                sx={{ 
-                  fontSize: '2rem',
+              <Typography
+                variant="h4"
+                sx={{
+                  fontSize: "2rem",
                   fontWeight: 700,
-                  color: '#134e4a',
-                  mb: 3
+                  color: "#134e4a",
+                  mb: 3,
                 }}
               >
                 {section.title}
               </Typography>
 
-              <Box sx={{ display: 'grid', gridTemplateColumns: section.hasTable ? '1fr' : '2fr 1fr', gap: 4 }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: section.hasTable ? "1fr" : "2fr 1fr",
+                  gap: 4,
+                }}
+              >
                 <Box>
-                  <Typography 
-                    variant="body1" 
-                    sx={{ 
-                      fontSize: '1.125rem',
-                      color: '#475569',
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      fontSize: "1.125rem",
+                      color: "#475569",
                       lineHeight: 1.8,
-                      mb: section.hasTable ? 3 : 0
+                      mb: section.hasTable ? 3 : 0,
                     }}
                   >
                     {section.content}
@@ -198,20 +211,20 @@ const AboutPage = () => {
                     <TableContainer component={Paper} elevation={2}>
                       <Table sx={{ minWidth: 650 }}>
                         <TableHead>
-                          <TableRow sx={{ backgroundColor: '#0f766e' }}>
-                            <TableCell sx={{ color: 'white', fontWeight: 600 }}>
+                          <TableRow sx={{ backgroundColor: "#0f766e" }}>
+                            <TableCell sx={{ color: "white", fontWeight: 600 }}>
                               Data Source
                             </TableCell>
-                            <TableCell sx={{ color: 'white', fontWeight: 600 }}>
+                            <TableCell sx={{ color: "white", fontWeight: 600 }}>
                               Mapping Scale
                             </TableCell>
-                            <TableCell sx={{ color: 'white', fontWeight: 600 }}>
+                            <TableCell sx={{ color: "white", fontWeight: 600 }}>
                               Species Data
                             </TableCell>
-                            <TableCell sx={{ color: 'white', fontWeight: 600 }}>
+                            <TableCell sx={{ color: "white", fontWeight: 600 }}>
                               Spatial Resolution
                             </TableCell>
-                            <TableCell sx={{ color: 'white', fontWeight: 600 }}>
+                            <TableCell sx={{ color: "white", fontWeight: 600 }}>
                               Temporal Resolution
                             </TableCell>
                           </TableRow>
@@ -221,12 +234,19 @@ const AboutPage = () => {
                             <TableRow
                               key={index}
                               sx={{
-                                '&:last-child td, &:last-child th': { border: 0 },
-                                '&:hover': { backgroundColor: 'rgba(15, 118, 110, 0.02)' }
+                                "&:last-child td, &:last-child th": {
+                                  border: 0,
+                                },
+                                "&:hover": {
+                                  backgroundColor: "rgba(15, 118, 110, 0.02)",
+                                },
                               }}
                             >
                               <TableCell>
-                                <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b' }}>
+                                <Typography
+                                  variant="body2"
+                                  sx={{ fontWeight: 600, color: "#1e293b" }}
+                                >
                                   {row.dataSource}
                                 </Typography>
                               </TableCell>
@@ -235,30 +255,63 @@ const AboutPage = () => {
                               </TableCell>
                               <TableCell>
                                 {row.speciesData ? (
-                                  <CheckCircleIcon sx={{ color: '#10b981' }} />
+                                  <CheckCircleIcon sx={{ color: "#10b981" }} />
                                 ) : (
-                                  <CancelIcon sx={{ color: '#ef4444' }} />
+                                  <CancelIcon sx={{ color: "#ef4444" }} />
                                 )}
                               </TableCell>
                               <TableCell>
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Box
+                                  sx={{
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: 0.5,
+                                  }}
+                                >
+                                  <Box
+                                    sx={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: 1,
+                                    }}
+                                  >
                                     {getResolutionChip(row.spatialResolution)}
-                                    <Typography variant="caption" sx={{ fontWeight: 600, color: '#64748b' }}>
+                                    <Typography
+                                      variant="caption"
+                                      sx={{ fontWeight: 600, color: "#64748b" }}
+                                    >
                                       {row.resolutionDetail}
                                     </Typography>
                                   </Box>
-                                  <Typography variant="caption" sx={{ color: '#94a3b8', fontStyle: 'italic' }}>
+                                  <Typography
+                                    variant="caption"
+                                    sx={{
+                                      color: "#94a3b8",
+                                      fontStyle: "italic",
+                                    }}
+                                  >
                                     {row.resolutionNote}
                                   </Typography>
                                 </Box>
                               </TableCell>
                               <TableCell>
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#475569' }}>
+                                <Box
+                                  sx={{
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: 0.5,
+                                  }}
+                                >
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ fontWeight: 600, color: "#475569" }}
+                                  >
                                     {row.temporalResolution}
                                   </Typography>
-                                  <Typography variant="caption" sx={{ color: '#94a3b8', lineHeight: 1.4 }}>
+                                  <Typography
+                                    variant="caption"
+                                    sx={{ color: "#94a3b8", lineHeight: 1.4 }}
+                                  >
                                     {row.temporalNote}
                                   </Typography>
                                 </Box>
@@ -272,26 +325,81 @@ const AboutPage = () => {
                 </Box>
 
                 {!section.hasTable && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Box
-                      sx={{
-                        background: 'linear-gradient(135deg, #0f766e 0%, #134e4a 100%)',
-                        borderRadius: 2,
-                        p: 3,
-                        textAlign: 'center',
-                        color: 'white',
-                        fontStyle: 'italic',
-                        minHeight: 200,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '100%'
-                      }}
-                    >
-                      <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                        [Image placeholder: {section.imagePlaceholder}]
-                      </Typography>
-                    </Box>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {section.id === "what-are-kelp-forests" ? (
+                      <Box
+                        sx={{
+                          borderRadius: 2,
+                          overflow: "hidden",
+                          width: "100%",
+                          height: 300,
+                        }}
+                      >
+                        <img
+                          src={`${import.meta.env.BASE_URL}images/kelpBoat.JPG`}
+                          alt="Kelp forest underwater scene"
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            borderRadius: "8px",
+                            transform: "scale(2.3)", // zoom in by 30%
+                            objectPosition: "center",
+                          }}
+                        />
+                      </Box>
+                    ) : section.id === "why-map-kelp-forests" ? (
+                      <Box
+                        sx={{
+                          borderRadius: 2,
+                          overflow: "hidden",
+                          width: "100%",
+                          height: 300,
+                        }}
+                      >
+                        <img
+                          src={`${
+                            import.meta.env.BASE_URL
+                          }images/KelpExplorer_Triquetta_Labels.jpg`}
+                          alt="Different mapping technologies comparison"
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            borderRadius: "8px",
+                            transform: "scale(1.0)", // zoom in by 30%
+                            objectPosition: "center", // adjust crop (e.g. "top", "bottom", "left", "right")
+                          }}
+                        />
+                      </Box>
+                    ) : (
+                      <Box
+                        sx={{
+                          background:
+                            "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
+                          borderRadius: 2,
+                          p: 3,
+                          textAlign: "center",
+                          color: "white",
+                          fontStyle: "italic",
+                          minHeight: 200,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          width: "100%",
+                        }}
+                      >
+                        <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                          [Image placeholder: {section.imagePlaceholder}]
+                        </Typography>
+                      </Box>
+                    )}
                   </Box>
                 )}
               </Box>
