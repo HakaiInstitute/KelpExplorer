@@ -8,28 +8,28 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
 
   return (
     <Paper
-      elevation={4}
+      elevation={3}
       sx={{
         position: "absolute",
         top: topOffset,
         right: 20,
         zIndex: 1000,
-        padding: 2.5,
-        borderRadius: 2,
-        backgroundColor: "rgba(255, 255, 255, 0.98)",
-        backdropFilter: "blur(10px)",
-        maxWidth: 280,
+        padding: 2,
+        borderRadius: 1.5,
+        backgroundColor: "rgba(255, 255, 255, 0.95)",
+        backdropFilter: "blur(8px)",
+        width: 240,
         height: "fit-content",
-        width: "fit-content",
+        border: "1px solid rgba(0, 0, 0, 0.08)",
       }}
     >
       {/* Kelp Coverage Color Scale */}
       <Box sx={{ mb: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
           {/* Hexagon shape */}
           <svg
-            width="30"
-            height="30"
+            width="24"
+            height="24"
             viewBox="0 0 24 24"
             style={{ flexShrink: 0, marginRight: 8 }}
           >
@@ -43,7 +43,12 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
           </svg>
           <Typography
             variant="subtitle2"
-            sx={{ fontSize: "0.875rem", fontWeight: 500 }}
+            sx={{ 
+              fontSize: "0.875rem", 
+              fontWeight: 600,
+              color: "text.primary",
+              letterSpacing: "0.02em",
+            }}
           >
             Kelp Coverage
           </Typography>
@@ -55,7 +60,7 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
             <Box
               sx={{
                 width: "100%",
-                height: 20,
+                height: 18,
                 // Create gradient with reversed Viridis (yellow to purple)
                 // Compact scale stopping at 20% of max (where it's mostly purple)
                 background: `linear-gradient(to right, 
@@ -69,9 +74,8 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
                   ${kelpColorScale(0.05)} 60%, 
                   ${kelpColorScale(0.1)} 80%, 
                   ${kelpColorScale(0.2)} 100%)`,
-                border: "1px solid",
-                borderColor: "divider",
-                borderRadius: 0.5,
+                border: "1px solid rgba(0, 0, 0, 0.15)",
+                borderRadius: 1,
               }}
             />
             <Box
@@ -86,7 +90,13 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
             >
               <Typography
                 variant="caption"
-                sx={{ position: "absolute", left: 0 }}
+                sx={{ 
+                  position: "absolute", 
+                  left: 0,
+                  fontSize: "0.75rem",
+                  fontWeight: 400,
+                  letterSpacing: "0.01em",
+                }}
               >
                 0
               </Typography>
@@ -97,6 +107,9 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
                   position: "absolute",
                   left: "50%",
                   transform: "translateX(-50%)",
+                  fontSize: "0.75rem",
+                  fontWeight: 400,
+                  letterSpacing: "0.01em",
                 }}
               >
                 {Math.round(
@@ -106,7 +119,13 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
 
               <Typography
                 variant="caption"
-                sx={{ position: "absolute", right: 0 }}
+                sx={{ 
+                  position: "absolute", 
+                  right: 0,
+                  fontSize: "0.75rem",
+                  fontWeight: 400,
+                  letterSpacing: "0.01em",
+                }}
               >
                 &gt;{cutoffValue.toLocaleString()}
               </Typography>
@@ -117,10 +136,11 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
               sx={{
                 display: "block",
                 textAlign: "center",
-                mt: 2.5,
-                fontSize: "0.65rem",
+                mt: 2,
+                fontSize: "0.6875rem",
                 color: "text.secondary",
                 fontStyle: "italic",
+                letterSpacing: "0.01em",
               }}
             >
               Kelp area (m²)
@@ -129,14 +149,14 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
         </Box>
       </Box>
 
-      <Divider sx={{ my: 1.5 }} />
+      <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
       {/* Kelp Extent Background Section */}
       <Box sx={{ mb: 0 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 0.5 }}>
           <svg
-            width="30"
-            height="30"
+            width="24"
+            height="24"
             viewBox="0 0 24 24"
             style={{ flexShrink: 0, marginRight: 8 }}
           >
@@ -153,8 +173,9 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
               variant="subtitle2"
               sx={{
                 fontSize: "0.875rem",
-                fontWeight: 500,
+                fontWeight: 600,
                 color: "text.primary",
+                letterSpacing: "0.02em",
               }}
             >
               Kelp Extent Boundary
@@ -162,10 +183,12 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
             <Typography
               variant="caption"
               sx={{
-                fontSize: "0.65rem",
+                fontSize: "0.6875rem",
                 color: "text.secondary",
                 fontStyle: "italic",
                 display: "block",
+                letterSpacing: "0.01em",
+                mt: 0.25,
               }}
             >
               (Visible with satellite data)

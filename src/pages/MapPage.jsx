@@ -78,7 +78,7 @@ function MapPage() {
       />
 
       {/* Simplified Legend */}
-      <Legend kelpStats={kelpStats} topOffset={90} />
+      <Legend kelpStats={kelpStats} topOffset={300} />
 
       {/* Time Slider */}
       {mapLoaded && (

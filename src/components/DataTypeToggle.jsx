@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { Box, Button } from "@mui/material";
+import { Box, Button, Typography, Paper } from "@mui/material";
 import { useState, useImperativeHandle, forwardRef } from "react";
 
 const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
@@ -28,109 +28,108 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
     }, 100);
   };
 
+  const dataSourceOptions = [
+    { key: "satellite", label: "Satellite" },
+    { key: "drone", label: "Drone" },
+    { key: "aco", label: "Aircraft" },
+  ];
+
   return (
-    <Box
+    <Paper
+      elevation={3}
       sx={{
         position: "absolute",
-        top: 100, // Lower position to be over the map
-        left: "50%",
-        transform: "translateX(-50%)",
+        top: 80,
+        right: 20,
         zIndex: 1000,
-        display: "flex",
-        gap: 2, // Space between buttons
-        alignItems: "center",
+        padding: 2,
+        borderRadius: 1.5,
+        backgroundColor: "rgba(255, 255, 255, 0.95)",
+        backdropFilter: "blur(8px)",
+        width: 240,
+        height: "fit-content",
+        border: "1px solid rgba(0, 0, 0, 0.08)",
       }}
     >
-      <Button
-        onClick={() => handleLayerChange("satellite")}
-        variant={selectedLayer === "satellite" ? "contained" : "outlined"}
+      {/* Title - Unified with Legend style */}
+      <Typography
+        variant="subtitle2"
         sx={{
-          px: 3,
-          py: 1,
-          fontWeight: selectedLayer === "satellite" ? 600 : 400,
-          backgroundColor:
-            selectedLayer === "satellite"
-              ? "primary.main"
-              : "rgba(255, 255, 255, 0.95)",
-          color:
-            selectedLayer === "satellite" ? "white" : "rgba(0, 0, 0, 0.87)",
-          backdropFilter: "blur(10px)",
-          borderRadius: 2,
-          boxShadow: 3,
-          border: selectedLayer === "satellite" ? "none" : "1px solid",
-          borderColor:
-            selectedLayer === "satellite" ? "none" : "rgba(0, 0, 0, 0.23)",
-          "&:hover": {
-            backgroundColor:
-              selectedLayer === "satellite"
-                ? "primary.dark"
-                : "rgba(25, 118, 210, 0.1)",
-            boxShadow: 4,
-          },
+          fontSize: "0.875rem",
+          fontWeight: 600,
+          color: "text.primary",
+          textAlign: "left",
+          mb: 1.5,
+          letterSpacing: "0.02em",
         }}
       >
-        Satellite
-      </Button>
+        Data Source
+      </Typography>
 
-      <Button
-        onClick={() => handleLayerChange("drone")}
-        variant={selectedLayer === "drone" ? "contained" : "outlined"}
+      {/* Button Group - Horizontal Layout */}
+      <Box
         sx={{
-          px: 3,
-          py: 1,
-          fontWeight: selectedLayer === "drone" ? 600 : 400,
-          backgroundColor:
-            selectedLayer === "drone"
-              ? "primary.main"
-              : "rgba(255, 255, 255, 0.95)",
-          color: selectedLayer === "drone" ? "white" : "rgba(0, 0, 0, 0.87)",
-          backdropFilter: "blur(10px)",
-          borderRadius: 2,
-          boxShadow: 3,
-          border: selectedLayer === "drone" ? "none" : "1px solid",
-          borderColor:
-            selectedLayer === "drone" ? "none" : "rgba(0, 0, 0, 0.23)",
-          "&:hover": {
-            backgroundColor:
-              selectedLayer === "drone"
-                ? "primary.dark"
-                : "rgba(25, 118, 210, 0.1)",
-            boxShadow: 4,
-          },
+          display: "flex",
+          flexDirection: "row",
+          gap: 0.5,
         }}
       >
-        Drone
-      </Button>
-
-      <Button
-        onClick={() => handleLayerChange("aco")}
-        variant={selectedLayer === "aco" ? "contained" : "outlined"}
-        sx={{
-          px: 3,
-          py: 1,
-          fontWeight: selectedLayer === "aco" ? 600 : 400,
-          backgroundColor:
-            selectedLayer === "aco"
-              ? "primary.main"
-              : "rgba(255, 255, 255, 0.95)",
-          color: selectedLayer === "aco" ? "white" : "rgba(0, 0, 0, 0.87)",
-          backdropFilter: "blur(10px)",
-          borderRadius: 2,
-          boxShadow: 3,
-          border: selectedLayer === "aco" ? "none" : "1px solid",
-          borderColor: selectedLayer === "aco" ? "none" : "rgba(0, 0, 0, 0.23)",
-          "&:hover": {
-            backgroundColor:
-              selectedLayer === "aco"
-                ? "primary.dark"
-                : "rgba(25, 118, 210, 0.1)",
-            boxShadow: 4,
-          },
-        }}
-      >
-        Airborne
-      </Button>
-    </Box>
+        {dataSourceOptions.map((option) => (
+          <Button
+            key={option.key}
+            onClick={() => handleLayerChange(option.key)}
+            variant={selectedLayer === option.key ? "contained" : "outlined"}
+            sx={{
+              flex: 1,
+              py: 0.75,
+              px: 1,
+              fontWeight: selectedLayer === option.key ? 600 : 400,
+              fontSize: "0.8125rem",
+              letterSpacing: "0.01em",
+              textTransform: "none",
+              backgroundColor:
+                selectedLayer === option.key
+                  ? "primary.main"
+                  : "transparent",
+              color:
+                selectedLayer === option.key
+                  ? "white"
+                  : "text.primary",
+              border: selectedLayer === option.key 
+                ? "1px solid transparent" 
+                : "1px solid rgba(0, 0, 0, 0.15)",
+              borderRadius: 1,
+              minHeight: 32,
+              minWidth: 0,
+              justifyContent: "center",
+              boxShadow: selectedLayer === option.key 
+                ? "0 2px 8px rgba(25, 118, 210, 0.25)" 
+                : "none",
+              transition: "all 0.2s ease-in-out",
+              "&:hover": {
+                backgroundColor:
+                  selectedLayer === option.key
+                    ? "primary.dark"
+                    : "rgba(25, 118, 210, 0.04)",
+                borderColor:
+                  selectedLayer === option.key
+                    ? "transparent"
+                    : "primary.main",
+                transform: "translateY(-1px)",
+                boxShadow: selectedLayer === option.key
+                  ? "0 3px 12px rgba(25, 118, 210, 0.3)"
+                  : "0 2px 6px rgba(0, 0, 0, 0.08)",
+              },
+              "&:active": {
+                transform: "translateY(0px)",
+              },
+            }}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </Box>
+    </Paper>
   );
 });
 
