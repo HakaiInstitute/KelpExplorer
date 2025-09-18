@@ -54,7 +54,7 @@ const Legend = ({
               letterSpacing: "0.02em",
             }}
           >
-            Kelp Coverage
+            Kelp Area
           </Typography>
         </Box>
 
@@ -147,7 +147,7 @@ const Legend = ({
                 letterSpacing: "0.01em",
               }}
             >
-              Kelp area (m²)
+              (m²)
             </Typography>
           </Box>
         </Box>
