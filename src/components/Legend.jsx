@@ -1,7 +1,7 @@
 import { Paper, Typography, Box, Divider } from "@mui/material";
 import { kelpColorScale } from "../utils/colorScale";
 
-const Legend = ({ kelpStats, topOffset = 30 }) => {
+const Legend = ({ kelpStats, topOffset = 30, selectedDataSource = 'satellite' }) => {
   // Define a cutoff value where colors become mostly purple (20% of typical max)
   // Assuming typical max is around 1.25 million m², 20% would be 250,000 m²
   const cutoffValue = 250000; // 250,000 m² as the cutoff
@@ -151,9 +151,24 @@ const Legend = ({ kelpStats, topOffset = 30 }) => {
 
       <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
-      {/* Kelp Extent Background Section */}
-      <Box sx={{ mb: 0 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 0.5 }}>
+      {/* Kelp Extent Background Section - Maintains space but hides content when not satellite */}
+      <Box 
+        sx={{ 
+          mb: 0,
+          minHeight: 40, // Maintain consistent height
+          display: 'flex',
+          alignItems: 'center',
+        }}
+      >
+        <Box 
+          sx={{ 
+            display: "flex", 
+            alignItems: "center",
+            opacity: selectedDataSource === 'satellite' ? 1 : 0,
+            transition: 'opacity 0.3s ease-in-out',
+            pointerEvents: selectedDataSource === 'satellite' ? 'auto' : 'none',
+          }}
+        >
           <svg
             width="24"
             height="24"

@@ -21,8 +21,10 @@ function MapPage() {
   const [acoKelpData, setACOKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
+  const [selectedDataSource, setSelectedDataSource] = useState('satellite'); // Track selected data source
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
+  const dataTypeToggleRef = useRef(null);
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
@@ -54,11 +56,17 @@ function MapPage() {
 
       {/* Data Type Toggle Buttons */}
       <DataTypeToggle
+        ref={dataTypeToggleRef}
         onLayerVisibilityChange={(visibilityState) => {
           // Use the ref-based handler from Map component
           if (layerVisibilityHandlerRef.current) {
             layerVisibilityHandlerRef.current(visibilityState);
           }
+
+          // Update selected data source
+          if (visibilityState.satellite) setSelectedDataSource('satellite');
+          else if (visibilityState.drone) setSelectedDataSource('drone');
+          else if (visibilityState.aco) setSelectedDataSource('aco');
 
           // Clear selections and close sidebar when layers change
           // Clear non-visible layer selections
@@ -78,7 +86,7 @@ function MapPage() {
       />
 
       {/* Simplified Legend */}
-      <Legend kelpStats={kelpStats} topOffset={200} />
+      <Legend kelpStats={kelpStats} topOffset={200} selectedDataSource={selectedDataSource} />
 
       {/* Time Slider */}
       {mapLoaded && (
