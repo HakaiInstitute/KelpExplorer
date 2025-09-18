@@ -297,9 +297,7 @@ const ACOChart = ({
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <Chip
               icon={getTrendIcon()}
-              label={`${trendInfo.trend}: ${trendInfo.slope > 0 ? "+" : "-"}${
-                trendInfo.changePerYear
-              } m²/year`}
+              label={`${trendInfo.trend}`}
               size="small"
               sx={{
                 bgcolor: getTrendColor(),

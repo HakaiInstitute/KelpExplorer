@@ -23,9 +23,10 @@ const DroneChart = ({
 
     // Filter data for selected site
     // Get the siteName from either properties or directly
-    const siteName = selectedDronePolygon.properties?.siteName || 
-                    selectedDronePolygon.siteName;
-    
+    const siteName =
+      selectedDronePolygon.properties?.siteName ||
+      selectedDronePolygon.siteName;
+
     if (!siteName) {
       d3.select(svgRef.current)
         .append("text")
@@ -39,9 +40,7 @@ const DroneChart = ({
       return;
     }
 
-    const siteData = droneKelpData.filter(
-      (d) => d.siteName === siteName
-    );
+    const siteData = droneKelpData.filter((d) => d.siteName === siteName);
 
     if (siteData.length === 0) {
       d3.select(svgRef.current)
@@ -85,18 +84,21 @@ const DroneChart = ({
     });
 
     // Calculate trend using only years with data (non-zero totals)
-    const dataPointsForTrend = dataByYear.filter(d => d.total > 0);
-    
+    const dataPointsForTrend = dataByYear.filter((d) => d.total > 0);
+
     let slope = 0;
     let intercept = 0;
-    
+
     if (dataPointsForTrend.length >= 2) {
-      const trendYears = dataPointsForTrend.map(d => d.year);
-      const trendTotals = dataPointsForTrend.map(d => d.total);
+      const trendYears = dataPointsForTrend.map((d) => d.year);
+      const trendTotals = dataPointsForTrend.map((d) => d.total);
       const n = dataPointsForTrend.length;
       const sumX = trendYears.reduce((a, b) => a + b, 0);
       const sumY = trendTotals.reduce((a, b) => a + b, 0);
-      const sumXY = trendYears.reduce((acc, x, i) => acc + x * trendTotals[i], 0);
+      const sumXY = trendYears.reduce(
+        (acc, x, i) => acc + x * trendTotals[i],
+        0
+      );
       const sumX2 = trendYears.reduce((acc, x) => acc + x * x, 0);
 
       slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
@@ -224,12 +226,13 @@ const DroneChart = ({
       });
 
     // Generate regression line points for years with data
-    const regressionLine = dataPointsForTrend.length >= 2 
-      ? dataPointsForTrend.map((d) => ({
-          x: d.year,
-          y: slope * d.year + intercept,
-        }))
-      : [];
+    const regressionLine =
+      dataPointsForTrend.length >= 2
+        ? dataPointsForTrend.map((d) => ({
+            x: d.year,
+            y: slope * d.year + intercept,
+          }))
+        : [];
 
     // Add regression line if we have data
     if (regressionLine.length > 1) {
@@ -310,9 +313,7 @@ const DroneChart = ({
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <Chip
               icon={getTrendIcon()}
-              label={`${trendInfo.trend}: ${trendInfo.slope > 0 ? "+" : "-"}${
-                trendInfo.changePerYear
-              } m²/year`}
+              label={`${trendInfo.trend}`}
               size="small"
               sx={{
                 bgcolor: getTrendColor(),

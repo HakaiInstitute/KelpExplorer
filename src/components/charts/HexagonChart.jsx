@@ -14,26 +14,31 @@ const HexagonChart = ({ selectedHexagon }) => {
     const years = [];
     const values = [];
     const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-    
+
     // Create complete year range, using 0 for missing data
     for (let year = 1985; year <= 2024; year++) {
       const key = `nKelp_Sum_${year}`;
       years.push(year);
       // Convert pixels to m² or use 0 if no data
-      values.push(selectedHexagon[key] !== undefined ? selectedHexagon[key] * PIXEL_TO_M2 : 0);
+      values.push(
+        selectedHexagon[key] !== undefined
+          ? selectedHexagon[key] * PIXEL_TO_M2
+          : 0
+      );
     }
 
     // Calculate linear regression using only years with data (non-zero values)
-    const dataPoints = years.map((year, i) => ({ year, value: values[i] }))
-                            .filter(d => d.value > 0);
-    
+    const dataPoints = years
+      .map((year, i) => ({ year, value: values[i] }))
+      .filter((d) => d.value > 0);
+
     let slope = 0;
     let intercept = 0;
     let regressionLine = [];
-    
+
     if (dataPoints.length >= 2) {
-      const dataYears = dataPoints.map(d => d.year);
-      const dataValues = dataPoints.map(d => d.value);
+      const dataYears = dataPoints.map((d) => d.year);
+      const dataValues = dataPoints.map((d) => d.value);
       const n = dataPoints.length;
       const sumX = dataYears.reduce((a, b) => a + b, 0);
       const sumY = dataValues.reduce((a, b) => a + b, 0);
@@ -42,7 +47,7 @@ const HexagonChart = ({ selectedHexagon }) => {
 
       slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
       intercept = (sumY - slope * sumX) / n;
-      
+
       // Generate regression line points for years with data
       regressionLine = dataYears.map((year) => ({
         x: year,
@@ -229,7 +234,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const trendColor =
       slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
-    const changePerYear = Math.abs(slope).toFixed(1);
+    // const changePerYear = Math.abs(slope).toFixed(1);
 
     svg
       .append("text")
@@ -239,9 +244,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .style("font-size", "11px")
       .style("fill", trendColor)
       .style("font-weight", "500")
-      .text(
-        `Trend: ${trendText} (${slope > 0 ? "+" : "-"}${Math.round(changePerYear).toLocaleString()} m²/year)`
-      );
+      .text(`Trend: ${trendText} `);
   }, [selectedHexagon]);
 
   return <svg ref={svgRef}></svg>;
