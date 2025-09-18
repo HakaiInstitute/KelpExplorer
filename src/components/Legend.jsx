@@ -1,10 +1,7 @@
 import { Paper, Typography, Box, Divider } from "@mui/material";
 import { kelpColorScale } from "../utils/colorScale";
 
-const Legend = ({
-  kelpStats,
-  topOffset = 30,
-}) => {
+const Legend = ({ kelpStats, topOffset = 30 }) => {
   // Define a cutoff value where colors become mostly purple (20% of typical max)
   // Assuming typical max is around 1.25 million m², 20% would be 250,000 m²
   const cutoffValue = 250000; // 250,000 m² as the cutoff

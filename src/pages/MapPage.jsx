@@ -59,7 +59,7 @@ function MapPage() {
           if (layerVisibilityHandlerRef.current) {
             layerVisibilityHandlerRef.current(visibilityState);
           }
-          
+
           // Clear selections and close sidebar when layers change
           // Clear non-visible layer selections
           if (!visibilityState.satellite) {
@@ -71,17 +71,14 @@ function MapPage() {
           if (!visibilityState.aco) {
             setSelectedACOPolygon(null);
           }
-          
+
           // Close sidebar when switching layers
           setShowSidebar(false);
         }}
       />
 
       {/* Simplified Legend */}
-      <Legend
-        kelpStats={kelpStats}
-        topOffset={90}
-      />
+      <Legend kelpStats={kelpStats} topOffset={90} />
 
       {/* Time Slider */}
       {mapLoaded && (

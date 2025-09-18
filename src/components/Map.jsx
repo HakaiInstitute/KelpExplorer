@@ -33,7 +33,7 @@ const Map = ({
   const mapContainer = useRef(null);
   const map = useRef(null);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
-  
+
   // Layer visibility state
   const [layerVisibility, setLayerVisibility] = useState({
     satellite: true,
@@ -117,43 +117,83 @@ const Map = ({
       // Toggle satellite layers
       const satelliteVisible = layerVisibility.satellite ? "visible" : "none";
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-fill", "visibility", satelliteVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-fill",
+          "visibility",
+          satelliteVisible
+        );
       }
       if (mapInstance.getLayer("kelp-hexagons-outline")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-outline", "visibility", satelliteVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-outline",
+          "visibility",
+          satelliteVisible
+        );
       }
       if (mapInstance.getLayer("kelp-hexagons-selected")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-selected", "visibility", satelliteVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-selected",
+          "visibility",
+          satelliteVisible
+        );
       }
 
-      // Toggle drone layers  
+      // Toggle drone layers
       const droneVisible = layerVisibility.drone ? "visible" : "none";
       if (mapInstance.getLayer("drone-hexagons-fill")) {
-        mapInstance.setLayoutProperty("drone-hexagons-fill", "visibility", droneVisible);
+        mapInstance.setLayoutProperty(
+          "drone-hexagons-fill",
+          "visibility",
+          droneVisible
+        );
       }
       if (mapInstance.getLayer("drone-hexagons-outline")) {
-        mapInstance.setLayoutProperty("drone-hexagons-outline", "visibility", droneVisible);
+        mapInstance.setLayoutProperty(
+          "drone-hexagons-outline",
+          "visibility",
+          droneVisible
+        );
       }
       if (mapInstance.getLayer("drone-hexagons-labels")) {
-        mapInstance.setLayoutProperty("drone-hexagons-labels", "visibility", droneVisible);
+        mapInstance.setLayoutProperty(
+          "drone-hexagons-labels",
+          "visibility",
+          droneVisible
+        );
       }
 
       // Toggle ACO layers
       const acoVisible = layerVisibility.aco ? "visible" : "none";
       if (mapInstance.getLayer("aco-hexagons-fill")) {
-        mapInstance.setLayoutProperty("aco-hexagons-fill", "visibility", acoVisible);
+        mapInstance.setLayoutProperty(
+          "aco-hexagons-fill",
+          "visibility",
+          acoVisible
+        );
       }
       if (mapInstance.getLayer("aco-hexagons-outline")) {
-        mapInstance.setLayoutProperty("aco-hexagons-outline", "visibility", acoVisible);
+        mapInstance.setLayoutProperty(
+          "aco-hexagons-outline",
+          "visibility",
+          acoVisible
+        );
       }
       if (mapInstance.getLayer("aco-hexagons-labels")) {
-        mapInstance.setLayoutProperty("aco-hexagons-labels", "visibility", acoVisible);
+        mapInstance.setLayoutProperty(
+          "aco-hexagons-labels",
+          "visibility",
+          acoVisible
+        );
       }
 
       // Toggle kelp extent layer - only visible with satellite layer
       const kelpExtentVisible = layerVisibility.satellite ? "visible" : "none";
       if (mapInstance.getLayer("kelp-extent-outline")) {
-        mapInstance.setLayoutProperty("kelp-extent-outline", "visibility", kelpExtentVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-extent-outline",
+          "visibility",
+          kelpExtentVisible
+        );
       }
 
       console.log("Layer visibility updated successfully");
@@ -169,7 +209,7 @@ const Map = ({
         console.log("Received visibility state:", visibilityState);
         setLayerVisibility(visibilityState);
       };
-      
+
       // Store the handler so parent can use it
       onLayerVisibilityChange.current = handleVisibilityChange;
     }
