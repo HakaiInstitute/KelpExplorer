@@ -107,16 +107,21 @@ const Legend = ({
         );
       }
       // Clear satellite selection when switching away
-      if (selectedLayer !== 'satellite') {
+      if (selectedLayer !== "satellite") {
         try {
           // Clear selected state for all satellite hexagons
           const canvas = mapInstance.getCanvas();
-          const bbox = [[0, 0], [canvas.width, canvas.height]];
-          const features = mapInstance.queryRenderedFeatures(bbox, { layers: ["kelp-hexagons-fill"] });
-          features.forEach(feature => {
+          const bbox = [
+            [0, 0],
+            [canvas.width, canvas.height],
+          ];
+          const features = mapInstance.queryRenderedFeatures(bbox, {
+            layers: ["kelp-hexagons-fill"],
+          });
+          features.forEach((feature) => {
             if (feature.id !== undefined) {
               mapInstance.setFeatureState(
-                { source: 'kelp-hexagons', id: feature.id },
+                { source: "kelp-hexagons", id: feature.id },
                 { selected: false, hover: false }
               );
             }
@@ -165,19 +170,28 @@ const Legend = ({
         );
       }
       // Clear drone selection when switching away
-      if (selectedLayer !== 'drone') {
+      if (selectedLayer !== "drone") {
         try {
           // Clear hover filter
-          mapInstance.setFilter("drone-hexagons-hover", ["==", ["get", "_featureId"], -1]);
+          mapInstance.setFilter("drone-hexagons-hover", [
+            "==",
+            ["get", "_featureId"],
+            -1,
+          ]);
           // Clear selected state
           const canvas = mapInstance.getCanvas();
-          const bbox = [[0, 0], [canvas.width, canvas.height]];
-          const features = mapInstance.queryRenderedFeatures(bbox, { layers: ["drone-hexagons-fill"] });
-          features.forEach(feature => {
+          const bbox = [
+            [0, 0],
+            [canvas.width, canvas.height],
+          ];
+          const features = mapInstance.queryRenderedFeatures(bbox, {
+            layers: ["drone-hexagons-fill"],
+          });
+          features.forEach((feature) => {
             const featureId = feature.id || feature.properties?._featureId;
             if (featureId !== undefined) {
               mapInstance.setFeatureState(
-                { source: 'drone-hexagons', id: featureId },
+                { source: "drone-hexagons", id: featureId },
                 { selected: false, hover: false }
               );
             }
@@ -219,17 +233,22 @@ const Legend = ({
         );
       }
       // Clear ACO selection when switching away
-      if (selectedLayer !== 'aco') {
+      if (selectedLayer !== "aco") {
         try {
           // Clear selected state
           const canvas = mapInstance.getCanvas();
-          const bbox = [[0, 0], [canvas.width, canvas.height]];
-          const features = mapInstance.queryRenderedFeatures(bbox, { layers: ["aco-hexagons-fill"] });
-          features.forEach(feature => {
+          const bbox = [
+            [0, 0],
+            [canvas.width, canvas.height],
+          ];
+          const features = mapInstance.queryRenderedFeatures(bbox, {
+            layers: ["aco-hexagons-fill"],
+          });
+          features.forEach((feature) => {
             const featureId = feature.id || feature.properties?._featureId;
             if (featureId !== undefined) {
               mapInstance.setFeatureState(
-                { source: 'aco-hexagons', id: featureId },
+                { source: "aco-hexagons", id: featureId },
                 { selected: false, hover: false }
               );
             }
@@ -240,7 +259,8 @@ const Legend = ({
       }
 
       // Toggle kelp extent layer - only visible with satellite layer
-      const kelpExtentVisible = selectedLayer === "satellite" ? "visible" : "none";
+      const kelpExtentVisible =
+        selectedLayer === "satellite" ? "visible" : "none";
       if (mapInstance.getLayer("kelp-extent-outline")) {
         mapInstance.setLayoutProperty(
           "kelp-extent-outline",
@@ -549,7 +569,7 @@ const Legend = ({
             <polygon
               points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
               fill="none"
-              stroke="#2E8B57"
+              stroke="#000"
               strokeWidth="1.5"
               opacity={selectedLayer === "satellite" ? "0.6" : "0.3"}
             />
@@ -560,7 +580,10 @@ const Legend = ({
               sx={{
                 fontSize: "0.875rem",
                 fontWeight: 500,
-                color: selectedLayer === "satellite" ? "text.primary" : "text.disabled",
+                color:
+                  selectedLayer === "satellite"
+                    ? "text.primary"
+                    : "text.disabled",
               }}
             >
               Kelp Extent Boundary
@@ -569,7 +592,10 @@ const Legend = ({
               variant="caption"
               sx={{
                 fontSize: "0.65rem",
-                color: selectedLayer === "satellite" ? "text.secondary" : "text.disabled",
+                color:
+                  selectedLayer === "satellite"
+                    ? "text.secondary"
+                    : "text.disabled",
                 fontStyle: "italic",
                 display: "block",
               }}

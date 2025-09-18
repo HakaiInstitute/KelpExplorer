@@ -651,7 +651,7 @@ const Map = ({
                 type: "line",
                 source: "kelp-extent",
                 paint: {
-                  "line-color": "#2E8B57", // Sea green color for kelp extent
+                  "line-color": "#000", // Sea green color for kelp extent
                   "line-width": 1,
                   "line-opacity": 0.6,
                 },
