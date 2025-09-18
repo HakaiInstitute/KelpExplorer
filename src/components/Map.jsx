@@ -32,6 +32,7 @@ const Map = ({
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
+  const initializingRef = useRef(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
 
   // Layer visibility state
@@ -219,13 +220,16 @@ const Map = ({
 
   useEffect(() => {
     // Prevent re-initialization
-    if (map.current) return;
+    if (map.current || initializingRef.current) return;
 
     // Ensure container is available
     if (!mapContainer.current) {
       console.error("Map container not available");
       return;
     }
+
+    // Set initialization flag to prevent race conditions
+    initializingRef.current = true;
 
     try {
       // Retry logic for map initialization
@@ -236,12 +240,12 @@ const Map = ({
         try {
           map.current = new mapboxgl.Map({
             container: mapContainer.current,
-            style: "mapbox://styles/mapbox/light-v11", // Remove ?optimize=true temporarily
+            style: "mapbox://styles/mapbox/light-v11",
             center: [-128.5, 50.8],
             zoom: 10,
             attributionControl: true,
             preserveDrawingBuffer: true,
-            failIfMajorPerformanceCaveat: false, // Add this to prevent WebGL failures
+            failIfMajorPerformanceCaveat: false,
           });
 
           // Share the map instance with parent
@@ -266,11 +270,12 @@ const Map = ({
             console.error("Error object:", e.error);
             console.error("Source ID:", e.sourceId);
 
-            // Check if it's a network error
-            if (e.error && e.error.status === 0) {
-              console.error(
-                "Network error - possibly CORS or connection issue"
-              );
+            // Check if it's a style loading error specifically
+            if (e.error && (e.error.message?.includes('Failed to fetch') || e.error.status === 0)) {
+              console.error("Style loading network error - possibly temporary");
+              // For style loading errors, don't immediately show error to user
+              // as these often resolve on retry
+              return;
             }
 
             // Don't always show error to user for tile loading issues
@@ -295,9 +300,10 @@ const Map = ({
       // Start initialization
       initializeMap();
 
-      // map.current.on("style.load", () => {
-      //   console.log("Style loaded successfully");
-      // });
+      map.current.on("style.load", () => {
+        console.log("Style loaded successfully");
+        initializingRef.current = false; // Reset initialization flag on success
+      });
 
       map.current.on("load", async () => {
         setMapLoaded(true); // Keep this for parent component
@@ -1315,6 +1321,7 @@ const Map = ({
 
     // Cleanup
     return () => {
+      initializingRef.current = false; // Reset flag on cleanup
       if (map.current) {
         map.current.remove();
         map.current = null;
