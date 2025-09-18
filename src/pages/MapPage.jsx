@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import Map from "../components/Map";
 import Legend from "../components/Legend";
+import DataTypeToggle from "../components/DataTypeToggle";
 import Sidebar from "../components/Sidebar";
 import SearchBar from "../components/SearchBar";
 import TimeSlider from "../components/TimeSlider";
@@ -21,6 +22,7 @@ function MapPage() {
   const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const mapRef = useRef(null);
+  const layerVisibilityHandlerRef = useRef(null);
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
@@ -50,81 +52,35 @@ function MapPage() {
       {/* Search Bar */}
       {mapLoaded && <SearchBar mapRef={mapRef} topOffset={420} />}
 
-      {/* Map Legend */}
-      <Legend
-        mapLoaded={mapLoaded}
-        kelpStats={kelpStats}
-        map={mapRef}
-        selectedYear={selectedYear}
-        topOffset={90}
-        onLayerVisibilityChange={(layerType, visible) => {
-          // Clear selections and close sidebar when layers are hidden
-          if (!visible && mapRef.current) {
-            // Clear parent state
-            if (layerType === "satellite") {
-              setSelectedHexagon(null);
-            } else if (layerType === "drone") {
-              setSelectedDronePolygon(null);
-            } else if (layerType === "aco") {
-              setSelectedACOPolygon(null);
-            }
-
-            // Clear map-level feature highlighting by querying and clearing all features of this type
-            try {
-              const canvas = mapRef.current.getCanvas();
-              const bbox = [
-                [0, 0],
-                [canvas.width, canvas.height],
-              ];
-
-              let layerName, sourceName;
-              if (layerType === "satellite") {
-                layerName = "kelp-hexagons-fill";
-                sourceName = "kelp-hexagons";
-              } else if (layerType === "drone") {
-                layerName = "drone-hexagons-fill";
-                sourceName = "drone-hexagons";
-              } else if (layerType === "aco") {
-                layerName = "aco-hexagons-fill";
-                sourceName = "aco-hexagons";
-              }
-
-              if (layerName && sourceName) {
-                const features = mapRef.current.queryRenderedFeatures(bbox, {
-                  layers: [layerName],
-                });
-                features.forEach((feature) => {
-                  const featureId =
-                    feature.id || feature.properties?._featureId;
-                  if (featureId !== null && featureId !== undefined) {
-                    try {
-                      if (layerType === "drone") {
-                        // Drone uses hover filter, so clear it
-                        mapRef.current.setFilter("drone-hexagons-hover", [
-                          "==",
-                          ["get", "_featureId"],
-                          -1,
-                        ]);
-                      }
-                      // Clear selection state for all layer types
-                      mapRef.current.setFeatureState(
-                        { source: sourceName, id: featureId },
-                        { selected: false }
-                      );
-                    } catch (err) {
-                      // Ignore individual feature errors
-                    }
-                  }
-                });
-              }
-            } catch (err) {
-              // Ignore clearing errors
-            }
-
-            // Close sidebar when any layer is hidden (simple approach)
-            setShowSidebar(false);
+      {/* Data Type Toggle Buttons */}
+      <DataTypeToggle
+        onLayerVisibilityChange={(visibilityState) => {
+          // Use the ref-based handler from Map component
+          if (layerVisibilityHandlerRef.current) {
+            layerVisibilityHandlerRef.current(visibilityState);
           }
+          
+          // Clear selections and close sidebar when layers change
+          // Clear non-visible layer selections
+          if (!visibilityState.satellite) {
+            setSelectedHexagon(null);
+          }
+          if (!visibilityState.drone) {
+            setSelectedDronePolygon(null);
+          }
+          if (!visibilityState.aco) {
+            setSelectedACOPolygon(null);
+          }
+          
+          // Close sidebar when switching layers
+          setShowSidebar(false);
         }}
+      />
+
+      {/* Simplified Legend */}
+      <Legend
+        kelpStats={kelpStats}
+        topOffset={90}
       />
 
       {/* Time Slider */}
@@ -154,6 +110,7 @@ function MapPage() {
         setACOKelpData={setACOKelpData}
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
+        onLayerVisibilityChange={layerVisibilityHandlerRef}
       />
 
       {/* Error display */}

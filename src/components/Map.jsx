@@ -28,10 +28,18 @@ const Map = ({
   setACOKelpData,
   selectedYear = 2024,
   setOverallMaxKelp,
+  onLayerVisibilityChange,
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  
+  // Layer visibility state
+  const [layerVisibility, setLayerVisibility] = useState({
+    satellite: true,
+    drone: false,
+    aco: false,
+  });
 
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
@@ -97,6 +105,75 @@ const Map = ({
     setSelectedDronePolygon,
     setSelectedACOPolygon,
   ]);
+
+  // Layer visibility management
+  useEffect(() => {
+    if (!map.current || !isDataLoaded) return;
+
+    const mapInstance = map.current;
+    console.log("Updating layer visibility:", layerVisibility);
+
+    try {
+      // Toggle satellite layers
+      const satelliteVisible = layerVisibility.satellite ? "visible" : "none";
+      if (mapInstance.getLayer("kelp-hexagons-fill")) {
+        mapInstance.setLayoutProperty("kelp-hexagons-fill", "visibility", satelliteVisible);
+      }
+      if (mapInstance.getLayer("kelp-hexagons-outline")) {
+        mapInstance.setLayoutProperty("kelp-hexagons-outline", "visibility", satelliteVisible);
+      }
+      if (mapInstance.getLayer("kelp-hexagons-selected")) {
+        mapInstance.setLayoutProperty("kelp-hexagons-selected", "visibility", satelliteVisible);
+      }
+
+      // Toggle drone layers  
+      const droneVisible = layerVisibility.drone ? "visible" : "none";
+      if (mapInstance.getLayer("drone-hexagons-fill")) {
+        mapInstance.setLayoutProperty("drone-hexagons-fill", "visibility", droneVisible);
+      }
+      if (mapInstance.getLayer("drone-hexagons-outline")) {
+        mapInstance.setLayoutProperty("drone-hexagons-outline", "visibility", droneVisible);
+      }
+      if (mapInstance.getLayer("drone-hexagons-labels")) {
+        mapInstance.setLayoutProperty("drone-hexagons-labels", "visibility", droneVisible);
+      }
+
+      // Toggle ACO layers
+      const acoVisible = layerVisibility.aco ? "visible" : "none";
+      if (mapInstance.getLayer("aco-hexagons-fill")) {
+        mapInstance.setLayoutProperty("aco-hexagons-fill", "visibility", acoVisible);
+      }
+      if (mapInstance.getLayer("aco-hexagons-outline")) {
+        mapInstance.setLayoutProperty("aco-hexagons-outline", "visibility", acoVisible);
+      }
+      if (mapInstance.getLayer("aco-hexagons-labels")) {
+        mapInstance.setLayoutProperty("aco-hexagons-labels", "visibility", acoVisible);
+      }
+
+      // Toggle kelp extent layer - only visible with satellite layer
+      const kelpExtentVisible = layerVisibility.satellite ? "visible" : "none";
+      if (mapInstance.getLayer("kelp-extent-outline")) {
+        mapInstance.setLayoutProperty("kelp-extent-outline", "visibility", kelpExtentVisible);
+      }
+
+      console.log("Layer visibility updated successfully");
+    } catch (error) {
+      console.error("Error updating layer visibility:", error);
+    }
+  }, [layerVisibility, isDataLoaded]);
+
+  // Expose layer visibility controls to parent via callback
+  useEffect(() => {
+    if (onLayerVisibilityChange) {
+      const handleVisibilityChange = (visibilityState) => {
+        console.log("Received visibility state:", visibilityState);
+        setLayerVisibility(visibilityState);
+      };
+      
+      // Store the handler so parent can use it
+      onLayerVisibilityChange.current = handleVisibilityChange;
+    }
+  }, [onLayerVisibilityChange]);
 
   // Remove the duplicate useEffect hooks - we'll handle everything in the map load event
 
