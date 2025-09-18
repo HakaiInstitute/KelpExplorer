@@ -1,7 +1,11 @@
 import { Paper, Typography, Box, Divider } from "@mui/material";
 import { kelpColorScale } from "../utils/colorScale";
 
-const Legend = ({ kelpStats, topOffset = 30, selectedDataSource = 'satellite' }) => {
+const Legend = ({
+  kelpStats,
+  topOffset = 30,
+  selectedDataSource = "satellite",
+}) => {
   // Define a cutoff value where colors become mostly purple (20% of typical max)
   // Assuming typical max is around 1.25 million m², 20% would be 250,000 m²
   const cutoffValue = 250000; // 250,000 m² as the cutoff
@@ -43,8 +47,8 @@ const Legend = ({ kelpStats, topOffset = 30, selectedDataSource = 'satellite' })
           </svg>
           <Typography
             variant="subtitle2"
-            sx={{ 
-              fontSize: "0.875rem", 
+            sx={{
+              fontSize: "0.875rem",
               fontWeight: 600,
               color: "text.primary",
               letterSpacing: "0.02em",
@@ -90,8 +94,8 @@ const Legend = ({ kelpStats, topOffset = 30, selectedDataSource = 'satellite' })
             >
               <Typography
                 variant="caption"
-                sx={{ 
-                  position: "absolute", 
+                sx={{
+                  position: "absolute",
                   left: 0,
                   fontSize: "0.75rem",
                   fontWeight: 400,
@@ -119,8 +123,8 @@ const Legend = ({ kelpStats, topOffset = 30, selectedDataSource = 'satellite' })
 
               <Typography
                 variant="caption"
-                sx={{ 
-                  position: "absolute", 
+                sx={{
+                  position: "absolute",
                   right: 0,
                   fontSize: "0.75rem",
                   fontWeight: 400,
@@ -152,21 +156,21 @@ const Legend = ({ kelpStats, topOffset = 30, selectedDataSource = 'satellite' })
       <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
       {/* Kelp Extent Background Section - Maintains space but hides content when not satellite */}
-      <Box 
-        sx={{ 
+      <Box
+        sx={{
           mb: 0,
           minHeight: 40, // Maintain consistent height
-          display: 'flex',
-          alignItems: 'center',
+          display: "flex",
+          alignItems: "center",
         }}
       >
-        <Box 
-          sx={{ 
-            display: "flex", 
+        <Box
+          sx={{
+            display: "flex",
             alignItems: "center",
-            opacity: selectedDataSource === 'satellite' ? 1 : 0,
-            transition: 'opacity 0.3s ease-in-out',
-            pointerEvents: selectedDataSource === 'satellite' ? 'auto' : 'none',
+            opacity: selectedDataSource === "satellite" ? 1 : 0,
+            transition: "opacity 0.3s ease-in-out",
+            pointerEvents: selectedDataSource === "satellite" ? "auto" : "none",
           }}
         >
           <svg
@@ -206,7 +210,7 @@ const Legend = ({ kelpStats, topOffset = 30, selectedDataSource = 'satellite' })
                 mt: 0.25,
               }}
             >
-              (Visible with satellite data)
+              (Extent from 1985 - 2024)
             </Typography>
           </Box>
         </Box>
