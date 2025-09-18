@@ -52,12 +52,14 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
             selectedLayer === "satellite"
               ? "primary.main"
               : "rgba(255, 255, 255, 0.95)",
-          color: selectedLayer === "satellite" ? "white" : "rgba(0, 0, 0, 0.87)",
+          color:
+            selectedLayer === "satellite" ? "white" : "rgba(0, 0, 0, 0.87)",
           backdropFilter: "blur(10px)",
           borderRadius: 2,
           boxShadow: 3,
           border: selectedLayer === "satellite" ? "none" : "1px solid",
-          borderColor: selectedLayer === "satellite" ? "none" : "rgba(0, 0, 0, 0.23)",
+          borderColor:
+            selectedLayer === "satellite" ? "none" : "rgba(0, 0, 0, 0.23)",
           "&:hover": {
             backgroundColor:
               selectedLayer === "satellite"
@@ -69,7 +71,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
       >
         Satellite
       </Button>
-      
+
       <Button
         onClick={() => handleLayerChange("drone")}
         variant={selectedLayer === "drone" ? "contained" : "outlined"}
@@ -86,7 +88,8 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           borderRadius: 2,
           boxShadow: 3,
           border: selectedLayer === "drone" ? "none" : "1px solid",
-          borderColor: selectedLayer === "drone" ? "none" : "rgba(0, 0, 0, 0.23)",
+          borderColor:
+            selectedLayer === "drone" ? "none" : "rgba(0, 0, 0, 0.23)",
           "&:hover": {
             backgroundColor:
               selectedLayer === "drone"
@@ -98,7 +101,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
       >
         Drone
       </Button>
-      
+
       <Button
         onClick={() => handleLayerChange("aco")}
         variant={selectedLayer === "aco" ? "contained" : "outlined"}
@@ -107,7 +110,9 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           py: 1,
           fontWeight: selectedLayer === "aco" ? 600 : 400,
           backgroundColor:
-            selectedLayer === "aco" ? "primary.main" : "rgba(255, 255, 255, 0.95)",
+            selectedLayer === "aco"
+              ? "primary.main"
+              : "rgba(255, 255, 255, 0.95)",
           color: selectedLayer === "aco" ? "white" : "rgba(0, 0, 0, 0.87)",
           backdropFilter: "blur(10px)",
           borderRadius: 2,
