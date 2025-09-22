@@ -6,9 +6,33 @@ const Legend = ({
   topOffset = 30,
   selectedDataSource = "satellite",
 }) => {
-  // Define a cutoff value where colors become mostly purple (20% of typical max)
-  // Assuming typical max is around 1.25 million m², 20% would be 250,000 m²
-  const cutoffValue = 250000; // 250,000 m² as the cutoff
+  // Define cutoff values for each data source
+  const getCutoffValue = () => {
+    switch (selectedDataSource) {
+      case 'drone':
+        return Math.min(kelpStats.max * 0.5, 100000); // 50% of max or 100,000 m² for drone
+      case 'aco':
+        return Math.min(kelpStats.max * 0.5, 200000); // 50% of max or 200,000 m² for ACO
+      case 'satellite':
+      default:
+        return 250000; // 250,000 m² for satellite
+    }
+  };
+
+  const cutoffValue = getCutoffValue();
+
+  // Get appropriate middle value for legend
+  const getMiddleValue = () => {
+    const max = kelpStats.max || 1;
+    switch (selectedDataSource) {
+      case 'drone':
+      case 'aco':
+        return Math.round(max * 0.1); // 10% of max for drone/ACO
+      case 'satellite':
+      default:
+        return Math.round(Math.min(max * 0.03, cutoffValue * 0.15));
+    }
+  };
 
   return (
     <Paper
@@ -116,9 +140,7 @@ const Legend = ({
                   letterSpacing: "0.01em",
                 }}
               >
-                {Math.round(
-                  Math.min(kelpStats.max * 0.03, cutoffValue * 0.15)
-                ).toLocaleString()}
+                {getMiddleValue().toLocaleString()}
               </Typography>
 
               <Typography

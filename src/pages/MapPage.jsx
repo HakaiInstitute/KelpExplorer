@@ -22,9 +22,24 @@ function MapPage() {
   const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const [selectedDataSource, setSelectedDataSource] = useState('satellite'); // Track selected data source
+  const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
+  const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
+
+  // Calculate appropriate stats based on selected data source
+  const getAdjustedStats = () => {
+    switch (selectedDataSource) {
+      case 'drone':
+        return { min: 0, max: droneMaxKelp };
+      case 'aco':
+        return { min: 0, max: acoMaxKelp };
+      case 'satellite':
+      default:
+        return kelpStats;
+    }
+  };
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
@@ -86,7 +101,7 @@ function MapPage() {
       />
 
       {/* Simplified Legend */}
-      <Legend kelpStats={kelpStats} topOffset={200} selectedDataSource={selectedDataSource} />
+      <Legend kelpStats={getAdjustedStats()} topOffset={200} selectedDataSource={selectedDataSource} />
 
       {/* Time Slider */}
       {mapLoaded && (
@@ -116,6 +131,8 @@ function MapPage() {
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChange={layerVisibilityHandlerRef}
+        setDroneMaxKelp={setDroneMaxKelp}
+        setACOMaxKelp={setACOMaxKelp}
       />
 
       {/* Error display */}

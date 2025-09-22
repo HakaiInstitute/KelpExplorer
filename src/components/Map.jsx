@@ -29,6 +29,8 @@ const Map = ({
   selectedYear = 2024,
   setOverallMaxKelp,
   onLayerVisibilityChange,
+  setDroneMaxKelp,  // Add this prop
+  setACOMaxKelp,    // Add this prop
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -897,38 +899,46 @@ const Map = ({
             let acoMinKelp = Infinity;
             let acoMaxKelp = -Infinity;
             
-            // Check the current year's data for all species
-            const acoYearKey = `nKelp_Sum_${selectedYear}`;
-            acoData.features.forEach((feature) => {
-              const props = feature.properties;
-              // Sum all species for the selected year
-              let totalKelp = 0;
-              [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(key => {
-                if (props[key] !== undefined && props[key] !== null) {
-                  totalKelp += props[key];
+            // Check ALL years for ACO data to get overall max
+            for (let year = 2020; year <= 2024; year++) {
+              const acoYearKey = `nKelp_Sum_${year}`;
+              acoData.features.forEach((feature) => {
+                const props = feature.properties;
+                // Sum all species for each year
+                let totalKelp = 0;
+                [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(key => {
+                  if (props[key] !== undefined && props[key] !== null) {
+                    totalKelp += props[key];
+                  }
+                });
+                
+                if (totalKelp > 0) {
+                  if (totalKelp < acoMinKelp) acoMinKelp = totalKelp;
+                  if (totalKelp > acoMaxKelp) acoMaxKelp = totalKelp;
                 }
               });
-              
-              if (totalKelp > 0) {
-                if (totalKelp < acoMinKelp) acoMinKelp = totalKelp;
-                if (totalKelp > acoMaxKelp) acoMaxKelp = totalKelp;
-              }
-            });
+            }
             
             // Fallback if no data found
             if (acoMinKelp === Infinity) acoMinKelp = 0;
             if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
             
-            console.log("ACO kelp range:", acoMinKelp, "-", acoMaxKelp);
+            console.log("Overall ACO kelp range:", acoMinKelp, "-", acoMaxKelp);
             
-            // Create color scale for ACO data
+            // Store ACO max for legend (converted to m²)
+            if (setACOMaxKelp) {
+              setACOMaxKelp(acoMaxKelp * 900); // Convert to m²
+            }
+            
+            // Create color scale for ACO data using overall max
             const acoColorSteps = createColorSteps(acoMaxKelp);
             
-            // Add total kelp sum as a property for visualization
+            // Add total kelp sum for current year as a property for visualization
+            const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
             acoData.features.forEach(feature => {
               const props = feature.properties;
               let totalKelp = 0;
-              [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(key => {
+              [`${currentACOYearKey}_Macro`, `${currentACOYearKey}_Nereo`].forEach(key => {
                 if (props[key] !== undefined && props[key] !== null) {
                   totalKelp += props[key];
                 }
@@ -1220,38 +1230,46 @@ const Map = ({
             let droneMinKelp = Infinity;
             let droneMaxKelp = -Infinity;
             
-            // Check the current year's data for all species
-            const droneYearKey = `nKelp_Sum_${selectedYear}`;
-            droneData.features.forEach((feature) => {
-              const props = feature.properties;
-              // Sum all species for the selected year
-              let totalKelp = 0;
-              [`${droneYearKey}_Macro`, `${droneYearKey}_Nereo`, `${droneYearKey}_Mixed`].forEach(key => {
-                if (props[key] !== undefined && props[key] !== null) {
-                  totalKelp += props[key];
+            // Check ALL years for drone data to get overall max
+            for (let year = 2015; year <= 2024; year++) {
+              const droneYearKey = `nKelp_Sum_${year}`;
+              droneData.features.forEach((feature) => {
+                const props = feature.properties;
+                // Sum all species for each year
+                let totalKelp = 0;
+                [`${droneYearKey}_Macro`, `${droneYearKey}_Nereo`, `${droneYearKey}_Mixed`].forEach(key => {
+                  if (props[key] !== undefined && props[key] !== null) {
+                    totalKelp += props[key];
+                  }
+                });
+                
+                if (totalKelp > 0) {
+                  if (totalKelp < droneMinKelp) droneMinKelp = totalKelp;
+                  if (totalKelp > droneMaxKelp) droneMaxKelp = totalKelp;
                 }
               });
-              
-              if (totalKelp > 0) {
-                if (totalKelp < droneMinKelp) droneMinKelp = totalKelp;
-                if (totalKelp > droneMaxKelp) droneMaxKelp = totalKelp;
-              }
-            });
+            }
             
             // Fallback if no data found
             if (droneMinKelp === Infinity) droneMinKelp = 0;
             if (droneMaxKelp === -Infinity) droneMaxKelp = 1;
             
-            console.log("Drone kelp range:", droneMinKelp, "-", droneMaxKelp);
+            console.log("Overall drone kelp range:", droneMinKelp, "-", droneMaxKelp);
             
-            // Create color scale for drone data
+            // Store drone max for legend (converted to m²)
+            if (setDroneMaxKelp) {
+              setDroneMaxKelp(droneMaxKelp * 900); // Convert to m²
+            }
+            
+            // Create color scale for drone data using overall max
             const droneColorSteps = createColorSteps(droneMaxKelp);
             
-            // Add total kelp sum as a property for visualization
+            // Add total kelp sum for current year as a property for visualization
+            const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
             droneData.features.forEach(feature => {
               const props = feature.properties;
               let totalKelp = 0;
-              [`${droneYearKey}_Macro`, `${droneYearKey}_Nereo`, `${droneYearKey}_Mixed`].forEach(key => {
+              [`${currentDroneYearKey}_Macro`, `${currentDroneYearKey}_Nereo`, `${currentDroneYearKey}_Mixed`].forEach(key => {
                 if (props[key] !== undefined && props[key] !== null) {
                   totalKelp += props[key];
                 }
