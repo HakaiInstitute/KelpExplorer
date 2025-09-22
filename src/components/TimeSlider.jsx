@@ -110,6 +110,55 @@ const TimeSlider = ({
           }
         }
       }
+
+      // Update ACO hexagons based on selected year
+      if (map.getLayer("aco-hexagons-fill")) {
+        // Get the source data to update total kelp values
+        const acoSource = map.getSource("aco-hexagons");
+        if (acoSource && acoSource._data) {
+          const acoData = acoSource._data;
+          
+          // Calculate total kelp for each feature for the selected year
+          let acoMaxKelp = 0;
+          acoData.features.forEach(feature => {
+            const props = feature.properties;
+            let totalKelp = 0;
+            
+            // Sum all species for the selected year
+            const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
+            const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
+            
+            if (props[macroKey] !== undefined && props[macroKey] !== null) {
+              totalKelp += props[macroKey];
+            }
+            if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
+              totalKelp += props[nereoKey];
+            }
+            
+            // Store the total for visualization
+            props[`totalKelp_${selectedYear}`] = totalKelp;
+            
+            if (totalKelp > acoMaxKelp) {
+              acoMaxKelp = totalKelp;
+            }
+          });
+          
+          // Update the source with modified data
+          acoSource.setData(acoData);
+          
+          // Create new color scale for ACO data
+          if (acoMaxKelp > 0) {
+            const acoColorSteps = createColorSteps(acoMaxKelp);
+            
+            // Update the ACO layer color based on the selected year's total
+            map.setPaintProperty("aco-hexagons-fill", "fill-color", [
+              "step",
+              ["get", `totalKelp_${selectedYear}`],
+              ...acoColorSteps,
+            ]);
+          }
+        }
+      }
     };
 
     // Try to update immediately

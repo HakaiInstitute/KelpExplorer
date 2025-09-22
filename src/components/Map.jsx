@@ -370,23 +370,57 @@ const Map = ({
           console.error("Error loading drone hexagon data:", error);
         }
 
-        // Load ACO (airplane) kelp area data
-        let parsedACOData = null;
+        // Load ACO hexagon data with aggregated kelp data
+        let acoHexagonData = null;
+        let parsedACOData = [];
         try {
-          const acoDataResponse = await fetch(
-            `${import.meta.env.BASE_URL}aco_yearly_averaged_kelp_data.csv`
+          const acoResponse = await fetch(
+            `${import.meta.env.BASE_URL}ACO_1km2_Hexagons_kelpaggregated_V3.geojson`
           );
-          const acoDataText = await acoDataResponse.text();
-          parsedACOData = d3.csvParse(acoDataText, (d) => ({
-            year: +d.year,
-            Regn_name: d.Regn_name,
-            species: d.species,
-            avg_area: +d.avg_area,
-            low_data_flag: d.low_data_flag,
-          }));
+          acoHexagonData = await acoResponse.json();
+          console.log("Loaded new ACO data with", acoHexagonData.features?.length, "features");
+          
+          // Extract yearly kelp data from the hexagons for the sidebar
+          // Using GRID_ID as the region identifier since Regn_name doesn't exist
+          const acoDataByGrid = [];
+          
+          acoHexagonData.features.forEach((feature) => {
+            const props = feature.properties;
+            const gridId = props.GRID_ID || "Unknown Grid";
+            
+            // Extract data for each year and species
+            for (let year = 2020; year <= 2024; year++) {
+              const macroKey = `nKelp_Sum_${year}_Macro`;
+              const nereoKey = `nKelp_Sum_${year}_Nereo`;
+              
+              // Convert pixel values to m² (1 pixel = 900 m²)
+              if (props[macroKey] !== undefined && props[macroKey] > 0) {
+                acoDataByGrid.push({
+                  year: year,
+                  Regn_name: gridId, // Use GRID_ID as Regn_name for compatibility
+                  species: "Macro",
+                  avg_area: props[macroKey] * 900, // Convert to m²
+                  low_data_flag: "",
+                });
+              }
+              
+              if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
+                acoDataByGrid.push({
+                  year: year,
+                  Regn_name: gridId, // Use GRID_ID as Regn_name for compatibility
+                  species: "Nereo",
+                  avg_area: props[nereoKey] * 900, // Convert to m²
+                  low_data_flag: "",
+                });
+              }
+            }
+          });
+          
+          parsedACOData = acoDataByGrid;
           setACOKelpData(parsedACOData);
+          console.log("Extracted", parsedACOData.length, "ACO data records");
         } catch (error) {
-          console.error("Error loading ACO kelp data:", error);
+          console.error("Error loading ACO hexagon data:", error);
         }
 
         // Load and add the kelp hexagon data
@@ -834,17 +868,13 @@ const Map = ({
           // Now that bounds are set, show the map
           setIsDataLoaded(true);
 
-          // Load and add ACO (airplane) hexagon data
+          // Load and add ACO (airplane) hexagon data (using the already loaded data)
           try {
-            console.log("Loading ACO hexagon data...");
-            const acoResponse = await fetch(
-              `${import.meta.env.BASE_URL}ACO_1km_Hexagons.json`
-            );
-            const acoData = await acoResponse.json();
-            console.log(
-              "ACO hexagon data loaded, features count:",
-              acoData.features?.length
-            );
+            console.log("Using already loaded ACO hexagon data...");
+            const acoData = acoHexagonData;
+            if (!acoData) {
+              throw new Error("ACO data was not loaded properly");
+            }
 
             // Add a unique ID property to each feature
             if (acoData.features) {
@@ -863,25 +893,67 @@ const Map = ({
             });
             console.log("ACO hexagons source added");
 
-            // Add a fill layer for the ACO hexagons
+            // Calculate min/max for ACO data color scale
+            let acoMinKelp = Infinity;
+            let acoMaxKelp = -Infinity;
+            
+            // Check the current year's data for all species
+            const acoYearKey = `nKelp_Sum_${selectedYear}`;
+            acoData.features.forEach((feature) => {
+              const props = feature.properties;
+              // Sum all species for the selected year
+              let totalKelp = 0;
+              [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(key => {
+                if (props[key] !== undefined && props[key] !== null) {
+                  totalKelp += props[key];
+                }
+              });
+              
+              if (totalKelp > 0) {
+                if (totalKelp < acoMinKelp) acoMinKelp = totalKelp;
+                if (totalKelp > acoMaxKelp) acoMaxKelp = totalKelp;
+              }
+            });
+            
+            // Fallback if no data found
+            if (acoMinKelp === Infinity) acoMinKelp = 0;
+            if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
+            
+            console.log("ACO kelp range:", acoMinKelp, "-", acoMaxKelp);
+            
+            // Create color scale for ACO data
+            const acoColorSteps = createColorSteps(acoMaxKelp);
+            
+            // Add total kelp sum as a property for visualization
+            acoData.features.forEach(feature => {
+              const props = feature.properties;
+              let totalKelp = 0;
+              [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(key => {
+                if (props[key] !== undefined && props[key] !== null) {
+                  totalKelp += props[key];
+                }
+              });
+              props[`totalKelp_${selectedYear}`] = totalKelp;
+            });
+            
+            // Add a fill layer for the ACO hexagons with color scale
             map.current.addLayer({
               id: "aco-hexagons-fill",
               type: "fill",
               source: "aco-hexagons",
               paint: {
-                "fill-color": "#8b4789", // Purple color for ACO areas
-                "fill-opacity": [
-                  "case",
-                  ["boolean", ["feature-state", "hover"], false],
-                  0.6, // hover opacity
-                  0.2, // default visible with low opacity
+                "fill-color": [
+                  "step",
+                  ["get", `totalKelp_${selectedYear}`],
+                  ...acoColorSteps
                 ],
+                "fill-opacity": 0.7,
               },
               layout: {
                 visibility: "none", // Start hidden
               },
             });
-            console.log("ACO hexagons fill layer added");
+            console.log("ACO hexagons fill layer added with color scale");
 
             // Add an outline layer for the ACO hexagons
             map.current.addLayer({
@@ -982,13 +1054,41 @@ const Map = ({
 
                 // Show popup with ACO polygon properties
                 const properties = feature.properties;
-
                 const coordinates = e.lngLat;
-                const html = `
-                  <div style="padding: 8px; background: #f4ebf4;">
-                    <h4 style="margin: 0 0 4px 0; color: #8b4789;">Airplane Survey Area</h4>
-                    <div style="font-weight: 500;">${properties.Regn_name}</div>
+                const currentYear = selectedYearRef.current;
                 
+                // Calculate total kelp for the current year
+                let totalKelp = 0;
+                const species = [];
+                
+                const macroKey = `nKelp_Sum_${currentYear}_Macro`;
+                const nereoKey = `nKelp_Sum_${currentYear}_Nereo`;
+                
+                if (properties[macroKey] > 0) {
+                  totalKelp += properties[macroKey];
+                  species.push(`Macro: ${(properties[macroKey] * 900).toFixed(0)} m²`);
+                }
+                if (properties[nereoKey] > 0) {
+                  totalKelp += properties[nereoKey];
+                  species.push(`Nereo: ${(properties[nereoKey] * 900).toFixed(0)} m²`);
+                }
+                
+                const areaM2 = totalKelp * 900; // Convert pixels to m²
+                
+                const html = `
+                  <div style="padding: 10px; background: #f4ebf4;">
+                    <h4 style="margin: 0 0 8px 0; color: #8b4789;">Airplane Survey ${currentYear}</h4>
+                    <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">
+                      ${properties.GRID_ID || "Unknown Area"}
+                    </div>
+                    ${totalKelp > 0 ? `
+                      <div style="font-size: 18px; font-weight: bold; color: #8b4789; margin-bottom: 4px;">
+                        ${areaM2.toLocaleString()} m² total
+                      </div>
+                      ${species.length > 0 ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>` : ""}
+                    ` : `
+                      <div style="font-size: 14px; color: #666;">No kelp data for ${currentYear}</div>
+                    `}
                   </div>
                 `;
 
@@ -999,7 +1099,7 @@ const Map = ({
               }
             });
 
-            map.current.on("mouseleave", "aco-polygons-fill", () => {
+            map.current.on("mouseleave", "aco-hexagons-fill", () => {
               map.current.getCanvas().style.cursor = "";
 
               if (hoveredACOId !== null) {
@@ -1012,8 +1112,8 @@ const Map = ({
               acoPopup.remove();
             });
 
-            // Add click handler for ACO polygons
-            map.current.on("click", "aco-polygons-fill", (e) => {
+            // Add click handler for ACO hexagons
+            map.current.on("click", "aco-hexagons-fill", (e) => {
               if (e.features.length > 0) {
                 const feature = e.features[0];
                 const featureId = feature.properties._featureId;
@@ -1047,7 +1147,7 @@ const Map = ({
                 // Set new selection
                 selectedACOId = featureId;
                 map.current.setFeatureState(
-                  { source: "aco-polygons", id: selectedACOId },
+                  { source: "aco-hexagons", id: selectedACOId },
                   { selected: true }
                 );
 
@@ -1070,8 +1170,11 @@ const Map = ({
                   offset: [150, 0], // Offset 150px to the right to avoid sidebar
                 });
 
-                const regionName = feature.properties.Regn_name || "Unknown";
-                setSelectedACOPolygon({ regionName });
+                const regionName = feature.properties.GRID_ID || "Unknown";
+                setSelectedACOPolygon({ 
+                  regionName,
+                  properties: feature.properties 
+                });
                 setSelectedHexagon(null);
                 setSelectedDronePolygon(null);
                 setSidebarType("aco");
@@ -1183,7 +1286,7 @@ const Map = ({
               filter: ["==", ["get", "_featureId"], -1], // Start with no features
               paint: {
                 "fill-color": "#ff6b35",
-                "fill-opacity": 0.6,
+                "fill-opacity": 0.9, // Higher opacity for hover
               },
               layout: {
                 visibility: "none", // Start hidden
@@ -1272,8 +1375,13 @@ const Map = ({
                 const featureId = feature.properties._featureId;
                 console.log("Drone hover: Feature ID =", featureId);
 
-                // Update the filter to show only the hovered hexagon
+                // Update the hover layer visibility and filter
                 if (featureId !== null && featureId !== undefined) {
+                  // Make hover layer visible
+                  if (map.current.getLayoutProperty("drone-hexagons-hover", "visibility") === "none") {
+                    map.current.setLayoutProperty("drone-hexagons-hover", "visibility", "visible");
+                  }
+                  // Set filter to show only hovered hexagon
                   map.current.setFilter("drone-hexagons-hover", [
                     "==",
                     ["get", "_featureId"],
@@ -1333,6 +1441,10 @@ const Map = ({
                 ["get", "_featureId"],
                 -1,
               ]);
+              // Hide the hover layer
+              if (map.current.getLayoutProperty("drone-hexagons-hover", "visibility") === "visible") {
+                map.current.setLayoutProperty("drone-hexagons-hover", "visibility", "none");
+              }
               dronePopup.remove();
             });
 
