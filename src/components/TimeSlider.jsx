@@ -58,30 +58,57 @@ const TimeSlider = ({
         ]);
       }
 
-      // Update drone polygons based on whether they have data for this year
+      // Update drone hexagons based on selected year
       if (map.getLayer("drone-hexagons-fill")) {
-        // Get all drone sites that have data for the selected year
-        const sitesWithData = new Set(
-          droneKelpData
-            ?.filter((d) => d.year === selectedYear)
-            .map((d) => d.siteName) || []
-        );
-
-        // Update fill opacity - 0 for no data (outline only), 0.3 for has data
-        map.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
-          "case",
-          ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
-          0.0, // Has data for this year
-          0, // No data for this year - outline only
-        ]);
-
-        // Update outline to show dashed style for sites without data
-        map.setPaintProperty("drone-hexagons-outline", "line-dasharray", [
-          "case",
-          ["in", ["get", "siteName"], ["literal", Array.from(sitesWithData)]],
-          ["literal", [1, 0]], // Solid line for sites with data
-          ["literal", [1, 0]], // Dashed line for sites without data
-        ]);
+        // Get the source data to update total kelp values
+        const source = map.getSource("drone-hexagons");
+        if (source && source._data) {
+          const droneData = source._data;
+          
+          // Calculate total kelp for each feature for the selected year
+          let droneMaxKelp = 0;
+          droneData.features.forEach(feature => {
+            const props = feature.properties;
+            let totalKelp = 0;
+            
+            // Sum all species for the selected year
+            const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
+            const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
+            const mixedKey = `nKelp_Sum_${selectedYear}_Mixed`;
+            
+            if (props[macroKey] !== undefined && props[macroKey] !== null) {
+              totalKelp += props[macroKey];
+            }
+            if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
+              totalKelp += props[nereoKey];
+            }
+            if (props[mixedKey] !== undefined && props[mixedKey] !== null) {
+              totalKelp += props[mixedKey];
+            }
+            
+            // Store the total for visualization
+            props[`totalKelp_${selectedYear}`] = totalKelp;
+            
+            if (totalKelp > droneMaxKelp) {
+              droneMaxKelp = totalKelp;
+            }
+          });
+          
+          // Update the source with modified data
+          source.setData(droneData);
+          
+          // Create new color scale for drone data
+          if (droneMaxKelp > 0) {
+            const droneColorSteps = createColorSteps(droneMaxKelp);
+            
+            // Update the drone layer color based on the selected year's total
+            map.setPaintProperty("drone-hexagons-fill", "fill-color", [
+              "step",
+              ["get", `totalKelp_${selectedYear}`],
+              ...droneColorSteps,
+            ]);
+          }
+        }
       }
     };
 
