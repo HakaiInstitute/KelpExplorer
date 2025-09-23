@@ -101,7 +101,7 @@ function MapPage() {
       />
 
       {/* Simplified Legend */}
-      <Legend kelpStats={getAdjustedStats()} topOffset={200} selectedDataSource={selectedDataSource} />
+      <Legend kelpStats={getAdjustedStats()} topOffset={200} selectedDataSource={selectedDataSource} selectedYear={selectedYear} />
 
       {/* Time Slider */}
       {mapLoaded && (

@@ -11,8 +11,8 @@ const Legend = ({
   const getMaxValue = () => {
     const max = kelpStats.max || 1;
     switch (selectedDataSource) {
-      case 'drone':
-      case 'aco':
+      case "drone":
+      case "aco":
         // For drone/ACO, show the actual max value (rounded to nice number)
         if (max > 100000) {
           return Math.ceil(max / 10000) * 10000; // Round up to nearest 10,000
@@ -23,7 +23,7 @@ const Legend = ({
         } else {
           return Math.ceil(max / 100) * 100; // Round up to nearest 100
         }
-      case 'satellite':
+      case "satellite":
       default:
         // For satellite, use cutoff value (250,000 m²)
         return 250000;
@@ -31,11 +31,11 @@ const Legend = ({
   };
 
   const maxValue = getMaxValue();
-  const showGreaterThan = selectedDataSource === 'satellite'; // Only show ">" for satellite
+  const showGreaterThan = selectedDataSource === "satellite"; // Only show ">" for satellite
 
   // Get appropriate middle value for legend
   const getMiddleValue = () => {
-    if (selectedDataSource === 'drone' || selectedDataSource === 'aco') {
+    if (selectedDataSource === "drone" || selectedDataSource === "aco") {
       // For drone/ACO, show value at 50% of the range
       return Math.round(maxValue * 0.5);
     } else {
@@ -88,7 +88,7 @@ const Legend = ({
               letterSpacing: "0.02em",
             }}
           >
-            Kelp Area ({selectedYear})
+            Kelp Area {selectedYear}
           </Typography>
         </Box>
 
@@ -102,8 +102,9 @@ const Legend = ({
                 // Create gradient with reversed Viridis (yellow to purple)
                 // For satellite: compact scale stopping at 20% of max (where it's mostly purple)
                 // For drone/ACO: full scale to actual max with appropriate transformation
-                background: selectedDataSource === 'satellite' 
-                  ? `linear-gradient(to right, 
+                background:
+                  selectedDataSource === "satellite"
+                    ? `linear-gradient(to right, 
                       #ffffff 0%, 
                       ${kelpColorScale(0.0001)} 2%, 
                       ${kelpColorScale(0.0005)} 5%, 
@@ -114,7 +115,7 @@ const Legend = ({
                       ${kelpColorScale(0.05)} 60%, 
                       ${kelpColorScale(0.1)} 80%, 
                       ${kelpColorScale(0.2)} 100%)`
-                  : `linear-gradient(to right, 
+                    : `linear-gradient(to right, 
                       #ffffff 0%, 
                       ${kelpColorScale(0.05, selectedDataSource)} 10%, 
                       ${kelpColorScale(0.15, selectedDataSource)} 20%, 
@@ -177,7 +178,8 @@ const Legend = ({
                   letterSpacing: "0.01em",
                 }}
               >
-                {showGreaterThan ? '>' : ''}{maxValue.toLocaleString()}
+                {showGreaterThan ? ">" : ""}
+                {maxValue.toLocaleString()}
               </Typography>
             </Box>
             {/* Add unit label */}

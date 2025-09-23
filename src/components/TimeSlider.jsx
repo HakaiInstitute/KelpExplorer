@@ -18,14 +18,35 @@ const TimeSlider = ({
   droneKelpData,
   selectedYear,
   setSelectedYear,
-  overallMaxKelp, // Add this prop
+  overallMaxKelp,
+  selectedDataSource, // Add this prop
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
 
-  // Year range for the slider (matching your hexagon data range)
-  const minYear = 1985;
-  const maxYear = 2024;
+  // Define year ranges for each data source
+  const getYearRange = () => {
+    switch (selectedDataSource) {
+      case 'drone':
+        return { minYear: 2015, maxYear: 2024 }; // Drone data starts from 2015
+      case 'aco':
+        return { minYear: 2020, maxYear: 2024 }; // ACO data starts from 2020
+      case 'satellite':
+      default:
+        return { minYear: 1985, maxYear: 2024 }; // Satellite has full range
+    }
+  };
+
+  const { minYear, maxYear } = getYearRange();
+
+  // Adjust selected year when data source changes
+  useEffect(() => {
+    if (selectedYear < minYear) {
+      setSelectedYear(minYear);
+    } else if (selectedYear > maxYear) {
+      setSelectedYear(maxYear);
+    }
+  }, [selectedDataSource, minYear, maxYear, selectedYear, setSelectedYear]);
 
   // Extract years that have drone data
   useEffect(() => {
@@ -208,18 +229,44 @@ const TimeSlider = ({
     setIsPlaying(false);
   };
 
-  // Custom marks for the slider - show labels every 5 years
-  const marks = [
-    { value: 1985, label: "1985" },
-    { value: 1990, label: "1990" },
-    { value: 1995, label: "1995" },
-    { value: 2000, label: "2000" },
-    { value: 2005, label: "2005" },
-    { value: 2010, label: "2010" },
-    { value: 2015, label: "2015" },
-    { value: 2020, label: "2020" },
-    { value: 2024, label: "2024" },
-  ];
+  // Custom marks for the slider - dynamically adjust based on data source
+  const getMarks = () => {
+    if (selectedDataSource === 'aco') {
+      // ACO has only 5 years of data
+      return [
+        { value: 2020, label: "2020" },
+        { value: 2021, label: "2021" },
+        { value: 2022, label: "2022" },
+        { value: 2023, label: "2023" },
+        { value: 2024, label: "2024" },
+      ];
+    } else if (selectedDataSource === 'drone') {
+      // Drone data from 2015-2024
+      return [
+        { value: 2015, label: "2015" },
+        { value: 2017, label: "2017" },
+        { value: 2019, label: "2019" },
+        { value: 2021, label: "2021" },
+        { value: 2023, label: "2023" },
+        { value: 2024, label: "2024" },
+      ];
+    } else {
+      // Satellite has full range
+      return [
+        { value: 1985, label: "1985" },
+        { value: 1990, label: "1990" },
+        { value: 1995, label: "1995" },
+        { value: 2000, label: "2000" },
+        { value: 2005, label: "2005" },
+        { value: 2010, label: "2010" },
+        { value: 2015, label: "2015" },
+        { value: 2020, label: "2020" },
+        { value: 2024, label: "2024" },
+      ];
+    }
+  };
+
+  const marks = getMarks();
 
   function getAriaValueText(value) {
     return `Year ${value}`;
@@ -243,7 +290,7 @@ const TimeSlider = ({
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
         {/* Play controls */}
-        <Box sx={{ display: "flex", gap: 0.5 }}>
+        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
             <IconButton size="small" onClick={handlePlayPause} color="primary">
               {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
@@ -301,7 +348,21 @@ const TimeSlider = ({
           />
         </Box>
 
-        {/* Data availability indicator */}
+        {/* Data source indicator */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Typography 
+          variant="caption" 
+          sx={{ 
+            fontSize: '0.75rem',
+            color: 'text.secondary',
+            fontStyle: 'italic'
+          }}
+        >
+          {selectedDataSource === 'drone' && 'Drone data: 2015-2024'}
+          {selectedDataSource === 'aco' && 'Airplane data: 2020-2024'}
+          {selectedDataSource === 'satellite' && 'Satellite data: 1985-2024'}
+        </Typography>
+      </Box>
       </Box>
 
       {/* Legend for temporal data */}

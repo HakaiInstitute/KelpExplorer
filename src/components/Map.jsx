@@ -29,8 +29,8 @@ const Map = ({
   selectedYear = 2024,
   setOverallMaxKelp,
   onLayerVisibilityChange,
-  setDroneMaxKelp,  // Add this prop
-  setACOMaxKelp,    // Add this prop
+  setDroneMaxKelp, // Add this prop
+  setACOMaxKelp, // Add this prop
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -273,7 +273,11 @@ const Map = ({
             console.error("Source ID:", e.sourceId);
 
             // Check if it's a style loading error specifically
-            if (e.error && (e.error.message?.includes('Failed to fetch') || e.error.status === 0)) {
+            if (
+              e.error &&
+              (e.error.message?.includes("Failed to fetch") ||
+                e.error.status === 0)
+            ) {
               console.error("Style loading network error - possibly temporary");
               // For style loading errors, don't immediately show error to user
               // as these often resolve on retry
@@ -316,25 +320,31 @@ const Map = ({
         let parsedDroneData = [];
         try {
           const droneResponse = await fetch(
-            `${import.meta.env.BASE_URL}Drone_200k_m2_Hexagons_kelpaggregated_V3.geojson`
+            `${
+              import.meta.env.BASE_URL
+            }Drone_200k_m2_Hexagons_kelpaggregated_V3.geojson`
           );
           droneHexagonData = await droneResponse.json();
-          console.log("Loaded new drone data with", droneHexagonData.features?.length, "features");
-          
+          console.log(
+            "Loaded new drone data with",
+            droneHexagonData.features?.length,
+            "features"
+          );
+
           // Extract yearly kelp data from the hexagons for the sidebar
           const droneDataByYearSite = [];
-          
+
           droneHexagonData.features.forEach((feature) => {
             const props = feature.properties;
             const siteName = props.siteName || props.siteName_1;
-            
+
             if (siteName) {
               // Extract data for each year and species
               for (let year = 2015; year <= 2024; year++) {
                 const macroKey = `nKelp_Sum_${year}_Macro`;
                 const nereoKey = `nKelp_Sum_${year}_Nereo`;
                 const mixedKey = `nKelp_Sum_${year}_Mixed`;
-                
+
                 if (props[macroKey] !== undefined && props[macroKey] > 0) {
                   droneDataByYearSite.push({
                     year: year,
@@ -343,7 +353,7 @@ const Map = ({
                     avg_area: props[macroKey], // Already in m², no conversion needed
                   });
                 }
-                
+
                 if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
                   droneDataByYearSite.push({
                     year: year,
@@ -352,7 +362,7 @@ const Map = ({
                     avg_area: props[nereoKey], // Already in m², no conversion needed
                   });
                 }
-                
+
                 if (props[mixedKey] !== undefined && props[mixedKey] > 0) {
                   droneDataByYearSite.push({
                     year: year,
@@ -364,10 +374,14 @@ const Map = ({
               }
             }
           });
-          
+
           parsedDroneData = droneDataByYearSite;
           setDroneKelpData(parsedDroneData);
-          console.log("Extracted", parsedDroneData.length, "drone data records");
+          console.log(
+            "Extracted",
+            parsedDroneData.length,
+            "drone data records"
+          );
         } catch (error) {
           console.error("Error loading drone hexagon data:", error);
         }
@@ -377,24 +391,30 @@ const Map = ({
         let parsedACOData = [];
         try {
           const acoResponse = await fetch(
-            `${import.meta.env.BASE_URL}ACO_1km2_Hexagons_kelpaggregated_V3.geojson`
+            `${
+              import.meta.env.BASE_URL
+            }ACO_1km2_Hexagons_kelpaggregated_V3.geojson`
           );
           acoHexagonData = await acoResponse.json();
-          console.log("Loaded new ACO data with", acoHexagonData.features?.length, "features");
-          
+          console.log(
+            "Loaded new ACO data with",
+            acoHexagonData.features?.length,
+            "features"
+          );
+
           // Extract yearly kelp data from the hexagons for the sidebar
           // Using GRID_ID as the region identifier since Regn_name doesn't exist
           const acoDataByGrid = [];
-          
+
           acoHexagonData.features.forEach((feature) => {
             const props = feature.properties;
             const gridId = props.GRID_ID || "Unknown Grid";
-            
+
             // Extract data for each year and species
             for (let year = 2020; year <= 2024; year++) {
               const macroKey = `nKelp_Sum_${year}_Macro`;
               const nereoKey = `nKelp_Sum_${year}_Nereo`;
-              
+
               // Values are already in m², no conversion needed
               if (props[macroKey] !== undefined && props[macroKey] > 0) {
                 acoDataByGrid.push({
@@ -405,7 +425,7 @@ const Map = ({
                   low_data_flag: "",
                 });
               }
-              
+
               if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
                 acoDataByGrid.push({
                   year: year,
@@ -417,7 +437,7 @@ const Map = ({
               }
             }
           });
-          
+
           parsedACOData = acoDataByGrid;
           setACOKelpData(parsedACOData);
           console.log("Extracted", parsedACOData.length, "ACO data records");
@@ -430,7 +450,7 @@ const Map = ({
           const response = await fetch(
             `${
               import.meta.env.BASE_URL
-            }HexGrid_CentralCoast10k_annual_20250805.json`
+            }Landsat_kelp_extent_HexagonsV4_correctHeaders.geojson`
           );
           const kelpData = await response.json();
 
@@ -899,7 +919,7 @@ const Map = ({
             // Note: ACO data is stored in m², but color scale needs pixels
             let acoMinKelp = Infinity;
             let acoMaxKelp = -Infinity;
-            
+
             // Check ALL years for ACO data to get overall max
             for (let year = 2020; year <= 2024; year++) {
               const acoYearKey = `nKelp_Sum_${year}`;
@@ -907,41 +927,53 @@ const Map = ({
                 const props = feature.properties;
                 // Sum all species for each year (values are in m²)
                 let totalKelpM2 = 0;
-                [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(key => {
-                  if (props[key] !== undefined && props[key] !== null) {
-                    totalKelpM2 += props[key];
+                [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(
+                  (key) => {
+                    if (props[key] !== undefined && props[key] !== null) {
+                      totalKelpM2 += props[key];
+                    }
                   }
-                });
-                
+                );
+
                 if (totalKelpM2 > 0) {
                   // Convert m² to pixels for color scale
                   const totalKelpPixels = totalKelpM2 / 900;
-                  if (totalKelpPixels < acoMinKelp) acoMinKelp = totalKelpPixels;
-                  if (totalKelpPixels > acoMaxKelp) acoMaxKelp = totalKelpPixels;
+                  if (totalKelpPixels < acoMinKelp)
+                    acoMinKelp = totalKelpPixels;
+                  if (totalKelpPixels > acoMaxKelp)
+                    acoMaxKelp = totalKelpPixels;
                 }
               });
             }
-            
+
             // Fallback if no data found
             if (acoMinKelp === Infinity) acoMinKelp = 0;
             if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
-            
-            console.log("Overall ACO kelp range (pixels):", acoMinKelp, "-", acoMaxKelp);
-            
+
+            console.log(
+              "Overall ACO kelp range (pixels):",
+              acoMinKelp,
+              "-",
+              acoMaxKelp
+            );
+
             // Store ACO max for legend (in m²)
             if (setACOMaxKelp) {
               setACOMaxKelp(acoMaxKelp * 900); // Convert back to m² for legend
             }
-            
+
             // Create color scale for ACO data using pixel counts
-            const acoColorSteps = createColorSteps(acoMaxKelp, 'aco');
-            
+            const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
+
             // Add total kelp sum for current year as a property for visualization
             const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
-            acoData.features.forEach(feature => {
+            acoData.features.forEach((feature) => {
               const props = feature.properties;
               let totalKelpM2 = 0;
-              [`${currentACOYearKey}_Macro`, `${currentACOYearKey}_Nereo`].forEach(key => {
+              [
+                `${currentACOYearKey}_Macro`,
+                `${currentACOYearKey}_Nereo`,
+              ].forEach((key) => {
                 if (props[key] !== undefined && props[key] !== null) {
                   totalKelpM2 += props[key];
                 }
@@ -949,7 +981,7 @@ const Map = ({
               // Store as pixels for color mapping
               props[`totalKelp_${selectedYear}`] = totalKelpM2 / 900;
             });
-            
+
             // Add a fill layer for the ACO hexagons with color scale
             map.current.addLayer({
               id: "aco-hexagons-fill",
@@ -959,7 +991,7 @@ const Map = ({
                 "fill-color": [
                   "step",
                   ["get", `totalKelp_${selectedYear}`],
-                  ...acoColorSteps
+                  ...acoColorSteps,
                 ],
                 "fill-opacity": 0.7,
               },
@@ -1070,41 +1102,55 @@ const Map = ({
                 const properties = feature.properties;
                 const coordinates = e.lngLat;
                 const currentYear = selectedYearRef.current;
-                
+
                 // Calculate total kelp for the current year
                 let totalKelp = 0;
                 const species = [];
-                
+
                 const macroKey = `nKelp_Sum_${currentYear}_Macro`;
                 const nereoKey = `nKelp_Sum_${currentYear}_Nereo`;
-                
+
                 if (properties[macroKey] > 0) {
                   totalKelp += properties[macroKey];
                   const macroM2 = properties[macroKey]; // Already in m²
-                  species.push(`Macro: ${Math.round(macroM2).toLocaleString()} m²`);
+                  species.push(
+                    `Macro: ${Math.round(macroM2).toLocaleString()} m²`
+                  );
                 }
                 if (properties[nereoKey] > 0) {
                   totalKelp += properties[nereoKey];
                   const nereoM2 = properties[nereoKey]; // Already in m²
-                  species.push(`Nereo: ${Math.round(nereoM2).toLocaleString()} m²`);
+                  species.push(
+                    `Nereo: ${Math.round(nereoM2).toLocaleString()} m²`
+                  );
                 }
-                
+
                 const areaM2 = totalKelp; // Already in m²
-                
+
                 const html = `
                   <div style="padding: 10px; background: #f4ebf4;">
                     <h4 style="margin: 0 0 8px 0; color: #8b4789;">Airplane Survey ${currentYear}</h4>
                     <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">
                       ${properties.GRID_ID || "Unknown Area"}
                     </div>
-                    ${totalKelp > 0 ? `
+                    ${
+                      totalKelp > 0
+                        ? `
                       <div style="font-size: 18px; font-weight: bold; color: #8b4789; margin-bottom: 4px;">
                         ${Math.round(areaM2).toLocaleString()} m² total
                       </div>
-                      ${species.length > 0 ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>` : ""}
-                    ` : `
+                      ${
+                        species.length > 0
+                          ? `<div style="font-size: 12px; color: #666;">${species.join(
+                              "<br>"
+                            )}</div>`
+                          : ""
+                      }
+                    `
+                        : `
                       <div style="font-size: 14px; color: #666;">No kelp data for ${currentYear}</div>
-                    `}
+                    `
+                    }
                   </div>
                 `;
 
@@ -1187,9 +1233,9 @@ const Map = ({
                 });
 
                 const regionName = feature.properties.GRID_ID || "Unknown";
-                setSelectedACOPolygon({ 
+                setSelectedACOPolygon({
                   regionName,
-                  properties: feature.properties 
+                  properties: feature.properties,
                 });
                 setSelectedHexagon(null);
                 setSelectedDronePolygon(null);
@@ -1236,7 +1282,7 @@ const Map = ({
             // Note: Drone data is stored in m², but color scale needs pixels
             let droneMinKelp = Infinity;
             let droneMaxKelp = -Infinity;
-            
+
             // Check ALL years for drone data to get overall max
             for (let year = 2015; year <= 2024; year++) {
               const droneYearKey = `nKelp_Sum_${year}`;
@@ -1244,41 +1290,56 @@ const Map = ({
                 const props = feature.properties;
                 // Sum all species for each year (values are in m²)
                 let totalKelpM2 = 0;
-                [`${droneYearKey}_Macro`, `${droneYearKey}_Nereo`, `${droneYearKey}_Mixed`].forEach(key => {
+                [
+                  `${droneYearKey}_Macro`,
+                  `${droneYearKey}_Nereo`,
+                  `${droneYearKey}_Mixed`,
+                ].forEach((key) => {
                   if (props[key] !== undefined && props[key] !== null) {
                     totalKelpM2 += props[key];
                   }
                 });
-                
+
                 if (totalKelpM2 > 0) {
                   // Convert m² to pixels for color scale
                   const totalKelpPixels = totalKelpM2 / 900;
-                  if (totalKelpPixels < droneMinKelp) droneMinKelp = totalKelpPixels;
-                  if (totalKelpPixels > droneMaxKelp) droneMaxKelp = totalKelpPixels;
+                  if (totalKelpPixels < droneMinKelp)
+                    droneMinKelp = totalKelpPixels;
+                  if (totalKelpPixels > droneMaxKelp)
+                    droneMaxKelp = totalKelpPixels;
                 }
               });
             }
-            
+
             // Fallback if no data found
             if (droneMinKelp === Infinity) droneMinKelp = 0;
             if (droneMaxKelp === -Infinity) droneMaxKelp = 1;
-            
-            console.log("Overall drone kelp range (pixels):", droneMinKelp, "-", droneMaxKelp);
-            
+
+            console.log(
+              "Overall drone kelp range (pixels):",
+              droneMinKelp,
+              "-",
+              droneMaxKelp
+            );
+
             // Store drone max for legend (in m²)
             if (setDroneMaxKelp) {
               setDroneMaxKelp(droneMaxKelp * 900); // Convert back to m² for legend
             }
-            
+
             // Create color scale for drone data using pixel counts
-            const droneColorSteps = createColorSteps(droneMaxKelp, 'drone');
-            
+            const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
+
             // Add total kelp sum for current year as a property for visualization
             const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
-            droneData.features.forEach(feature => {
+            droneData.features.forEach((feature) => {
               const props = feature.properties;
               let totalKelpM2 = 0;
-              [`${currentDroneYearKey}_Macro`, `${currentDroneYearKey}_Nereo`, `${currentDroneYearKey}_Mixed`].forEach(key => {
+              [
+                `${currentDroneYearKey}_Macro`,
+                `${currentDroneYearKey}_Nereo`,
+                `${currentDroneYearKey}_Mixed`,
+              ].forEach((key) => {
                 if (props[key] !== undefined && props[key] !== null) {
                   totalKelpM2 += props[key];
                 }
@@ -1286,7 +1347,7 @@ const Map = ({
               // Store as pixels for color mapping
               props[`totalKelp_${selectedYear}`] = totalKelpM2 / 900;
             });
-            
+
             // Add a fill layer for the drone hexagons with color scale
             map.current.addLayer({
               id: "drone-hexagons-fill",
@@ -1296,7 +1357,7 @@ const Map = ({
                 "fill-color": [
                   "step",
                   ["get", `totalKelp_${selectedYear}`],
-                  ...droneColorSteps
+                  ...droneColorSteps,
                 ],
                 "fill-opacity": 0.7,
               },
@@ -1406,8 +1467,17 @@ const Map = ({
                 // Update the hover layer visibility and filter
                 if (featureId !== null && featureId !== undefined) {
                   // Make hover layer visible
-                  if (map.current.getLayoutProperty("drone-hexagons-hover", "visibility") === "none") {
-                    map.current.setLayoutProperty("drone-hexagons-hover", "visibility", "visible");
+                  if (
+                    map.current.getLayoutProperty(
+                      "drone-hexagons-hover",
+                      "visibility"
+                    ) === "none"
+                  ) {
+                    map.current.setLayoutProperty(
+                      "drone-hexagons-hover",
+                      "visibility",
+                      "visible"
+                    );
                   }
                   // Set filter to show only hovered hexagon
                   map.current.setFilter("drone-hexagons-hover", [
@@ -1424,34 +1494,56 @@ const Map = ({
                 const currentYear = selectedYearRef.current;
                 let totalKelp = 0;
                 const species = [];
-                
+
                 const macroKey = `nKelp_Sum_${currentYear}_Macro`;
                 const nereoKey = `nKelp_Sum_${currentYear}_Nereo`;
                 const mixedKey = `nKelp_Sum_${currentYear}_Mixed`;
-                
+
                 if (properties[macroKey] > 0) {
                   totalKelp += properties[macroKey];
-                  species.push(`Macro: ${Math.round(properties[macroKey]).toLocaleString()} m²`);
+                  species.push(
+                    `Macro: ${Math.round(
+                      properties[macroKey]
+                    ).toLocaleString()} m²`
+                  );
                 }
                 if (properties[nereoKey] > 0) {
                   totalKelp += properties[nereoKey];
-                  species.push(`Nereo: ${Math.round(properties[nereoKey]).toLocaleString()} m²`);
+                  species.push(
+                    `Nereo: ${Math.round(
+                      properties[nereoKey]
+                    ).toLocaleString()} m²`
+                  );
                 }
                 if (properties[mixedKey] > 0) {
                   totalKelp += properties[mixedKey];
-                  species.push(`Mixed: ${Math.round(properties[mixedKey]).toLocaleString()} m²`);
+                  species.push(
+                    `Mixed: ${Math.round(
+                      properties[mixedKey]
+                    ).toLocaleString()} m²`
+                  );
                 }
-                
+
                 const html = `
                   <div style="padding: 10px; background: #fff5f0;">
                     <h4 style="margin: 0 0 8px 0; color: #ff6b35;">Drone Survey ${currentYear}</h4>
                     <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">
-                      ${properties.siteName || properties.GRID_ID || "Unknown Site"}
+                      ${
+                        properties.siteName ||
+                        properties.GRID_ID ||
+                        "Unknown Site"
+                      }
                     </div>
                     <div style="font-size: 18px; font-weight: bold; color: #ff6b35; margin-bottom: 4px;">
                       ${Math.round(totalKelp).toLocaleString()} m² total
                     </div>
-                    ${species.length > 0 ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>` : ""}
+                    ${
+                      species.length > 0
+                        ? `<div style="font-size: 12px; color: #666;">${species.join(
+                            "<br>"
+                          )}</div>`
+                        : ""
+                    }
                   </div>
                 `;
                 dronePopup
@@ -1470,8 +1562,17 @@ const Map = ({
                 -1,
               ]);
               // Hide the hover layer
-              if (map.current.getLayoutProperty("drone-hexagons-hover", "visibility") === "visible") {
-                map.current.setLayoutProperty("drone-hexagons-hover", "visibility", "none");
+              if (
+                map.current.getLayoutProperty(
+                  "drone-hexagons-hover",
+                  "visibility"
+                ) === "visible"
+              ) {
+                map.current.setLayoutProperty(
+                  "drone-hexagons-hover",
+                  "visibility",
+                  "none"
+                );
               }
               dronePopup.remove();
             });
