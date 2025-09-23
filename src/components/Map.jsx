@@ -896,6 +896,7 @@ const Map = ({
             console.log("ACO hexagons source added");
 
             // Calculate min/max for ACO data color scale
+            // Note: ACO data is stored in m², but color scale needs pixels
             let acoMinKelp = Infinity;
             let acoMaxKelp = -Infinity;
             
@@ -904,17 +905,19 @@ const Map = ({
               const acoYearKey = `nKelp_Sum_${year}`;
               acoData.features.forEach((feature) => {
                 const props = feature.properties;
-                // Sum all species for each year
-                let totalKelp = 0;
+                // Sum all species for each year (values are in m²)
+                let totalKelpM2 = 0;
                 [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(key => {
                   if (props[key] !== undefined && props[key] !== null) {
-                    totalKelp += props[key];
+                    totalKelpM2 += props[key];
                   }
                 });
                 
-                if (totalKelp > 0) {
-                  if (totalKelp < acoMinKelp) acoMinKelp = totalKelp;
-                  if (totalKelp > acoMaxKelp) acoMaxKelp = totalKelp;
+                if (totalKelpM2 > 0) {
+                  // Convert m² to pixels for color scale
+                  const totalKelpPixels = totalKelpM2 / 900;
+                  if (totalKelpPixels < acoMinKelp) acoMinKelp = totalKelpPixels;
+                  if (totalKelpPixels > acoMaxKelp) acoMaxKelp = totalKelpPixels;
                 }
               });
             }
@@ -923,27 +926,28 @@ const Map = ({
             if (acoMinKelp === Infinity) acoMinKelp = 0;
             if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
             
-            console.log("Overall ACO kelp range:", acoMinKelp, "-", acoMaxKelp);
+            console.log("Overall ACO kelp range (pixels):", acoMinKelp, "-", acoMaxKelp);
             
-            // Store ACO max for legend (already in m²)
+            // Store ACO max for legend (in m²)
             if (setACOMaxKelp) {
-              setACOMaxKelp(acoMaxKelp); // Already in m²
+              setACOMaxKelp(acoMaxKelp * 900); // Convert back to m² for legend
             }
             
-            // Create color scale for ACO data using overall max
+            // Create color scale for ACO data using pixel counts
             const acoColorSteps = createColorSteps(acoMaxKelp, 'aco');
             
             // Add total kelp sum for current year as a property for visualization
             const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
             acoData.features.forEach(feature => {
               const props = feature.properties;
-              let totalKelp = 0;
+              let totalKelpM2 = 0;
               [`${currentACOYearKey}_Macro`, `${currentACOYearKey}_Nereo`].forEach(key => {
                 if (props[key] !== undefined && props[key] !== null) {
-                  totalKelp += props[key];
+                  totalKelpM2 += props[key];
                 }
               });
-              props[`totalKelp_${selectedYear}`] = totalKelp;
+              // Store as pixels for color mapping
+              props[`totalKelp_${selectedYear}`] = totalKelpM2 / 900;
             });
             
             // Add a fill layer for the ACO hexagons with color scale
@@ -1229,6 +1233,7 @@ const Map = ({
             console.log("Drone hexagons source added");
 
             // Calculate min/max for drone data color scale
+            // Note: Drone data is stored in m², but color scale needs pixels
             let droneMinKelp = Infinity;
             let droneMaxKelp = -Infinity;
             
@@ -1237,17 +1242,19 @@ const Map = ({
               const droneYearKey = `nKelp_Sum_${year}`;
               droneData.features.forEach((feature) => {
                 const props = feature.properties;
-                // Sum all species for each year
-                let totalKelp = 0;
+                // Sum all species for each year (values are in m²)
+                let totalKelpM2 = 0;
                 [`${droneYearKey}_Macro`, `${droneYearKey}_Nereo`, `${droneYearKey}_Mixed`].forEach(key => {
                   if (props[key] !== undefined && props[key] !== null) {
-                    totalKelp += props[key];
+                    totalKelpM2 += props[key];
                   }
                 });
                 
-                if (totalKelp > 0) {
-                  if (totalKelp < droneMinKelp) droneMinKelp = totalKelp;
-                  if (totalKelp > droneMaxKelp) droneMaxKelp = totalKelp;
+                if (totalKelpM2 > 0) {
+                  // Convert m² to pixels for color scale
+                  const totalKelpPixels = totalKelpM2 / 900;
+                  if (totalKelpPixels < droneMinKelp) droneMinKelp = totalKelpPixels;
+                  if (totalKelpPixels > droneMaxKelp) droneMaxKelp = totalKelpPixels;
                 }
               });
             }
@@ -1256,27 +1263,28 @@ const Map = ({
             if (droneMinKelp === Infinity) droneMinKelp = 0;
             if (droneMaxKelp === -Infinity) droneMaxKelp = 1;
             
-            console.log("Overall drone kelp range:", droneMinKelp, "-", droneMaxKelp);
+            console.log("Overall drone kelp range (pixels):", droneMinKelp, "-", droneMaxKelp);
             
-            // Store drone max for legend (already in m²)
+            // Store drone max for legend (in m²)
             if (setDroneMaxKelp) {
-              setDroneMaxKelp(droneMaxKelp); // Already in m²
+              setDroneMaxKelp(droneMaxKelp * 900); // Convert back to m² for legend
             }
             
-            // Create color scale for drone data using overall max
+            // Create color scale for drone data using pixel counts
             const droneColorSteps = createColorSteps(droneMaxKelp, 'drone');
             
             // Add total kelp sum for current year as a property for visualization
             const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
             droneData.features.forEach(feature => {
               const props = feature.properties;
-              let totalKelp = 0;
+              let totalKelpM2 = 0;
               [`${currentDroneYearKey}_Macro`, `${currentDroneYearKey}_Nereo`, `${currentDroneYearKey}_Mixed`].forEach(key => {
                 if (props[key] !== undefined && props[key] !== null) {
-                  totalKelp += props[key];
+                  totalKelpM2 += props[key];
                 }
               });
-              props[`totalKelp_${selectedYear}`] = totalKelp;
+              // Store as pixels for color mapping
+              props[`totalKelp_${selectedYear}`] = totalKelpM2 / 900;
             });
             
             // Add a fill layer for the drone hexagons with color scale

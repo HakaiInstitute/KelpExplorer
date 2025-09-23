@@ -66,40 +66,41 @@ const TimeSlider = ({
           const droneData = source._data;
           
           // Calculate total kelp for each feature for the selected year
-          let droneMaxKelp = 0;
+          let droneMaxKelpPixels = 0;
           droneData.features.forEach(feature => {
             const props = feature.properties;
-            let totalKelp = 0;
+            let totalKelpM2 = 0;
             
-            // Sum all species for the selected year
+            // Sum all species for the selected year (values in m²)
             const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
             const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
             const mixedKey = `nKelp_Sum_${selectedYear}_Mixed`;
             
             if (props[macroKey] !== undefined && props[macroKey] !== null) {
-              totalKelp += props[macroKey];
+              totalKelpM2 += props[macroKey];
             }
             if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
-              totalKelp += props[nereoKey];
+              totalKelpM2 += props[nereoKey];
             }
             if (props[mixedKey] !== undefined && props[mixedKey] !== null) {
-              totalKelp += props[mixedKey];
+              totalKelpM2 += props[mixedKey];
             }
             
-            // Store the total for visualization
-            props[`totalKelp_${selectedYear}`] = totalKelp;
+            // Convert to pixels for color scale and store
+            const totalKelpPixels = totalKelpM2 / 900;
+            props[`totalKelp_${selectedYear}`] = totalKelpPixels;
             
-            if (totalKelp > droneMaxKelp) {
-              droneMaxKelp = totalKelp;
+            if (totalKelpPixels > droneMaxKelpPixels) {
+              droneMaxKelpPixels = totalKelpPixels;
             }
           });
           
           // Update the source with modified data
           source.setData(droneData);
           
-          // Create new color scale for drone data
-          if (droneMaxKelp > 0) {
-            const droneColorSteps = createColorSteps(droneMaxKelp, 'drone');
+          // Create new color scale for drone data using pixel counts
+          if (droneMaxKelpPixels > 0) {
+            const droneColorSteps = createColorSteps(droneMaxKelpPixels, 'drone');
             
             // Update the drone layer color based on the selected year's total
             map.setPaintProperty("drone-hexagons-fill", "fill-color", [
@@ -119,36 +120,37 @@ const TimeSlider = ({
           const acoData = acoSource._data;
           
           // Calculate total kelp for each feature for the selected year
-          let acoMaxKelp = 0;
+          let acoMaxKelpPixels = 0;
           acoData.features.forEach(feature => {
             const props = feature.properties;
-            let totalKelp = 0;
+            let totalKelpM2 = 0;
             
-            // Sum all species for the selected year
+            // Sum all species for the selected year (values in m²)
             const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
             const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
             
             if (props[macroKey] !== undefined && props[macroKey] !== null) {
-              totalKelp += props[macroKey];
+              totalKelpM2 += props[macroKey];
             }
             if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
-              totalKelp += props[nereoKey];
+              totalKelpM2 += props[nereoKey];
             }
             
-            // Store the total for visualization
-            props[`totalKelp_${selectedYear}`] = totalKelp;
+            // Convert to pixels for color scale and store
+            const totalKelpPixels = totalKelpM2 / 900;
+            props[`totalKelp_${selectedYear}`] = totalKelpPixels;
             
-            if (totalKelp > acoMaxKelp) {
-              acoMaxKelp = totalKelp;
+            if (totalKelpPixels > acoMaxKelpPixels) {
+              acoMaxKelpPixels = totalKelpPixels;
             }
           });
           
           // Update the source with modified data
           acoSource.setData(acoData);
           
-          // Create new color scale for ACO data
-          if (acoMaxKelp > 0) {
-            const acoColorSteps = createColorSteps(acoMaxKelp, 'aco');
+          // Create new color scale for ACO data using pixel counts
+          if (acoMaxKelpPixels > 0) {
+            const acoColorSteps = createColorSteps(acoMaxKelpPixels, 'aco');
             
             // Update the ACO layer color based on the selected year's total
             map.setPaintProperty("aco-hexagons-fill", "fill-color", [
