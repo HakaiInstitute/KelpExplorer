@@ -340,7 +340,7 @@ const Map = ({
                     year: year,
                     siteName: siteName,
                     species: "Macro",
-                    avg_area: props[macroKey],
+                    avg_area: props[macroKey], // Already in m², no conversion needed
                   });
                 }
                 
@@ -349,7 +349,7 @@ const Map = ({
                     year: year,
                     siteName: siteName,
                     species: "Nereo",
-                    avg_area: props[nereoKey],
+                    avg_area: props[nereoKey], // Already in m², no conversion needed
                   });
                 }
                 
@@ -358,7 +358,7 @@ const Map = ({
                     year: year,
                     siteName: siteName,
                     species: "Mixed",
-                    avg_area: props[mixedKey],
+                    avg_area: props[mixedKey], // Already in m², no conversion needed
                   });
                 }
               }
@@ -395,13 +395,13 @@ const Map = ({
               const macroKey = `nKelp_Sum_${year}_Macro`;
               const nereoKey = `nKelp_Sum_${year}_Nereo`;
               
-              // Convert pixel values to m² (1 pixel = 900 m²)
+              // Values are already in m², no conversion needed
               if (props[macroKey] !== undefined && props[macroKey] > 0) {
                 acoDataByGrid.push({
                   year: year,
                   Regn_name: gridId, // Use GRID_ID as Regn_name for compatibility
                   species: "Macro",
-                  avg_area: props[macroKey] * 900, // Convert to m²
+                  avg_area: props[macroKey], // Already in m²
                   low_data_flag: "",
                 });
               }
@@ -411,7 +411,7 @@ const Map = ({
                   year: year,
                   Regn_name: gridId, // Use GRID_ID as Regn_name for compatibility
                   species: "Nereo",
-                  avg_area: props[nereoKey] * 900, // Convert to m²
+                  avg_area: props[nereoKey], // Already in m²
                   low_data_flag: "",
                 });
               }
@@ -631,7 +631,7 @@ const Map = ({
                 <div style="padding: 10px;">
                   <h4 style="margin: 0 0 8px 0; color: #333;">Kelp Coverage ${currentYear}</h4>
                   <div style="font-size: 18px; font-weight: bold; color: #08519c; margin-bottom: 4px;">
-                    ${areaM2.toLocaleString()} m²
+                    ${Math.round(areaM2).toLocaleString()} m²
                   </div>
                
                 
@@ -925,13 +925,13 @@ const Map = ({
             
             console.log("Overall ACO kelp range:", acoMinKelp, "-", acoMaxKelp);
             
-            // Store ACO max for legend (converted to m²)
+            // Store ACO max for legend (already in m²)
             if (setACOMaxKelp) {
-              setACOMaxKelp(acoMaxKelp * 900); // Convert to m²
+              setACOMaxKelp(acoMaxKelp); // Already in m²
             }
             
             // Create color scale for ACO data using overall max
-            const acoColorSteps = createColorSteps(acoMaxKelp);
+            const acoColorSteps = createColorSteps(acoMaxKelp, 'aco');
             
             // Add total kelp sum for current year as a property for visualization
             const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
@@ -1076,14 +1076,16 @@ const Map = ({
                 
                 if (properties[macroKey] > 0) {
                   totalKelp += properties[macroKey];
-                  species.push(`Macro: ${(properties[macroKey] * 900).toFixed(0)} m²`);
+                  const macroM2 = properties[macroKey]; // Already in m²
+                  species.push(`Macro: ${Math.round(macroM2).toLocaleString()} m²`);
                 }
                 if (properties[nereoKey] > 0) {
                   totalKelp += properties[nereoKey];
-                  species.push(`Nereo: ${(properties[nereoKey] * 900).toFixed(0)} m²`);
+                  const nereoM2 = properties[nereoKey]; // Already in m²
+                  species.push(`Nereo: ${Math.round(nereoM2).toLocaleString()} m²`);
                 }
                 
-                const areaM2 = totalKelp * 900; // Convert pixels to m²
+                const areaM2 = totalKelp; // Already in m²
                 
                 const html = `
                   <div style="padding: 10px; background: #f4ebf4;">
@@ -1093,7 +1095,7 @@ const Map = ({
                     </div>
                     ${totalKelp > 0 ? `
                       <div style="font-size: 18px; font-weight: bold; color: #8b4789; margin-bottom: 4px;">
-                        ${areaM2.toLocaleString()} m² total
+                        ${Math.round(areaM2).toLocaleString()} m² total
                       </div>
                       ${species.length > 0 ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>` : ""}
                     ` : `
@@ -1256,13 +1258,13 @@ const Map = ({
             
             console.log("Overall drone kelp range:", droneMinKelp, "-", droneMaxKelp);
             
-            // Store drone max for legend (converted to m²)
+            // Store drone max for legend (already in m²)
             if (setDroneMaxKelp) {
-              setDroneMaxKelp(droneMaxKelp * 900); // Convert to m²
+              setDroneMaxKelp(droneMaxKelp); // Already in m²
             }
             
             // Create color scale for drone data using overall max
-            const droneColorSteps = createColorSteps(droneMaxKelp);
+            const droneColorSteps = createColorSteps(droneMaxKelp, 'drone');
             
             // Add total kelp sum for current year as a property for visualization
             const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
@@ -1421,15 +1423,15 @@ const Map = ({
                 
                 if (properties[macroKey] > 0) {
                   totalKelp += properties[macroKey];
-                  species.push(`Macro: ${properties[macroKey].toFixed(0)} m²`);
+                  species.push(`Macro: ${Math.round(properties[macroKey]).toLocaleString()} m²`);
                 }
                 if (properties[nereoKey] > 0) {
                   totalKelp += properties[nereoKey];
-                  species.push(`Nereo: ${properties[nereoKey].toFixed(0)} m²`);
+                  species.push(`Nereo: ${Math.round(properties[nereoKey]).toLocaleString()} m²`);
                 }
                 if (properties[mixedKey] > 0) {
                   totalKelp += properties[mixedKey];
-                  species.push(`Mixed: ${properties[mixedKey].toFixed(0)} m²`);
+                  species.push(`Mixed: ${Math.round(properties[mixedKey]).toLocaleString()} m²`);
                 }
                 
                 const html = `
@@ -1439,7 +1441,7 @@ const Map = ({
                       ${properties.siteName || properties.GRID_ID || "Unknown Site"}
                     </div>
                     <div style="font-size: 18px; font-weight: bold; color: #ff6b35; margin-bottom: 4px;">
-                      ${totalKelp.toFixed(0)} m² total
+                      ${Math.round(totalKelp).toLocaleString()} m² total
                     </div>
                     ${species.length > 0 ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>` : ""}
                   </div>

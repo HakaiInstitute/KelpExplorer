@@ -163,7 +163,7 @@ const HexagonChart = ({ selectedHexagon }) => {
         tooltip.transition().duration(200).style("opacity", 0.9);
 
         tooltip
-          .html(`Year: ${years[i]}<br/>Area: ${d.toLocaleString()} m²`)
+          .html(`Year: ${years[i]}<br/>Area: ${Math.round(d).toLocaleString()} m²`)
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
       })

@@ -99,7 +99,7 @@ const TimeSlider = ({
           
           // Create new color scale for drone data
           if (droneMaxKelp > 0) {
-            const droneColorSteps = createColorSteps(droneMaxKelp);
+            const droneColorSteps = createColorSteps(droneMaxKelp, 'drone');
             
             // Update the drone layer color based on the selected year's total
             map.setPaintProperty("drone-hexagons-fill", "fill-color", [
@@ -148,7 +148,7 @@ const TimeSlider = ({
           
           // Create new color scale for ACO data
           if (acoMaxKelp > 0) {
-            const acoColorSteps = createColorSteps(acoMaxKelp);
+            const acoColorSteps = createColorSteps(acoMaxKelp, 'aco');
             
             // Update the ACO layer color based on the selected year's total
             map.setPaintProperty("aco-hexagons-fill", "fill-color", [

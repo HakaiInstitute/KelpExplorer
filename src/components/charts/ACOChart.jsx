@@ -200,7 +200,7 @@ const ACOChart = ({
           .html(
             `Year: ${
               d.data.year
-            }<br/>Species: ${speciesName}<br/>Area: ${value.toFixed(1)} m²`
+            }<br/>Species: ${speciesName}<br/>Area: ${Math.round(value).toLocaleString()} m²`
           )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");

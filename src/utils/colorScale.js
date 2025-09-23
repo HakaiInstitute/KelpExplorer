@@ -30,22 +30,39 @@ export const STEP_PERCENTAGES = [
 /**
  * Applies the kelp density color scale transformation
  * @param {number} normalizedValue - Value between 0 and 1
+ * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
  * @returns {string} - Hex color from Viridis scale
  */
-export function kelpColorScale(normalizedValue) {
+export function kelpColorScale(normalizedValue, dataType = 'satellite') {
   // Reverse the value (1 - value) so low values get yellow, high values get purple
   const reversed = 1 - normalizedValue;
-  // Apply power transformation to emphasize differences at low densities
-  const tNew = Math.pow(reversed, 10);
+  
+  // Apply different transformations based on data type
+  let tNew;
+  switch (dataType) {
+    case 'drone':
+    case 'aco':
+      // Use a much gentler power transformation for drone/ACO data
+      // This gives better color distribution across the range
+      tNew = Math.pow(reversed, 2); // Square instead of power of 10
+      break;
+    case 'satellite':
+    default:
+      // Original aggressive transformation for satellite data's huge range
+      tNew = Math.pow(reversed, 10);
+      break;
+  }
+  
   return interpolateViridis(tNew);
 }
 
 /**
  * Creates color steps array for Mapbox styling
  * @param {number} maxKelpValue - Maximum kelp pixel count
+ * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
  * @returns {Array} - Array of alternating thresholds and colors for Mapbox
  */
-export function createColorSteps(maxKelpValue) {
+export function createColorSteps(maxKelpValue, dataType = 'satellite') {
   const colorSteps = [];
   
   // White for exactly 0 pixels (no kelp)
@@ -53,31 +70,61 @@ export function createColorSteps(maxKelpValue) {
   
   if (!maxKelpValue || maxKelpValue <= 0) {
     // Fallback if max value not available
-    return createFallbackColorSteps();
+    return createFallbackColorSteps(dataType);
   }
   
   // First threshold: 1 pixel gets bright yellow
   colorSteps.push(1); // 1 pixel threshold
-  colorSteps.push(kelpColorScale(1 / maxKelpValue)); // Very close to 0%, so very yellow
+  colorSteps.push(kelpColorScale(1 / maxKelpValue, dataType)); // Very close to 0%, so very yellow
+  
+  // Use different step percentages based on data type
+  const stepPercentages = (dataType === 'drone' || dataType === 'aco') 
+    ? LINEAR_STEP_PERCENTAGES 
+    : STEP_PERCENTAGES;
   
   // Add remaining thresholds
-  STEP_PERCENTAGES.forEach(percentage => {
+  stepPercentages.forEach(percentage => {
     const threshold = Math.round(maxKelpValue * percentage);
     // Skip if threshold is 1 or less (we already handled that)
     if (threshold > 1) {
       colorSteps.push(threshold);
-      colorSteps.push(kelpColorScale(percentage));
+      colorSteps.push(kelpColorScale(percentage, dataType));
     }
   });
   
   return colorSteps;
 }
 
+// Linear step percentages for drone/ACO data
+const LINEAR_STEP_PERCENTAGES = [
+  0.05,  // 5%
+  0.1,   // 10%
+  0.15,  // 15%
+  0.2,   // 20%
+  0.25,  // 25%
+  0.3,   // 30%
+  0.35,  // 35%
+  0.4,   // 40%
+  0.45,  // 45%
+  0.5,   // 50%
+  0.55,  // 55%
+  0.6,   // 60%
+  0.65,  // 65%
+  0.7,   // 70%
+  0.75,  // 75%
+  0.8,   // 80%
+  0.85,  // 85%
+  0.9,   // 90%
+  0.95,  // 95%
+  1.0    // 100%
+];
+
 /**
  * Creates fallback color steps when max value is not available
+ * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
  * @returns {Array} - Array of alternating thresholds and colors
  */
-function createFallbackColorSteps() {
+function createFallbackColorSteps(dataType = 'satellite') {
   const colorSteps = [];
   const fallbackMax = 1000; // Default max for fallback
   
@@ -86,14 +133,19 @@ function createFallbackColorSteps() {
   
   // 1 pixel gets yellow
   colorSteps.push(1);
-  colorSteps.push(kelpColorScale(0.001));
+  colorSteps.push(kelpColorScale(0.001, dataType));
+  
+  // Use appropriate step percentages
+  const stepPercentages = (dataType === 'drone' || dataType === 'aco') 
+    ? LINEAR_STEP_PERCENTAGES 
+    : STEP_PERCENTAGES;
   
   // Add remaining steps
-  STEP_PERCENTAGES.forEach(percentage => {
+  stepPercentages.forEach(percentage => {
     const threshold = Math.round(fallbackMax * percentage);
     if (threshold > 1) {
       colorSteps.push(threshold);
-      colorSteps.push(kelpColorScale(percentage));
+      colorSteps.push(kelpColorScale(percentage, dataType));
     }
   });
   
@@ -103,23 +155,25 @@ function createFallbackColorSteps() {
 /**
  * Formats kelp area for display
  * @param {number} pixels - Number of kelp pixels
- * @returns {number} - Area in square meters
+ * @returns {number} - Area in square kilometers
  */
 export function pixelsToArea(pixels) {
   const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-  return pixels * PIXEL_TO_M2;
+  const M2_TO_KM2 = 1000000; // 1 km² = 1,000,000 m²
+  return (pixels * PIXEL_TO_M2) / M2_TO_KM2;
 }
 
 /**
  * Gets the color for a specific kelp density value
  * @param {number} value - Kelp pixel count
  * @param {number} maxValue - Maximum kelp pixel count
+ * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
  * @returns {string} - Hex color
  */
-export function getKelpColor(value, maxValue) {
+export function getKelpColor(value, maxValue, dataType = 'satellite') {
   if (value === 0) return "#ffffff"; // White for no kelp
-  if (!maxValue || maxValue <= 0) return kelpColorScale(0); // Yellow if no max
+  if (!maxValue || maxValue <= 0) return kelpColorScale(0, dataType); // Yellow if no max
   
   const normalized = Math.min(value / maxValue, 1); // Ensure we don't exceed 1
-  return kelpColorScale(normalized);
+  return kelpColorScale(normalized, dataType);
 }

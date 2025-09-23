@@ -6,31 +6,40 @@ const Legend = ({
   topOffset = 30,
   selectedDataSource = "satellite",
 }) => {
-  // Define cutoff values for each data source
-  const getCutoffValue = () => {
-    switch (selectedDataSource) {
-      case 'drone':
-        return Math.min(kelpStats.max * 0.5, 100000); // 50% of max or 100,000 m² for drone
-      case 'aco':
-        return Math.min(kelpStats.max * 0.5, 200000); // 50% of max or 200,000 m² for ACO
-      case 'satellite':
-      default:
-        return 250000; // 250,000 m² for satellite
-    }
-  };
-
-  const cutoffValue = getCutoffValue();
-
-  // Get appropriate middle value for legend
-  const getMiddleValue = () => {
+  // Get appropriate max value for legend
+  const getMaxValue = () => {
     const max = kelpStats.max || 1;
     switch (selectedDataSource) {
       case 'drone':
       case 'aco':
-        return Math.round(max * 0.1); // 10% of max for drone/ACO
+        // For drone/ACO, show the actual max value (rounded to nice number)
+        if (max > 100000) {
+          return Math.ceil(max / 10000) * 10000; // Round up to nearest 10,000
+        } else if (max > 10000) {
+          return Math.ceil(max / 5000) * 5000; // Round up to nearest 5,000
+        } else if (max > 1000) {
+          return Math.ceil(max / 1000) * 1000; // Round up to nearest 1,000
+        } else {
+          return Math.ceil(max / 100) * 100; // Round up to nearest 100
+        }
       case 'satellite':
       default:
-        return Math.round(Math.min(max * 0.03, cutoffValue * 0.15));
+        // For satellite, use cutoff value (250,000 m²)
+        return 250000;
+    }
+  };
+
+  const maxValue = getMaxValue();
+  const showGreaterThan = selectedDataSource === 'satellite'; // Only show ">" for satellite
+
+  // Get appropriate middle value for legend
+  const getMiddleValue = () => {
+    if (selectedDataSource === 'drone' || selectedDataSource === 'aco') {
+      // For drone/ACO, show value at 50% of the range
+      return Math.round(maxValue * 0.5);
+    } else {
+      // For satellite, use original calculation
+      return Math.round(Math.min(kelpStats.max * 0.03, maxValue * 0.15));
     }
   };
 
@@ -63,7 +72,7 @@ const Legend = ({
           >
             <polygon
               points="6,12 9,6 15,6 18,12 15,18 9,18"
-              fill={kelpColorScale(0.5)} // Medium value with reversed scale
+              fill={kelpColorScale(0.5)} // Medium value
               stroke="#000"
               strokeWidth="0.5"
               opacity="0.7"
@@ -90,18 +99,32 @@ const Legend = ({
                 width: "100%",
                 height: 18,
                 // Create gradient with reversed Viridis (yellow to purple)
-                // Compact scale stopping at 20% of max (where it's mostly purple)
-                background: `linear-gradient(to right, 
-                  #ffffff 0%, 
-                  ${kelpColorScale(0.0001)} 2%, 
-                  ${kelpColorScale(0.0005)} 5%, 
-                  ${kelpColorScale(0.001)} 10%, 
-                  ${kelpColorScale(0.005)} 20%, 
-                  ${kelpColorScale(0.01)} 30%, 
-                  ${kelpColorScale(0.02)} 40%, 
-                  ${kelpColorScale(0.05)} 60%, 
-                  ${kelpColorScale(0.1)} 80%, 
-                  ${kelpColorScale(0.2)} 100%)`,
+                // For satellite: compact scale stopping at 20% of max (where it's mostly purple)
+                // For drone/ACO: full scale to actual max with appropriate transformation
+                background: selectedDataSource === 'satellite' 
+                  ? `linear-gradient(to right, 
+                      #ffffff 0%, 
+                      ${kelpColorScale(0.0001)} 2%, 
+                      ${kelpColorScale(0.0005)} 5%, 
+                      ${kelpColorScale(0.001)} 10%, 
+                      ${kelpColorScale(0.005)} 20%, 
+                      ${kelpColorScale(0.01)} 30%, 
+                      ${kelpColorScale(0.02)} 40%, 
+                      ${kelpColorScale(0.05)} 60%, 
+                      ${kelpColorScale(0.1)} 80%, 
+                      ${kelpColorScale(0.2)} 100%)`
+                  : `linear-gradient(to right, 
+                      #ffffff 0%, 
+                      ${kelpColorScale(0.05, selectedDataSource)} 10%, 
+                      ${kelpColorScale(0.15, selectedDataSource)} 20%, 
+                      ${kelpColorScale(0.25, selectedDataSource)} 30%, 
+                      ${kelpColorScale(0.35, selectedDataSource)} 40%, 
+                      ${kelpColorScale(0.45, selectedDataSource)} 50%, 
+                      ${kelpColorScale(0.55, selectedDataSource)} 60%, 
+                      ${kelpColorScale(0.65, selectedDataSource)} 70%, 
+                      ${kelpColorScale(0.75, selectedDataSource)} 80%, 
+                      ${kelpColorScale(0.85, selectedDataSource)} 90%, 
+                      ${kelpColorScale(1, selectedDataSource)} 100%)`,
                 border: "1px solid rgba(0, 0, 0, 0.15)",
                 borderRadius: 1,
               }}
@@ -153,7 +176,7 @@ const Legend = ({
                   letterSpacing: "0.01em",
                 }}
               >
-                &gt;{cutoffValue.toLocaleString()}
+                {showGreaterThan ? '>' : ''}{maxValue.toLocaleString()}
               </Typography>
             </Box>
             {/* Add unit label */}
