@@ -5,6 +5,7 @@ const Legend = ({
   kelpStats,
   topOffset = 30,
   selectedDataSource = "satellite",
+  selectedYear = 2024,
 }) => {
   // Get appropriate max value for legend
   const getMaxValue = () => {
@@ -87,7 +88,7 @@ const Legend = ({
               letterSpacing: "0.02em",
             }}
           >
-            Kelp Area
+            Kelp Area ({selectedYear})
           </Typography>
         </Box>
 
