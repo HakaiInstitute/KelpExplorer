@@ -393,18 +393,6 @@ const Sidebar = ({
               ? "Airplane Survey Data"
               : "Drone Survey Data"}
           </Typography>
-
-          <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.95 }}>
-            {sidebarType === "hexagon"
-              ? `Grid ID: ${selectedHexagon?.GRID_ID || "Unknown"}`
-              : sidebarType === "aco"
-              ? `Region: ${selectedACOPolygon?.regionName || "Unknown"}`
-              : `Site: ${
-                  selectedDronePolygon?.properties?.siteName ||
-                  selectedDronePolygon?.siteName ||
-                  "Unknown"
-                }`}
-          </Typography>
         </Box>
 
         {/* Chart and Stats Content */}
