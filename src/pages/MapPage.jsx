@@ -64,6 +64,7 @@ function MapPage() {
         acoKelpData={acoKelpData}
         setShowSidebar={setShowSidebar}
         mapRef={mapRef}
+        selectedYear={selectedYear}
       />
 
       {/* Search Bar */}

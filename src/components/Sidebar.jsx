@@ -30,6 +30,7 @@ const Sidebar = ({
   acoKelpData,
   setShowSidebar,
   mapRef,
+  selectedYear,
 }) => {
   const chartRef = useRef(null);
   const theme = useTheme();
@@ -531,7 +532,7 @@ const Sidebar = ({
 
           <Box ref={chartRef} sx={{ mb: 3 }}>
             {sidebarType === "hexagon" && selectedHexagon && (
-              <HexagonChart selectedHexagon={selectedHexagon} />
+              <HexagonChart selectedHexagon={selectedHexagon} selectedYear={selectedYear} />
             )}
             {sidebarType === "drone" &&
               selectedDronePolygon &&
@@ -541,6 +542,7 @@ const Sidebar = ({
                   droneKelpData={droneKelpData}
                   showComparison={showLandsatComparison}
                   hideTitle={true}
+                  selectedYear={selectedYear}
                 />
               )}
             {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
@@ -549,6 +551,7 @@ const Sidebar = ({
                 acoKelpData={acoKelpData}
                 showComparison={showACOLandsatComparison}
                 hideTitle={true}
+                selectedYear={selectedYear}
               />
             )}
           </Box>

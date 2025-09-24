@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as d3 from "d3";
 
-const HexagonChart = ({ selectedHexagon }) => {
+const HexagonChart = ({ selectedHexagon, selectedYear }) => {
   const svgRef = useRef(null);
 
   useEffect(() => {
@@ -94,6 +94,31 @@ const HexagonChart = ({ selectedHexagon }) => {
 
     // Add Y axis
     svg.append("g").call(d3.axisLeft(yScale));
+
+    // Add vertical line for selected year
+    if (selectedYear && selectedYear >= 1985 && selectedYear <= 2024) {
+      svg
+        .append("line")
+        .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("y1", 0)
+        .attr("y2", height)
+        .attr("stroke", "#667eea")
+        .attr("stroke-width", 2)
+        .attr("stroke-dasharray", "5,5")
+        .attr("opacity", 0.7);
+
+      // Add label for the selected year
+      svg
+        .append("text")
+        .attr("x", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("y", -5)
+        .attr("text-anchor", "middle")
+        .attr("font-size", "11px")
+        .attr("font-weight", "600")
+        .attr("fill", "#667eea")
+        .text(selectedYear);
+    }
 
     // Add axis labels
     svg
@@ -245,7 +270,7 @@ const HexagonChart = ({ selectedHexagon }) => {
       .style("fill", trendColor)
       .style("font-weight", "500")
       .text(`Trend: ${trendText} `);
-  }, [selectedHexagon]);
+  }, [selectedHexagon, selectedYear]);
 
   return <svg ref={svgRef}></svg>;
 };

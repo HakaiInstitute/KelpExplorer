@@ -10,6 +10,7 @@ const ACOChart = ({
   acoKelpData,
   showComparison = false,
   hideTitle = false,
+  selectedYear,
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -235,7 +236,32 @@ const ACOChart = ({
         .attr("d", lineGenerator)
         .attr("opacity", 0.7);
     }
-  }, [selectedACOPolygon, acoKelpData, showComparison]);
+
+    // Add vertical line for selected year
+    if (selectedYear && selectedYear >= minYear && selectedYear <= maxYear) {
+      svg
+        .append("line")
+        .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("y1", 0)
+        .attr("y2", height)
+        .attr("stroke", "#667eea")
+        .attr("stroke-width", 2)
+        .attr("stroke-dasharray", "5,5")
+        .attr("opacity", 0.7);
+
+      // Add label for the selected year
+      svg
+        .append("text")
+        .attr("x", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("y", -5)
+        .attr("text-anchor", "middle")
+        .attr("font-size", "11px")
+        .attr("font-weight", "600")
+        .attr("fill", "#667eea")
+        .text(selectedYear);
+    }
+  }, [selectedACOPolygon, acoKelpData, showComparison, selectedYear]);
 
   const getTrendIcon = () => {
     if (!trendInfo) return null;
