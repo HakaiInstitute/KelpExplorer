@@ -24,11 +24,12 @@ const TimeSlider = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
 
+
   // Define year ranges for each data source
   const getYearRange = () => {
     switch (selectedDataSource) {
       case 'drone':
-        return { minYear: 2015, maxYear: 2024 }; // Drone data starts from 2015
+        return { minYear: 2016, maxYear: 2024 }; // Drone data starts from 2016
       case 'aco':
         return { minYear: 2020, maxYear: 2024 }; // ACO data starts from 2020
       case 'satellite':
@@ -46,7 +47,7 @@ const TimeSlider = ({
     } else if (selectedYear > maxYear) {
       setSelectedYear(maxYear);
     }
-  }, [selectedDataSource, minYear, maxYear, selectedYear, setSelectedYear]);
+  }, [selectedDataSource, minYear, maxYear]); // Remove selectedYear from dependencies to prevent infinite loop
 
   // Extract years that have drone data
   useEffect(() => {
@@ -211,7 +212,9 @@ const TimeSlider = ({
   }, [isPlaying, maxYear, minYear, setSelectedYear]);
 
   const handleYearChange = (event, newValue) => {
-    setSelectedYear(newValue);
+    // Ensure the value stays within the allowed range
+    const constrainedValue = Math.max(minYear, Math.min(maxYear, newValue));
+    setSelectedYear(constrainedValue);
     setIsPlaying(false);
   };
 
@@ -241,13 +244,12 @@ const TimeSlider = ({
         { value: 2024, label: "2024" },
       ];
     } else if (selectedDataSource === 'drone') {
-      // Drone data from 2015-2024
+      // Drone data from 2016-2024
       return [
-        { value: 2015, label: "2015" },
-        { value: 2017, label: "2017" },
-        { value: 2019, label: "2019" },
-        { value: 2021, label: "2021" },
-        { value: 2023, label: "2023" },
+        { value: 2016, label: "2016" },
+        { value: 2018, label: "2018" },
+        { value: 2020, label: "2020" },
+        { value: 2022, label: "2022" },
         { value: 2024, label: "2024" },
       ];
     } else {
@@ -274,20 +276,36 @@ const TimeSlider = ({
 
   return (
     <Paper
-      elevation={4}
-      sx={{
-        position: "absolute",
-        bottom: 20,
-        left: "50%",
-        transform: "translateX(-50%)",
-        padding: 2,
-        borderRadius: 2,
-        background: "linear-gradient(to bottom, #ffffff, #fafafa)",
-        width: "90%",
-        maxWidth: 600,
-        zIndex: 1000,
-      }}
+    elevation={4}
+    sx={{
+    position: "absolute",
+    bottom: 20,
+    left: "50%",
+    transform: "translateX(-50%)",
+    padding: 2,
+    borderRadius: 2,
+    background: "linear-gradient(to bottom, #ffffff, #fafafa)",
+    width: "90%",
+    maxWidth: 700,
+    zIndex: 1000,
+    }}
     >
+    {/* Data source indicator - inside the container */}
+      <Box sx={{ textAlign: "center", mb: 1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            fontSize: "0.85rem",
+            color: "text.secondary",
+            fontStyle: "italic",
+          }}
+        >
+          {selectedDataSource === 'drone' && 'Drone data: 2016-2024'}
+          {selectedDataSource === 'aco' && 'Aircraft data: 2020-2024'}
+          {selectedDataSource === 'satellite' && 'Satellite data: 1985-2024'}
+        </Typography>
+      </Box>
+
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
         {/* Play controls */}
         <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
@@ -326,7 +344,6 @@ const TimeSlider = ({
               "& .MuiSlider-track": {
                 display: "none", // Hide the filled track
               },
-
               "& .MuiSlider-thumb": {
                 backgroundColor: "#fff",
                 border: "2px solid currentColor",
@@ -348,21 +365,6 @@ const TimeSlider = ({
           />
         </Box>
 
-        {/* Data source indicator */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography 
-          variant="caption" 
-          sx={{ 
-            fontSize: '0.75rem',
-            color: 'text.secondary',
-            fontStyle: 'italic'
-          }}
-        >
-          {selectedDataSource === 'drone' && 'Drone data: 2015-2024'}
-          {selectedDataSource === 'aco' && 'Airplane data: 2020-2024'}
-          {selectedDataSource === 'satellite' && 'Satellite data: 1985-2024'}
-        </Typography>
-      </Box>
       </Box>
 
       {/* Legend for temporal data */}

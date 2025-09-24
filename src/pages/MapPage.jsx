@@ -111,6 +111,7 @@ function MapPage() {
           selectedYear={selectedYear}
           setSelectedYear={setSelectedYear}
           overallMaxKelp={overallMaxKelp}
+          selectedDataSource={selectedDataSource}
         />
       )}
 
