@@ -1,8 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
+import { Box, Typography, Chip } from "@mui/material";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 
-const HexagonChart = ({ selectedHexagon, selectedYear }) => {
+const HexagonChart = ({ selectedHexagon, selectedYear, showComparison = false, hideTitle = false }) => {
   const svgRef = useRef(null);
+  const [trendInfo, setTrendInfo] = useState(null);
 
   useEffect(() => {
     if (!selectedHexagon) return;
@@ -55,10 +60,10 @@ const HexagonChart = ({ selectedHexagon, selectedYear }) => {
       }));
     }
 
-    // Set dimensions and margins
-    const margin = { top: 20, right: 30, bottom: 60, left: 60 };
+    // Set dimensions and margins - increased top margin for year indicator
+    const margin = { top: 25, right: 30, bottom: 60, left: 60 };
     const width = 360 - margin.left - margin.right;
-    const height = 300 - margin.top - margin.bottom;
+    const height = (showComparison ? 180 : 240) - margin.top - margin.bottom;
 
     // Create SVG
     const svg = d3
@@ -254,25 +259,79 @@ const HexagonChart = ({ selectedHexagon, selectedYear }) => {
     //   .style("font-size", "12px")
     //   .text("Trend");
 
-    // Add trend information text
+    // Set trend info
     const trendText =
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
-    const trendColor =
-      slope > 0 ? "#22c55e" : slope < 0 ? "#ef4444" : "#6b7280";
-    // const changePerYear = Math.abs(slope).toFixed(1);
-
-    svg
-      .append("text")
-      .attr("x", width / 2)
-      .attr("y", height + margin.bottom - 5)
-      .attr("text-anchor", "middle")
-      .style("font-size", "11px")
-      .style("fill", trendColor)
-      .style("font-weight", "500")
-      .text(`Trend: ${trendText} `);
+    const changePerYear = Math.abs(slope).toFixed(1);
+    setTrendInfo({
+      trend: trendText,
+      slope: slope,
+      changePerYear: changePerYear,
+    });
   }, [selectedHexagon, selectedYear]);
 
-  return <svg ref={svgRef}></svg>;
+  const getTrendIcon = () => {
+    if (!trendInfo) return null;
+    if (trendInfo.trend === "Increasing")
+      return <TrendingUpIcon fontSize="small" />;
+    if (trendInfo.trend === "Decreasing")
+      return <TrendingDownIcon fontSize="small" />;
+    return <TrendingFlatIcon fontSize="small" />;
+  };
+
+  const getTrendColor = () => {
+    if (!trendInfo) return "#6b7280";
+    if (trendInfo.trend === "Increasing") return "#22c55e";
+    if (trendInfo.trend === "Decreasing") return "#ef4444";
+    return "#6b7280";
+  };
+
+  return (
+    <Box>
+      {/* Info Panel */}
+      <Box sx={{ mb: 2, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+        {!hideTitle && (
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+            Kelp Area (m²)
+          </Typography>
+        )}
+
+        {/* Species Legend - Satellite only shows Kelp */}
+        <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+            <Box
+              sx={{
+                width: 12,
+                height: 12,
+                bgcolor: "#10b981",
+                borderRadius: 0.5,
+              }}
+            />
+            <Typography variant="caption">Kelp</Typography>
+          </Box>
+        </Box>
+
+        {/* Trend Info */}
+        {trendInfo && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Chip
+              icon={getTrendIcon()}
+              label={`${trendInfo.trend}`}
+              size="small"
+              sx={{
+                bgcolor: getTrendColor(),
+                color: "white",
+                "& .MuiChip-icon": { color: "white" },
+              }}
+            />
+          </Box>
+        )}
+      </Box>
+
+      {/* Chart */}
+      <svg ref={svgRef}></svg>
+    </Box>
+  );
 };
 
 export default HexagonChart;
