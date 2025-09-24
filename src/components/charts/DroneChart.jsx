@@ -116,8 +116,8 @@ const DroneChart = ({
       changePerYear: changePerYear,
     });
 
-    // Set dimensions and margins - reduced top margin since info is now separate
-    const margin = { top: 10, right: 30, bottom: 40, left: 60 };
+    // Set dimensions and margins - increased top margin for year indicator
+    const margin = { top: 25, right: 30, bottom: 40, left: 60 };
     const width = 360 - margin.left - margin.right;
     const height = (showComparison ? 180 : 240) - margin.top - margin.bottom;
 
