@@ -1130,9 +1130,7 @@ const Map = ({
                 const html = `
                   <div style="padding: 10px; background: #f4ebf4;">
                     <h4 style="margin: 0 0 8px 0; color: #8b4789;">Airplane Survey ${currentYear}</h4>
-                    <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">
-                      ${properties.GRID_ID || "Unknown Area"}
-                    </div>
+                   
                     ${
                       totalKelp > 0
                         ? `
@@ -1527,13 +1525,7 @@ const Map = ({
                 const html = `
                   <div style="padding: 10px; background: #fff5f0;">
                     <h4 style="margin: 0 0 8px 0; color: #ff6b35;">Drone Survey ${currentYear}</h4>
-                    <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">
-                      ${
-                        properties.siteName ||
-                        properties.GRID_ID ||
-                        "Unknown Site"
-                      }
-                    </div>
+                   
                     <div style="font-size: 18px; font-weight: bold; color: #ff6b35; margin-bottom: 4px;">
                       ${Math.round(totalKelp).toLocaleString()} m² total
                     </div>
