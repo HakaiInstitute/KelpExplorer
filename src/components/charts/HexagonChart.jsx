@@ -5,7 +5,12 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 
-const HexagonChart = ({ selectedHexagon, selectedYear, showComparison = false, hideTitle = false }) => {
+const HexagonChart = ({
+  selectedHexagon,
+  selectedYear,
+  showComparison = false,
+  hideTitle = false,
+}) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
 
@@ -193,7 +198,9 @@ const HexagonChart = ({ selectedHexagon, selectedYear, showComparison = false, h
         tooltip.transition().duration(200).style("opacity", 0.9);
 
         tooltip
-          .html(`Year: ${years[i]}<br/>Area: ${Math.round(d).toLocaleString()} m²`)
+          .html(
+            `Year: ${years[i]}<br/>Area: ${Math.round(d).toLocaleString()} m²`
+          )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
       })
@@ -290,12 +297,6 @@ const HexagonChart = ({ selectedHexagon, selectedYear, showComparison = false, h
     <Box>
       {/* Info Panel */}
       <Box sx={{ mb: 2, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
-        {!hideTitle && (
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-            Kelp Area (m²)
-          </Typography>
-        )}
-
         {/* Species Legend - Satellite only shows Kelp */}
         <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
