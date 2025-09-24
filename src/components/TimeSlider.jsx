@@ -29,7 +29,7 @@ const TimeSlider = ({
   const getYearRange = () => {
     switch (selectedDataSource) {
       case 'drone':
-        return { minYear: 2016, maxYear: 2024 }; // Drone data starts from 2016
+        return { minYear: 2015, maxYear: 2024 }; // Drone data starts from 2015
       case 'aco':
         return { minYear: 2020, maxYear: 2024 }; // ACO data starts from 2020
       case 'satellite':
@@ -244,12 +244,13 @@ const TimeSlider = ({
         { value: 2024, label: "2024" },
       ];
     } else if (selectedDataSource === 'drone') {
-      // Drone data from 2016-2024
+      // Drone data from 2015-2024
       return [
-        { value: 2016, label: "2016" },
-        { value: 2018, label: "2018" },
-        { value: 2020, label: "2020" },
-        { value: 2022, label: "2022" },
+        { value: 2015, label: "2015" },
+        { value: 2017, label: "2017" },
+        { value: 2019, label: "2019" },
+        { value: 2021, label: "2021" },
+        { value: 2023, label: "2023" },
         { value: 2024, label: "2024" },
       ];
     } else {
@@ -300,7 +301,7 @@ const TimeSlider = ({
             fontStyle: "italic",
           }}
         >
-          {selectedDataSource === 'drone' && 'Drone data: 2016-2024'}
+          {selectedDataSource === 'drone' && 'Drone data: 2015-2024'}
           {selectedDataSource === 'aco' && 'Aircraft data: 2020-2024'}
           {selectedDataSource === 'satellite' && 'Satellite data: 1985-2024'}
         </Typography>
