@@ -30,8 +30,8 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
 
   const dataSourceOptions = [
     { key: "satellite", label: "Satellite" },
-    { key: "drone", label: "Drone" },
     { key: "aco", label: "Aircraft" },
+    { key: "drone", label: "Drone" },
   ];
 
   return (
