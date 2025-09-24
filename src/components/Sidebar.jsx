@@ -492,7 +492,7 @@ const Sidebar = ({
                     fontStyle: "italic",
                   }}
                 >
-                  From Landsat imagery (30×30m resolution)
+                  From Landsat imagery
                 </Typography>
               )}
 
@@ -532,7 +532,10 @@ const Sidebar = ({
 
           <Box ref={chartRef} sx={{ mb: 3 }}>
             {sidebarType === "hexagon" && selectedHexagon && (
-              <HexagonChart selectedHexagon={selectedHexagon} selectedYear={selectedYear} />
+              <HexagonChart
+                selectedHexagon={selectedHexagon}
+                selectedYear={selectedYear}
+              />
             )}
             {sidebarType === "drone" &&
               selectedDronePolygon &&
