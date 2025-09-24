@@ -298,19 +298,7 @@ const HexagonChart = ({
       {/* Info Panel */}
       <Box sx={{ mb: 2, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
         {/* Species Legend - Satellite only shows Kelp */}
-        <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            <Box
-              sx={{
-                width: 12,
-                height: 12,
-                bgcolor: "#10b981",
-                borderRadius: 0.5,
-              }}
-            />
-            <Typography variant="caption">Kelp</Typography>
-          </Box>
-        </Box>
+        <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}></Box>
 
         {/* Trend Info */}
         {trendInfo && (
