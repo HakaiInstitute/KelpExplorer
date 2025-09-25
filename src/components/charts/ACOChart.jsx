@@ -101,9 +101,9 @@ const ACOChart = ({
     });
 
     // Set dimensions and margins - increased top margin for year indicator
-    const margin = { top: 25, right: 30, bottom: 40, left: 60 };
+    const margin = { top: 25, right: 30, bottom: 20, left: 70 };
     const width = 360 - margin.left - margin.right;
-    const height = (showComparison ? 180 : 240) - margin.top - margin.bottom;
+    const height = (showComparison ? 200 : 280) - margin.top - margin.bottom;
 
     // Create SVG
     const svg = d3
@@ -152,7 +152,7 @@ const ACOChart = ({
     svg
       .append("text")
       .attr("transform", "rotate(-90)")
-      .attr("y", 0 - margin.left)
+      .attr("y", 0 - margin.left + 15)
       .attr("x", 0 - height / 2)
       .attr("dy", "1em")
       .style("text-anchor", "middle")

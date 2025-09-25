@@ -399,7 +399,7 @@ const Sidebar = ({
         <Box
           sx={{
             overflow: "auto",
-            padding: 3,
+            padding: 2,
           }}
         >
           {/* Compare with Landsat button - only show for drone data */}
@@ -518,7 +518,7 @@ const Sidebar = ({
             </>
           )}
 
-          <Box ref={chartRef} sx={{ mb: 3 }}>
+          <Box ref={chartRef} sx={{ mb: 0 }}>
             {sidebarType === "hexagon" && selectedHexagon && (
               <HexagonChart
                 selectedHexagon={selectedHexagon}

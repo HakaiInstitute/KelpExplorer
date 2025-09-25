@@ -115,7 +115,7 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
       : [];
 
     // Set dimensions and margins
-    const margin = { top: 10, right: 30, bottom: 40, left: 60 };
+    const margin = { top: 10, right: 30, bottom: 20, left: 70 };
     const width = 360 - margin.left - margin.right;
     const height = 180 - margin.top - margin.bottom;
 
@@ -144,14 +144,14 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
       .selectAll("text")
       .style("text-anchor", "middle");
 
-    // Add Y axis
-    svg.append("g").call(d3.axisLeft(yScale));
+    // Add Y axis with reduced ticks
+    svg.append("g").call(d3.axisLeft(yScale).ticks(4));
 
     // Add axis labels
     svg
       .append("text")
       .attr("transform", "rotate(-90)")
-      .attr("y", 0 - margin.left)
+      .attr("y", 0 - margin.left + 15)
       .attr("x", 0 - height / 2)
       .attr("dy", "1em")
       .style("text-anchor", "middle")

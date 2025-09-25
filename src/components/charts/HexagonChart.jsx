@@ -66,9 +66,9 @@ const HexagonChart = ({
     }
 
     // Set dimensions and margins - increased top margin for year indicator
-    const margin = { top: 25, right: 30, bottom: 60, left: 60 };
+    const margin = { top: 25, right: 30, bottom: 45, left: 60 };
     const width = 360 - margin.left - margin.right;
-    const height = (showComparison ? 180 : 240) - margin.top - margin.bottom;
+    const height = (showComparison ? 200 : 280) - margin.top - margin.bottom;
 
     // Create SVG
     const svg = d3
@@ -296,7 +296,7 @@ const HexagonChart = ({
   return (
     <Box>
       {/* Info Panel */}
-      <Box sx={{ mb: 2, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+      <Box sx={{ mb: 1, p: 1.5, bgcolor: "grey.50", borderRadius: 1 }}>
         {/* Species Legend - Satellite only shows Kelp */}
         <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}></Box>
 
