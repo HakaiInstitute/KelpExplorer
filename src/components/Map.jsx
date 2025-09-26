@@ -448,9 +448,7 @@ const Map = ({
         // Load and add the kelp hexagon data
         try {
           const response = await fetch(
-            `${
-              import.meta.env.BASE_URL
-            }Landsat_kelp_extent_HexagonsV4_correctHeaders.geojson`
+            `${import.meta.env.BASE_URL}Landsat_kelp_extent_HexagonsV5.geojson`
           );
           const kelpData = await response.json();
 

@@ -24,17 +24,16 @@ const TimeSlider = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
 
-
   // Define year ranges for each data source
   const getYearRange = () => {
     switch (selectedDataSource) {
-      case 'drone':
+      case "drone":
         return { minYear: 2015, maxYear: 2024 }; // Drone data starts from 2015
-      case 'aco':
+      case "aco":
         return { minYear: 2020, maxYear: 2024 }; // ACO data starts from 2020
-      case 'satellite':
+      case "satellite":
       default:
-        return { minYear: 1985, maxYear: 2024 }; // Satellite has full range
+        return { minYear: 1985, maxYear: 2023 }; // Satellite has full range
     }
   };
 
@@ -86,18 +85,18 @@ const TimeSlider = ({
         const source = map.getSource("drone-hexagons");
         if (source && source._data) {
           const droneData = source._data;
-          
+
           // Calculate total kelp for each feature for the selected year
           let droneMaxKelpPixels = 0;
-          droneData.features.forEach(feature => {
+          droneData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
-            
+
             // Sum all species for the selected year (values in m²)
             const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
             const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
             const mixedKey = `nKelp_Sum_${selectedYear}_Mixed`;
-            
+
             if (props[macroKey] !== undefined && props[macroKey] !== null) {
               totalKelpM2 += props[macroKey];
             }
@@ -107,23 +106,26 @@ const TimeSlider = ({
             if (props[mixedKey] !== undefined && props[mixedKey] !== null) {
               totalKelpM2 += props[mixedKey];
             }
-            
+
             // Convert to pixels for color scale and store
             const totalKelpPixels = totalKelpM2 / 900;
             props[`totalKelp_${selectedYear}`] = totalKelpPixels;
-            
+
             if (totalKelpPixels > droneMaxKelpPixels) {
               droneMaxKelpPixels = totalKelpPixels;
             }
           });
-          
+
           // Update the source with modified data
           source.setData(droneData);
-          
+
           // Create new color scale for drone data using pixel counts
           if (droneMaxKelpPixels > 0) {
-            const droneColorSteps = createColorSteps(droneMaxKelpPixels, 'drone');
-            
+            const droneColorSteps = createColorSteps(
+              droneMaxKelpPixels,
+              "drone"
+            );
+
             // Update the drone layer color based on the selected year's total
             map.setPaintProperty("drone-hexagons-fill", "fill-color", [
               "step",
@@ -140,40 +142,40 @@ const TimeSlider = ({
         const acoSource = map.getSource("aco-hexagons");
         if (acoSource && acoSource._data) {
           const acoData = acoSource._data;
-          
+
           // Calculate total kelp for each feature for the selected year
           let acoMaxKelpPixels = 0;
-          acoData.features.forEach(feature => {
+          acoData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
-            
+
             // Sum all species for the selected year (values in m²)
             const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
             const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
-            
+
             if (props[macroKey] !== undefined && props[macroKey] !== null) {
               totalKelpM2 += props[macroKey];
             }
             if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
               totalKelpM2 += props[nereoKey];
             }
-            
+
             // Convert to pixels for color scale and store
             const totalKelpPixels = totalKelpM2 / 900;
             props[`totalKelp_${selectedYear}`] = totalKelpPixels;
-            
+
             if (totalKelpPixels > acoMaxKelpPixels) {
               acoMaxKelpPixels = totalKelpPixels;
             }
           });
-          
+
           // Update the source with modified data
           acoSource.setData(acoData);
-          
+
           // Create new color scale for ACO data using pixel counts
           if (acoMaxKelpPixels > 0) {
-            const acoColorSteps = createColorSteps(acoMaxKelpPixels, 'aco');
-            
+            const acoColorSteps = createColorSteps(acoMaxKelpPixels, "aco");
+
             // Update the ACO layer color based on the selected year's total
             map.setPaintProperty("aco-hexagons-fill", "fill-color", [
               "step",
@@ -234,7 +236,7 @@ const TimeSlider = ({
 
   // Custom marks for the slider - dynamically adjust based on data source
   const getMarks = () => {
-    if (selectedDataSource === 'aco') {
+    if (selectedDataSource === "aco") {
       // ACO has only 5 years of data
       return [
         { value: 2020, label: "2020" },
@@ -243,7 +245,7 @@ const TimeSlider = ({
         { value: 2023, label: "2023" },
         { value: 2024, label: "2024" },
       ];
-    } else if (selectedDataSource === 'drone') {
+    } else if (selectedDataSource === "drone") {
       // Drone data from 2015-2024
       return [
         { value: 2015, label: "2015" },
@@ -264,7 +266,7 @@ const TimeSlider = ({
         { value: 2010, label: "2010" },
         { value: 2015, label: "2015" },
         { value: 2020, label: "2020" },
-        { value: 2024, label: "2024" },
+        { value: 2024, label: "2023" },
       ];
     }
   };
@@ -277,21 +279,21 @@ const TimeSlider = ({
 
   return (
     <Paper
-    elevation={4}
-    sx={{
-    position: "absolute",
-    bottom: 20,
-    left: "50%",
-    transform: "translateX(-50%)",
-    padding: 2,
-    borderRadius: 2,
-    background: "linear-gradient(to bottom, #ffffff, #fafafa)",
-    width: "90%",
-    maxWidth: 700,
-    zIndex: 1000,
-    }}
+      elevation={4}
+      sx={{
+        position: "absolute",
+        bottom: 20,
+        left: "50%",
+        transform: "translateX(-50%)",
+        padding: 2,
+        borderRadius: 2,
+        background: "linear-gradient(to bottom, #ffffff, #fafafa)",
+        width: "90%",
+        maxWidth: 700,
+        zIndex: 1000,
+      }}
     >
-    {/* Data source indicator - inside the container */}
+      {/* Data source indicator - inside the container */}
       <Box sx={{ textAlign: "center", mb: 1 }}>
         <Typography
           variant="caption"
@@ -301,9 +303,9 @@ const TimeSlider = ({
             fontStyle: "italic",
           }}
         >
-          {selectedDataSource === 'drone' && 'Drone data: 2015-2024'}
-          {selectedDataSource === 'aco' && 'Aircraft data: 2020-2024'}
-          {selectedDataSource === 'satellite' && 'Satellite data: 1985-2024'}
+          {selectedDataSource === "drone" && "Drone data: 2015-2024"}
+          {selectedDataSource === "aco" && "Aircraft data: 2020-2024"}
+          {selectedDataSource === "satellite" && "Satellite data: 1985-2023"}
         </Typography>
       </Box>
 
@@ -365,7 +367,6 @@ const TimeSlider = ({
             }}
           />
         </Box>
-
       </Box>
 
       {/* Legend for temporal data */}
