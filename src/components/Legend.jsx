@@ -1,4 +1,4 @@
-import { Paper, Typography, Box, Divider } from "@mui/material";
+import { Paper, Typography, Box, Divider, Button } from "@mui/material";
 import { kelpColorScale } from "../utils/colorScale";
 
 const Legend = ({
@@ -262,6 +262,34 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
+      </Box>
+
+      <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
+
+      {/* Download Data Button */}
+      <Box sx={{ mt: 1.5 }}>
+        <Button
+          variant="outlined"
+          fullWidth
+          sx={{
+            textTransform: "none",
+            borderColor: "rgba(0, 0, 0, 0.12)",
+            color: "text.primary",
+            fontSize: "0.875rem",
+            fontWeight: 500,
+            py: 1,
+            "&:hover": {
+              borderColor: "primary.main",
+              backgroundColor: "rgba(25, 118, 210, 0.04)",
+            },
+          }}
+          onClick={() => {
+            // Placeholder URL - replace with actual data download endpoint
+            window.open("https://placeholder-data-download.com", "_blank");
+          }}
+        >
+          Download Data
+        </Button>
       </Box>
     </Paper>
   );
