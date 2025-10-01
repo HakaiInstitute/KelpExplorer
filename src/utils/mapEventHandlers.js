@@ -163,20 +163,11 @@ export const createLayerEventHandlers = (config) => {
 
     if (e.features.length > 0) {
       // Clear previous hover
-      if (currentHoverId !== null) {
-        if (layerType === "drone") {
-          // Drone uses filter-based hover
-          map.setFilter(`${sourceId}-hover`, [
-            "==",
-            ["get", "_featureId"],
-            -1,
-          ]);
-        } else {
-          map.setFeatureState(
-            { source: sourceId, id: currentHoverId },
-            { hover: false }
-          );
-        }
+      if (currentHoverId !== null && layerType !== "drone") {
+        map.setFeatureState(
+          { source: sourceId, id: currentHoverId },
+          { hover: false }
+        );
       }
 
       // Set new hover
@@ -184,15 +175,8 @@ export const createLayerEventHandlers = (config) => {
       const featureId = feature.properties._featureId || feature.id;
 
       if (layerType === "drone") {
-        // Show hover layer for drone
-        if (map.getLayoutProperty(`${sourceId}-hover`, "visibility") === "none") {
-          map.setLayoutProperty(`${sourceId}-hover`, "visibility", "visible");
-        }
-        map.setFilter(`${sourceId}-hover`, [
-          "==",
-          ["get", "_featureId"],
-          featureId,
-        ]);
+        // Drone layer: no visual hover effect, just popup and cursor
+        currentHoverId = featureId;
       } else {
         currentHoverId = featureId;
         if (featureId !== null && featureId !== undefined) {
@@ -230,20 +214,13 @@ export const createLayerEventHandlers = (config) => {
   const handleMouseLeave = () => {
     map.getCanvas().style.cursor = "";
 
-    if (currentHoverId !== null) {
-      if (layerType === "drone") {
-        map.setFilter(`${sourceId}-hover`, ["==", ["get", "_featureId"], -1]);
-        if (map.getLayoutProperty(`${sourceId}-hover`, "visibility") === "visible") {
-          map.setLayoutProperty(`${sourceId}-hover`, "visibility", "none");
-        }
-      } else {
-        map.setFeatureState(
-          { source: sourceId, id: currentHoverId },
-          { hover: false }
-        );
-      }
-      currentHoverId = null;
+    if (currentHoverId !== null && layerType !== "drone") {
+      map.setFeatureState(
+        { source: sourceId, id: currentHoverId },
+        { hover: false }
+      );
     }
+    currentHoverId = null;
     popup.remove();
 
     return { hoverId: currentHoverId };
