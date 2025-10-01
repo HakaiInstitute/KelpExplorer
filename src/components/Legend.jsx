@@ -258,7 +258,7 @@ const Legend = ({
                 mt: 0.25,
               }}
             >
-              (Extent from 1985 - 2024)
+              (Extent from 1985 - 2023)
             </Typography>
           </Box>
         </Box>
