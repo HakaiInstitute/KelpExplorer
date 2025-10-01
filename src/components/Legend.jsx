@@ -285,7 +285,10 @@ const Legend = ({
           }}
           onClick={() => {
             // Placeholder URL - replace with actual data download endpoint
-            window.open("https://placeholder-data-download.com", "_blank");
+            window.open(
+              "https://catalogue.hakai.org/dataset/ca-cioos_5c13b300-e172-4010-a6d8-7586b68a3a96",
+              "_blank"
+            );
           }}
         >
           Download Data
