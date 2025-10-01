@@ -142,6 +142,36 @@ const Map = ({
     setSelectedACOPolygon,
   ]);
 
+  // Update satellite layer when year changes
+  useEffect(() => {
+    if (!map.current || !isDataLoaded) return;
+    if (!map.current.getLayer("kelp-hexagons-fill")) return;
+    if (!map.current._overallMaxKelpValue) return; // Need the max value for color scale
+
+    const yearKey = `nKelp_Sum_${selectedYear}`;
+    const maxKelp = map.current._overallMaxKelpValue;
+
+    // Regenerate color steps for this year
+    const colorSteps = createColorSteps(maxKelp);
+
+    // Update fill-color for the new year
+    map.current.setPaintProperty("kelp-hexagons-fill", "fill-color", [
+      "step",
+      ["coalesce", ["get", yearKey], 0],
+      ...colorSteps,
+    ]);
+
+    // Update opacity to hide null/0 values for the current year
+    map.current.setPaintProperty("kelp-hexagons-fill", "fill-opacity", [
+      "case",
+      ["<=", ["coalesce", ["get", yearKey], 0], 0],
+      0, // Transparent for null/0
+      ["boolean", ["feature-state", "hover"], false],
+      0.7, // Hover
+      0.6, // Normal
+    ]);
+  }, [selectedYear, isDataLoaded]);
+
   // Layer visibility management
   useEffect(() => {
     if (!map.current || !isDataLoaded) return;
@@ -307,6 +337,9 @@ const Map = ({
         // Store the max for color scaling
         setOverallMaxKelp(overallMaxKelpValue);
 
+        // Store on map object for later use when year changes
+        map.current._overallMaxKelpValue = overallMaxKelpValue;
+
         // Convert pixel values to m² for consistency
         const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
 
@@ -321,7 +354,6 @@ const Map = ({
         map.current._droneData = droneData;
         map.current._acoData = acoData;
         map.current._selectedYear = selectedYear;
-        map.current._overallMaxKelpValue = overallMaxKelpValue;
 
         map.current.fire("dataready");
       } catch (error) {
@@ -449,13 +481,20 @@ const Map = ({
           // Add a fill layer for the hexagons with dynamic color scale
           // Use the selected year for initial display
           const displayYearKey = `nKelp_Sum_${selectedYear}`;
+
+          // For the fill-color, treat null/0 as transparent
           map.current.addLayer({
             id: "kelp-hexagons-fill",
             type: "fill",
             source: "kelp-hexagons",
             paint: {
-              "fill-color": ["step", ["get", displayYearKey], ...colorSteps],
-              "fill-opacity": 0.7,
+              "fill-color": ["step", ["coalesce", ["get", displayYearKey], 0], ...colorSteps],
+              "fill-opacity": [
+                "case",
+                ["<=", ["coalesce", ["get", displayYearKey], 0], 0], // If null, undefined, or 0
+                0, // Fully transparent
+                0.6, // Normal opacity
+              ],
             },
           });
 
@@ -641,9 +680,11 @@ const Map = ({
           // Update paint property for hover effect
           map.current.setPaintProperty("kelp-hexagons-fill", "fill-opacity", [
             "case",
-            ["boolean", ["feature-state", "hover"], false],
-            0.7,
-            0.6,
+            ["<=", ["coalesce", ["get", displayYearKey], 0], 0], // If null, undefined, or 0
+            0, // Keep transparent
+            ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
+            0.7, // Brighter on hover
+            0.6, // Normal opacity
           ]);
 
           // Fit map to the bounds of the data
