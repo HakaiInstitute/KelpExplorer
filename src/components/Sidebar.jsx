@@ -64,12 +64,10 @@ const Sidebar = ({
 
   const findOverlappingHexagon = () => {
     if (!mapRef?.current || !selectedDronePolygon) {
-      console.log("Map ref or drone hexagon not available");
       return;
     }
 
     const map = mapRef.current;
-    console.log("Finding overlap for drone hex:", selectedDronePolygon);
 
     try {
       // Get center coordinates from the selected drone polygon
@@ -84,13 +82,6 @@ const Sidebar = ({
       const origDroneVis = map.getLayoutProperty(
         "drone-hexagons-fill",
         "visibility"
-      );
-
-      console.log(
-        "Original visibility - satellite:",
-        origSatelliteVis,
-        "drone:",
-        origDroneVis
       );
 
       // Make layers visible for querying
@@ -110,8 +101,6 @@ const Sidebar = ({
           { layers: ["drone-hexagons-fill"] }
         );
 
-        console.log("Found drone features:", droneFeatures.length);
-
         const droneFeature = droneFeatures.find((f) => {
           const siteName =
             selectedDronePolygon.properties?.siteName ||
@@ -123,7 +112,6 @@ const Sidebar = ({
         });
 
         if (droneFeature) {
-          console.log("Found matching drone feature");
           const coordinates = droneFeature.geometry.coordinates[0];
           let sumLng = 0,
             sumLat = 0;
@@ -133,8 +121,6 @@ const Sidebar = ({
           });
           centerLng = sumLng / coordinates.length;
           centerLat = sumLat / coordinates.length;
-
-          console.log("Drone center:", centerLng, centerLat);
 
           // Query for satellite hexagon
           const point = map.project([centerLng, centerLat]);
@@ -148,20 +134,12 @@ const Sidebar = ({
             layers: ["kelp-hexagons-fill"],
           });
 
-          console.log("Found satellite features:", satFeatures.length);
-
           if (satFeatures.length > 0) {
-            console.log(
-              "Overlap found! Satellite hex:",
-              satFeatures[0].properties.GRID_ID
-            );
             setOverlappingHexagon(satFeatures[0].properties);
           } else {
-            console.log("No satellite overlap found");
             setOverlappingHexagon(null);
           }
         } else {
-          console.log("Could not find matching drone feature");
           setOverlappingHexagon(null);
         }
 
@@ -190,7 +168,6 @@ const Sidebar = ({
 
   const findOverlappingHexagonsForACO = () => {
     if (!mapRef?.current || !selectedACOPolygon) {
-      console.log("Map ref or ACO hexagon not available");
       return;
     }
 
@@ -261,12 +238,9 @@ const Sidebar = ({
         });
 
         const overlappingHexagons = Array.from(uniqueHexagons.values());
-        console.log(
-          `Found ${overlappingHexagons.length} overlapping satellite hexagons for ACO`
-        );
+
         setOverlappingHexagonsForACO(overlappingHexagons);
       } else {
-        console.log("Could not find matching ACO hexagon");
         setOverlappingHexagonsForACO([]);
       }
 
@@ -307,7 +281,6 @@ const Sidebar = ({
       selectedDronePolygon.siteName;
 
     if (!siteName) {
-      console.log("No siteName found in selected drone hexagon");
       return [];
     }
 

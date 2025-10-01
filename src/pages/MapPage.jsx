@@ -21,7 +21,7 @@ function MapPage() {
   const [acoKelpData, setACOKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
-  const [selectedDataSource, setSelectedDataSource] = useState('satellite'); // Track selected data source
+  const [selectedDataSource, setSelectedDataSource] = useState("satellite"); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const mapRef = useRef(null);
@@ -31,11 +31,11 @@ function MapPage() {
   // Calculate appropriate stats based on selected data source
   const getAdjustedStats = () => {
     switch (selectedDataSource) {
-      case 'drone':
+      case "drone":
         return { min: 0, max: droneMaxKelp };
-      case 'aco':
+      case "aco":
         return { min: 0, max: acoMaxKelp };
-      case 'satellite':
+      case "satellite":
       default:
         return kelpStats;
     }
@@ -80,9 +80,9 @@ function MapPage() {
           }
 
           // Update selected data source
-          if (visibilityState.satellite) setSelectedDataSource('satellite');
-          else if (visibilityState.drone) setSelectedDataSource('drone');
-          else if (visibilityState.aco) setSelectedDataSource('aco');
+          if (visibilityState.satellite) setSelectedDataSource("satellite");
+          else if (visibilityState.drone) setSelectedDataSource("drone");
+          else if (visibilityState.aco) setSelectedDataSource("aco");
 
           // Clear selections and close sidebar when layers change
           // Clear non-visible layer selections
@@ -102,7 +102,12 @@ function MapPage() {
       />
 
       {/* Simplified Legend */}
-      <Legend kelpStats={getAdjustedStats()} topOffset={200} selectedDataSource={selectedDataSource} selectedYear={selectedYear} />
+      <Legend
+        kelpStats={getAdjustedStats()}
+        topOffset={200}
+        selectedDataSource={selectedDataSource}
+        selectedYear={selectedYear}
+      />
 
       {/* Time Slider */}
       {mapLoaded && (
