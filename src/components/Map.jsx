@@ -4,6 +4,7 @@ import * as d3 from "d3";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { createColorSteps } from "../utils/colorScale";
 import { useKelpData } from "../hooks/useKelpData";
+import { createLayerEventHandlers } from "../utils/mapEventHandlers";
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
