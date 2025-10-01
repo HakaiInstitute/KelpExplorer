@@ -3,6 +3,7 @@ import mapboxgl from "mapbox-gl";
 import * as d3 from "d3";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { createColorSteps } from "../utils/colorScale";
+import { useKelpData } from "../hooks/useKelpData";
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -37,6 +38,17 @@ const Map = ({
   const initializingRef = useRef(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
 
+  // Load kelp data using custom hook
+  const {
+    kelpData,
+    droneData,
+    acoData,
+    parsedDroneData,
+    parsedACOData,
+    loading: dataLoading,
+    error: dataError,
+  } = useKelpData();
+
   // Layer visibility state
   const [layerVisibility, setLayerVisibility] = useState({
     satellite: true,
@@ -51,6 +63,26 @@ const Map = ({
   useEffect(() => {
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
+
+  // Pass loaded data to parent components
+  useEffect(() => {
+    if (parsedDroneData.length > 0) {
+      setDroneKelpData(parsedDroneData);
+    }
+  }, [parsedDroneData, setDroneKelpData]);
+
+  useEffect(() => {
+    if (parsedACOData.length > 0) {
+      setACOKelpData(parsedACOData);
+    }
+  }, [parsedACOData, setACOKelpData]);
+
+  // Handle data loading errors
+  useEffect(() => {
+    if (dataError) {
+      setMapError(`Failed to load kelp data: ${dataError}`);
+    }
+  }, [dataError, setMapError]);
 
   // Clear map selections when sidebar is closed
   useEffect(() => {
@@ -114,7 +146,6 @@ const Map = ({
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
-    console.log("Updating layer visibility:", layerVisibility);
 
     try {
       // Toggle satellite layers
@@ -198,8 +229,6 @@ const Map = ({
           kelpExtentVisible
         );
       }
-
-      console.log("Layer visibility updated successfully");
     } catch (error) {
       console.error("Error updating layer visibility:", error);
     }
@@ -209,7 +238,6 @@ const Map = ({
   useEffect(() => {
     if (onLayerVisibilityChange) {
       const handleVisibilityChange = (visibilityState) => {
-        console.log("Received visibility state:", visibilityState);
         setLayerVisibility(visibilityState);
       };
 
@@ -218,8 +246,93 @@ const Map = ({
     }
   }, [onLayerVisibilityChange]);
 
-  // Remove the duplicate useEffect hooks - we'll handle everything in the map load event
+  // Setup layers when both map and data are ready
+  useEffect(() => {
+    if (!map.current || !kelpData || !droneData || !acoData || dataLoading) {
+      return;
+    }
 
+    // Wait for map to be fully loaded
+    // Use isStyleLoaded() which is more reliable than loaded()
+    const isMapReady = map.current.isStyleLoaded && map.current.isStyleLoaded();
+
+    if (!isMapReady) {
+      // Set up a listener for when the map loads and re-run this effect
+      const onMapLoad = () => {
+        // Force a re-render to trigger this effect again
+        setIsDataLoaded((prev) => !prev);
+      };
+      map.current.once("style.load", onMapLoad);
+      return;
+    }
+
+    // Check if layers already exist
+    if (map.current.getSource("kelp-hexagons")) {
+      return;
+    }
+
+    // Setup layers directly here with access to the data
+    const setupLayers = async () => {
+      try {
+        // Add the GeoJSON source
+        map.current.addSource("kelp-hexagons", {
+          type: "geojson",
+          data: kelpData,
+        });
+
+        // Calculate statistics across ALL years for consistent scale
+        let overallMinKelp = Infinity;
+        let overallMaxKelpValue = -Infinity;
+
+        // Check all years from 1985 to 2024
+        for (let year = 1985; year <= 2024; year++) {
+          const yearKey = `nKelp_Sum_${year}`;
+
+          kelpData.features.forEach((feature) => {
+            if (feature.properties[yearKey] != null) {
+              const kelpCount = feature.properties[yearKey] || 0;
+              if (kelpCount < overallMinKelp) overallMinKelp = kelpCount;
+              if (kelpCount > overallMaxKelpValue)
+                overallMaxKelpValue = kelpCount;
+            }
+          });
+        }
+
+        // Handle edge cases
+        if (overallMinKelp === Infinity) {
+          overallMinKelp = 0;
+        }
+
+        // Store the max for color scaling
+        setOverallMaxKelp(overallMaxKelpValue);
+
+        // Convert pixel values to m² for consistency
+        const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+
+        setKelpStats({
+          min: 0, // Always start from 0 for clarity
+          max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
+        });
+
+        // Trigger the rest of the setup by firing the dataready event
+        // Store data in map object so event handler can access it
+        map.current._kelpData = kelpData;
+        map.current._droneData = droneData;
+        map.current._acoData = acoData;
+        map.current._selectedYear = selectedYear;
+        map.current._overallMaxKelpValue = overallMaxKelpValue;
+
+        map.current.fire("dataready");
+      } catch (error) {
+        console.error("Error setting up kelp layers:", error);
+        setMapError("Failed to setup kelp layers");
+      }
+    };
+
+    setupLayers();
+  }, [kelpData, droneData, acoData, dataLoading, selectedYear, setOverallMaxKelp, setKelpStats, setMapError]);
+
+  // Map initialization effect
   useEffect(() => {
     // Prevent re-initialization
     if (map.current || initializingRef.current) return;
@@ -293,9 +406,7 @@ const Map = ({
           console.error("Map initialization attempt failed:", initError);
           if (retryCount < maxRetries) {
             retryCount++;
-            console.log(
-              `Retrying map initialization (attempt ${retryCount}/${maxRetries})...`
-            );
+
             setTimeout(initializeMap, 1000 * retryCount); // Exponential backoff
           } else {
             throw initError;
@@ -307,199 +418,29 @@ const Map = ({
       initializeMap();
 
       map.current.on("style.load", () => {
-        console.log("Style loaded successfully");
         initializingRef.current = false; // Reset initialization flag on success
       });
 
       map.current.on("load", async () => {
-        setMapLoaded(true); // Keep this for parent component
-        // Don't show the map yet - wait until after bounds are set
+        setMapLoaded(true);
+      });
 
-        // Load drone hexagon data with aggregated kelp data
-        let droneHexagonData = null;
-        let parsedDroneData = [];
-        try {
-          const droneResponse = await fetch(
-            `${
-              import.meta.env.BASE_URL
-            }Drone_200k_m2_Hexagons_kelpaggregated_V3.geojson`
-          );
-          droneHexagonData = await droneResponse.json();
-          console.log(
-            "Loaded new drone data with",
-            droneHexagonData.features?.length,
-            "features"
-          );
+      // Listen for custom dataready event to setup layers
+      map.current.on("dataready", async () => {
+        // Get data from map object (stored by the useEffect)
+        const kelpData = map.current._kelpData;
+        const droneData = map.current._droneData;
+        const acoData = map.current._acoData;
+        const selectedYear = map.current._selectedYear;
+        const overallMaxKelpValue = map.current._overallMaxKelpValue;
 
-          // Extract yearly kelp data from the hexagons for the sidebar
-          const droneDataByYearSite = [];
-
-          droneHexagonData.features.forEach((feature) => {
-            const props = feature.properties;
-            const siteName = props.siteName || props.siteName_1;
-
-            if (siteName) {
-              // Extract data for each year and species
-              for (let year = 2015; year <= 2024; year++) {
-                const macroKey = `nKelp_Sum_${year}_Macro`;
-                const nereoKey = `nKelp_Sum_${year}_Nereo`;
-                const mixedKey = `nKelp_Sum_${year}_Mixed`;
-
-                if (props[macroKey] !== undefined && props[macroKey] > 0) {
-                  droneDataByYearSite.push({
-                    year: year,
-                    siteName: siteName,
-                    species: "Macro",
-                    avg_area: props[macroKey], // Already in m², no conversion needed
-                  });
-                }
-
-                if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
-                  droneDataByYearSite.push({
-                    year: year,
-                    siteName: siteName,
-                    species: "Nereo",
-                    avg_area: props[nereoKey], // Already in m², no conversion needed
-                  });
-                }
-
-                if (props[mixedKey] !== undefined && props[mixedKey] > 0) {
-                  droneDataByYearSite.push({
-                    year: year,
-                    siteName: siteName,
-                    species: "Mixed",
-                    avg_area: props[mixedKey], // Already in m², no conversion needed
-                  });
-                }
-              }
-            }
-          });
-
-          parsedDroneData = droneDataByYearSite;
-          setDroneKelpData(parsedDroneData);
-          console.log(
-            "Extracted",
-            parsedDroneData.length,
-            "drone data records"
-          );
-        } catch (error) {
-          console.error("Error loading drone hexagon data:", error);
-        }
-
-        // Load ACO hexagon data with aggregated kelp data
-        let acoHexagonData = null;
-        let parsedACOData = [];
-        try {
-          const acoResponse = await fetch(
-            `${
-              import.meta.env.BASE_URL
-            }ACO_1km2_Hexagons_kelpaggregated_V3.geojson`
-          );
-          acoHexagonData = await acoResponse.json();
-          console.log(
-            "Loaded new ACO data with",
-            acoHexagonData.features?.length,
-            "features"
-          );
-
-          // Extract yearly kelp data from the hexagons for the sidebar
-          // Using GRID_ID as the region identifier since Regn_name doesn't exist
-          const acoDataByGrid = [];
-
-          acoHexagonData.features.forEach((feature) => {
-            const props = feature.properties;
-            const gridId = props.GRID_ID || "Unknown Grid";
-
-            // Extract data for each year and species
-            for (let year = 2020; year <= 2024; year++) {
-              const macroKey = `nKelp_Sum_${year}_Macro`;
-              const nereoKey = `nKelp_Sum_${year}_Nereo`;
-
-              // Values are already in m², no conversion needed
-              if (props[macroKey] !== undefined && props[macroKey] > 0) {
-                acoDataByGrid.push({
-                  year: year,
-                  Regn_name: gridId, // Use GRID_ID as Regn_name for compatibility
-                  species: "Macro",
-                  avg_area: props[macroKey], // Already in m²
-                  low_data_flag: "",
-                });
-              }
-
-              if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
-                acoDataByGrid.push({
-                  year: year,
-                  Regn_name: gridId, // Use GRID_ID as Regn_name for compatibility
-                  species: "Nereo",
-                  avg_area: props[nereoKey], // Already in m²
-                  low_data_flag: "",
-                });
-              }
-            }
-          });
-
-          parsedACOData = acoDataByGrid;
-          setACOKelpData(parsedACOData);
-          console.log("Extracted", parsedACOData.length, "ACO data records");
-        } catch (error) {
-          console.error("Error loading ACO hexagon data:", error);
+        if (!kelpData || !droneData || !acoData) {
+          console.error("Data not available in dataready handler");
+          return;
         }
 
         // Load and add the kelp hexagon data
         try {
-          const response = await fetch(
-            `${import.meta.env.BASE_URL}Landsat_kelp_extent_HexagonsV5.geojson`
-          );
-          const kelpData = await response.json();
-
-          // Ensure features have IDs for hover effect
-          if (kelpData.features) {
-            kelpData.features.forEach((feature, index) => {
-              if (!feature.id) {
-                feature.id = index;
-              }
-            });
-          }
-
-          // Add the GeoJSON source
-          map.current.addSource("kelp-hexagons", {
-            type: "geojson",
-            data: kelpData,
-          });
-
-          // Calculate statistics across ALL years for consistent scale
-          let overallMinKelp = Infinity;
-          let overallMaxKelpValue = -Infinity;
-
-          // Check all years from 1985 to 2024
-          for (let year = 1985; year <= 2024; year++) {
-            const yearKey = `nKelp_Sum_${year}`;
-
-            kelpData.features.forEach((feature) => {
-              if (feature.properties[yearKey] != null) {
-                const kelpCount = feature.properties[yearKey] || 0;
-                if (kelpCount < overallMinKelp) overallMinKelp = kelpCount;
-                if (kelpCount > overallMaxKelpValue)
-                  overallMaxKelpValue = kelpCount;
-              }
-            });
-          }
-
-          // Handle edge cases
-          if (overallMinKelp === Infinity) {
-            overallMinKelp = 0;
-          }
-
-          // Store the max for color scaling
-          setOverallMaxKelp(overallMaxKelpValue);
-
-          // Convert pixel values to m² for consistency
-          const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-
-          setKelpStats({
-            min: 0, // Always start from 0 for clarity
-            max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
-          });
 
           // Create color steps using the utility function
           const colorSteps = createColorSteps(overallMaxKelpValue);
@@ -845,7 +786,6 @@ const Map = ({
 
           // Load and add kelp extent polygons as persistent background layer
           try {
-            console.log("Loading kelp extent polygon data...");
             const kelpExtentResponse = await fetch(
               `${
                 import.meta.env.BASE_URL
@@ -853,10 +793,6 @@ const Map = ({
             );
             // don't show for now
             const kelpExtentData = await kelpExtentResponse.json();
-            console.log(
-              "Kelp extent data loaded, features count:",
-              kelpExtentData.features?.length
-            );
 
             // Add the kelp extent source
             map.current.addSource("kelp-extent", {
@@ -878,8 +814,6 @@ const Map = ({
               },
               "kelp-hexagons-fill"
             ); // Insert before the hexagon fill layer so it appears underneath
-
-            console.log("Kelp extent layer added as background");
           } catch (error) {
             console.error("Error loading kelp extent data:", error);
             // Don't set error state as this is optional background data
@@ -890,8 +824,6 @@ const Map = ({
 
           // Load and add ACO (airplane) hexagon data (using the already loaded data)
           try {
-            console.log("Using already loaded ACO hexagon data...");
-            const acoData = acoHexagonData;
             if (!acoData) {
               throw new Error("ACO data was not loaded properly");
             }
@@ -911,7 +843,6 @@ const Map = ({
               data: acoData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
-            console.log("ACO hexagons source added");
 
             // Calculate min/max for ACO data color scale
             // Note: ACO data is stored in m², but color scale needs pixels
@@ -947,13 +878,6 @@ const Map = ({
             // Fallback if no data found
             if (acoMinKelp === Infinity) acoMinKelp = 0;
             if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
-
-            console.log(
-              "Overall ACO kelp range (pixels):",
-              acoMinKelp,
-              "-",
-              acoMaxKelp
-            );
 
             // Store ACO max for legend (in m²)
             if (setACOMaxKelp) {
@@ -997,7 +921,6 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-            console.log("ACO hexagons fill layer added with color scale");
 
             // Add an outline layer for the ACO hexagons
             map.current.addLayer({
@@ -1246,8 +1169,6 @@ const Map = ({
           }
           // Load and add drone hexagon data (using the already loaded data)
           try {
-            console.log("Using already loaded drone hexagon data...");
-            const droneData = droneHexagonData;
             if (!droneData) {
               throw new Error("Drone data was not loaded properly");
             }
@@ -1259,11 +1180,6 @@ const Map = ({
                 feature.properties = feature.properties || {};
                 feature.properties._featureId = index + 5000;
               });
-              console.log(
-                "Drone hexagons: Assigned IDs to",
-                droneData.features.length,
-                "features"
-              );
             }
 
             // Add the drone hexagons source with promoteId
@@ -1272,7 +1188,6 @@ const Map = ({
               data: droneData,
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
-            console.log("Drone hexagons source added");
 
             // Calculate min/max for drone data color scale
             // Note: Drone data is stored in m², but color scale needs pixels
@@ -1310,13 +1225,6 @@ const Map = ({
             // Fallback if no data found
             if (droneMinKelp === Infinity) droneMinKelp = 0;
             if (droneMaxKelp === -Infinity) droneMaxKelp = 1;
-
-            console.log(
-              "Overall drone kelp range (pixels):",
-              droneMinKelp,
-              "-",
-              droneMaxKelp
-            );
 
             // Store drone max for legend (in m²)
             if (setDroneMaxKelp) {
@@ -1361,7 +1269,6 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-            console.log("Drone hexagons fill layer added with color scale");
 
             // Add a separate hover layer for drone hexagons
             map.current.addLayer({
@@ -1458,7 +1365,6 @@ const Map = ({
                 const feature = e.features[0];
                 // Get the feature ID from properties
                 const featureId = feature.properties._featureId;
-                console.log("Drone hover: Feature ID =", featureId);
 
                 // Update the hover layer visibility and filter
                 if (featureId !== null && featureId !== undefined) {
@@ -1670,7 +1576,8 @@ const Map = ({
         map.current = null;
       }
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run once on mount
 
   return (
     <>

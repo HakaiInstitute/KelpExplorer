@@ -12,7 +12,6 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   }));
 
   const handleLayerChange = (newLayer) => {
-    console.log("Changing layer to:", newLayer);
     setSelectedLayer(newLayer);
 
     // Call the callback to notify parent with complete visibility state
@@ -88,23 +87,20 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
               letterSpacing: "0.01em",
               textTransform: "none",
               backgroundColor:
+                selectedLayer === option.key ? "primary.main" : "transparent",
+              color: selectedLayer === option.key ? "white" : "text.primary",
+              border:
                 selectedLayer === option.key
-                  ? "primary.main"
-                  : "transparent",
-              color:
-                selectedLayer === option.key
-                  ? "white"
-                  : "text.primary",
-              border: selectedLayer === option.key 
-                ? "1px solid transparent" 
-                : "1px solid rgba(0, 0, 0, 0.15)",
+                  ? "1px solid transparent"
+                  : "1px solid rgba(0, 0, 0, 0.15)",
               borderRadius: 1,
               minHeight: 32,
               minWidth: 0,
               justifyContent: "center",
-              boxShadow: selectedLayer === option.key 
-                ? "0 2px 8px rgba(25, 118, 210, 0.25)" 
-                : "none",
+              boxShadow:
+                selectedLayer === option.key
+                  ? "0 2px 8px rgba(25, 118, 210, 0.25)"
+                  : "none",
               transition: "all 0.2s ease-in-out",
               "&:hover": {
                 backgroundColor:
@@ -112,13 +108,12 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
                     ? "primary.dark"
                     : "rgba(25, 118, 210, 0.04)",
                 borderColor:
-                  selectedLayer === option.key
-                    ? "transparent"
-                    : "primary.main",
+                  selectedLayer === option.key ? "transparent" : "primary.main",
                 transform: "translateY(-1px)",
-                boxShadow: selectedLayer === option.key
-                  ? "0 3px 12px rgba(25, 118, 210, 0.3)"
-                  : "0 2px 6px rgba(0, 0, 0, 0.08)",
+                boxShadow:
+                  selectedLayer === option.key
+                    ? "0 3px 12px rgba(25, 118, 210, 0.3)"
+                    : "0 2px 6px rgba(0, 0, 0, 0.08)",
               },
               "&:active": {
                 transform: "translateY(0px)",
