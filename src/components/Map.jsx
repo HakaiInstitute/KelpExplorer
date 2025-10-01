@@ -831,6 +831,14 @@ const Map = ({
               },
             });
 
+            // Update paint property for hover effect (same as satellite)
+            map.current.setPaintProperty("aco-hexagons-fill", "fill-opacity", [
+              "case",
+              ["boolean", ["feature-state", "hover"], false],
+              0.85, // Brighter on hover
+              0.7,  // Normal opacity
+            ]);
+
             // Create ACO layer event handlers
             const acoHandlers = createLayerEventHandlers({
               map: map.current,
@@ -1061,6 +1069,14 @@ const Map = ({
                 ],
               },
             });
+
+            // Update paint property for hover effect (same as satellite and ACO)
+            map.current.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
+              "case",
+              ["boolean", ["feature-state", "hover"], false],
+              0.85, // Brighter on hover
+              0.7,  // Normal opacity
+            ]);
 
             // Add labels for drone hexagons if they have name properties
             map.current.addLayer({
