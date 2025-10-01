@@ -140,11 +140,15 @@ export const createLayerEventHandlers = (config) => {
     layerConfigs = [],
   } = config;
 
+  // Track internal state
+  let currentHoverId = hoverState.current;
+  let currentSelectionId = selectionState.current;
+
   // Mouse move handler (hover)
   const handleMouseMove = (e) => {
     // Check if blocked by higher priority layer
     if (isBlockedByHigherPriorityLayer(map, e.point, layerType, layerConfigs)) {
-      return;
+      return { hoverId: currentHoverId };
     }
 
     map.getCanvas().style.cursor = "pointer";
@@ -159,7 +163,7 @@ export const createLayerEventHandlers = (config) => {
 
     if (e.features.length > 0) {
       // Clear previous hover
-      if (hoverState.current !== null) {
+      if (currentHoverId !== null) {
         if (layerType === "drone") {
           // Drone uses filter-based hover
           map.setFilter(`${sourceId}-hover`, [
@@ -169,7 +173,7 @@ export const createLayerEventHandlers = (config) => {
           ]);
         } else {
           map.setFeatureState(
-            { source: sourceId, id: hoverState.current },
+            { source: sourceId, id: currentHoverId },
             { hover: false }
           );
         }
@@ -190,7 +194,7 @@ export const createLayerEventHandlers = (config) => {
           featureId,
         ]);
       } else {
-        hoverState.current = featureId;
+        currentHoverId = featureId;
         if (featureId !== null && featureId !== undefined) {
           map.setFeatureState(
             { source: sourceId, id: featureId },
@@ -218,13 +222,15 @@ export const createLayerEventHandlers = (config) => {
 
       popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
     }
+
+    return { hoverId: currentHoverId };
   };
 
   // Mouse leave handler
   const handleMouseLeave = () => {
     map.getCanvas().style.cursor = "";
 
-    if (hoverState.current !== null) {
+    if (currentHoverId !== null) {
       if (layerType === "drone") {
         map.setFilter(`${sourceId}-hover`, ["==", ["get", "_featureId"], -1]);
         if (map.getLayoutProperty(`${sourceId}-hover`, "visibility") === "visible") {
@@ -232,20 +238,22 @@ export const createLayerEventHandlers = (config) => {
         }
       } else {
         map.setFeatureState(
-          { source: sourceId, id: hoverState.current },
+          { source: sourceId, id: currentHoverId },
           { hover: false }
         );
       }
-      hoverState.current = null;
+      currentHoverId = null;
     }
     popup.remove();
+
+    return { hoverId: currentHoverId };
   };
 
   // Click handler
   const handleClick = (e) => {
     // Check if blocked by higher priority layer
     if (isBlockedByHigherPriorityLayer(map, e.point, layerType, layerConfigs)) {
-      return;
+      return { selectionId: currentSelectionId };
     }
 
     if (e.features.length > 0) {
@@ -253,9 +261,9 @@ export const createLayerEventHandlers = (config) => {
       const featureId = feature.properties._featureId || feature.id;
 
       // Clear previous selection
-      if (selectionState.current !== null) {
+      if (currentSelectionId !== null) {
         map.setFeatureState(
-          { source: sourceId, id: selectionState.current },
+          { source: sourceId, id: currentSelectionId },
           { selected: false }
         );
       }
@@ -266,7 +274,7 @@ export const createLayerEventHandlers = (config) => {
       }
 
       // Set new selection
-      selectionState.current = featureId;
+      currentSelectionId = featureId;
       map.setFeatureState(
         { source: sourceId, id: featureId },
         { selected: true }
@@ -296,6 +304,8 @@ export const createLayerEventHandlers = (config) => {
         callbacks.onSelect(feature);
       }
     }
+
+    return { selectionId: currentSelectionId };
   };
 
   return {
