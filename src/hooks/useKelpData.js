@@ -30,11 +30,7 @@ export const useKelpData = () => {
               import.meta.env.BASE_URL
             }Drone_200k_m2_Hexagons_kelpaggregated_V3.geojson`
           ),
-          fetch(
-            `${
-              import.meta.env.BASE_URL
-            }ACO_1km2_Hexagons_kelpaggregated_V3.geojson`
-          ),
+          fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
         ]);
 
         if (!kelpResponse.ok || !droneResponse.ok || !acoResponse.ok) {
