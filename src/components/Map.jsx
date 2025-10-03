@@ -157,20 +157,117 @@ const Map = ({
     // Update fill-color for the new year
     map.current.setPaintProperty("kelp-hexagons-fill", "fill-color", [
       "step",
-      ["coalesce", ["get", yearKey], 0],
+      ["coalesce", ["get", yearKey], -1],
       ...colorSteps,
     ]);
 
-    // Update opacity to hide null/0 values for the current year
+    // Update opacity to hide null values but show 0 as white for the current year
     map.current.setPaintProperty("kelp-hexagons-fill", "fill-opacity", [
       "case",
-      ["<=", ["coalesce", ["get", yearKey], 0], 0],
-      0, // Transparent for null/0
+      ["==", ["get", yearKey], null],
+      0, // Transparent for null
       ["boolean", ["feature-state", "hover"], false],
       0.7, // Hover
-      0.6, // Normal
+      0.6, // Normal (includes 0)
     ]);
   }, [selectedYear, isDataLoaded]);
+
+  // Update ACO and Drone layers when year changes
+  useEffect(() => {
+    if (!map.current || !isDataLoaded) return;
+    if (!acoData || !droneData) return;
+
+    // Update ACO layer
+    if (map.current.getLayer("aco-hexagons-fill") && map.current.getSource("aco-hexagons")) {
+      // Recalculate totalKelp for the new year
+      const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
+
+      // Calculate and set the new property for each feature
+      acoData.features.forEach((feature) => {
+        const props = feature.properties;
+        let totalKelpM2 = 0;
+        let hasData = false;
+        [
+          `${currentACOYearKey}_Macro`,
+          `${currentACOYearKey}_Nereo`,
+        ].forEach((key) => {
+          if (props[key] !== undefined && props[key] !== null) {
+            totalKelpM2 += props[key];
+            hasData = true;
+          }
+        });
+        // If no data exists, set to null; otherwise use the total (even if 0)
+        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
+      });
+
+      // Update fill-color and opacity BEFORE updating the data
+      const acoMaxKelp = map.current._acoMaxKelp || 1;
+      const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
+
+      map.current.setPaintProperty("aco-hexagons-fill", "fill-color", [
+        "step",
+        ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+        ...acoColorSteps,
+      ]);
+
+      map.current.setPaintProperty("aco-hexagons-fill", "fill-opacity", [
+        "case",
+        ["==", ["get", `totalKelp_${selectedYear}`], null],
+        0, // Transparent for null
+        ["boolean", ["feature-state", "hover"], false],
+        0.85, // Hover
+        0.7, // Normal (includes 0)
+      ]);
+
+      // Update the source data after paint properties are set
+      map.current.getSource("aco-hexagons").setData(acoData);
+    }
+
+    // Update Drone layer
+    if (map.current.getLayer("drone-hexagons-fill") && map.current.getSource("drone-hexagons")) {
+      // Recalculate totalKelp for the new year
+      const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
+      droneData.features.forEach((feature) => {
+        const props = feature.properties;
+        let totalKelpM2 = 0;
+        let hasData = false;
+        [
+          `${currentDroneYearKey}_Macro`,
+          `${currentDroneYearKey}_Nereo`,
+          `${currentDroneYearKey}_Mixed`,
+        ].forEach((key) => {
+          if (props[key] !== undefined && props[key] !== null) {
+            totalKelpM2 += props[key];
+            hasData = true;
+          }
+        });
+        // If no data exists, set to null; otherwise use the total (even if 0)
+        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
+      });
+
+      // Update fill-color and opacity BEFORE updating the data
+      const droneMaxKelp = map.current._droneMaxKelp || 1;
+      const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
+
+      map.current.setPaintProperty("drone-hexagons-fill", "fill-color", [
+        "step",
+        ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+        ...droneColorSteps,
+      ]);
+
+      map.current.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
+        "case",
+        ["==", ["get", `totalKelp_${selectedYear}`], null],
+        0, // Transparent for null
+        ["boolean", ["feature-state", "hover"], false],
+        0.85, // Hover
+        0.7, // Normal (includes 0)
+      ]);
+
+      // Update the source data after paint properties are set
+      map.current.getSource("drone-hexagons").setData(droneData);
+    }
+  }, [selectedYear, isDataLoaded, acoData, droneData]);
 
   // Layer visibility management
   useEffect(() => {
@@ -482,18 +579,18 @@ const Map = ({
           // Use the selected year for initial display
           const displayYearKey = `nKelp_Sum_${selectedYear}`;
 
-          // For the fill-color, treat null/0 as transparent
+          // For the fill-color, treat null as transparent but show 0 as white
           map.current.addLayer({
             id: "kelp-hexagons-fill",
             type: "fill",
             source: "kelp-hexagons",
             paint: {
-              "fill-color": ["step", ["coalesce", ["get", displayYearKey], 0], ...colorSteps],
+              "fill-color": ["step", ["coalesce", ["get", displayYearKey], -1], ...colorSteps],
               "fill-opacity": [
                 "case",
-                ["<=", ["coalesce", ["get", displayYearKey], 0], 0], // If null, undefined, or 0
+                ["==", ["get", displayYearKey], null], // If null or undefined
                 0, // Fully transparent
-                0.6, // Normal opacity
+                0.6, // Normal opacity (includes 0)
               ],
             },
           });
@@ -680,11 +777,11 @@ const Map = ({
           // Update paint property for hover effect
           map.current.setPaintProperty("kelp-hexagons-fill", "fill-opacity", [
             "case",
-            ["<=", ["coalesce", ["get", displayYearKey], 0], 0], // If null, undefined, or 0
+            ["==", ["get", displayYearKey], null], // If null or undefined
             0, // Keep transparent
             ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
             0.7, // Brighter on hover
-            0.6, // Normal opacity
+            0.6, // Normal opacity (includes 0)
           ]);
 
           // Fit map to the bounds of the data
@@ -797,10 +894,11 @@ const Map = ({
             if (acoMinKelp === Infinity) acoMinKelp = 0;
             if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
 
-            // Store ACO max for legend (in m²)
+            // Store ACO max for legend (in m²) and on map object for year changes
             if (setACOMaxKelp) {
               setACOMaxKelp(acoMaxKelp * 900); // Convert back to m² for legend
             }
+            map.current._acoMaxKelp = acoMaxKelp; // Store in pixels for color scale
 
             // Create color scale for ACO data using pixel counts
             const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
@@ -810,19 +908,22 @@ const Map = ({
             acoData.features.forEach((feature) => {
               const props = feature.properties;
               let totalKelpM2 = 0;
+              let hasData = false;
               [
                 `${currentACOYearKey}_Macro`,
                 `${currentACOYearKey}_Nereo`,
               ].forEach((key) => {
                 if (props[key] !== undefined && props[key] !== null) {
                   totalKelpM2 += props[key];
+                  hasData = true;
                 }
               });
-              // Store as pixels for color mapping
-              props[`totalKelp_${selectedYear}`] = totalKelpM2 / 900;
+              // Store as pixels for color mapping. If no data exists, set to null
+              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
             });
 
             // Add a fill layer for the ACO hexagons with color scale
+            // Treat null as transparent but show 0 as white
             map.current.addLayer({
               id: "aco-hexagons-fill",
               type: "fill",
@@ -830,10 +931,15 @@ const Map = ({
               paint: {
                 "fill-color": [
                   "step",
-                  ["get", `totalKelp_${selectedYear}`],
+                  ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
                   ...acoColorSteps,
                 ],
-                "fill-opacity": 0.7,
+                "fill-opacity": [
+                  "case",
+                  ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+                  0, // Fully transparent
+                  0.7, // Normal opacity (includes 0)
+                ],
               },
               layout: {
                 visibility: "none", // Start hidden
@@ -875,9 +981,11 @@ const Map = ({
             // Update paint property for hover effect (same as satellite)
             map.current.setPaintProperty("aco-hexagons-fill", "fill-opacity", [
               "case",
-              ["boolean", ["feature-state", "hover"], false],
+              ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+              0, // Keep transparent
+              ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
               0.85, // Brighter on hover
-              0.7,  // Normal opacity
+              0.7,  // Normal opacity (includes 0)
             ]);
 
             // Create ACO layer event handlers
@@ -1020,10 +1128,11 @@ const Map = ({
             if (droneMinKelp === Infinity) droneMinKelp = 0;
             if (droneMaxKelp === -Infinity) droneMaxKelp = 1;
 
-            // Store drone max for legend (in m²)
+            // Store drone max for legend (in m²) and on map object for year changes
             if (setDroneMaxKelp) {
               setDroneMaxKelp(droneMaxKelp * 900); // Convert back to m² for legend
             }
+            map.current._droneMaxKelp = droneMaxKelp; // Store in pixels for color scale
 
             // Create color scale for drone data using pixel counts
             const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
@@ -1033,6 +1142,7 @@ const Map = ({
             droneData.features.forEach((feature) => {
               const props = feature.properties;
               let totalKelpM2 = 0;
+              let hasData = false;
               [
                 `${currentDroneYearKey}_Macro`,
                 `${currentDroneYearKey}_Nereo`,
@@ -1040,13 +1150,15 @@ const Map = ({
               ].forEach((key) => {
                 if (props[key] !== undefined && props[key] !== null) {
                   totalKelpM2 += props[key];
+                  hasData = true;
                 }
               });
-              // Store as pixels for color mapping
-              props[`totalKelp_${selectedYear}`] = totalKelpM2 / 900;
+              // Store as pixels for color mapping. If no data exists, set to null
+              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
             });
 
             // Add a fill layer for the drone hexagons with color scale
+            // Treat null as transparent but show 0 as white
             map.current.addLayer({
               id: "drone-hexagons-fill",
               type: "fill",
@@ -1054,10 +1166,15 @@ const Map = ({
               paint: {
                 "fill-color": [
                   "step",
-                  ["get", `totalKelp_${selectedYear}`],
+                  ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
                   ...droneColorSteps,
                 ],
-                "fill-opacity": 0.7,
+                "fill-opacity": [
+                  "case",
+                  ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+                  0, // Fully transparent
+                  0.7, // Normal opacity (includes 0)
+                ],
               },
               layout: {
                 visibility: "none", // Start hidden
@@ -1114,9 +1231,11 @@ const Map = ({
             // Update paint property for hover effect (same as satellite and ACO)
             map.current.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
               "case",
-              ["boolean", ["feature-state", "hover"], false],
+              ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+              0, // Keep transparent
+              ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
               0.85, // Brighter on hover
-              0.7,  // Normal opacity
+              0.7,  // Normal opacity (includes 0)
             ]);
 
             // Add labels for drone hexagons if they have name properties

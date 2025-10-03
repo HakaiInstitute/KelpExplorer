@@ -91,6 +91,7 @@ const TimeSlider = ({
           droneData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
+            let hasData = false;
 
             // Sum all species for the selected year (values in m²)
             const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
@@ -99,19 +100,23 @@ const TimeSlider = ({
 
             if (props[macroKey] !== undefined && props[macroKey] !== null) {
               totalKelpM2 += props[macroKey];
+              hasData = true;
             }
             if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
               totalKelpM2 += props[nereoKey];
+              hasData = true;
             }
             if (props[mixedKey] !== undefined && props[mixedKey] !== null) {
               totalKelpM2 += props[mixedKey];
+              hasData = true;
             }
 
             // Convert to pixels for color scale and store
-            const totalKelpPixels = totalKelpM2 / 900;
+            // If no data exists, set to null; otherwise use total (even if 0)
+            const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
             props[`totalKelp_${selectedYear}`] = totalKelpPixels;
 
-            if (totalKelpPixels > droneMaxKelpPixels) {
+            if (totalKelpPixels !== null && totalKelpPixels > droneMaxKelpPixels) {
               droneMaxKelpPixels = totalKelpPixels;
             }
           });
@@ -148,6 +153,7 @@ const TimeSlider = ({
           acoData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
+            let hasData = false;
 
             // Sum all species for the selected year (values in m²)
             const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
@@ -155,16 +161,19 @@ const TimeSlider = ({
 
             if (props[macroKey] !== undefined && props[macroKey] !== null) {
               totalKelpM2 += props[macroKey];
+              hasData = true;
             }
             if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
               totalKelpM2 += props[nereoKey];
+              hasData = true;
             }
 
             // Convert to pixels for color scale and store
-            const totalKelpPixels = totalKelpM2 / 900;
+            // If no data exists, set to null; otherwise use total (even if 0)
+            const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
             props[`totalKelp_${selectedYear}`] = totalKelpPixels;
 
-            if (totalKelpPixels > acoMaxKelpPixels) {
+            if (totalKelpPixels !== null && totalKelpPixels > acoMaxKelpPixels) {
               acoMaxKelpPixels = totalKelpPixels;
             }
           });
