@@ -203,7 +203,7 @@ const Legend = ({
 
       <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
-      {/* Kelp Extent Background Section - Maintains space but hides content when not satellite */}
+      {/* Kelp Extent Background Section - Maintains space but hides content when not satellite or drone */}
       <Box
         sx={{
           mb: 0,
@@ -216,9 +216,9 @@ const Legend = ({
           sx={{
             display: "flex",
             alignItems: "center",
-            opacity: selectedDataSource === "satellite" ? 1 : 0,
+            opacity: selectedDataSource === "satellite" || selectedDataSource === "drone" ? 1 : 0,
             transition: "opacity 0.3s ease-in-out",
-            pointerEvents: selectedDataSource === "satellite" ? "auto" : "none",
+            pointerEvents: selectedDataSource === "satellite" || selectedDataSource === "drone" ? "auto" : "none",
           }}
         >
           <svg
@@ -258,7 +258,11 @@ const Legend = ({
                 mt: 0.25,
               }}
             >
-              (Extent from 1985 - 2023)
+              {selectedDataSource === "satellite"
+                ? "(Extent from 1985 - 2023)"
+                : selectedDataSource === "drone"
+                ? "(Extent from 2015 - 2024)"
+                : "(Extent from 1985 - 2023)"}
             </Typography>
           </Box>
         </Box>

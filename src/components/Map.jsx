@@ -357,6 +357,16 @@ const Map = ({
           kelpExtentVisible
         );
       }
+
+      // Toggle drone extent layer - only visible with drone layer
+      const droneExtentVisible = layerVisibility.drone ? "visible" : "none";
+      if (mapInstance.getLayer("drone-extent-outline")) {
+        mapInstance.setLayoutProperty(
+          "drone-extent-outline",
+          "visibility",
+          droneExtentVisible
+        );
+      }
     } catch (error) {
       console.error("Error updating layer visibility:", error);
     }
@@ -1336,6 +1346,43 @@ const Map = ({
               const result = droneHandlers.handleClick(e);
               if (result) selectedDroneId = result.selectionId;
             });
+
+            // Load and add drone extent polygons
+            try {
+              const droneExtentResponse = await fetch(
+                `${
+                  import.meta.env.BASE_URL
+                }Drone_Kelp_MaxExtent_Simplified.json`
+              );
+              const droneExtentData = await droneExtentResponse.json();
+
+              // Add the drone extent source
+              map.current.addSource("drone-extent", {
+                type: "geojson",
+                data: droneExtentData,
+              });
+
+              // Add outline layer for drone extent - shown when drone layer is visible
+              map.current.addLayer(
+                {
+                  id: "drone-extent-outline",
+                  type: "line",
+                  source: "drone-extent",
+                  paint: {
+                    "line-color": "#000",
+                    "line-width": 1,
+                    "line-opacity": 0.6,
+                  },
+                  layout: {
+                    visibility: "none", // Start hidden
+                  },
+                },
+                "drone-hexagons-fill"
+              ); // Insert before the hexagon fill layer so it appears underneath
+            } catch (error) {
+              console.error("Error loading drone extent data:", error);
+              // Don't set error state as this is optional background data
+            }
           } catch (error) {
             console.error("Error loading drone data:", error);
             console.error("Drone error details:", error.message, error.stack);
