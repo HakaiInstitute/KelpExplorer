@@ -196,13 +196,8 @@ const TimeSlider = ({
       }
     };
 
-    // Try to update immediately
+    // Update map layers
     updateMapLayers();
-
-    // Also try with a delay in case layers aren't ready yet
-    const timeout = setTimeout(updateMapLayers, 500);
-
-    return () => clearTimeout(timeout);
   }, [selectedYear, mapRef, droneKelpData, overallMaxKelp]); // Include overallMaxKelp
 
   // Auto-play functionality
