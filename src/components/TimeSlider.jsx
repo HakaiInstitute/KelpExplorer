@@ -198,7 +198,7 @@ const TimeSlider = ({
 
     // Update map layers
     updateMapLayers();
-  }, [selectedYear, mapRef, droneKelpData, overallMaxKelp]); // Include overallMaxKelp
+  }, [selectedYear, mapRef, droneKelpData, overallMaxKelp, selectedDataSource]);
 
   // Auto-play functionality
   useEffect(() => {
