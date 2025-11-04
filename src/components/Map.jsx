@@ -33,6 +33,7 @@ const Map = ({
   onLayerVisibilityChange,
   setDroneMaxKelp, // Add this prop
   setACOMaxKelp, // Add this prop
+  setCurrentZoom, // Add this prop
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -367,6 +368,16 @@ const Map = ({
           droneExtentVisible
         );
       }
+
+      // Toggle ACO extent layer - only visible with ACO layer
+      const acoExtentVisible = layerVisibility.aco ? "visible" : "none";
+      if (mapInstance.getLayer("aco-extent-outline")) {
+        mapInstance.setLayoutProperty(
+          "aco-extent-outline",
+          "visibility",
+          acoExtentVisible
+        );
+      }
     } catch (error) {
       console.error("Error updating layer visibility:", error);
     }
@@ -563,6 +574,17 @@ const Map = ({
 
       map.current.on("load", async () => {
         setMapLoaded(true);
+        // Set initial zoom level
+        if (setCurrentZoom) {
+          setCurrentZoom(map.current.getZoom());
+        }
+      });
+
+      // Listen for zoom changes
+      map.current.on("zoom", () => {
+        if (setCurrentZoom && map.current) {
+          setCurrentZoom(map.current.getZoom());
+        }
       });
 
       // Listen for custom dataready event to setup layers
@@ -1074,10 +1096,43 @@ const Map = ({
               const result = acoHandlers.handleClick(e);
               if (result) selectedACOId = result.selectionId;
             });
+
           } catch (error) {
             console.error("Error loading ACO data:", error);
             console.error("ACO error details:", error.message, error.stack);
             // Don't set error state as this is optional data
+          }
+
+          // Load and add ACO extent layer from Mapbox tileset
+          try {
+            // Add the ACO extent source using vector tiles
+            map.current.addSource("aco-extent", {
+              type: "vector",
+              url: "mapbox://willmcinnes.27z4zvdf",
+            });
+
+            // Add outline layer for ACO extent - shown when ACO layer is visible
+            map.current.addLayer(
+              {
+                id: "aco-extent-outline",
+                type: "line",
+                source: "aco-extent",
+                "source-layer": "ACO_MaxExtent_Simplified-dc3m5g", // Mapbox Studio tileset layer name
+                minzoom: 0, // Show at all zoom levels
+                paint: {
+                  "line-color": "#000",
+                  "line-width": 1,
+                  "line-opacity": 0.6,
+                },
+                layout: {
+                  visibility: "none", // Start hidden
+                },
+              },
+              "aco-hexagons-fill"
+            ); // Insert before the hexagon fill layer so it appears underneath
+          } catch (error) {
+            console.error("Error loading ACO extent data:", error);
+            // Don't set error state as this is optional background data
           }
           // Load and add drone hexagon data (using the already loaded data)
           try {

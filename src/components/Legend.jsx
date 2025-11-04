@@ -6,6 +6,7 @@ const Legend = ({
   topOffset = 30,
   selectedDataSource = "satellite",
   selectedYear = 2024,
+  currentZoom = 10,
 }) => {
   // Get appropriate max value for legend
   const getMaxValue = () => {
@@ -203,7 +204,7 @@ const Legend = ({
 
       <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
-      {/* Kelp Extent Background Section - Maintains space but hides content when not satellite or drone */}
+      {/* Kelp Extent Background Section - Maintains space but hides content when not satellite, drone, or aco */}
       <Box
         sx={{
           mb: 0,
@@ -216,9 +217,9 @@ const Legend = ({
           sx={{
             display: "flex",
             alignItems: "center",
-            opacity: selectedDataSource === "satellite" || selectedDataSource === "drone" ? 1 : 0,
+            opacity: (selectedDataSource === "satellite" || selectedDataSource === "drone" || (selectedDataSource === "aco" && currentZoom >= 12)) ? 1 : 0,
             transition: "opacity 0.3s ease-in-out",
-            pointerEvents: selectedDataSource === "satellite" || selectedDataSource === "drone" ? "auto" : "none",
+            pointerEvents: (selectedDataSource === "satellite" || selectedDataSource === "drone" || (selectedDataSource === "aco" && currentZoom >= 12)) ? "auto" : "none",
           }}
         >
           <svg
@@ -262,6 +263,8 @@ const Legend = ({
                 ? "(Extent from 1985 - 2023)"
                 : selectedDataSource === "drone"
                 ? "(Extent from 2015 - 2024)"
+                : selectedDataSource === "aco"
+                ? "(Extent from 2020 - 2024)"
                 : "(Extent from 1985 - 2023)"}
             </Typography>
           </Box>

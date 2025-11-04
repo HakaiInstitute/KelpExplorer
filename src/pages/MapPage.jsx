@@ -24,6 +24,7 @@ function MapPage() {
   const [selectedDataSource, setSelectedDataSource] = useState("satellite"); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
+  const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
@@ -107,6 +108,7 @@ function MapPage() {
         topOffset={200}
         selectedDataSource={selectedDataSource}
         selectedYear={selectedYear}
+        currentZoom={currentZoom}
       />
 
       {/* Time Slider */}
@@ -140,6 +142,7 @@ function MapPage() {
         onLayerVisibilityChange={layerVisibilityHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
+        setCurrentZoom={setCurrentZoom}
       />
 
       {/* Error display */}
