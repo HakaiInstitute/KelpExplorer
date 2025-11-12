@@ -179,7 +179,10 @@ const Map = ({
     if (!acoData || !droneData) return;
 
     // Update ACO layer
-    if (map.current.getLayer("aco-hexagons-fill") && map.current.getSource("aco-hexagons")) {
+    if (
+      map.current.getLayer("aco-hexagons-fill") &&
+      map.current.getSource("aco-hexagons")
+    ) {
       // Recalculate totalKelp for the new year
       const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
 
@@ -188,15 +191,14 @@ const Map = ({
         const props = feature.properties;
         let totalKelpM2 = 0;
         let hasData = false;
-        [
-          `${currentACOYearKey}_Macro`,
-          `${currentACOYearKey}_Nereo`,
-        ].forEach((key) => {
-          if (props[key] !== undefined && props[key] !== null) {
-            totalKelpM2 += props[key];
-            hasData = true;
+        [`${currentACOYearKey}_Macro`, `${currentACOYearKey}_Nereo`].forEach(
+          (key) => {
+            if (props[key] !== undefined && props[key] !== null) {
+              totalKelpM2 += props[key];
+              hasData = true;
+            }
           }
-        });
+        );
         // If no data exists, set to null; otherwise use the total (even if 0)
         props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
       });
@@ -225,7 +227,10 @@ const Map = ({
     }
 
     // Update Drone layer
-    if (map.current.getLayer("drone-hexagons-fill") && map.current.getSource("drone-hexagons")) {
+    if (
+      map.current.getLayer("drone-hexagons-fill") &&
+      map.current.getSource("drone-hexagons")
+    ) {
       // Recalculate totalKelp for the new year
       const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
       droneData.features.forEach((feature) => {
@@ -481,7 +486,16 @@ const Map = ({
     };
 
     setupLayers();
-  }, [kelpData, droneData, acoData, dataLoading, selectedYear, setOverallMaxKelp, setKelpStats, setMapError]);
+  }, [
+    kelpData,
+    droneData,
+    acoData,
+    dataLoading,
+    selectedYear,
+    setOverallMaxKelp,
+    setKelpStats,
+    setMapError,
+  ]);
 
   // Map initialization effect
   useEffect(() => {
@@ -603,7 +617,6 @@ const Map = ({
 
         // Load and add the kelp hexagon data
         try {
-
           // Create color steps using the utility function
           const colorSteps = createColorSteps(overallMaxKelpValue);
 
@@ -617,7 +630,11 @@ const Map = ({
             type: "fill",
             source: "kelp-hexagons",
             paint: {
-              "fill-color": ["step", ["coalesce", ["get", displayYearKey], -1], ...colorSteps],
+              "fill-color": [
+                "step",
+                ["coalesce", ["get", displayYearKey], -1],
+                ...colorSteps,
+              ],
               "fill-opacity": [
                 "case",
                 ["==", ["get", displayYearKey], null], // If null or undefined
@@ -951,7 +968,9 @@ const Map = ({
                 }
               });
               // Store as pixels for color mapping. If no data exists, set to null
-              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
+              props[`totalKelp_${selectedYear}`] = hasData
+                ? totalKelpM2 / 900
+                : null;
             });
 
             // Add a fill layer for the ACO hexagons with color scale
@@ -1017,7 +1036,7 @@ const Map = ({
               0, // Keep transparent
               ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
               0.85, // Brighter on hover
-              0.7,  // Normal opacity (includes 0)
+              0.7, // Normal opacity (includes 0)
             ]);
 
             // Create ACO layer event handlers
@@ -1096,7 +1115,6 @@ const Map = ({
               const result = acoHandlers.handleClick(e);
               if (result) selectedACOId = result.selectionId;
             });
-
           } catch (error) {
             console.error("Error loading ACO data:", error);
             console.error("ACO error details:", error.message, error.stack);
@@ -1162,7 +1180,7 @@ const Map = ({
             let droneMaxKelp = -Infinity;
 
             // Check ALL years for drone data to get overall max
-            for (let year = 2015; year <= 2024; year++) {
+            for (let year = 2015; year <= 2025; year++) {
               const droneYearKey = `nKelp_Sum_${year}`;
               droneData.features.forEach((feature) => {
                 const props = feature.properties;
@@ -1219,7 +1237,9 @@ const Map = ({
                 }
               });
               // Store as pixels for color mapping. If no data exists, set to null
-              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
+              props[`totalKelp_${selectedYear}`] = hasData
+                ? totalKelpM2 / 900
+                : null;
             });
 
             // Add a fill layer for the drone hexagons with color scale
@@ -1294,14 +1314,18 @@ const Map = ({
             });
 
             // Update paint property for hover effect (same as satellite and ACO)
-            map.current.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
-              "case",
-              ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
-              0, // Keep transparent
-              ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
-              0.85, // Brighter on hover
-              0.7,  // Normal opacity (includes 0)
-            ]);
+            map.current.setPaintProperty(
+              "drone-hexagons-fill",
+              "fill-opacity",
+              [
+                "case",
+                ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+                0, // Keep transparent
+                ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
+                0.85, // Brighter on hover
+                0.7, // Normal opacity (includes 0)
+              ]
+            );
 
             // Add labels for drone hexagons if they have name properties
             map.current.addLayer({

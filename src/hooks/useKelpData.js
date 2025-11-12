@@ -28,7 +28,7 @@ export const useKelpData = () => {
           fetch(
             `${
               import.meta.env.BASE_URL
-            }Drone_200k_m2_Hexagons_kelpaggregated_V3.geojson`
+            }Drone_kelp_hex_summary20251112-134934.geojson`
           ),
           fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
         ]);
@@ -59,7 +59,7 @@ export const useKelpData = () => {
           const siteName = props.siteName || props.siteName_1;
 
           if (siteName) {
-            for (let year = 2015; year <= 2024; year++) {
+            for (let year = 2015; year <= 2025; year++) {
               const macroKey = `nKelp_Sum_${year}_Macro`;
               const nereoKey = `nKelp_Sum_${year}_Nereo`;
               const mixedKey = `nKelp_Sum_${year}_Mixed`;
