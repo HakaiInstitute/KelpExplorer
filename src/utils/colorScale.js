@@ -64,34 +64,42 @@ export function kelpColorScale(normalizedValue, dataType = 'satellite') {
  */
 export function createColorSteps(maxKelpValue, dataType = 'satellite') {
   const colorSteps = [];
-  
+
   // White for exactly 0 pixels (no kelp)
   colorSteps.push("#ffffff");
-  
+
   if (!maxKelpValue || maxKelpValue <= 0) {
     // Fallback if max value not available
     return createFallbackColorSteps(dataType);
   }
-  
-  // First threshold: 1 pixel gets bright yellow
-  colorSteps.push(1); // 1 pixel threshold
-  colorSteps.push(kelpColorScale(1 / maxKelpValue, dataType)); // Very close to 0%, so very yellow
-  
+
   // Use different step percentages based on data type
-  const stepPercentages = (dataType === 'drone' || dataType === 'aco') 
-    ? LINEAR_STEP_PERCENTAGES 
+  const stepPercentages = (dataType === 'drone' || dataType === 'aco')
+    ? LINEAR_STEP_PERCENTAGES
     : STEP_PERCENTAGES;
-  
+
+  // Collect all thresholds with their colors
+  const thresholds = new Map();
+
+  // First threshold: 1 pixel gets bright yellow
+  thresholds.set(1, kelpColorScale(1 / maxKelpValue, dataType));
+
   // Add remaining thresholds
   stepPercentages.forEach(percentage => {
     const threshold = Math.round(maxKelpValue * percentage);
-    // Skip if threshold is 1 or less (we already handled that)
+    // Only add if threshold is greater than 1 to avoid duplicates
     if (threshold > 1) {
-      colorSteps.push(threshold);
-      colorSteps.push(kelpColorScale(percentage, dataType));
+      thresholds.set(threshold, kelpColorScale(percentage, dataType));
     }
   });
-  
+
+  // Sort thresholds in ascending order and add to colorSteps
+  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
+  sortedThresholds.forEach(([threshold, color]) => {
+    colorSteps.push(threshold);
+    colorSteps.push(color);
+  });
+
   return colorSteps;
 }
 
@@ -127,28 +135,36 @@ const LINEAR_STEP_PERCENTAGES = [
 function createFallbackColorSteps(dataType = 'satellite') {
   const colorSteps = [];
   const fallbackMax = 1000; // Default max for fallback
-  
+
   // White for exactly 0
   colorSteps.push("#ffffff");
-  
-  // 1 pixel gets yellow
-  colorSteps.push(1);
-  colorSteps.push(kelpColorScale(0.001, dataType));
-  
+
   // Use appropriate step percentages
-  const stepPercentages = (dataType === 'drone' || dataType === 'aco') 
-    ? LINEAR_STEP_PERCENTAGES 
+  const stepPercentages = (dataType === 'drone' || dataType === 'aco')
+    ? LINEAR_STEP_PERCENTAGES
     : STEP_PERCENTAGES;
-  
+
+  // Collect all thresholds with their colors
+  const thresholds = new Map();
+
+  // 1 pixel gets yellow
+  thresholds.set(1, kelpColorScale(0.001, dataType));
+
   // Add remaining steps
   stepPercentages.forEach(percentage => {
     const threshold = Math.round(fallbackMax * percentage);
     if (threshold > 1) {
-      colorSteps.push(threshold);
-      colorSteps.push(kelpColorScale(percentage, dataType));
+      thresholds.set(threshold, kelpColorScale(percentage, dataType));
     }
   });
-  
+
+  // Sort thresholds in ascending order and add to colorSteps
+  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
+  sortedThresholds.forEach(([threshold, color]) => {
+    colorSteps.push(threshold);
+    colorSteps.push(color);
+  });
+
   return colorSteps;
 }
 
