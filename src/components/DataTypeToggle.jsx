@@ -62,7 +62,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           letterSpacing: "0.02em",
         }}
       >
-        Data Scale
+        Scale
       </Typography>
 
       {/* Button Group - Horizontal Layout */}
@@ -108,7 +108,9 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
                       ? "primary.dark"
                       : "rgba(25, 118, 210, 0.04)",
                   borderColor:
-                    selectedLayer === option.key ? "transparent" : "primary.main",
+                    selectedLayer === option.key
+                      ? "transparent"
+                      : "primary.main",
                   transform: "translateY(-1px)",
                   boxShadow:
                     selectedLayer === option.key
