@@ -314,29 +314,10 @@ const DroneChart = ({
           </Typography>
         )}
 
-        {/* Species Legend */}
-        <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}>
-          {species.map((sp) => (
-            <Box
-              key={sp}
-              sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
-            >
-              <Box
-                sx={{
-                  width: 12,
-                  height: 12,
-                  bgcolor: getSpeciesColor(sp),
-                  borderRadius: 0.5,
-                }}
-              />
-              <Typography variant="caption">{sp}</Typography>
-            </Box>
-          ))}
-        </Box>
-
-        {/* Trend Info */}
-        {trendInfo && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        {/* Trend Info and Species Legend */}
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap" }}>
+          {/* Trend Info */}
+          {trendInfo && (
             <Chip
               icon={getTrendIcon()}
               label={`${trendInfo.trend}`}
@@ -347,8 +328,28 @@ const DroneChart = ({
                 "& .MuiChip-icon": { color: "white" },
               }}
             />
+          )}
+
+          {/* Species Legend */}
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            {species.map((sp) => (
+              <Box
+                key={sp}
+                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+              >
+                <Box
+                  sx={{
+                    width: 12,
+                    height: 12,
+                    bgcolor: getSpeciesColor(sp),
+                    borderRadius: 0.5,
+                  }}
+                />
+                <Typography variant="caption">{sp}</Typography>
+              </Box>
+            ))}
           </Box>
-        )}
+        </Box>
       </Box>
 
       {/* Chart */}
