@@ -10,14 +10,20 @@ function Navigation() {
       >
         Home
       </NavLink>
-      <NavLink 
-        to="/map" 
+      <NavLink
+        to="/map"
         className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
       >
         Map
       </NavLink>
-      <NavLink 
-        to="/about" 
+      <NavLink
+        to="/data"
+        className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+      >
+        Data
+      </NavLink>
+      <NavLink
+        to="/about"
         className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
       >
         About

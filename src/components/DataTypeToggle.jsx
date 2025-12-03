@@ -28,9 +28,9 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   };
 
   const dataSourceOptions = [
-    { key: "satellite", label: "Satellite" },
-    { key: "aco", label: "Aircraft" },
-    { key: "drone", label: "Drone" },
+    { key: "satellite", label: "Coastal" },
+    { key: "aco", label: "Regional" },
+    { key: "drone", label: "Local" },
   ];
 
   return (
@@ -62,7 +62,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           letterSpacing: "0.02em",
         }}
       >
-        Data Source
+        Data Scale
       </Typography>
 
       {/* Button Group - Horizontal Layout */}

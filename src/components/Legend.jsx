@@ -217,9 +217,19 @@ const Legend = ({
           sx={{
             display: "flex",
             alignItems: "center",
-            opacity: (selectedDataSource === "satellite" || selectedDataSource === "drone" || (selectedDataSource === "aco" && currentZoom >= 12)) ? 1 : 0,
+            opacity:
+              selectedDataSource === "satellite" ||
+              selectedDataSource === "drone" ||
+              (selectedDataSource === "aco" && currentZoom >= 12)
+                ? 1
+                : 0,
             transition: "opacity 0.3s ease-in-out",
-            pointerEvents: (selectedDataSource === "satellite" || selectedDataSource === "drone" || (selectedDataSource === "aco" && currentZoom >= 12)) ? "auto" : "none",
+            pointerEvents:
+              selectedDataSource === "satellite" ||
+              selectedDataSource === "drone" ||
+              (selectedDataSource === "aco" && currentZoom >= 12)
+                ? "auto"
+                : "none",
           }}
         >
           <svg
@@ -269,37 +279,6 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
-      </Box>
-
-      <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
-
-      {/* Download Data Button */}
-      <Box sx={{ mt: 1.5 }}>
-        <Button
-          variant="outlined"
-          fullWidth
-          sx={{
-            textTransform: "none",
-            borderColor: "rgba(0, 0, 0, 0.12)",
-            color: "text.primary",
-            fontSize: "0.875rem",
-            fontWeight: 500,
-            py: 1,
-            "&:hover": {
-              borderColor: "primary.main",
-              backgroundColor: "rgba(25, 118, 210, 0.04)",
-            },
-          }}
-          onClick={() => {
-            // Placeholder URL - replace with actual data download endpoint
-            window.open(
-              "https://catalogue.hakai.org/dataset/ca-cioos_5c13b300-e172-4010-a6d8-7586b68a3a96",
-              "_blank"
-            );
-          }}
-        >
-          Download Data
-        </Button>
       </Box>
     </Paper>
   );
