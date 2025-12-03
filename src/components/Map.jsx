@@ -523,7 +523,7 @@ const Map = ({
             style: "mapbox://styles/mapbox/light-v11",
             center: [-128.5, 50.8],
             zoom: 10,
-            attributionControl: true,
+            attributionControl: false,
             preserveDrawingBuffer: true,
             failIfMajorPerformanceCaveat: false,
           });
@@ -532,6 +532,15 @@ const Map = ({
           if (mapRef) {
             mapRef.current = map.current;
           }
+
+          // Add custom attribution control without "Improve this map"
+          map.current.addControl(
+            new mapboxgl.AttributionControl({
+              customAttribution: "",
+              compact: true,
+            }),
+            "bottom-right"
+          );
 
           // Add navigation controls
           map.current.addControl(
