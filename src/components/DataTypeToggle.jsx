@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { Box, Button, Typography, Paper } from "@mui/material";
+import { Box, Button, Typography, Paper, Tooltip } from "@mui/material";
 import { useState, useImperativeHandle, forwardRef } from "react";
 
 const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
@@ -28,9 +28,9 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   };
 
   const dataSourceOptions = [
-    { key: "satellite", label: "Coastal" },
-    { key: "aco", label: "Regional" },
-    { key: "drone", label: "Local" },
+    { key: "satellite", label: "Coastal", tooltip: "Satellite imagery" },
+    { key: "aco", label: "Regional", tooltip: "Aircraft imagery" },
+    { key: "drone", label: "Local", tooltip: "Drone imagery" },
   ];
 
   return (
@@ -74,54 +74,55 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         }}
       >
         {dataSourceOptions.map((option) => (
-          <Button
-            key={option.key}
-            onClick={() => handleLayerChange(option.key)}
-            variant={selectedLayer === option.key ? "contained" : "outlined"}
-            sx={{
-              flex: 1,
-              py: 0.75,
-              px: 1,
-              fontWeight: selectedLayer === option.key ? 600 : 400,
-              fontSize: "0.8125rem",
-              letterSpacing: "0.01em",
-              textTransform: "none",
-              backgroundColor:
-                selectedLayer === option.key ? "primary.main" : "transparent",
-              color: selectedLayer === option.key ? "white" : "text.primary",
-              border:
-                selectedLayer === option.key
-                  ? "1px solid transparent"
-                  : "1px solid rgba(0, 0, 0, 0.15)",
-              borderRadius: 1,
-              minHeight: 32,
-              minWidth: 0,
-              justifyContent: "center",
-              boxShadow:
-                selectedLayer === option.key
-                  ? "0 2px 8px rgba(25, 118, 210, 0.25)"
-                  : "none",
-              transition: "all 0.2s ease-in-out",
-              "&:hover": {
+          <Tooltip key={option.key} title={option.tooltip} arrow>
+            <Button
+              onClick={() => handleLayerChange(option.key)}
+              variant={selectedLayer === option.key ? "contained" : "outlined"}
+              sx={{
+                flex: 1,
+                py: 0.75,
+                px: 1,
+                fontWeight: selectedLayer === option.key ? 600 : 400,
+                fontSize: "0.8125rem",
+                letterSpacing: "0.01em",
+                textTransform: "none",
                 backgroundColor:
+                  selectedLayer === option.key ? "primary.main" : "transparent",
+                color: selectedLayer === option.key ? "white" : "text.primary",
+                border:
                   selectedLayer === option.key
-                    ? "primary.dark"
-                    : "rgba(25, 118, 210, 0.04)",
-                borderColor:
-                  selectedLayer === option.key ? "transparent" : "primary.main",
-                transform: "translateY(-1px)",
+                    ? "1px solid transparent"
+                    : "1px solid rgba(0, 0, 0, 0.15)",
+                borderRadius: 1,
+                minHeight: 32,
+                minWidth: 0,
+                justifyContent: "center",
                 boxShadow:
                   selectedLayer === option.key
-                    ? "0 3px 12px rgba(25, 118, 210, 0.3)"
-                    : "0 2px 6px rgba(0, 0, 0, 0.08)",
-              },
-              "&:active": {
-                transform: "translateY(0px)",
-              },
-            }}
-          >
-            {option.label}
-          </Button>
+                    ? "0 2px 8px rgba(25, 118, 210, 0.25)"
+                    : "none",
+                transition: "all 0.2s ease-in-out",
+                "&:hover": {
+                  backgroundColor:
+                    selectedLayer === option.key
+                      ? "primary.dark"
+                      : "rgba(25, 118, 210, 0.04)",
+                  borderColor:
+                    selectedLayer === option.key ? "transparent" : "primary.main",
+                  transform: "translateY(-1px)",
+                  boxShadow:
+                    selectedLayer === option.key
+                      ? "0 3px 12px rgba(25, 118, 210, 0.3)"
+                      : "0 2px 6px rgba(0, 0, 0, 0.08)",
+                },
+                "&:active": {
+                  transform: "translateY(0px)",
+                },
+              }}
+            >
+              {option.label}
+            </Button>
+          </Tooltip>
         ))}
       </Box>
     </Paper>
