@@ -116,7 +116,10 @@ const TimeSlider = ({
             const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
             props[`totalKelp_${selectedYear}`] = totalKelpPixels;
 
-            if (totalKelpPixels !== null && totalKelpPixels > droneMaxKelpPixels) {
+            if (
+              totalKelpPixels !== null &&
+              totalKelpPixels > droneMaxKelpPixels
+            ) {
               droneMaxKelpPixels = totalKelpPixels;
             }
           });
@@ -173,7 +176,10 @@ const TimeSlider = ({
             const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
             props[`totalKelp_${selectedYear}`] = totalKelpPixels;
 
-            if (totalKelpPixels !== null && totalKelpPixels > acoMaxKelpPixels) {
+            if (
+              totalKelpPixels !== null &&
+              totalKelpPixels > acoMaxKelpPixels
+            ) {
               acoMaxKelpPixels = totalKelpPixels;
             }
           });
@@ -289,7 +295,7 @@ const TimeSlider = ({
         bottom: 20,
         left: "50%",
         transform: "translateX(-50%)",
-        padding: 2,
+        padding: "2px 3px",
         borderRadius: 2,
         background: "linear-gradient(to bottom, #ffffff, #fafafa)",
         width: "90%",
@@ -313,9 +319,9 @@ const TimeSlider = ({
         </Typography>
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mt: 0.5 }}>
         {/* Play controls */}
-        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
+        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center", mb: 3 }}>
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
             <IconButton size="small" onClick={handlePlayPause} color="primary">
               {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
@@ -330,6 +336,7 @@ const TimeSlider = ({
             minWidth: 60,
             fontWeight: 600,
             color: "primary.main",
+            mb: 3,
           }}
         >
           {selectedYear}
