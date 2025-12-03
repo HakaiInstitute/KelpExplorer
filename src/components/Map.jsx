@@ -691,9 +691,8 @@ const Map = ({
         try {
           // Create a diagonal hash pattern for null values
           const createHashPattern = () => {
-            // Create a seamlessly tileable diagonal stripe pattern
-            const size = 16; // Small size for seamless tiling
             const canvas = document.createElement("canvas");
+            const size = 20;
             canvas.width = size;
             canvas.height = size;
             const ctx = canvas.getContext("2d");
@@ -701,22 +700,14 @@ const Map = ({
             // Clear with transparent background
             ctx.clearRect(0, 0, size, size);
 
-            // Draw diagonal lines that tile seamlessly
-            ctx.strokeStyle = "rgba(80, 80, 80, 0.5)";
-            ctx.lineWidth = 1;
+            // Draw X pattern
+            ctx.strokeStyle = "rgba(150, 150, 150, 0.4)";
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-
-            // Draw lines that wrap around for seamless tiling
-            const lineSpacing = 6;
-            for (let offset = 0; offset < size; offset += lineSpacing) {
-              // Main diagonal line
-              ctx.moveTo(offset, 0);
-              ctx.lineTo(0, offset);
-
-              // Wrap-around lines for seamless tiling
-              ctx.moveTo(size, size - offset);
-              ctx.lineTo(size - offset, size);
-            }
+            ctx.moveTo(0, 0);
+            ctx.lineTo(size, size);
+            ctx.moveTo(0, size);
+            ctx.lineTo(size, 0);
             ctx.stroke();
 
             // Return ImageData object for Mapbox
