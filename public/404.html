@@ -20,7 +20,11 @@
       // This way the code will only replace the route part and not the real directory.
       // This script should be placed right in your 404.html file.
 
-      var pathSegmentsToKeep = 1;
+      // Calculate path segments dynamically based on URL structure
+      // Production: /kelp-explorer/route → pathSegmentsToKeep = 1
+      // PR Preview: /kelp-explorer/pr-123/route → pathSegmentsToKeep = 2
+      var pathParts = window.location.pathname.split('/').filter(Boolean);
+      var pathSegmentsToKeep = pathParts[1] && pathParts[1].startsWith('pr-') ? 2 : 1;
 
       var l = window.location;
       l.replace(

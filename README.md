@@ -33,18 +33,45 @@ npm run dev
 
 ## Deployment
 
-To deploy changes to GitHub Pages:
+### Automated CI/CD Workflows
+
+The repository uses GitHub Actions for automated deployments:
+
+#### Development Deployment
+
+The `dev` branch is automatically deployed to a persistent development environment:
+
+- **Dev URL**: `https://hakaiinstitute.github.io/kelp-explorer/dev/`
+- **Trigger**: Push to `dev` branch
+- **Manual Trigger**: Available via GitHub Actions UI (workflow_dispatch)
+
+#### Production Deployment
+
+The `main` branch is automatically deployed to production:
+
+- **Production URL**: `https://hakaiinstitute.github.io/kelp-explorer/`
+- **Trigger**: Push to `main` branch (typically via merging `dev` to `main`)
+- **Manual Trigger**: Available via GitHub Actions UI (workflow_dispatch)
+
+#### PR Preview Deployments
+
+When you open a pull request against the `dev` or `main` branch, a preview deployment is automatically created:
+
+- **Preview URL**: `https://hakaiinstitute.github.io/kelp-explorer/pr-<number>/`
+- **Automatic Updates**: Preview rebuilds on every push to the PR
+- **Automatic Cleanup**: Preview is deleted when PR is closed/merged
+
+The preview URL will be posted as a comment on your PR.
+
+### Manual Deployment (Local Testing)
+
+For local testing, you can still deploy manually:
 
 ```bash
-npm run build
 npm run deploy
 ```
 
-Or use the shorthand (build is run automatically via predeploy):
-
-```bash
-npm run deploy
-```
+**Warning**: Manual deployments may interfere with automated deployments. Use only for local testing purposes.
 
 ## Available Scripts
 
