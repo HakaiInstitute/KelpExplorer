@@ -3,7 +3,8 @@ name: PR Preview Cleanup
 on:
   pull_request:
     branches:
-      - v2
+      - dev
+      - main
     types: [closed]
 
 jobs:

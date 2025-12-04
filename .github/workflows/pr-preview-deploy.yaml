@@ -3,7 +3,8 @@ name: PR Preview Deployment
 on:
   pull_request:
     branches:
-      - v2
+      - dev
+      - main
     types: [opened, synchronize, reopened]
 
 jobs:
