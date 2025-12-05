@@ -27,7 +27,7 @@ const HexagonChart = ({
     const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
 
     // Create complete year range, using 0 for missing data
-    for (let year = 1985; year <= 2024; year++) {
+    for (let year = 1985; year <= 2023; year++) {
       const key = `nKelp_Sum_${year}`;
       years.push(year);
       // Convert pixels to m² or use 0 if no data
@@ -93,7 +93,7 @@ const HexagonChart = ({
       .range([height, 0]);
 
     // Add X axis - use same tick values as TimeSlider for alignment
-    const tickValues = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2024];
+    const tickValues = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
@@ -109,7 +109,7 @@ const HexagonChart = ({
     svg.append("g").call(d3.axisLeft(yScale));
 
     // Add vertical line for selected year
-    if (selectedYear && selectedYear >= 1985 && selectedYear <= 2024) {
+    if (selectedYear && selectedYear >= 1985 && selectedYear <= 2023) {
       svg
         .append("line")
         .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
