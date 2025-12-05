@@ -172,19 +172,6 @@ const Map = ({
       0.6, // Normal (includes 0)
     ]);
 
-    // Update pattern layer for null values
-    if (map.current.getLayer("kelp-hexagons-null-pattern")) {
-      map.current.setPaintProperty(
-        "kelp-hexagons-null-pattern",
-        "fill-opacity",
-        [
-          "case",
-          ["==", ["get", yearKey], null],
-          1, // Show pattern for null
-          0, // Hide pattern
-        ]
-      );
-    }
   }, [selectedYear, isDataLoaded]);
 
   // Update ACO and Drone layers when year changes
@@ -236,20 +223,6 @@ const Map = ({
         0.7, // Normal (includes 0)
       ]);
 
-      // Update pattern layer for ACO null values
-      if (map.current.getLayer("aco-hexagons-null-pattern")) {
-        map.current.setPaintProperty(
-          "aco-hexagons-null-pattern",
-          "fill-opacity",
-          [
-            "case",
-            ["==", ["get", `totalKelp_${selectedYear}`], null],
-            1, // Show pattern for null
-            0, // Hide pattern
-          ]
-        );
-      }
-
       // Update the source data after paint properties are set
       map.current.getSource("aco-hexagons").setData(acoData);
     }
@@ -298,20 +271,6 @@ const Map = ({
         0.7, // Normal (includes 0)
       ]);
 
-      // Update pattern layer for drone null values
-      if (map.current.getLayer("drone-hexagons-null-pattern")) {
-        map.current.setPaintProperty(
-          "drone-hexagons-null-pattern",
-          "fill-opacity",
-          [
-            "case",
-            ["==", ["get", `totalKelp_${selectedYear}`], null],
-            1, // Show pattern for null
-            0, // Hide pattern
-          ]
-        );
-      }
-
       // Update the source data after paint properties are set
       map.current.getSource("drone-hexagons").setData(droneData);
     }
@@ -329,13 +288,6 @@ const Map = ({
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
         mapInstance.setLayoutProperty(
           "kelp-hexagons-fill",
-          "visibility",
-          satelliteVisible
-        );
-      }
-      if (mapInstance.getLayer("kelp-hexagons-null-pattern")) {
-        mapInstance.setLayoutProperty(
-          "kelp-hexagons-null-pattern",
           "visibility",
           satelliteVisible
         );
@@ -364,13 +316,6 @@ const Map = ({
           droneVisible
         );
       }
-      if (mapInstance.getLayer("drone-hexagons-null-pattern")) {
-        mapInstance.setLayoutProperty(
-          "drone-hexagons-null-pattern",
-          "visibility",
-          droneVisible
-        );
-      }
       if (mapInstance.getLayer("drone-hexagons-outline")) {
         mapInstance.setLayoutProperty(
           "drone-hexagons-outline",
@@ -391,13 +336,6 @@ const Map = ({
       if (mapInstance.getLayer("aco-hexagons-fill")) {
         mapInstance.setLayoutProperty(
           "aco-hexagons-fill",
-          "visibility",
-          acoVisible
-        );
-      }
-      if (mapInstance.getLayer("aco-hexagons-null-pattern")) {
-        mapInstance.setLayoutProperty(
-          "aco-hexagons-null-pattern",
           "visibility",
           acoVisible
         );
@@ -689,35 +627,6 @@ const Map = ({
 
         // Load and add the kelp hexagon data
         try {
-          // Create a diagonal hash pattern for null values
-          const createHashPattern = () => {
-            const canvas = document.createElement("canvas");
-            const size = 20;
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext("2d");
-
-            // Clear with transparent background
-            ctx.clearRect(0, 0, size, size);
-
-            // Draw X pattern
-            ctx.strokeStyle = "rgba(150, 150, 150, 0.4)";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(size, size);
-            ctx.moveTo(0, size);
-            ctx.lineTo(size, 0);
-            ctx.stroke();
-
-            // Return ImageData object for Mapbox
-            return ctx.getImageData(0, 0, size, size);
-          };
-
-          // Add the pattern image to the map
-          const hashPattern = createHashPattern();
-          map.current.addImage("hash-pattern", hashPattern, { pixelRatio: 2 });
-
           // Create color steps using the utility function
           const colorSteps = createColorSteps(overallMaxKelpValue);
 
@@ -741,22 +650,6 @@ const Map = ({
                 ["==", ["get", displayYearKey], null], // If null or undefined
                 0, // Fully transparent
                 0.6, // Normal opacity (includes 0)
-              ],
-            },
-          });
-
-          // Add a pattern layer for null values
-          map.current.addLayer({
-            id: "kelp-hexagons-null-pattern",
-            type: "fill",
-            source: "kelp-hexagons",
-            paint: {
-              "fill-pattern": "hash-pattern",
-              "fill-opacity": [
-                "case",
-                ["==", ["get", displayYearKey], null], // If null or undefined
-                1, // Show pattern
-                0, // Hide pattern
               ],
             },
           });
@@ -1114,25 +1007,6 @@ const Map = ({
               },
             });
 
-            // Add a pattern layer for ACO null values
-            map.current.addLayer({
-              id: "aco-hexagons-null-pattern",
-              type: "fill",
-              source: "aco-hexagons",
-              paint: {
-                "fill-pattern": "hash-pattern",
-                "fill-opacity": [
-                  "case",
-                  ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
-                  1, // Show pattern
-                  0, // Hide pattern
-                ],
-              },
-              layout: {
-                visibility: "none", // Start hidden
-              },
-            });
-
             // Add an outline layer for the ACO hexagons
             map.current.addLayer({
               id: "aco-hexagons-outline",
@@ -1395,25 +1269,6 @@ const Map = ({
                   ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
                   0, // Fully transparent
                   0.7, // Normal opacity (includes 0)
-                ],
-              },
-              layout: {
-                visibility: "none", // Start hidden
-              },
-            });
-
-            // Add a pattern layer for drone null values
-            map.current.addLayer({
-              id: "drone-hexagons-null-pattern",
-              type: "fill",
-              source: "drone-hexagons",
-              paint: {
-                "fill-pattern": "hash-pattern",
-                "fill-opacity": [
-                  "case",
-                  ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
-                  1, // Show pattern
-                  0, // Hide pattern
                 ],
               },
               layout: {
