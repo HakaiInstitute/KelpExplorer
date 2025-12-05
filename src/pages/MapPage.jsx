@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import Map from "../components/Map";
 import Legend from "../components/Legend";
 import DataTypeToggle from "../components/DataTypeToggle";
+import DataAggregationToggle from "../components/DataAggregationToggle";
 import Sidebar from "../components/Sidebar";
 import SearchBar from "../components/SearchBar";
 import TimeSlider from "../components/TimeSlider";
@@ -25,9 +26,11 @@ function MapPage() {
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
+  const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
+  const aggregationHandlerRef = useRef(null);
 
   // Calculate appropriate stats based on selected data source
   const getAdjustedStats = () => {
@@ -69,7 +72,7 @@ function MapPage() {
       />
 
       {/* Search Bar */}
-      {mapLoaded && <SearchBar mapRef={mapRef} topOffset={420} />}
+      {mapLoaded && <SearchBar mapRef={mapRef} topOffset={520} />}
 
       {/* Data Type Toggle Buttons */}
       <DataTypeToggle
@@ -102,10 +105,28 @@ function MapPage() {
         }}
       />
 
+      {/* Data Aggregation Toggle Buttons */}
+      <DataAggregationToggle
+        onAggregationChange={(aggregationType) => {
+          setSelectedAggregation(aggregationType);
+
+          // Use the ref-based handler from Map component
+          if (aggregationHandlerRef.current) {
+            aggregationHandlerRef.current(aggregationType);
+          }
+
+          // Clear selections and close sidebar when aggregation changes
+          setSelectedHexagon(null);
+          setSelectedDronePolygon(null);
+          setSelectedACOPolygon(null);
+          setShowSidebar(false);
+        }}
+      />
+
       {/* Simplified Legend */}
       <Legend
         kelpStats={getAdjustedStats()}
-        topOffset={200}
+        topOffset={300}
         selectedDataSource={selectedDataSource}
         selectedYear={selectedYear}
         currentZoom={currentZoom}
@@ -140,6 +161,7 @@ function MapPage() {
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChange={layerVisibilityHandlerRef}
+        onAggregationChange={aggregationHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
         setCurrentZoom={setCurrentZoom}

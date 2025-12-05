@@ -292,10 +292,10 @@ const TimeSlider = ({
       elevation={4}
       sx={{
         position: "absolute",
-        bottom: 20,
+        bottom: 6,
         left: "50%",
         transform: "translateX(-50%)",
-        padding: "2px 3px",
+        padding: "1px 6px",
         borderRadius: 2,
         background: "linear-gradient(to bottom, #ffffff, #fafafa)",
         width: "90%",
@@ -304,11 +304,11 @@ const TimeSlider = ({
       }}
     >
       {/* Data source indicator - inside the container */}
-      <Box sx={{ textAlign: "center", mb: 1 }}>
+      <Box sx={{ textAlign: "center", mb: 0.0 }}>
         <Typography
           variant="caption"
           sx={{
-            fontSize: "0.85rem",
+            fontSize: "0.75rem",
             color: "text.secondary",
             fontStyle: "italic",
           }}
@@ -319,9 +319,9 @@ const TimeSlider = ({
         </Typography>
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mt: 0.5 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         {/* Play controls */}
-        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center", mb: 3 }}>
+        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center", mb: 2 }}>
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
             <IconButton size="small" onClick={handlePlayPause} color="primary">
               {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
@@ -336,7 +336,7 @@ const TimeSlider = ({
             minWidth: 60,
             fontWeight: 600,
             color: "primary.main",
-            mb: 3,
+            mb: 2,
           }}
         >
           {selectedYear}

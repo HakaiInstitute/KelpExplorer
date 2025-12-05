@@ -31,6 +31,7 @@ const Map = ({
   selectedYear = 2024,
   setOverallMaxKelp,
   onLayerVisibilityChange,
+  onAggregationChange,
   setDroneMaxKelp, // Add this prop
   setACOMaxKelp, // Add this prop
   setCurrentZoom, // Add this prop
@@ -45,11 +46,19 @@ const Map = ({
     kelpData,
     droneData,
     acoData,
+    dfoRegionsData,
     parsedDroneData,
     parsedACOData,
     loading: dataLoading,
     error: dataError,
   } = useKelpData();
+
+  // Debug: Log when DFO data is loaded
+  useEffect(() => {
+    if (dfoRegionsData) {
+      console.log("DFO regions data loaded:", dfoRegionsData.features?.length, "features");
+    }
+  }, [dfoRegionsData]);
 
   // Layer visibility state
   const [layerVisibility, setLayerVisibility] = useState({
@@ -57,6 +66,9 @@ const Map = ({
     drone: false,
     aco: false,
   });
+
+  // Aggregation state
+  const [aggregationType, setAggregationType] = useState("hexagons");
 
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
@@ -171,6 +183,27 @@ const Map = ({
       0.7, // Hover
       0.6, // Normal (includes 0)
     ]);
+
+    // Update DFO regions layer if it exists
+    if (map.current.getLayer("dfo-regions-fill") && map.current._dfoMaxKelpValue) {
+      const dfoMaxKelp = map.current._dfoMaxKelpValue;
+      const dfoColorSteps = createColorSteps(dfoMaxKelp);
+
+      map.current.setPaintProperty("dfo-regions-fill", "fill-color", [
+        "step",
+        ["coalesce", ["get", yearKey], -1],
+        ...dfoColorSteps,
+      ]);
+
+      map.current.setPaintProperty("dfo-regions-fill", "fill-opacity", [
+        "case",
+        ["==", ["get", yearKey], null],
+        0, // Transparent for null
+        ["boolean", ["feature-state", "hover"], false],
+        0.7, // Hover
+        0.6, // Normal (includes 0)
+      ]);
+    }
 
   }, [selectedYear, isDataLoaded]);
 
@@ -389,6 +422,55 @@ const Map = ({
     }
   }, [layerVisibility, isDataLoaded]);
 
+  // Aggregation type management (hexagons vs regions)
+  useEffect(() => {
+    if (!map.current || !isDataLoaded) return;
+
+    const mapInstance = map.current;
+
+    try {
+      const showHexagons = aggregationType === "hexagons";
+      const showRegions = aggregationType === "regions";
+
+      // Toggle hexagon layers (only for satellite - shown when hexagons selected AND satellite visible)
+      const hexVisible = showHexagons && layerVisibility.satellite ? "visible" : "none";
+      if (mapInstance.getLayer("kelp-hexagons-fill")) {
+        mapInstance.setLayoutProperty("kelp-hexagons-fill", "visibility", hexVisible);
+      }
+      if (mapInstance.getLayer("kelp-hexagons-outline")) {
+        mapInstance.setLayoutProperty("kelp-hexagons-outline", "visibility", hexVisible);
+      }
+      if (mapInstance.getLayer("kelp-hexagons-selected")) {
+        mapInstance.setLayoutProperty("kelp-hexagons-selected", "visibility", hexVisible);
+      }
+
+      // Toggle DFO regions layers (shown when regions selected AND satellite visible)
+      const regionsVisible = showRegions && layerVisibility.satellite ? "visible" : "none";
+      const hasDfoLayer = mapInstance.getLayer("dfo-regions-fill");
+
+      console.log(`Aggregation type: ${aggregationType}`);
+      console.log(`Show regions: ${showRegions}, Satellite visible: ${layerVisibility.satellite}`);
+      console.log(`Regions visibility: ${regionsVisible}`);
+      console.log(`Has DFO layer: ${!!hasDfoLayer}`);
+
+      if (hasDfoLayer) {
+        mapInstance.setLayoutProperty("dfo-regions-fill", "visibility", regionsVisible);
+        console.log("Set dfo-regions-fill visibility to:", regionsVisible);
+      } else {
+        console.warn("dfo-regions-fill layer not found!");
+      }
+
+      if (mapInstance.getLayer("dfo-regions-outline")) {
+        mapInstance.setLayoutProperty("dfo-regions-outline", "visibility", regionsVisible);
+      }
+      if (mapInstance.getLayer("dfo-regions-selected")) {
+        mapInstance.setLayoutProperty("dfo-regions-selected", "visibility", regionsVisible);
+      }
+    } catch (error) {
+      console.error("Error updating aggregation visibility:", error);
+    }
+  }, [aggregationType, layerVisibility, isDataLoaded]);
+
   // Expose layer visibility controls to parent via callback
   useEffect(() => {
     if (onLayerVisibilityChange) {
@@ -400,6 +482,18 @@ const Map = ({
       onLayerVisibilityChange.current = handleVisibilityChange;
     }
   }, [onLayerVisibilityChange]);
+
+  // Expose aggregation controls to parent via callback
+  useEffect(() => {
+    if (onAggregationChange) {
+      const handleAggregationChange = (newAggregation) => {
+        setAggregationType(newAggregation);
+      };
+
+      // Store the handler so parent can use it
+      onAggregationChange.current = handleAggregationChange;
+    }
+  }, [onAggregationChange]);
 
   // Setup layers when both map and data are ready
   useEffect(() => {
@@ -497,6 +591,211 @@ const Map = ({
     setKelpStats,
     setMapError,
   ]);
+
+  // Setup DFO regions layers when data is ready
+  useEffect(() => {
+    if (!map.current || !dfoRegionsData || !isDataLoaded) {
+      console.log("Not ready for DFO setup:", {
+        hasMap: !!map.current,
+        hasDfoData: !!dfoRegionsData,
+        isDataLoaded,
+      });
+      return;
+    }
+
+    // Check if DFO layers already exist
+    if (map.current.getSource("dfo-regions")) {
+      console.log("DFO regions already set up");
+      return;
+    }
+
+    console.log("Setting up DFO regions layers with", dfoRegionsData.features.length, "features");
+
+    try {
+      const displayYearKey = `nKelp_Sum_${selectedYear}`;
+      const overallMaxKelpValue = map.current._overallMaxKelpValue || 1;
+
+      // Calculate max kelp value across all years for DFO regions
+      let dfoMaxKelpValue = -Infinity;
+      for (let year = 1985; year <= 2024; year++) {
+        const yearKey = `nKelp_Sum_${year}`;
+        dfoRegionsData.features.forEach((feature) => {
+          if (feature.properties[yearKey] != null) {
+            const kelpCount = feature.properties[yearKey] || 0;
+            if (kelpCount > dfoMaxKelpValue) {
+              dfoMaxKelpValue = kelpCount;
+            }
+          }
+        });
+      }
+
+      // Handle edge case
+      if (dfoMaxKelpValue === -Infinity || dfoMaxKelpValue === 0) {
+        dfoMaxKelpValue = overallMaxKelpValue; // Fallback
+      }
+
+      // Store DFO max on map object for year changes
+      map.current._dfoMaxKelpValue = dfoMaxKelpValue;
+
+      // Create color steps for DFO regions
+      const dfoColorSteps = createColorSteps(dfoMaxKelpValue);
+
+      console.log("DFO max kelp value:", dfoMaxKelpValue);
+      console.log("Hexagon max kelp value:", overallMaxKelpValue);
+
+      // Add the DFO regions source
+      map.current.addSource("dfo-regions", {
+        type: "geojson",
+        data: dfoRegionsData,
+      });
+
+      // Add a fill layer for the DFO regions with dynamic color scale
+      map.current.addLayer({
+        id: "dfo-regions-fill",
+        type: "fill",
+        source: "dfo-regions",
+        paint: {
+          "fill-color": [
+            "step",
+            ["coalesce", ["get", displayYearKey], -1],
+            ...dfoColorSteps,
+          ],
+          "fill-opacity": [
+            "case",
+            ["==", ["get", displayYearKey], null],
+            0, // Transparent for null
+            0.6, // Normal opacity (includes 0)
+          ],
+        },
+        layout: {
+          visibility: "none", // Start hidden (hexagons shown by default)
+        },
+      });
+
+      // Add an outline layer for the DFO regions
+      map.current.addLayer({
+        id: "dfo-regions-outline",
+        type: "line",
+        source: "dfo-regions",
+        paint: {
+          "line-color": "#000000",
+          "line-width": 1,
+          "line-opacity": 0.5,
+        },
+        layout: {
+          visibility: "none", // Start hidden
+        },
+      });
+
+      // Add a highlight layer for selected DFO regions
+      map.current.addLayer({
+        id: "dfo-regions-selected",
+        type: "line",
+        source: "dfo-regions",
+        paint: {
+          "line-color": "#ff69b4", // Pink highlight
+          "line-width": 2,
+          "line-opacity": [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            1.5, // Show highlight when selected
+            0.0, // Hide when not selected
+          ],
+        },
+        layout: {
+          visibility: "none", // Start hidden
+        },
+      });
+
+      console.log("DFO regions layers added successfully");
+
+      // Add event handlers for DFO regions (after "dataready" to ensure other handlers exist)
+      const setupDFOHandlers = () => {
+        // Create popup for DFO regions
+        const dfoPopup = new mapboxgl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+        });
+
+        let hoveredDFOId = null;
+
+        // Mouse move handler for hover effect
+        map.current.on("mousemove", "dfo-regions-fill", (e) => {
+          if (e.features.length > 0) {
+            const feature = e.features[0];
+            map.current.getCanvas().style.cursor = "pointer";
+
+            // Clear previous hover state
+            if (hoveredDFOId !== null) {
+              map.current.setFeatureState(
+                { source: "dfo-regions", id: hoveredDFOId },
+                { hover: false }
+              );
+            }
+
+            hoveredDFOId = feature.id;
+
+            // Set new hover state
+            map.current.setFeatureState(
+              { source: "dfo-regions", id: hoveredDFOId },
+              { hover: true }
+            );
+
+            // Show popup with region info
+            const props = feature.properties;
+            const yearKey = `nKelp_Sum_${selectedYear}`;
+            const kelpValue = props[yearKey] || 0;
+            const percentMapped = props.percentMapped || 0;
+            const mgmtAreaId = props.MGMT_A_ID || "Unknown";
+
+            const popupContent = `
+              <div style="font-family: Arial, sans-serif; padding: 4px;">
+                <strong>DFO Region: ${mgmtAreaId}</strong><br/>
+                <strong>Year:</strong> ${selectedYear}<br/>
+                <strong>Kelp (m²):</strong> ${kelpValue.toLocaleString()}<br/>
+                <strong>Percent Mapped:</strong> ${percentMapped.toFixed(1)}%
+              </div>
+            `;
+
+            dfoPopup
+              .setLngLat(e.lngLat)
+              .setHTML(popupContent)
+              .addTo(map.current);
+          }
+        });
+
+        // Mouse leave handler
+        map.current.on("mouseleave", "dfo-regions-fill", () => {
+          map.current.getCanvas().style.cursor = "";
+
+          if (hoveredDFOId !== null) {
+            map.current.setFeatureState(
+              { source: "dfo-regions", id: hoveredDFOId },
+              { hover: false }
+            );
+            hoveredDFOId = null;
+          }
+
+          dfoPopup.remove();
+        });
+
+        // Click handler for DFO regions
+        map.current.on("click", "dfo-regions-fill", (e) => {
+          if (e.features.length > 0) {
+            const feature = e.features[0];
+            console.log("DFO region clicked:", feature.properties);
+            // TODO: Add sidebar support for DFO regions if needed
+          }
+        });
+      };
+
+      // Set up handlers after a brief delay to ensure map is ready
+      setTimeout(setupDFOHandlers, 100);
+
+    } catch (error) {
+      console.error("Error setting up DFO regions layers:", error);
+    }
+  }, [dfoRegionsData, isDataLoaded, selectedYear]);
 
   // Map initialization effect
   useEffect(() => {
@@ -895,6 +1194,9 @@ const Map = ({
 
           // Now that bounds are set, show the map
           setIsDataLoaded(true);
+
+          // Note: DFO regions are set up in a separate effect
+          // that runs after this one (see "Setup DFO regions layers" effect)
 
           // Load and add ACO (airplane) hexagon data (using the already loaded data)
           try {

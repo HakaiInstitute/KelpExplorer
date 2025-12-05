@@ -51,7 +51,7 @@ const Legend = ({
       sx={{
         position: "absolute",
         top: topOffset,
-        right: 20,
+        right: 5,
         zIndex: 1000,
         padding: 2,
         borderRadius: 1.5,
