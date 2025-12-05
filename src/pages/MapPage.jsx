@@ -3,7 +3,7 @@ import Map from "../components/Map";
 import Legend from "../components/Legend";
 import DataTypeToggle from "../components/DataTypeToggle";
 import DataAggregationToggle from "../components/DataAggregationToggle";
-import Sidebar from "../components/Sidebar";
+import BottomBar from "../components/BottomBar";
 import SearchBar from "../components/SearchBar";
 import TimeSlider from "../components/TimeSlider";
 import Navigation from "../components/Navigation";
@@ -57,8 +57,8 @@ function MapPage() {
         </div>
       </header>
 
-      {/* Sidebar for time series plot */}
-      <Sidebar
+      {/* BottomBar for time series plot */}
+      <BottomBar
         showSidebar={showSidebar}
         sidebarType={sidebarType}
         selectedHexagon={selectedHexagon}

@@ -23,7 +23,7 @@ import ACOStats from "./stats/ACOStats";
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
 
-const Sidebar = ({
+const BottomBar = ({
   showSidebar,
   sidebarType,
   selectedHexagon,
@@ -607,4 +607,4 @@ const Sidebar = ({
   );
 };
 
-export default Sidebar;
+export default BottomBar;

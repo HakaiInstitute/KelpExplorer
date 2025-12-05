@@ -66,8 +66,11 @@ const HexagonChart = ({
       }));
     }
 
-    // Set dimensions and margins - increased top margin for year indicator
-    const margin = { top: 10, right: 30, bottom: 45, left: 60 };
+    // Set dimensions and margins to align with TimeSlider
+    // TimeSlider has: play button (~40px) + gap (8px) + year (60px) + gap (8px) + slider padding (16px) = ~132px left
+    // TimeSlider has: slider padding (16px) = 16px right
+    // Fine-tuned adjustments: -13px left, +5px right for perfect alignment
+    const margin = { top: 10, right: 21, bottom: 45, left: 119 };
     const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 180 - margin.top - margin.bottom;
@@ -100,10 +103,7 @@ const HexagonChart = ({
           .tickValues(tickValues) // Align with TimeSlider marks
       )
       .selectAll("text")
-      .style("text-anchor", "end")
-      .attr("dx", "-.8em")
-      .attr("dy", ".15em")
-      .attr("transform", "rotate(-45)");
+      .style("text-anchor", "middle");
 
     // Add Y axis
     svg.append("g").call(d3.axisLeft(yScale));
