@@ -34,20 +34,10 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   ];
 
   return (
-    <Paper
-      elevation={3}
+    <Box
       sx={{
-        position: "absolute",
-        top: 80,
-        right: 5,
-        zIndex: 1000,
-        padding: 2,
-        borderRadius: 1.5,
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        backdropFilter: "blur(8px)",
-        width: 240,
-        height: "fit-content",
-        border: "1px solid rgba(0, 0, 0, 0.08)",
+        padding: 0,
+        width: "100%",
       }}
     >
       {/* Title - Unified with Legend style */}
@@ -127,7 +117,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           </Tooltip>
         ))}
       </Box>
-    </Paper>
+    </Box>
   );
 });
 

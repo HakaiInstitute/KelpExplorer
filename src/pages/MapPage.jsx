@@ -1,10 +1,7 @@
 import { useState, useRef } from "react";
 import Map from "../components/Map";
-import Legend from "../components/Legend";
-import DataTypeToggle from "../components/DataTypeToggle";
-import DataAggregationToggle from "../components/DataAggregationToggle";
+import LeftSidebar from "../components/LeftSidebar";
 import BottomBar from "../components/BottomBar";
-import SearchBar from "../components/SearchBar";
 import TimeSlider from "../components/TimeSlider";
 import Navigation from "../components/Navigation";
 import { Link } from "react-router-dom";
@@ -57,6 +54,23 @@ function MapPage() {
         </div>
       </header>
 
+      {/* Left Sidebar */}
+      <LeftSidebar
+        mapRef={mapRef}
+        selectedYear={selectedYear}
+        kelpStats={getAdjustedStats()}
+        selectedDataSource={selectedDataSource}
+        currentZoom={currentZoom}
+        dataTypeToggleRef={dataTypeToggleRef}
+        layerVisibilityHandlerRef={layerVisibilityHandlerRef}
+        aggregationHandlerRef={aggregationHandlerRef}
+        setSelectedDataSource={setSelectedDataSource}
+        setSelectedHexagon={setSelectedHexagon}
+        setSelectedDronePolygon={setSelectedDronePolygon}
+        setSelectedACOPolygon={setSelectedACOPolygon}
+        setShowSidebar={setShowSidebar}
+      />
+
       {/* BottomBar for time series plot */}
       <BottomBar
         showSidebar={showSidebar}
@@ -69,67 +83,6 @@ function MapPage() {
         setShowSidebar={setShowSidebar}
         mapRef={mapRef}
         selectedYear={selectedYear}
-      />
-
-      {/* Search Bar */}
-      {mapLoaded && <SearchBar mapRef={mapRef} topOffset={520} />}
-
-      {/* Data Type Toggle Buttons */}
-      <DataTypeToggle
-        ref={dataTypeToggleRef}
-        onLayerVisibilityChange={(visibilityState) => {
-          // Use the ref-based handler from Map component
-          if (layerVisibilityHandlerRef.current) {
-            layerVisibilityHandlerRef.current(visibilityState);
-          }
-
-          // Update selected data source
-          if (visibilityState.satellite) setSelectedDataSource("satellite");
-          else if (visibilityState.drone) setSelectedDataSource("drone");
-          else if (visibilityState.aco) setSelectedDataSource("aco");
-
-          // Clear selections and close sidebar when layers change
-          // Clear non-visible layer selections
-          if (!visibilityState.satellite) {
-            setSelectedHexagon(null);
-          }
-          if (!visibilityState.drone) {
-            setSelectedDronePolygon(null);
-          }
-          if (!visibilityState.aco) {
-            setSelectedACOPolygon(null);
-          }
-
-          // Close sidebar when switching layers
-          setShowSidebar(false);
-        }}
-      />
-
-      {/* Data Aggregation Toggle Buttons */}
-      <DataAggregationToggle
-        onAggregationChange={(aggregationType) => {
-          setSelectedAggregation(aggregationType);
-
-          // Use the ref-based handler from Map component
-          if (aggregationHandlerRef.current) {
-            aggregationHandlerRef.current(aggregationType);
-          }
-
-          // Clear selections and close sidebar when aggregation changes
-          setSelectedHexagon(null);
-          setSelectedDronePolygon(null);
-          setSelectedACOPolygon(null);
-          setShowSidebar(false);
-        }}
-      />
-
-      {/* Simplified Legend */}
-      <Legend
-        kelpStats={getAdjustedStats()}
-        topOffset={300}
-        selectedDataSource={selectedDataSource}
-        selectedYear={selectedYear}
-        currentZoom={currentZoom}
       />
 
       {/* Time Slider */}
