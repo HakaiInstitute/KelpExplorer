@@ -32,7 +32,7 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
       sx={{
         position: "absolute",
         top: 190,
-        right: 20,
+        right: 5,
         zIndex: 1000,
         padding: 2,
         borderRadius: 1.5,

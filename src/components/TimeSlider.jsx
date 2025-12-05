@@ -292,7 +292,7 @@ const TimeSlider = ({
       elevation={4}
       sx={{
         position: "absolute",
-        bottom: 20,
+        bottom: 6,
         left: "50%",
         transform: "translateX(-50%)",
         padding: "2px 3px",
