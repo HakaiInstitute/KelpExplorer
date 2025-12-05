@@ -308,7 +308,7 @@ const BottomBar = ({
     <Box
       sx={{
         position: "fixed",
-        bottom: showSidebar ? 80 : -500, // Position above TimeSlider (which is at bottom: 6)
+        bottom: showSidebar ? 90 : -500, // Position above TimeSlider (which is at bottom: 6)
         left: "50%",
         transform: "translateX(-50%)",
         width: "90%",
@@ -342,7 +342,11 @@ const BottomBar = ({
             justifyContent: "space-between",
           }}
         >
-          <Typography variant="h6" component="h2" sx={{ fontWeight: 600, fontSize: "1rem" }}>
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{ fontWeight: 600, fontSize: "1rem" }}
+          >
             {sidebarType === "hexagon"
               ? "Kelp Time Series"
               : sidebarType === "aco"
@@ -419,84 +423,102 @@ const BottomBar = ({
             )}
           */}
 
-          {!showLandsatComparison && !showACOLandsatComparison && sidebarType === "hexagon" && (
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-              <Box>
+          {!showLandsatComparison &&
+            !showACOLandsatComparison &&
+            sidebarType === "hexagon" && (
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  mb: 1,
+                }}
+              >
+                <Box>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{
+                      color: "text.primary",
+                      fontWeight: 500,
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    Annual Kelp Coverage (m²)
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      display: "block",
+                      color: "text.secondary",
+                      fontSize: "0.7rem",
+                      fontStyle: "italic",
+                    }}
+                  >
+                    From Landsat imagery
+                  </Typography>
+                </Box>
+                {hexagonTrendInfo && (
+                  <Chip
+                    icon={
+                      hexagonTrendInfo.trend === "Increasing" ? (
+                        <TrendingUpIcon fontSize="small" />
+                      ) : hexagonTrendInfo.trend === "Decreasing" ? (
+                        <TrendingDownIcon fontSize="small" />
+                      ) : (
+                        <TrendingFlatIcon fontSize="small" />
+                      )
+                    }
+                    label={hexagonTrendInfo.trend}
+                    size="small"
+                    sx={{
+                      bgcolor:
+                        hexagonTrendInfo.trend === "Increasing"
+                          ? "#22c55e"
+                          : hexagonTrendInfo.trend === "Decreasing"
+                          ? "#ef4444"
+                          : "#6b7280",
+                      color: "white",
+                      "& .MuiChip-icon": { color: "white" },
+                    }}
+                  />
+                )}
+              </Box>
+            )}
+
+          {!showLandsatComparison &&
+            !showACOLandsatComparison &&
+            sidebarType !== "hexagon" && (
+              <>
                 <Typography
                   variant="subtitle1"
                   sx={{
+                    mb: 1,
                     color: "text.primary",
                     fontWeight: 500,
                     fontSize: "0.95rem",
                   }}
                 >
-                  Annual Kelp Coverage (m²)
+                  {sidebarType === "aco"
+                    ? "Kelp Area by Species (m²)"
+                    : "Kelp Area by Species (m²)"}
                 </Typography>
+
                 <Typography
                   variant="caption"
                   sx={{
                     display: "block",
+                    mb: 1,
                     color: "text.secondary",
                     fontSize: "0.7rem",
                     fontStyle: "italic",
                   }}
                 >
-                  From Landsat imagery
+                  {sidebarType === "drone"
+                    ? "From high-resolution drone surveys"
+                    : "From airplane surveys"}
                 </Typography>
-              </Box>
-              {hexagonTrendInfo && (
-                <Chip
-                  icon={hexagonTrendInfo.trend === "Increasing" ? (
-                    <TrendingUpIcon fontSize="small" />
-                  ) : hexagonTrendInfo.trend === "Decreasing" ? (
-                    <TrendingDownIcon fontSize="small" />
-                  ) : (
-                    <TrendingFlatIcon fontSize="small" />
-                  )}
-                  label={hexagonTrendInfo.trend}
-                  size="small"
-                  sx={{
-                    bgcolor: hexagonTrendInfo.trend === "Increasing" ? "#22c55e" : hexagonTrendInfo.trend === "Decreasing" ? "#ef4444" : "#6b7280",
-                    color: "white",
-                    "& .MuiChip-icon": { color: "white" },
-                  }}
-                />
-              )}
-            </Box>
-          )}
-
-          {!showLandsatComparison && !showACOLandsatComparison && sidebarType !== "hexagon" && (
-            <>
-              <Typography
-                variant="subtitle1"
-                sx={{
-                  mb: 1,
-                  color: "text.primary",
-                  fontWeight: 500,
-                  fontSize: "0.95rem",
-                }}
-              >
-                {sidebarType === "aco"
-                  ? "Kelp Area by Species (m²)"
-                  : "Kelp Area by Species (m²)"}
-              </Typography>
-
-              <Typography
-                variant="caption"
-                sx={{
-                  display: "block",
-                  mb: 1,
-                  color: "text.secondary",
-                  fontSize: "0.7rem",
-                  fontStyle: "italic",
-                }}
-              >
-                {sidebarType === "drone"
-                  ? "From high-resolution drone surveys"
-                  : "From airplane surveys"}
-              </Typography>
-            </>
-          )}
+              </>
+            )}
 
           <Box ref={chartRef} sx={{ mb: 0 }}>
             {sidebarType === "hexagon" && selectedHexagon && (
