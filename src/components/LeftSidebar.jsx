@@ -25,11 +25,11 @@ const LeftSidebar = ({
       elevation={3}
       sx={{
         position: "absolute",
-        top: 80,
+        top: 60,
         left: 2,
         zIndex: 1000,
         width: 260,
-        maxHeight: "calc(100vh - 160px)",
+        maxHeight: "calc(100vh - 140px)",
         borderRadius: 3,
         backgroundColor: "rgba(255, 255, 255, 0.95)",
         backdropFilter: "blur(8px)",
