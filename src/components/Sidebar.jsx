@@ -308,12 +308,12 @@ const Sidebar = ({
       variant="persistent"
       sx={{
         "& .MuiDrawer-paper": {
-          width: 420,
+          width: 400,
           boxSizing: "border-box",
           background: "transparent",
           border: "none",
           boxShadow: "none",
-          padding: 2,
+          padding: 1,
           marginTop: "70px", // Push sidebar below header
           height: "calc(100vh - 70px)", // Adjust height to account for header
           pointerEvents: "none", // Allow mouse events to pass through to map
