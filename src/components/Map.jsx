@@ -708,6 +708,90 @@ const Map = ({
       });
 
       console.log("DFO regions layers added successfully");
+
+      // Add event handlers for DFO regions (after "dataready" to ensure other handlers exist)
+      const setupDFOHandlers = () => {
+        // Create popup for DFO regions
+        const dfoPopup = new mapboxgl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+        });
+
+        let hoveredDFOId = null;
+
+        // Mouse move handler for hover effect
+        map.current.on("mousemove", "dfo-regions-fill", (e) => {
+          if (e.features.length > 0) {
+            const feature = e.features[0];
+            map.current.getCanvas().style.cursor = "pointer";
+
+            // Clear previous hover state
+            if (hoveredDFOId !== null) {
+              map.current.setFeatureState(
+                { source: "dfo-regions", id: hoveredDFOId },
+                { hover: false }
+              );
+            }
+
+            hoveredDFOId = feature.id;
+
+            // Set new hover state
+            map.current.setFeatureState(
+              { source: "dfo-regions", id: hoveredDFOId },
+              { hover: true }
+            );
+
+            // Show popup with region info
+            const props = feature.properties;
+            const yearKey = `nKelp_Sum_${selectedYear}`;
+            const kelpValue = props[yearKey] || 0;
+            const percentMapped = props.percentMapped || 0;
+            const mgmtAreaId = props.MGMT_A_ID || "Unknown";
+
+            const popupContent = `
+              <div style="font-family: Arial, sans-serif; padding: 4px;">
+                <strong>DFO Region: ${mgmtAreaId}</strong><br/>
+                <strong>Year:</strong> ${selectedYear}<br/>
+                <strong>Kelp (m²):</strong> ${kelpValue.toLocaleString()}<br/>
+                <strong>Percent Mapped:</strong> ${percentMapped.toFixed(1)}%
+              </div>
+            `;
+
+            dfoPopup
+              .setLngLat(e.lngLat)
+              .setHTML(popupContent)
+              .addTo(map.current);
+          }
+        });
+
+        // Mouse leave handler
+        map.current.on("mouseleave", "dfo-regions-fill", () => {
+          map.current.getCanvas().style.cursor = "";
+
+          if (hoveredDFOId !== null) {
+            map.current.setFeatureState(
+              { source: "dfo-regions", id: hoveredDFOId },
+              { hover: false }
+            );
+            hoveredDFOId = null;
+          }
+
+          dfoPopup.remove();
+        });
+
+        // Click handler for DFO regions
+        map.current.on("click", "dfo-regions-fill", (e) => {
+          if (e.features.length > 0) {
+            const feature = e.features[0];
+            console.log("DFO region clicked:", feature.properties);
+            // TODO: Add sidebar support for DFO regions if needed
+          }
+        });
+      };
+
+      // Set up handlers after a brief delay to ensure map is ready
+      setTimeout(setupDFOHandlers, 100);
+
     } catch (error) {
       console.error("Error setting up DFO regions layers:", error);
     }
