@@ -8,7 +8,8 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
   // Expose methods to parent component
   useImperativeHandle(ref, () => ({
     getSelectedAggregation: () => selectedAggregation,
-    setSelectedAggregation: (aggregation) => handleAggregationChange(aggregation),
+    setSelectedAggregation: (aggregation) =>
+      handleAggregationChange(aggregation),
   }));
 
   const handleAggregationChange = (newAggregation) => {
@@ -30,7 +31,7 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
       elevation={3}
       sx={{
         position: "absolute",
-        top: 165,
+        top: 190,
         right: 20,
         zIndex: 1000,
         padding: 2,
@@ -69,7 +70,9 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
           <Tooltip key={option.key} title={option.tooltip} arrow>
             <Button
               onClick={() => handleAggregationChange(option.key)}
-              variant={selectedAggregation === option.key ? "contained" : "outlined"}
+              variant={
+                selectedAggregation === option.key ? "contained" : "outlined"
+              }
               sx={{
                 flex: 1,
                 py: 0.75,
@@ -79,8 +82,11 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
                 letterSpacing: "0.01em",
                 textTransform: "none",
                 backgroundColor:
-                  selectedAggregation === option.key ? "primary.main" : "transparent",
-                color: selectedAggregation === option.key ? "white" : "text.primary",
+                  selectedAggregation === option.key
+                    ? "primary.main"
+                    : "transparent",
+                color:
+                  selectedAggregation === option.key ? "white" : "text.primary",
                 border:
                   selectedAggregation === option.key
                     ? "1px solid transparent"
@@ -100,7 +106,9 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
                       ? "primary.dark"
                       : "rgba(25, 118, 210, 0.04)",
                   borderColor:
-                    selectedAggregation === option.key ? "transparent" : "primary.main",
+                    selectedAggregation === option.key
+                      ? "transparent"
+                      : "primary.main",
                   transform: "translateY(-1px)",
                   boxShadow:
                     selectedAggregation === option.key

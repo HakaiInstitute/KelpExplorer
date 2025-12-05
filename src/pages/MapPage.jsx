@@ -72,7 +72,7 @@ function MapPage() {
       />
 
       {/* Search Bar */}
-      {mapLoaded && <SearchBar mapRef={mapRef} topOffset={500} />}
+      {mapLoaded && <SearchBar mapRef={mapRef} topOffset={520} />}
 
       {/* Data Type Toggle Buttons */}
       <DataTypeToggle
@@ -126,7 +126,7 @@ function MapPage() {
       {/* Simplified Legend */}
       <Legend
         kelpStats={getAdjustedStats()}
-        topOffset={280}
+        topOffset={300}
         selectedDataSource={selectedDataSource}
         selectedYear={selectedYear}
         currentZoom={currentZoom}
