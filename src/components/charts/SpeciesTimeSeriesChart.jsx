@@ -33,14 +33,13 @@ const SpeciesTimeSeriesChart = ({
     // Clear previous chart
     d3.select(svgRef.current).selectAll("*").remove();
 
-    // Get unique years from data and create complete year range
-    const dataYears = [...new Set(data.map((d) => d.year))].sort();
+    // Get species list from data
     const speciesList = [...new Set(data.map((d) => d.species))].sort();
     setSpecies(speciesList);
 
-    // Create complete year range from min to max year
-    const minYear = Math.min(...dataYears);
-    const maxYear = Math.max(...dataYears);
+    // Create complete year range based on data source type (not just data years)
+    const minYear = dataSource === "aco" ? 2020 : 2015;
+    const maxYear = dataSource === "aco" ? 2024 : 2025;
     const years = [];
     for (let year = minYear; year <= maxYear; year++) {
       years.push(year);

@@ -347,7 +347,21 @@ const TimeSlider = ({
         </Box>
 
         {/* Slider */}
-        <Box sx={{ flex: 1, pl: 3, pr: "25px" }}>
+        <Box
+          sx={{
+            flex: 1,
+            pl: (() => {
+              const n = maxYear - minYear + 1;
+              const paddingPercent = (1 / (n + 0.1 * (n - 1) * 2)) * 50;
+              return `calc(8px + ${paddingPercent}%)`;
+            })(),
+            pr: (() => {
+              const n = maxYear - minYear + 1;
+              const paddingPercent = (1 / (n + 0.1 * (n - 1) * 2)) * 50;
+              return `calc(16px + ${paddingPercent}%)`;
+            })(),
+          }}
+        >
           <Slider
             aria-label="Year selection"
             value={selectedYear}
