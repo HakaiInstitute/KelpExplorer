@@ -2,7 +2,7 @@
 import { Box, Button, Typography, Tooltip } from "@mui/material";
 import { useState, useImperativeHandle, forwardRef } from "react";
 
-const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
+const DataAggregationToggle = forwardRef(({ selectedDataSource, onAggregationChange }, ref) => {
   const [selectedAggregation, setSelectedAggregation] = useState("hexagons");
 
   // Expose methods to parent component
@@ -56,64 +56,71 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
           gap: 0.5,
         }}
       >
-        {aggregationOptions.map((option) => (
-          <Tooltip key={option.key} title={option.tooltip} arrow>
-            <Button
-              onClick={() => handleAggregationChange(option.key)}
-              variant={
-                selectedAggregation === option.key ? "contained" : "outlined"
-              }
-              sx={{
-                flex: 1,
-                py: 0.75,
-                px: 1,
-                fontWeight: selectedAggregation === option.key ? 600 : 400,
-                fontSize: "0.8125rem",
-                letterSpacing: "0.01em",
-                textTransform: "none",
-                backgroundColor:
-                  selectedAggregation === option.key
-                    ? "primary.main"
-                    : "transparent",
-                color:
-                  selectedAggregation === option.key ? "white" : "text.primary",
-                border:
-                  selectedAggregation === option.key
-                    ? "1px solid transparent"
-                    : "1px solid rgba(0, 0, 0, 0.15)",
-                borderRadius: 1,
-                minHeight: 32,
-                minWidth: 0,
-                justifyContent: "center",
-                boxShadow:
-                  selectedAggregation === option.key
-                    ? "0 2px 8px rgba(25, 118, 210, 0.25)"
-                    : "none",
-                transition: "all 0.2s ease-in-out",
-                "&:hover": {
-                  backgroundColor:
-                    selectedAggregation === option.key
-                      ? "primary.dark"
-                      : "rgba(25, 118, 210, 0.04)",
-                  borderColor:
-                    selectedAggregation === option.key
-                      ? "transparent"
-                      : "primary.main",
-                  transform: "translateY(-1px)",
-                  boxShadow:
-                    selectedAggregation === option.key
-                      ? "0 3px 12px rgba(25, 118, 210, 0.3)"
-                      : "0 2px 6px rgba(0, 0, 0, 0.08)",
-                },
-                "&:active": {
-                  transform: "translateY(0px)",
-                },
-              }}
-            >
-              {option.label}
-            </Button>
-          </Tooltip>
-        ))}
+        {aggregationOptions.map((option) => {
+          const isDisabled = option.key === "regions" && selectedDataSource !== "satellite";
+
+          return (
+            <Tooltip key={option.key} title={option.tooltip} arrow>
+              <span style={{ flex: 1 }}>
+                <Button
+                  onClick={() => handleAggregationChange(option.key)}
+                  disabled={isDisabled}
+                  variant={
+                    selectedAggregation === option.key ? "contained" : "outlined"
+                  }
+                  sx={{
+                    width: "100%",
+                    py: 0.75,
+                    px: 1,
+                    fontWeight: selectedAggregation === option.key ? 600 : 400,
+                    fontSize: "0.8125rem",
+                    letterSpacing: "0.01em",
+                    textTransform: "none",
+                    backgroundColor:
+                      selectedAggregation === option.key
+                        ? "primary.main"
+                        : "transparent",
+                    color:
+                      selectedAggregation === option.key ? "white" : "text.primary",
+                    border:
+                      selectedAggregation === option.key
+                        ? "1px solid transparent"
+                        : "1px solid rgba(0, 0, 0, 0.15)",
+                    borderRadius: 1,
+                    minHeight: 32,
+                    minWidth: 0,
+                    justifyContent: "center",
+                    boxShadow:
+                      selectedAggregation === option.key
+                        ? "0 2px 8px rgba(25, 118, 210, 0.25)"
+                        : "none",
+                    transition: "all 0.2s ease-in-out",
+                    "&:hover": {
+                      backgroundColor:
+                        selectedAggregation === option.key
+                          ? "primary.dark"
+                          : "rgba(25, 118, 210, 0.04)",
+                      borderColor:
+                        selectedAggregation === option.key
+                          ? "transparent"
+                          : "primary.main",
+                      transform: "translateY(-1px)",
+                      boxShadow:
+                        selectedAggregation === option.key
+                          ? "0 3px 12px rgba(25, 118, 210, 0.3)"
+                          : "0 2px 6px rgba(0, 0, 0, 0.08)",
+                    },
+                    "&:active": {
+                      transform: "translateY(0px)",
+                    },
+                  }}
+                >
+                  {option.label}
+                </Button>
+              </span>
+            </Tooltip>
+          );
+        })}
       </Box>
     </Box>
   );

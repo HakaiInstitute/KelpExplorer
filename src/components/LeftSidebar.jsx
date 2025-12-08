@@ -66,6 +66,7 @@ const LeftSidebar = ({
 
         {/* Data Aggregation Toggle */}
         <DataAggregationToggle
+          selectedDataSource={selectedDataSource}
           onAggregationChange={(aggregationType) => {
             if (aggregationHandlerRef.current) {
               aggregationHandlerRef.current(aggregationType);
