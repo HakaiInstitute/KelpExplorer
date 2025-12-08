@@ -320,30 +320,30 @@ const TimeSlider = ({
       </Box>
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        {/* Play controls */}
-        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center", mb: 2 }}>
+        {/* Play controls and Year display stacked vertically */}
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            minWidth: 60,
+            mb: 2,
+          }}
+        >
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
-            <IconButton size="small" onClick={handlePlayPause} color="primary">
+            <IconButton
+              size="small"
+              onClick={handlePlayPause}
+              color="primary"
+              sx={{ mb: 0.5 }}
+            >
               {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
             </IconButton>
           </Tooltip>
         </Box>
 
-        {/* Year display */}
-        <Typography
-          variant="h6"
-          sx={{
-            minWidth: 60,
-            fontWeight: 600,
-            color: "primary.main",
-            mb: 2,
-          }}
-        >
-          {selectedYear}
-        </Typography>
-
         {/* Slider */}
-        <Box sx={{ flex: 1, px: 2, pr: "25px" }}>
+        <Box sx={{ flex: 1, pl: 3, pr: "25px" }}>
           <Slider
             aria-label="Year selection"
             value={selectedYear}

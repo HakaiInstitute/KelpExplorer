@@ -63,10 +63,10 @@ const LandsatTimeSeriesChart = ({
     }
 
     // Set dimensions and margins to align with TimeSlider
-    // TimeSlider has: play button (~40px) + gap (8px) + year (60px) + gap (8px) + slider padding (16px) = ~132px left
+    // TimeSlider now has: stacked play button + year (~60px) + gap (8px) + slider padding (16px) = ~84px left
     // TimeSlider has: slider padding (16px) = 16px right
-    // Fine-tuned adjustments: -13px left, +5px right for perfect alignment
-    const margin = { top: 20, right: 21, bottom: 25, left: 119 };
+    // Adjusted margins to use freed up space on the left by extending the chart more to the right
+    const margin = { top: 20, right: 16, bottom: 25, left: 84 };
     const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
