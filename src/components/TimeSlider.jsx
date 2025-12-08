@@ -276,7 +276,7 @@ const TimeSlider = ({
         { value: 2010, label: "2010" },
         { value: 2015, label: "2015" },
         { value: 2020, label: "2020" },
-        { value: 2024, label: "2023" },
+        { value: 2023, label: "2023" },
       ];
     }
   };
@@ -343,7 +343,7 @@ const TimeSlider = ({
         </Typography>
 
         {/* Slider */}
-        <Box sx={{ flex: 1, px: 2 }}>
+        <Box sx={{ flex: 1, px: 2, pr: "25px" }}>
           <Slider
             aria-label="Year selection"
             value={selectedYear}

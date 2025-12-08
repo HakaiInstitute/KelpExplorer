@@ -137,11 +137,12 @@ const ACOChart = ({
 
     const stackedData = stack(dataByYear);
 
-    // Add X axis with horizontal labels
+    // Add X axis with horizontal labels - align with TimeSlider marks
+    const tickValues = [2020, 2021, 2022, 2023, 2024];
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale))
+      .call(d3.axisBottom(xScale).tickValues(tickValues))
       .selectAll("text")
       .style("text-anchor", "middle");
 

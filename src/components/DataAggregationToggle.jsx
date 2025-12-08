@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { Box, Button, Typography, Paper, Tooltip } from "@mui/material";
+import { Box, Button, Typography, Tooltip } from "@mui/material";
 import { useState, useImperativeHandle, forwardRef } from "react";
 
 const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
@@ -23,24 +23,14 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
 
   const aggregationOptions = [
     { key: "hexagons", label: "Hexagons", tooltip: "Fixed grid hexagons" },
-    { key: "regions", label: "Regions", tooltip: "DFO management areas" },
+    { key: "regions", label: "Subareas", tooltip: "DFO management areas" },
   ];
 
   return (
-    <Paper
-      elevation={3}
+    <Box
       sx={{
-        position: "absolute",
-        top: 190,
-        right: 5,
-        zIndex: 1000,
-        padding: 2,
-        borderRadius: 1.5,
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        backdropFilter: "blur(8px)",
-        width: 240,
-        height: "fit-content",
-        border: "1px solid rgba(0, 0, 0, 0.08)",
+        padding: 0,
+        width: "100%",
       }}
     >
       {/* Title */}
@@ -125,7 +115,7 @@ const DataAggregationToggle = forwardRef(({ onAggregationChange }, ref) => {
           </Tooltip>
         ))}
       </Box>
-    </Paper>
+    </Box>
   );
 });
 

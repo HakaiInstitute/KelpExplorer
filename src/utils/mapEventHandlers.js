@@ -263,12 +263,12 @@ export const createLayerEventHandlers = (config) => {
       const centerLng = sumLng / coordinates.length;
       const centerLat = sumLat / coordinates.length;
 
-      // Fly to center with sidebar offset
+      // Fly to center with slight upward offset for bottom chart
       map.flyTo({
         center: [centerLng, centerLat],
         duration: 1500,
         essential: true,
-        offset: [150, 0],
+        offset: [0, -50],
       });
 
       // Call appropriate callback

@@ -10,6 +10,7 @@ const HexagonChart = ({
   selectedYear,
   showComparison = false,
   hideTitle = false,
+  onTrendInfoChange,
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -26,7 +27,7 @@ const HexagonChart = ({
     const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
 
     // Create complete year range, using 0 for missing data
-    for (let year = 1985; year <= 2024; year++) {
+    for (let year = 1985; year <= 2023; year++) {
       const key = `nKelp_Sum_${year}`;
       years.push(year);
       // Convert pixels to m² or use 0 if no data
@@ -65,10 +66,14 @@ const HexagonChart = ({
       }));
     }
 
-    // Set dimensions and margins - increased top margin for year indicator
-    const margin = { top: 25, right: 30, bottom: 45, left: 60 };
-    const width = 360 - margin.left - margin.right;
-    const height = (showComparison ? 200 : 280) - margin.top - margin.bottom;
+    // Set dimensions and margins to align with TimeSlider
+    // TimeSlider has: play button (~40px) + gap (8px) + year (60px) + gap (8px) + slider padding (16px) = ~132px left
+    // TimeSlider has: slider padding (16px) = 16px right
+    // Fine-tuned adjustments: -13px left, +5px right for perfect alignment
+    const margin = { top: 10, right: 21, bottom: 30, left: 119 };
+    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const width = containerWidth - margin.left - margin.right;
+    const height = 180 - margin.top - margin.bottom;
 
     // Create SVG
     const svg = d3
@@ -87,26 +92,24 @@ const HexagonChart = ({
       .nice()
       .range([height, 0]);
 
-    // Add X axis
+    // Add X axis - use same tick values as TimeSlider for alignment
+    const tickValues = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(
         d3
           .axisBottom(xScale)
-          .tickValues(xScale.domain().filter((d, i) => i % 5 === 0)) // Show every 5th year
+          .tickValues(tickValues) // Align with TimeSlider marks
       )
       .selectAll("text")
-      .style("text-anchor", "end")
-      .attr("dx", "-.8em")
-      .attr("dy", ".15em")
-      .attr("transform", "rotate(-45)");
+      .style("text-anchor", "middle");
 
     // Add Y axis
     svg.append("g").call(d3.axisLeft(yScale));
 
     // Add vertical line for selected year
-    if (selectedYear && selectedYear >= 1985 && selectedYear <= 2024) {
+    if (selectedYear && selectedYear >= 1985 && selectedYear <= 2023) {
       svg
         .append("line")
         .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
@@ -270,12 +273,18 @@ const HexagonChart = ({
     const trendText =
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const changePerYear = Math.abs(slope).toFixed(1);
-    setTrendInfo({
+    const newTrendInfo = {
       trend: trendText,
       slope: slope,
       changePerYear: changePerYear,
-    });
-  }, [selectedHexagon, selectedYear]);
+    };
+    setTrendInfo(newTrendInfo);
+
+    // Call callback if provided
+    if (onTrendInfoChange) {
+      onTrendInfoChange(newTrendInfo);
+    }
+  }, [selectedHexagon, selectedYear, onTrendInfoChange]);
 
   const getTrendIcon = () => {
     if (!trendInfo) return null;
@@ -295,30 +304,8 @@ const HexagonChart = ({
 
   return (
     <Box>
-      {/* Info Panel */}
-      <Box sx={{ mb: 1, p: 1.5, bgcolor: "grey.50", borderRadius: 1 }}>
-        {/* Species Legend - Satellite only shows Kelp */}
-        <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}></Box>
-
-        {/* Trend Info */}
-        {trendInfo && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Chip
-              icon={getTrendIcon()}
-              label={`${trendInfo.trend}`}
-              size="small"
-              sx={{
-                bgcolor: getTrendColor(),
-                color: "white",
-                "& .MuiChip-icon": { color: "white" },
-              }}
-            />
-          </Box>
-        )}
-      </Box>
-
       {/* Chart */}
-      <svg ref={svgRef}></svg>
+      <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
     </Box>
   );
 };
