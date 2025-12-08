@@ -55,21 +55,6 @@ const Legend = ({
       {/* Kelp Coverage Color Scale */}
       <Box sx={{ mb: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
-          {/* Hexagon shape */}
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginRight: 8 }}
-          >
-            <polygon
-              points="6,12 9,6 15,6 18,12 15,18 9,18"
-              fill={kelpColorScale(0.5)} // Medium value
-              stroke="#000"
-              strokeWidth="0.5"
-              opacity="0.7"
-            />
-          </svg>
           <Typography
             variant="subtitle2"
             sx={{
@@ -81,6 +66,21 @@ const Legend = ({
           >
             Kelp Area {selectedYear}
           </Typography>
+          {/* Hexagon shape */}
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ flexShrink: 0, marginLeft: 8 }}
+          >
+            <polygon
+              points="6,12 9,6 15,6 18,12 15,18 9,18"
+              fill={kelpColorScale(0.5)} // Medium value
+              stroke="#000"
+              strokeWidth="0.5"
+              opacity="0.7"
+            />
+          </svg>
         </Box>
 
         {/* Gradient bar with reversed Viridis scale - compacted */}
