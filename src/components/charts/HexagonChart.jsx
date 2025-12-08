@@ -70,10 +70,10 @@ const HexagonChart = ({
     // TimeSlider has: play button (~40px) + gap (8px) + year (60px) + gap (8px) + slider padding (16px) = ~132px left
     // TimeSlider has: slider padding (16px) = 16px right
     // Fine-tuned adjustments: -13px left, +5px right for perfect alignment
-    const margin = { top: 10, right: 21, bottom: 30, left: 119 };
+    const margin = { top: 20, right: 21, bottom: 25, left: 119 };
     const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
-    const height = 180 - margin.top - margin.bottom;
+    const height = 200 - margin.top - margin.bottom;
 
     // Create SVG
     const svg = d3
@@ -88,7 +88,7 @@ const HexagonChart = ({
 
     const yScale = d3
       .scaleLinear()
-      .domain([0, d3.max(values)])
+      .domain([0, d3.max(values) * 1.1]) // Add 10% padding at top for year label
       .nice()
       .range([height, 0]);
 

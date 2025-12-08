@@ -17,7 +17,7 @@ import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import HexagonChart from "./charts/HexagonChart";
 import DroneChart from "./charts/DroneChart";
 import ACOChart from "./charts/ACOChart";
-import RegionChart from "./charts/RegionChart";
+import SubareasChart from "./charts/SubareasChart";
 import HexagonStats from "./stats/HexagonStats";
 import DroneStats from "./stats/DroneStats";
 import ACOStats from "./stats/ACOStats";
@@ -535,7 +535,7 @@ const BottomBar = ({
               />
             )}
             {sidebarType === "region" && selectedRegion && (
-              <RegionChart
+              <SubareasChart
                 selectedRegion={selectedRegion}
                 selectedYear={selectedYear}
                 onTrendInfoChange={setRegionTrendInfo}
