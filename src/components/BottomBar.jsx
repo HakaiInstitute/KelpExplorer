@@ -437,7 +437,7 @@ const BottomBar = ({
                   mb: 1,
                 }}
               >
-                <Box>
+                {/* <Box>
                   <Typography
                     variant="subtitle1"
                     sx={{
@@ -448,7 +448,7 @@ const BottomBar = ({
                   >
                     Annual Kelp Coverage
                   </Typography>
-                </Box>
+                </Box> */}
                 {(sidebarType === "hexagon"
                   ? hexagonTrendInfo
                   : regionTrendInfo) && (
@@ -494,42 +494,6 @@ const BottomBar = ({
                   />
                 )}
               </Box>
-            )}
-
-          {!showLandsatComparison &&
-            !showACOLandsatComparison &&
-            sidebarType !== "hexagon" &&
-            sidebarType !== "region" && (
-              <>
-                <Typography
-                  variant="subtitle1"
-                  sx={{
-                    mb: 1,
-                    color: "text.primary",
-                    fontWeight: 500,
-                    fontSize: "0.95rem",
-                  }}
-                >
-                  {sidebarType === "aco"
-                    ? "Kelp Area by Species (m²)"
-                    : "Kelp Area by Species (m²)"}
-                </Typography>
-
-                <Typography
-                  variant="caption"
-                  sx={{
-                    display: "block",
-                    mb: 1,
-                    color: "text.secondary",
-                    fontSize: "0.7rem",
-                    fontStyle: "italic",
-                  }}
-                >
-                  {sidebarType === "drone"
-                    ? "From high-resolution drone surveys"
-                    : "From airplane surveys"}
-                </Typography>
-              </>
             )}
 
           <Box ref={chartRef} sx={{ mb: 0 }}>
