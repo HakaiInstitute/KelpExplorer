@@ -27,7 +27,7 @@ const LeftSidebar = ({
       elevation={3}
       sx={{
         position: "absolute",
-        top: 60,
+        top: 70,
         left: 10,
         zIndex: 1000,
         width: 260,

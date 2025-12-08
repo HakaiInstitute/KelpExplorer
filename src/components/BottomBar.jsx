@@ -311,7 +311,7 @@ const BottomBar = ({
     <Box
       sx={{
         position: "fixed",
-        bottom: showSidebar ? 73 : -500, // Position above TimeSlider (which is at bottom: 6)
+        bottom: showSidebar ? 75 : -500, // Position above TimeSlider (which is at bottom: 6)
         left: "50%",
         transform: "translateX(-50%)",
         width: "90%",
@@ -337,12 +337,11 @@ const BottomBar = ({
         <Box
           sx={{
             padding: "8px 16px",
-            background: "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
-            color: "white",
             position: "relative",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            borderBottom: "1px solid rgba(0, 0, 0, 0.12)",
           }}
         >
           <Typography
@@ -361,10 +360,9 @@ const BottomBar = ({
           <IconButton
             onClick={() => setShowSidebar(false)}
             sx={{
-              color: "white",
-              backgroundColor: "rgba(255,255,255,0.2)",
+              color: "black",
               "&:hover": {
-                backgroundColor: "rgba(255,255,255,0.3)",
+                backgroundColor: "rgba(0, 0, 0, 0.04)",
               },
             }}
             size="small"

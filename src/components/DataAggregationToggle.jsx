@@ -50,10 +50,10 @@ const DataAggregationToggle = forwardRef(
           }}
         >
           <Typography
-            variant="subtitle2"
+            variant="subtitle1"
             sx={{
               fontSize: "0.875rem",
-              fontWeight: 600,
+              // fontWeight: 600,
               color: "rgba(0, 0, 0, 0.87)",
               letterSpacing: "0.02em",
             }}

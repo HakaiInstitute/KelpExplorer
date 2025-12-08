@@ -46,11 +46,16 @@ const Legend = ({
   };
 
   const maxValue = getMaxValue();
-  const showGreaterThan = selectedDataSource === "satellite" && selectedAggregation === "hexagons"; // Only show ">" for satellite hexagons
+  const showGreaterThan =
+    selectedDataSource === "satellite" && selectedAggregation === "hexagons"; // Only show ">" for satellite hexagons
 
   // Get appropriate middle value for legend
   const getMiddleValue = () => {
-    if (selectedDataSource === "drone" || selectedDataSource === "aco" || selectedAggregation === "regions") {
+    if (
+      selectedDataSource === "drone" ||
+      selectedDataSource === "aco" ||
+      selectedAggregation === "regions"
+    ) {
       // For drone/ACO/regions, show value at 50% of the range
       return Math.round(maxValue * 0.5);
     } else {
@@ -86,7 +91,7 @@ const Legend = ({
             variant="subtitle2"
             sx={{
               fontSize: "0.875rem",
-              fontWeight: 600,
+              fontWeight: 400,
               color: "rgba(0, 0, 0, 0.87)",
               letterSpacing: "0.02em",
             }}
@@ -134,7 +139,8 @@ const Legend = ({
                 // For satellite hexagons: compact scale stopping at 20% of max (where it's mostly purple)
                 // For satellite regions/drone/ACO: full scale to actual max with appropriate transformation
                 background:
-                  selectedDataSource === "satellite" && selectedAggregation === "hexagons"
+                  selectedDataSource === "satellite" &&
+                  selectedAggregation === "hexagons"
                     ? `linear-gradient(to right,
                       #ffffff 0%,
                       ${kelpColorScale(0.0001)} 2%,
@@ -148,16 +154,66 @@ const Legend = ({
                       ${kelpColorScale(0.2)} 100%)`
                     : `linear-gradient(to right,
                       #ffffff 0%,
-                      ${kelpColorScale(0.05, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 10%,
-                      ${kelpColorScale(0.15, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 20%,
-                      ${kelpColorScale(0.25, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 30%,
-                      ${kelpColorScale(0.35, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 40%,
-                      ${kelpColorScale(0.45, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 50%,
-                      ${kelpColorScale(0.55, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 60%,
-                      ${kelpColorScale(0.65, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 70%,
-                      ${kelpColorScale(0.75, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 80%,
-                      ${kelpColorScale(0.85, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 90%,
-                      ${kelpColorScale(1, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 100%)`,
+                      ${kelpColorScale(
+                        0.05,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 10%,
+                      ${kelpColorScale(
+                        0.15,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 20%,
+                      ${kelpColorScale(
+                        0.25,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 30%,
+                      ${kelpColorScale(
+                        0.35,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 40%,
+                      ${kelpColorScale(
+                        0.45,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 50%,
+                      ${kelpColorScale(
+                        0.55,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 60%,
+                      ${kelpColorScale(
+                        0.65,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 70%,
+                      ${kelpColorScale(
+                        0.75,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 80%,
+                      ${kelpColorScale(
+                        0.85,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 90%,
+                      ${kelpColorScale(
+                        1,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 100%)`,
                 border: "1px solid rgba(0, 0, 0, 0.15)",
                 borderRadius: 1,
               }}

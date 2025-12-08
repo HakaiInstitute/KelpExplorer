@@ -59,7 +59,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           variant="subtitle2"
           sx={{
             fontSize: "0.875rem",
-            fontWeight: 600,
+            fontWeight: 400,
             color: "rgba(0, 0, 0, 0.87)",
             letterSpacing: "0.02em",
           }}
