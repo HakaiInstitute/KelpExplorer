@@ -22,20 +22,30 @@ export const useKelpData = () => {
         setLoading(true);
 
         // Load all four datasets in parallel
-        const [kelpResponse, droneResponse, acoResponse, dfoResponse] = await Promise.all([
-          fetch(
-            `${import.meta.env.BASE_URL}Landsat_kelp_extent_HexagonsV5.geojson`
-          ),
-          fetch(
-            `${
-              import.meta.env.BASE_URL
-            }Drone_kelp_hex_summary20251112-134934.geojson`
-          ),
-          fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
-          fetch(`${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`),
-        ]);
+        const [kelpResponse, droneResponse, acoResponse, dfoResponse] =
+          await Promise.all([
+            fetch(
+              `${
+                import.meta.env.BASE_URL
+              }Landsat_kelp_extent_HexagonsV5.geojson`
+            ),
+            fetch(
+              `${
+                import.meta.env.BASE_URL
+              }Drone_kelp_hex_summary20251112-134934.geojson`
+            ),
+            fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
+            fetch(
+              `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`
+            ),
+          ]);
 
-        if (!kelpResponse.ok || !droneResponse.ok || !acoResponse.ok || !dfoResponse.ok) {
+        if (
+          !kelpResponse.ok ||
+          !droneResponse.ok ||
+          !acoResponse.ok ||
+          !dfoResponse.ok
+        ) {
           throw new Error("Failed to fetch one or more data files");
         }
 
