@@ -351,7 +351,7 @@ const BottomBar = ({
             sx={{ fontWeight: 600, fontSize: "1rem" }}
           >
             {sidebarType === "hexagon"
-              ? "Kelp Time Series"
+              ? "Landsat satellite data"
               : sidebarType === "aco"
               ? "Airplane Survey Data"
               : sidebarType === "region"
@@ -448,18 +448,7 @@ const BottomBar = ({
                       fontSize: "0.95rem",
                     }}
                   >
-                    Annual Kelp Coverage (m²)
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      display: "block",
-                      color: "text.secondary",
-                      fontSize: "0.7rem",
-                      fontStyle: "italic",
-                    }}
-                  >
-                    From Landsat imagery
+                    Annual Kelp Coverage
                   </Typography>
                 </Box>
                 {(sidebarType === "hexagon"

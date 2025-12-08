@@ -28,7 +28,7 @@ const LeftSidebar = ({
       sx={{
         position: "absolute",
         top: 60,
-        left: 2,
+        left: 10,
         zIndex: 1000,
         width: 260,
         maxHeight: "calc(100vh - 140px)",
