@@ -352,12 +352,14 @@ const TimeSlider = ({
             flex: 1,
             pl: (() => {
               const n = maxYear - minYear + 1;
-              const paddingPercent = (1 / (n + 0.1 * (n - 1) * 2)) * 50;
+              // Band scale with padding 0.1: step = width / (n + 0.2)
+              // Offset to first bar center = step / 2 = width / (2 * (n + 0.2))
+              const paddingPercent = (100 / (2 * (n + 0.2)));
               return `calc(8px + ${paddingPercent}%)`;
             })(),
             pr: (() => {
               const n = maxYear - minYear + 1;
-              const paddingPercent = (1 / (n + 0.1 * (n - 1) * 2)) * 50;
+              const paddingPercent = (100 / (2 * (n + 0.2)));
               return `calc(16px + ${paddingPercent}%)`;
             })(),
           }}
