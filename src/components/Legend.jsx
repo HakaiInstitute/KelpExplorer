@@ -64,12 +64,38 @@ const Legend = ({
       sx={{
         padding: 0,
         width: "100%",
+        margin: 0,
       }}
     >
       {/* Kelp Coverage Color Scale */}
       <Box sx={{ mb: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
+        <Box
+          sx={{
+            backgroundColor: "rgba(0, 0, 0, 0.05)",
+            padding: "8px 16px",
+            marginBottom: "12px",
+            marginLeft: 0,
+            marginRight: 0,
+            height: "42px",
+            display: "flex",
+            alignItems: "center",
+            borderRadius: 0,
+          }}
+        >
           <Typography
+            variant="subtitle2"
+            sx={{
+              fontSize: "0.875rem",
+              fontWeight: 600,
+              color: "rgba(0, 0, 0, 0.87)",
+              letterSpacing: "0.02em",
+            }}
+          >
+            Kelp Area {selectedYear}
+          </Typography>
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
+          {/* <Typography
             variant="subtitle2"
             sx={{
               fontSize: "0.875rem",
@@ -79,7 +105,7 @@ const Legend = ({
             }}
           >
             Kelp Area {selectedYear}
-          </Typography>
+          </Typography> */}
           {/* Hexagon shape */}
           {/* <svg
             width="24"
@@ -193,8 +219,8 @@ const Legend = ({
               sx={{
                 display: "block",
                 textAlign: "center",
-                mt: 2,
-                fontSize: "0.6875rem",
+                mt: 1.5,
+                fontSize: "0.75rem",
                 color: "text.secondary",
                 fontStyle: "italic",
                 letterSpacing: "0.01em",
@@ -206,7 +232,7 @@ const Legend = ({
         </Box>
       </Box>
 
-      <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
+      <Divider sx={{ my: 2, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
       {/* Kelp Extent Background Section - Maintains space but hides content when not satellite, drone, or aco */}
       <Box

@@ -39,7 +39,7 @@ const LeftSidebar = ({
         flexDirection: "column",
       }}
     >
-      <Stack spacing={2} sx={{ p: 2 }}>
+      <Stack spacing={2} sx={{ p: 1 }}>
         {/* Data Type Toggle (Scale) */}
         <DataTypeToggle
           ref={dataTypeToggleRef}
