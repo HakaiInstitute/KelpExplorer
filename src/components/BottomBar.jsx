@@ -355,7 +355,7 @@ const BottomBar = ({
               : sidebarType === "aco"
               ? "Airplane Survey Data"
               : sidebarType === "region"
-              ? "Subarea Time Series"
+              ? "Landsat satellite data"
               : "Drone Survey Data"}
           </Typography>
           <IconButton
