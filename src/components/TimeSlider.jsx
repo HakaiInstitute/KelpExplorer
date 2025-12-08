@@ -327,7 +327,7 @@ const TimeSlider = ({
             flexDirection: "column",
             alignItems: "center",
             minWidth: 60,
-            mb: 2,
+            mb: 1,
           }}
         >
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
@@ -335,9 +335,13 @@ const TimeSlider = ({
               size="small"
               onClick={handlePlayPause}
               color="primary"
-              sx={{ mb: 0.5 }}
+              sx={{ mb: 0.1, ml: 2 }}
             >
-              {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
+              {isPlaying ? (
+                <PauseIcon fontSize="large" />
+              ) : (
+                <PlayArrowIcon fontSize="large" />
+              )}
             </IconButton>
           </Tooltip>
         </Box>
