@@ -36,13 +36,14 @@ export const STEP_PERCENTAGES = [
 export function kelpColorScale(normalizedValue, dataType = 'satellite') {
   // Reverse the value (1 - value) so low values get yellow, high values get purple
   const reversed = 1 - normalizedValue;
-  
+
   // Apply different transformations based on data type
   let tNew;
   switch (dataType) {
     case 'drone':
     case 'aco':
-      // Use a much gentler power transformation for drone/ACO data
+    case 'regions':
+      // Use a much gentler power transformation for drone/ACO/regions data
       // This gives better color distribution across the range
       tNew = Math.pow(reversed, 2); // Square instead of power of 10
       break;
@@ -52,7 +53,7 @@ export function kelpColorScale(normalizedValue, dataType = 'satellite') {
       tNew = Math.pow(reversed, 10);
       break;
   }
-  
+
   return interpolateViridis(tNew);
 }
 
@@ -74,7 +75,7 @@ export function createColorSteps(maxKelpValue, dataType = 'satellite') {
   }
 
   // Use different step percentages based on data type
-  const stepPercentages = (dataType === 'drone' || dataType === 'aco')
+  const stepPercentages = (dataType === 'drone' || dataType === 'aco' || dataType === 'regions')
     ? LINEAR_STEP_PERCENTAGES
     : STEP_PERCENTAGES;
 
@@ -140,7 +141,7 @@ function createFallbackColorSteps(dataType = 'satellite') {
   colorSteps.push("#ffffff");
 
   // Use appropriate step percentages
-  const stepPercentages = (dataType === 'drone' || dataType === 'aco')
+  const stepPercentages = (dataType === 'drone' || dataType === 'aco' || dataType === 'regions')
     ? LINEAR_STEP_PERCENTAGES
     : STEP_PERCENTAGES;
 

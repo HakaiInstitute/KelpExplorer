@@ -23,6 +23,7 @@ const Map = ({
   setSelectedHexagon,
   setSelectedDronePolygon,
   setSelectedACOPolygon,
+  setSelectedRegion,
   setSidebarType,
   setShowSidebar,
   showSidebar,
@@ -34,7 +35,9 @@ const Map = ({
   onAggregationChange,
   setDroneMaxKelp, // Add this prop
   setACOMaxKelp, // Add this prop
+  setRegionMaxKelp, // Add this prop
   setCurrentZoom, // Add this prop
+  setSelectedAggregation, // Add this prop
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -187,7 +190,7 @@ const Map = ({
     // Update DFO regions layer if it exists
     if (map.current.getLayer("dfo-regions-fill") && map.current._dfoMaxKelpValue) {
       const dfoMaxKelp = map.current._dfoMaxKelpValue;
-      const dfoColorSteps = createColorSteps(dfoMaxKelp);
+      const dfoColorSteps = createColorSteps(dfoMaxKelp, "regions");
 
       map.current.setPaintProperty("dfo-regions-fill", "fill-color", [
         "step",
@@ -488,12 +491,16 @@ const Map = ({
     if (onAggregationChange) {
       const handleAggregationChange = (newAggregation) => {
         setAggregationType(newAggregation);
+        // Also update parent state for legend adjustment
+        if (setSelectedAggregation) {
+          setSelectedAggregation(newAggregation);
+        }
       };
 
       // Store the handler so parent can use it
       onAggregationChange.current = handleAggregationChange;
     }
-  }, [onAggregationChange]);
+  }, [onAggregationChange, setSelectedAggregation]);
 
   // Setup layers when both map and data are ready
   useEffect(() => {
@@ -616,6 +623,7 @@ const Map = ({
       const overallMaxKelpValue = map.current._overallMaxKelpValue || 1;
 
       // Calculate max kelp value across all years for DFO regions
+      const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
       let dfoMaxKelpValue = -Infinity;
       for (let year = 1985; year <= 2024; year++) {
         const yearKey = `nKelp_Sum_${year}`;
@@ -634,11 +642,16 @@ const Map = ({
         dfoMaxKelpValue = overallMaxKelpValue; // Fallback
       }
 
-      // Store DFO max on map object for year changes
+      // Store DFO max on map object for year changes (in pixels for color scale)
       map.current._dfoMaxKelpValue = dfoMaxKelpValue;
 
-      // Create color steps for DFO regions
-      const dfoColorSteps = createColorSteps(dfoMaxKelpValue);
+      // Pass region max to parent for legend adjustment (convert to m²)
+      if (setRegionMaxKelp) {
+        setRegionMaxKelp(dfoMaxKelpValue * PIXEL_TO_M2);
+      }
+
+      // Create color steps for DFO regions (use 'regions' type for gentler color distribution)
+      const dfoColorSteps = createColorSteps(dfoMaxKelpValue, "regions");
 
       console.log("DFO max kelp value:", dfoMaxKelpValue);
       console.log("Hexagon max kelp value:", overallMaxKelpValue);
@@ -743,16 +756,18 @@ const Map = ({
 
             // Show popup with region info
             const props = feature.properties;
-            const yearKey = `nKelp_Sum_${selectedYear}`;
-            const kelpValue = props[yearKey] || 0;
+            const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
+            const kelpPixels = props[yearKey] || 0;
+            const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+            const kelpValueM2 = Math.round(kelpPixels * PIXEL_TO_M2);
             const percentMapped = props.percentMapped || 0;
             const mgmtAreaId = props.MGMT_A_ID || "Unknown";
 
             const popupContent = `
               <div style="font-family: Arial, sans-serif; padding: 4px;">
                 <strong>DFO Region: ${mgmtAreaId}</strong><br/>
-                <strong>Year:</strong> ${selectedYear}<br/>
-                <strong>Kelp (m²):</strong> ${kelpValue.toLocaleString()}<br/>
+                <strong>Year:</strong> ${selectedYearRef.current}<br/>
+                <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}<br/>
                 <strong>Percent Mapped:</strong> ${percentMapped.toFixed(1)}%
               </div>
             `;
@@ -784,7 +799,30 @@ const Map = ({
           if (e.features.length > 0) {
             const feature = e.features[0];
             console.log("DFO region clicked:", feature.properties);
-            // TODO: Add sidebar support for DFO regions if needed
+
+            // Set the selected region and show the bottom panel
+            setSelectedRegion(feature.properties);
+            setSidebarType("region");
+            setShowSidebar(true);
+
+            // Clear other selections
+            setSelectedHexagon(null);
+            setSelectedDronePolygon(null);
+            setSelectedACOPolygon(null);
+
+            // Update the selected state for highlighting
+            if (map.current._selectedRegionId !== undefined) {
+              map.current.setFeatureState(
+                { source: "dfo-regions", id: map.current._selectedRegionId },
+                { selected: false }
+              );
+            }
+
+            map.current._selectedRegionId = feature.id;
+            map.current.setFeatureState(
+              { source: "dfo-regions", id: feature.id },
+              { selected: true }
+            );
           }
         });
       };

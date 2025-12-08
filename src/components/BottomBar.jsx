@@ -17,6 +17,7 @@ import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import HexagonChart from "./charts/HexagonChart";
 import DroneChart from "./charts/DroneChart";
 import ACOChart from "./charts/ACOChart";
+import RegionChart from "./charts/RegionChart";
 import HexagonStats from "./stats/HexagonStats";
 import DroneStats from "./stats/DroneStats";
 import ACOStats from "./stats/ACOStats";
@@ -29,6 +30,7 @@ const BottomBar = ({
   selectedHexagon,
   selectedDronePolygon,
   selectedACOPolygon,
+  selectedRegion,
   droneKelpData,
   acoKelpData,
   setShowSidebar,
@@ -45,6 +47,7 @@ const BottomBar = ({
     []
   );
   const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
+  const [regionTrendInfo, setRegionTrendInfo] = useState(null);
 
   // Find the hexagon that overlaps with the selected drone hexagon
   useEffect(() => {
@@ -351,6 +354,8 @@ const BottomBar = ({
               ? "Kelp Time Series"
               : sidebarType === "aco"
               ? "Airplane Survey Data"
+              : sidebarType === "region"
+              ? "Subarea Time Series"
               : "Drone Survey Data"}
           </Typography>
           <IconButton
@@ -425,7 +430,7 @@ const BottomBar = ({
 
           {!showLandsatComparison &&
             !showACOLandsatComparison &&
-            sidebarType === "hexagon" && (
+            (sidebarType === "hexagon" || sidebarType === "region") && (
               <Box
                 sx={{
                   display: "flex",
@@ -457,24 +462,24 @@ const BottomBar = ({
                     From Landsat imagery
                   </Typography>
                 </Box>
-                {hexagonTrendInfo && (
+                {(sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo) && (
                   <Chip
                     icon={
-                      hexagonTrendInfo.trend === "Increasing" ? (
+                      (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Increasing" ? (
                         <TrendingUpIcon fontSize="small" />
-                      ) : hexagonTrendInfo.trend === "Decreasing" ? (
+                      ) : (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Decreasing" ? (
                         <TrendingDownIcon fontSize="small" />
                       ) : (
                         <TrendingFlatIcon fontSize="small" />
                       )
                     }
-                    label={hexagonTrendInfo.trend}
+                    label={(sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend}
                     size="small"
                     sx={{
                       bgcolor:
-                        hexagonTrendInfo.trend === "Increasing"
+                        (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Increasing"
                           ? "#22c55e"
-                          : hexagonTrendInfo.trend === "Decreasing"
+                          : (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Decreasing"
                           ? "#ef4444"
                           : "#6b7280",
                       color: "white",
@@ -487,7 +492,8 @@ const BottomBar = ({
 
           {!showLandsatComparison &&
             !showACOLandsatComparison &&
-            sidebarType !== "hexagon" && (
+            sidebarType !== "hexagon" &&
+            sidebarType !== "region" && (
               <>
                 <Typography
                   variant="subtitle1"
@@ -526,6 +532,13 @@ const BottomBar = ({
                 selectedHexagon={selectedHexagon}
                 selectedYear={selectedYear}
                 onTrendInfoChange={setHexagonTrendInfo}
+              />
+            )}
+            {sidebarType === "region" && selectedRegion && (
+              <RegionChart
+                selectedRegion={selectedRegion}
+                selectedYear={selectedYear}
+                onTrendInfoChange={setRegionTrendInfo}
               />
             )}
             {sidebarType === "drone" &&

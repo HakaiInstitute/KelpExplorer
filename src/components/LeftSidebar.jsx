@@ -10,6 +10,7 @@ const LeftSidebar = ({
   selectedYear,
   kelpStats,
   selectedDataSource,
+  selectedAggregation,
   currentZoom,
   dataTypeToggleRef,
   layerVisibilityHandlerRef,
@@ -18,6 +19,7 @@ const LeftSidebar = ({
   setSelectedHexagon,
   setSelectedDronePolygon,
   setSelectedACOPolygon,
+  setSelectedRegion,
   setShowSidebar,
 }) => {
   return (
@@ -52,6 +54,7 @@ const LeftSidebar = ({
 
             if (!visibilityState.satellite) {
               setSelectedHexagon(null);
+              setSelectedRegion(null);
             }
             if (!visibilityState.drone) {
               setSelectedDronePolygon(null);
@@ -75,6 +78,7 @@ const LeftSidebar = ({
             setSelectedHexagon(null);
             setSelectedDronePolygon(null);
             setSelectedACOPolygon(null);
+            setSelectedRegion(null);
             setShowSidebar(false);
           }}
         />
@@ -83,6 +87,7 @@ const LeftSidebar = ({
         <Legend
           kelpStats={kelpStats}
           selectedDataSource={selectedDataSource}
+          selectedAggregation={selectedAggregation}
           selectedYear={selectedYear}
           currentZoom={currentZoom}
         />

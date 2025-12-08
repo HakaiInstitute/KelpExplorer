@@ -5,6 +5,7 @@ const Legend = ({
   kelpStats,
   topOffset = 30,
   selectedDataSource = "satellite",
+  selectedAggregation = "hexagons",
   selectedYear = 2024,
   currentZoom = 10,
 }) => {
@@ -26,21 +27,34 @@ const Legend = ({
         }
       case "satellite":
       default:
-        // For satellite, use cutoff value (250,000 m²)
+        // For satellite hexagons, use cutoff value (250,000 m²)
+        // For satellite regions, use actual max value
+        if (selectedAggregation === "regions") {
+          // Use actual max for regions, rounded nicely
+          if (max > 100000) {
+            return Math.ceil(max / 10000) * 10000;
+          } else if (max > 10000) {
+            return Math.ceil(max / 5000) * 5000;
+          } else if (max > 1000) {
+            return Math.ceil(max / 1000) * 1000;
+          } else {
+            return Math.ceil(max / 100) * 100;
+          }
+        }
         return 250000;
     }
   };
 
   const maxValue = getMaxValue();
-  const showGreaterThan = selectedDataSource === "satellite"; // Only show ">" for satellite
+  const showGreaterThan = selectedDataSource === "satellite" && selectedAggregation === "hexagons"; // Only show ">" for satellite hexagons
 
   // Get appropriate middle value for legend
   const getMiddleValue = () => {
-    if (selectedDataSource === "drone" || selectedDataSource === "aco") {
-      // For drone/ACO, show value at 50% of the range
+    if (selectedDataSource === "drone" || selectedDataSource === "aco" || selectedAggregation === "regions") {
+      // For drone/ACO/regions, show value at 50% of the range
       return Math.round(maxValue * 0.5);
     } else {
-      // For satellite, use original calculation
+      // For satellite hexagons, use original calculation
       return Math.round(Math.min(kelpStats.max * 0.03, maxValue * 0.15));
     }
   };
@@ -67,7 +81,7 @@ const Legend = ({
             Kelp Area {selectedYear}
           </Typography>
           {/* Hexagon shape */}
-          <svg
+          {/* <svg
             width="24"
             height="24"
             viewBox="0 0 24 24"
@@ -80,7 +94,7 @@ const Legend = ({
               strokeWidth="0.5"
               opacity="0.7"
             />
-          </svg>
+          </svg> */}
         </Box>
 
         {/* Gradient bar with reversed Viridis scale - compacted */}
@@ -91,33 +105,33 @@ const Legend = ({
                 width: "100%",
                 height: 18,
                 // Create gradient with reversed Viridis (yellow to purple)
-                // For satellite: compact scale stopping at 20% of max (where it's mostly purple)
-                // For drone/ACO: full scale to actual max with appropriate transformation
+                // For satellite hexagons: compact scale stopping at 20% of max (where it's mostly purple)
+                // For satellite regions/drone/ACO: full scale to actual max with appropriate transformation
                 background:
-                  selectedDataSource === "satellite"
-                    ? `linear-gradient(to right, 
-                      #ffffff 0%, 
-                      ${kelpColorScale(0.0001)} 2%, 
-                      ${kelpColorScale(0.0005)} 5%, 
-                      ${kelpColorScale(0.001)} 10%, 
-                      ${kelpColorScale(0.005)} 20%, 
-                      ${kelpColorScale(0.01)} 30%, 
-                      ${kelpColorScale(0.02)} 40%, 
-                      ${kelpColorScale(0.05)} 60%, 
-                      ${kelpColorScale(0.1)} 80%, 
+                  selectedDataSource === "satellite" && selectedAggregation === "hexagons"
+                    ? `linear-gradient(to right,
+                      #ffffff 0%,
+                      ${kelpColorScale(0.0001)} 2%,
+                      ${kelpColorScale(0.0005)} 5%,
+                      ${kelpColorScale(0.001)} 10%,
+                      ${kelpColorScale(0.005)} 20%,
+                      ${kelpColorScale(0.01)} 30%,
+                      ${kelpColorScale(0.02)} 40%,
+                      ${kelpColorScale(0.05)} 60%,
+                      ${kelpColorScale(0.1)} 80%,
                       ${kelpColorScale(0.2)} 100%)`
-                    : `linear-gradient(to right, 
-                      #ffffff 0%, 
-                      ${kelpColorScale(0.05, selectedDataSource)} 10%, 
-                      ${kelpColorScale(0.15, selectedDataSource)} 20%, 
-                      ${kelpColorScale(0.25, selectedDataSource)} 30%, 
-                      ${kelpColorScale(0.35, selectedDataSource)} 40%, 
-                      ${kelpColorScale(0.45, selectedDataSource)} 50%, 
-                      ${kelpColorScale(0.55, selectedDataSource)} 60%, 
-                      ${kelpColorScale(0.65, selectedDataSource)} 70%, 
-                      ${kelpColorScale(0.75, selectedDataSource)} 80%, 
-                      ${kelpColorScale(0.85, selectedDataSource)} 90%, 
-                      ${kelpColorScale(1, selectedDataSource)} 100%)`,
+                    : `linear-gradient(to right,
+                      #ffffff 0%,
+                      ${kelpColorScale(0.05, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 10%,
+                      ${kelpColorScale(0.15, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 20%,
+                      ${kelpColorScale(0.25, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 30%,
+                      ${kelpColorScale(0.35, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 40%,
+                      ${kelpColorScale(0.45, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 50%,
+                      ${kelpColorScale(0.55, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 60%,
+                      ${kelpColorScale(0.65, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 70%,
+                      ${kelpColorScale(0.75, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 80%,
+                      ${kelpColorScale(0.85, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 90%,
+                      ${kelpColorScale(1, selectedAggregation === "regions" ? "regions" : selectedDataSource)} 100%)`,
                 border: "1px solid rgba(0, 0, 0, 0.15)",
                 borderRadius: 1,
               }}
