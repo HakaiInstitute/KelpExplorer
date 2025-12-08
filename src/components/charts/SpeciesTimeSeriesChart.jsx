@@ -1,0 +1,345 @@
+import { useEffect, useRef, useState } from "react";
+import * as d3 from "d3";
+import { Box, Typography, Chip } from "@mui/material";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
+
+const SpeciesTimeSeriesChart = ({
+  data, // Filtered data array for the selected site/region
+  selectedYear,
+  dataSource = "drone", // "drone" or "aco"
+  noDataMessage = "No data available",
+}) => {
+  const svgRef = useRef(null);
+  const [trendInfo, setTrendInfo] = useState(null);
+  const [species, setSpecies] = useState([]);
+
+  useEffect(() => {
+    if (!data || data.length === 0) {
+      d3.select(svgRef.current).selectAll("*").remove();
+      d3.select(svgRef.current)
+        .append("text")
+        .attr("x", 300)
+        .attr("y", 100)
+        .style("text-anchor", "middle")
+        .style("fill", "#6b7280")
+        .text(noDataMessage);
+      setTrendInfo(null);
+      setSpecies([]);
+      return;
+    }
+
+    // Clear previous chart
+    d3.select(svgRef.current).selectAll("*").remove();
+
+    // Get unique years from data and create complete year range
+    const dataYears = [...new Set(data.map((d) => d.year))].sort();
+    const speciesList = [...new Set(data.map((d) => d.species))].sort();
+    setSpecies(speciesList);
+
+    // Create complete year range from min to max year
+    const minYear = Math.min(...dataYears);
+    const maxYear = Math.max(...dataYears);
+    const years = [];
+    for (let year = minYear; year <= maxYear; year++) {
+      years.push(year);
+    }
+
+    // Restructure data for stacking with complete year range
+    const dataByYear = years.map((year) => {
+      const yearData = { year };
+      let total = 0;
+      speciesList.forEach((sp) => {
+        const record = data.find(
+          (d) => d.year === year && d.species === sp
+        );
+        yearData[sp] = record ? record.avg_area : 0;
+        total += yearData[sp];
+      });
+      yearData.total = total;
+      return yearData;
+    });
+
+    // Calculate trend using only years with data (non-zero totals)
+    const dataPointsForTrend = dataByYear.filter((d) => d.total > 0);
+
+    let slope = 0;
+    let intercept = 0;
+
+    if (dataPointsForTrend.length >= 2) {
+      const trendYears = dataPointsForTrend.map((d) => d.year);
+      const trendTotals = dataPointsForTrend.map((d) => d.total);
+      const n = dataPointsForTrend.length;
+      const sumX = trendYears.reduce((a, b) => a + b, 0);
+      const sumY = trendTotals.reduce((a, b) => a + b, 0);
+      const sumXY = trendYears.reduce(
+        (acc, x, i) => acc + x * trendTotals[i],
+        0
+      );
+      const sumX2 = trendYears.reduce((acc, x) => acc + x * x, 0);
+
+      slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+      intercept = (sumY - slope * sumX) / n;
+    }
+
+    // Set trend info
+    const trendText =
+      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const changePerYear = Math.abs(slope).toFixed(1);
+    setTrendInfo({
+      trend: trendText,
+      slope: slope,
+      changePerYear: changePerYear,
+    });
+
+    // Set dimensions and margins to align with TimeSlider (similar to LandsatTimeSeriesChart)
+    const margin = { top: 20, right: 16, bottom: 25, left: 84 };
+    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const width = containerWidth - margin.left - margin.right;
+    const height = 200 - margin.top - margin.bottom;
+
+    // Create SVG
+    const svg = d3
+      .select(svgRef.current)
+      .attr("width", width + margin.left + margin.right)
+      .attr("height", height + margin.top + margin.bottom)
+      .append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    // Create scales
+    const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, d3.max(dataByYear, (d) => d.total) * 1.1])
+      .nice()
+      .range([height, 0]);
+
+    // Color scale for species
+    const colorScale = d3
+      .scaleOrdinal()
+      .domain(speciesList)
+      .range(dataSource === "aco"
+        ? ["#3b82f6", "#f59e0b", "#ec4899", "#10b981"]
+        : ["#3b82f6", "#f59e0b", "#10b981"]);
+
+    // Stack the data
+    const stack = d3
+      .stack()
+      .keys(speciesList)
+      .order(d3.stackOrderNone)
+      .offset(d3.stackOffsetNone);
+
+    const stackedData = stack(dataByYear);
+
+    // Add X axis with horizontal labels - align with TimeSlider marks
+    const getTickValues = () => {
+      if (dataSource === "aco") {
+        return [2020, 2021, 2022, 2023, 2024];
+      } else {
+        return [2015, 2017, 2019, 2021, 2023, 2025];
+      }
+    };
+
+    const tickValues = getTickValues();
+    svg
+      .append("g")
+      .attr("transform", `translate(0,${height})`)
+      .call(d3.axisBottom(xScale).tickValues(tickValues))
+      .selectAll("text")
+      .style("text-anchor", "middle");
+
+    // Add Y axis
+    svg.append("g").call(d3.axisLeft(yScale));
+
+    // Add axis labels
+    svg
+      .append("text")
+      .attr("transform", "rotate(-90)")
+      .attr("y", 0 - margin.left)
+      .attr("x", 0 - height / 2)
+      .attr("dy", "1em")
+      .style("text-anchor", "middle")
+      .style("font-size", "12px")
+      .text("Kelp Coverage (m²)");
+
+    // Create groups for each species
+    const groups = svg
+      .selectAll(".species-group")
+      .data(stackedData)
+      .enter()
+      .append("g")
+      .attr("class", "species-group")
+      .attr("fill", (d) => colorScale(d.key));
+
+    // Add bars
+    groups
+      .selectAll("rect")
+      .data((d) => d)
+      .enter()
+      .append("rect")
+      .attr("x", (d) => xScale(d.data.year))
+      .attr("y", (d) => yScale(d[1]))
+      .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
+      .attr("width", xScale.bandwidth())
+      .on("mouseover", function (event, d) {
+        const speciesName = d3.select(this.parentNode).datum().key;
+        const value = d.data[speciesName];
+        const tooltip = d3
+          .select("body")
+          .append("div")
+          .attr("class", "d3-tooltip")
+          .style("position", "absolute")
+          .style("background", "rgba(0, 0, 0, 0.8)")
+          .style("color", "white")
+          .style("padding", "8px")
+          .style("border-radius", "4px")
+          .style("font-size", "12px")
+          .style("pointer-events", "none")
+          .style("z-index", "9999")
+          .style("opacity", 0);
+
+        tooltip.transition().duration(200).style("opacity", 0.9);
+
+        tooltip
+          .html(
+            `Year: ${
+              d.data.year
+            }<br/>Species: ${speciesName}<br/>Area: ${Math.round(value).toLocaleString()} m²`
+          )
+          .style("left", event.pageX + 10 + "px")
+          .style("top", event.pageY - 28 + "px");
+      })
+      .on("mouseout", function () {
+        d3.selectAll(".d3-tooltip").remove();
+      });
+
+    // Generate regression line points for years with data
+    const regressionLine =
+      dataPointsForTrend.length >= 2
+        ? dataPointsForTrend.map((d) => ({
+            x: d.year,
+            y: slope * d.year + intercept,
+          }))
+        : [];
+
+    // Add regression line if we have data
+    if (regressionLine.length > 1) {
+      const lineGenerator = d3
+        .line()
+        .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+        .y((d) => yScale(d.y));
+
+      svg
+        .append("path")
+        .datum(regressionLine)
+        .attr("fill", "none")
+        .attr("stroke", "#ef4444")
+        .attr("stroke-width", 2)
+        .attr("stroke-dasharray", "5,5")
+        .attr("d", lineGenerator)
+        .attr("opacity", 0.7);
+    }
+
+    // Add vertical line for selected year
+    if (selectedYear && selectedYear >= minYear && selectedYear <= maxYear) {
+      svg
+        .append("line")
+        .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("y1", 0)
+        .attr("y2", height)
+        .attr("stroke", "#667eea")
+        .attr("stroke-width", 2)
+        .attr("stroke-dasharray", "5,5")
+        .attr("opacity", 0.7);
+
+      // Add label for the selected year
+      svg
+        .append("text")
+        .attr("x", xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr("y", -5)
+        .attr("text-anchor", "middle")
+        .attr("font-size", "11px")
+        .attr("font-weight", "600")
+        .attr("fill", "#667eea")
+        .text(selectedYear);
+    }
+  }, [data, selectedYear, dataSource, noDataMessage]);
+
+  const getTrendIcon = () => {
+    if (!trendInfo) return null;
+    if (trendInfo.trend === "Increasing")
+      return <TrendingUpIcon fontSize="small" />;
+    if (trendInfo.trend === "Decreasing")
+      return <TrendingDownIcon fontSize="small" />;
+    return <TrendingFlatIcon fontSize="small" />;
+  };
+
+  const getTrendColor = () => {
+    if (!trendInfo) return "#6b7280";
+    if (trendInfo.trend === "Increasing") return "#22c55e";
+    if (trendInfo.trend === "Decreasing") return "#ef4444";
+    return "#6b7280";
+  };
+
+  // Color scale for species legend
+  const getSpeciesColor = (sp) => {
+    const colorScale = d3
+      .scaleOrdinal()
+      .domain(species)
+      .range(dataSource === "aco"
+        ? ["#3b82f6", "#f59e0b", "#ec4899", "#10b981"]
+        : ["#3b82f6", "#f59e0b", "#10b981"]);
+    return colorScale(sp);
+  };
+
+  return (
+    <Box>
+      {/* Trend Info and Species Legend */}
+      {(trendInfo || species.length > 0) && (
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", mb: 1 }}>
+          {/* Trend Info */}
+          {trendInfo && (
+            <Chip
+              icon={getTrendIcon()}
+              label={`${trendInfo.trend}`}
+              size="small"
+              sx={{
+                bgcolor: getTrendColor(),
+                color: "white",
+                "& .MuiChip-icon": { color: "white" },
+              }}
+            />
+          )}
+
+          {/* Species Legend */}
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            {species.map((sp) => (
+              <Box
+                key={sp}
+                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+              >
+                <Box
+                  sx={{
+                    width: 12,
+                    height: 12,
+                    bgcolor: getSpeciesColor(sp),
+                    borderRadius: 0.5,
+                  }}
+                />
+                <Typography variant="caption">{sp}</Typography>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
+
+      {/* Chart */}
+      <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
+    </Box>
+  );
+};
+
+export default SpeciesTimeSeriesChart;
