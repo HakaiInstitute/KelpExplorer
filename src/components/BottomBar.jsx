@@ -311,7 +311,7 @@ const BottomBar = ({
     <Box
       sx={{
         position: "fixed",
-        bottom: showSidebar ? 90 : -500, // Position above TimeSlider (which is at bottom: 6)
+        bottom: showSidebar ? 73 : -500, // Position above TimeSlider (which is at bottom: 6)
         left: "50%",
         transform: "translateX(-50%)",
         width: "90%",
@@ -462,24 +462,43 @@ const BottomBar = ({
                     From Landsat imagery
                   </Typography>
                 </Box>
-                {(sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo) && (
+                {(sidebarType === "hexagon"
+                  ? hexagonTrendInfo
+                  : regionTrendInfo) && (
                   <Chip
                     icon={
-                      (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Increasing" ? (
+                      (sidebarType === "hexagon"
+                        ? hexagonTrendInfo
+                        : regionTrendInfo
+                      ).trend === "Increasing" ? (
                         <TrendingUpIcon fontSize="small" />
-                      ) : (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Decreasing" ? (
+                      ) : (sidebarType === "hexagon"
+                          ? hexagonTrendInfo
+                          : regionTrendInfo
+                        ).trend === "Decreasing" ? (
                         <TrendingDownIcon fontSize="small" />
                       ) : (
                         <TrendingFlatIcon fontSize="small" />
                       )
                     }
-                    label={(sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend}
+                    label={
+                      (sidebarType === "hexagon"
+                        ? hexagonTrendInfo
+                        : regionTrendInfo
+                      ).trend
+                    }
                     size="small"
                     sx={{
                       bgcolor:
-                        (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Increasing"
+                        (sidebarType === "hexagon"
+                          ? hexagonTrendInfo
+                          : regionTrendInfo
+                        ).trend === "Increasing"
                           ? "#22c55e"
-                          : (sidebarType === "hexagon" ? hexagonTrendInfo : regionTrendInfo).trend === "Decreasing"
+                          : (sidebarType === "hexagon"
+                              ? hexagonTrendInfo
+                              : regionTrendInfo
+                            ).trend === "Decreasing"
                           ? "#ef4444"
                           : "#6b7280",
                       color: "white",

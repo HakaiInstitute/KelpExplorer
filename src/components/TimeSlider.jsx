@@ -304,8 +304,8 @@ const TimeSlider = ({
       }}
     >
       {/* Data source indicator - inside the container */}
-      <Box sx={{ textAlign: "center", mb: 0.0 }}>
-        <Typography
+      <Box sx={{ textAlign: "center", mb: 1.0 }}>
+        {/* <Typography
           variant="caption"
           sx={{
             fontSize: "0.75rem",
@@ -316,7 +316,7 @@ const TimeSlider = ({
           {selectedDataSource === "drone" && "Drone data: 2015-2025"}
           {selectedDataSource === "aco" && "Aircraft data: 2020-2024"}
           {selectedDataSource === "satellite" && "Satellite data: 1985-2023"}
-        </Typography>
+        </Typography> */}
       </Box>
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
