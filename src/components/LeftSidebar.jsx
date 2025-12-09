@@ -110,7 +110,7 @@ const LeftSidebar = ({
       >
         <Box sx={{ display: "flex", gap: 3, justifyContent: "center" }}>
           {/* No kelp detected - white hexagon */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <svg
               width="28"
               height="28"
@@ -133,12 +133,12 @@ const LeftSidebar = ({
                 letterSpacing: "0.01em",
               }}
             >
-              No kelp detected
+              No kelp
             </Typography>
-          </Box>
+          </Box> */}
 
           {/* Not measured - clear hexagon */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <svg
               width="28"
               height="28"
@@ -163,7 +163,7 @@ const LeftSidebar = ({
             >
               Not surveyed in {selectedYear}
             </Typography>
-          </Box>
+          </Box> */}
         </Box>
       </Box>
     </>
