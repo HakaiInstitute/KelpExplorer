@@ -54,7 +54,7 @@ export const createKelpPopupHTML = (config) => {
         </div>
         ${speciesBreakdown}
       `
-          : `<div style="font-size: 14px; color: #666;">No kelp data for ${currentYear}</div>`
+          : `<div style="font-size: 14px; color: #666;">No satellite data in ${currentYear}</div>`
       }
     </div>
   `;

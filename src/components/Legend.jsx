@@ -286,6 +286,65 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
+
+        {/* Additional Legend Items */}
+        <Box sx={{ display: "flex", gap: 3, mt: 2, justifyContent: "center" }}>
+          {/* No kelp detected - white hexagon */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              style={{ flexShrink: 0 }}
+            >
+              <polygon
+                points="6,12 9,6 15,6 18,12 15,18 9,18"
+                fill="#ffffff"
+                stroke="#000"
+                strokeWidth="1"
+                opacity="1"
+              />
+            </svg>
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: "0.75rem",
+                color: "text.secondary",
+                letterSpacing: "0.01em",
+              }}
+            >
+              Kelp not observed
+            </Typography>
+          </Box>
+
+          {/* Not measured - grey hexagon */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              style={{ flexShrink: 0 }}
+            >
+              <polygon
+                points="6,12 9,6 15,6 18,12 15,18 9,18"
+                fill="#d3d3d3"
+                stroke="#999"
+                strokeWidth="1"
+                opacity="0.6"
+              />
+            </svg>
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: "0.75rem",
+                color: "text.secondary",
+                letterSpacing: "0.01em",
+              }}
+            >
+              Not measured
+            </Typography>
+          </Box>
+        </Box>
       </Box>
 
       <Divider sx={{ my: 2, borderColor: "rgba(0, 0, 0, 0.08)" }} />
