@@ -183,6 +183,9 @@ const SpeciesTimeSeriesChart = ({
       .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
       .attr("width", xScale.bandwidth())
       .on("mouseover", function (event, d) {
+        // Remove any existing tooltips first
+        d3.selectAll(".d3-tooltip").remove();
+
         const speciesName = d3.select(this.parentNode).datum().key;
         const value = d.data[speciesName];
         const tooltip = d3
