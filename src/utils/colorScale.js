@@ -43,9 +43,9 @@ export function kelpColorScale(normalizedValue, dataType = 'satellite') {
     case 'drone':
     case 'aco':
     case 'regions':
-      // Use a much gentler power transformation for drone/ACO/regions data
-      // This gives better color distribution across the range
-      tNew = Math.pow(reversed, 2); // Square instead of power of 10
+      // Use square root for more even color distribution (like coastal)
+      // This expands the yellow/green range
+      tNew = Math.pow(reversed, 0.5);
       break;
     case 'satellite':
     default:
@@ -82,8 +82,18 @@ export function createColorSteps(maxKelpValue, dataType = 'satellite') {
   // Collect all thresholds with their colors
   const thresholds = new Map();
 
-  // First threshold: 1 pixel gets bright yellow
-  thresholds.set(1, kelpColorScale(1 / maxKelpValue, dataType));
+  // First threshold: any value > 0 gets yellow color
+  // For drone/ACO/regions, even fractional pixels should show color
+  if (dataType === 'drone' || dataType === 'aco' || dataType === 'regions') {
+    // 0.001 pixels = ~1m² - use 1% normalized value for yellow
+    thresholds.set(0.001, kelpColorScale(0.01, dataType));
+  }
+
+  // Second threshold: 1 pixel gets bright yellow
+  const firstThresholdValue = (dataType === 'drone' || dataType === 'aco' || dataType === 'regions')
+    ? 0.01 // Use 1% to get a more yellow color
+    : 1 / maxKelpValue;
+  thresholds.set(1, kelpColorScale(firstThresholdValue, dataType));
 
   // Add remaining thresholds
   stepPercentages.forEach(percentage => {

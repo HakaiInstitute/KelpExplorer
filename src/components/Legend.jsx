@@ -155,6 +155,12 @@ const Legend = ({
                     : `linear-gradient(to right,
                       #ffffff 0%,
                       ${kelpColorScale(
+                        0.001,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 2%,
+                      ${kelpColorScale(
                         0.05,
                         selectedAggregation === "regions"
                           ? "regions"
@@ -287,64 +293,6 @@ const Legend = ({
           </Box>
         </Box>
 
-        {/* Additional Legend Items */}
-        <Box sx={{ display: "flex", gap: 3, mt: 2, justifyContent: "center" }}>
-          {/* No kelp detected - white hexagon */}
-          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              style={{ flexShrink: 0 }}
-            >
-              <polygon
-                points="6,12 9,6 15,6 18,12 15,18 9,18"
-                fill="#ffffff"
-                stroke="#000"
-                strokeWidth="1"
-                opacity="1"
-              />
-            </svg>
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "0.75rem",
-                color: "text.secondary",
-                letterSpacing: "0.01em",
-              }}
-            >
-              Kelp not observed
-            </Typography>
-          </Box> */}
-
-          {/* Not measured - clear hexagon */}
-          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              style={{ flexShrink: 0 }}
-            >
-              <polygon
-                points="6,12 9,6 15,6 18,12 15,18 9,18"
-                fill="none"
-                stroke="#666"
-                strokeWidth="1"
-                opacity="0.5"
-              />
-            </svg>
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "0.75rem",
-                color: "text.secondary",
-                letterSpacing: "0.01em",
-              }}
-            >
-              Not measured
-            </Typography>
-          </Box> */}
-        </Box>
       </Box>
 
       <Divider sx={{ my: 2, borderColor: "rgba(0, 0, 0, 0.08)" }} />
