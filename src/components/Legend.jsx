@@ -290,7 +290,7 @@ const Legend = ({
         {/* Additional Legend Items */}
         <Box sx={{ display: "flex", gap: 3, mt: 2, justifyContent: "center" }}>
           {/* No kelp detected - white hexagon */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <svg
               width="28"
               height="28"
@@ -315,10 +315,10 @@ const Legend = ({
             >
               Kelp not observed
             </Typography>
-          </Box>
+          </Box> */}
 
-          {/* Not measured - grey hexagon */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* Not measured - clear hexagon */}
+          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <svg
               width="28"
               height="28"
@@ -327,10 +327,10 @@ const Legend = ({
             >
               <polygon
                 points="6,12 9,6 15,6 18,12 15,18 9,18"
-                fill="#d3d3d3"
-                stroke="#999"
+                fill="none"
+                stroke="#666"
                 strokeWidth="1"
-                opacity="0.6"
+                opacity="0.5"
               />
             </svg>
             <Typography
@@ -343,7 +343,7 @@ const Legend = ({
             >
               Not measured
             </Typography>
-          </Box>
+          </Box> */}
         </Box>
       </Box>
 
@@ -356,12 +356,15 @@ const Legend = ({
           minHeight: 40, // Maintain consistent height
           display: "flex",
           alignItems: "center",
+          position: "relative",
         }}
       >
+        {/* Show when zoomed in enough for ACO or always for satellite/drone */}
         <Box
           sx={{
             display: "flex",
             alignItems: "center",
+            position: "absolute",
             opacity:
               selectedDataSource === "satellite" ||
               selectedDataSource === "drone" ||
@@ -421,6 +424,50 @@ const Legend = ({
                 : selectedDataSource === "aco"
                 ? "(Extent from 2020 - 2024)"
                 : "(Extent from 1985 - 2023)"}
+            </Typography>
+          </Box>
+        </Box>
+
+        {/* Show zoom message for ACO when not zoomed in enough */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            position: "absolute",
+            opacity:
+              selectedDataSource === "aco" && currentZoom < 12 ? 1 : 0,
+            transition: "opacity 0.3s ease-in-out",
+            pointerEvents:
+              selectedDataSource === "aco" && currentZoom < 12
+                ? "auto"
+                : "none",
+          }}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ flexShrink: 0, marginRight: 8 }}
+          >
+            <polygon
+              points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+              fill="none"
+              stroke="#000"
+              strokeWidth="1.5"
+              opacity="0.6"
+            />
+          </svg>
+          <Box>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontSize: "0.875rem",
+                fontWeight: 600,
+                color: "text.secondary",
+                letterSpacing: "0.02em",
+              }}
+            >
+              Zoom to view Kelp Extent Boundary
             </Typography>
           </Box>
         </Box>

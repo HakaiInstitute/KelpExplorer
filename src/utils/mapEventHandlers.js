@@ -40,12 +40,16 @@ export const createKelpPopupHTML = (config) => {
   const areaM2 = Math.round(totalKelp).toLocaleString();
   const speciesBreakdown =
     species.length > 0
-      ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>`
+      ? `<div style="font-size: 12px; color: #666;">${species.join(
+          "<br>"
+        )}</div>`
       : "";
 
   return `
     <div style="padding: 10px; background: ${style.bg};">
-      <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
+      <h4 style="margin: 0 0 8px 0; color: ${style.color};">${
+    style.title
+  } ${currentYear}</h4>
       ${
         totalKelp > 0
           ? `
@@ -54,7 +58,7 @@ export const createKelpPopupHTML = (config) => {
         </div>
         ${speciesBreakdown}
       `
-          : `<div style="font-size: 14px; color: #666;">No satellite data in ${currentYear}</div>`
+          : `<div style="font-size: 14px; color: #666;">Area not measured in ${currentYear}</div>`
       }
     </div>
   `;
@@ -75,9 +79,7 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
   let totalKelp = 0;
   const species = [];
   const keys =
-    layerType === "drone"
-      ? ["Macro", "Nereo", "Mixed"]
-      : ["Macro", "Nereo"];
+    layerType === "drone" ? ["Macro", "Nereo", "Mixed"] : ["Macro", "Nereo"];
 
   keys.forEach((speciesName) => {
     const key = `nKelp_Sum_${currentYear}_${speciesName}`;
