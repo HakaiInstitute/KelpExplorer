@@ -58,7 +58,7 @@ const DataPage = () => {
           url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
         },
       ],
-      imageSrc: "images/20240723_Calvert_WestBeach2ndBeachKelp_rgb_kelp.jpg",
+      imageSrc: "images/drone_data_img.jpg",
       imagePlaceholder: "Drone kelp data visualization",
     },
     {
@@ -92,7 +92,7 @@ const DataPage = () => {
           url: "https://catalogue.hakai.org/dataset/ca-cioos_34a20547-cb60-4ecf-901b-f4ca52eae451",
         },
       ],
-      imageSrc: "images/ACO_data_img.jpg",
+      imageSrc: "images/aco_data_img.jpg",
       imagePlaceholder: "ACO kelp data visualization",
       imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present (image courtesy of the Hakai Institute).",
     },
