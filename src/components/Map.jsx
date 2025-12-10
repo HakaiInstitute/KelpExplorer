@@ -180,8 +180,8 @@ const Map = ({
     // Update opacity to hide null values but show 0 as white for the current year
     map.current.setPaintProperty("kelp-hexagons-fill", "fill-opacity", [
       "case",
-      ["==", ["get", yearKey], null],
-      0, // Transparent for null
+      ["<", ["coalesce", ["get", yearKey], -1], 0],
+      0, // Transparent for null (coalesced to -1)
       ["boolean", ["feature-state", "hover"], false],
       0.7, // Hover
       0.6, // Normal (includes 0)
@@ -200,8 +200,8 @@ const Map = ({
 
       map.current.setPaintProperty("dfo-regions-fill", "fill-opacity", [
         "case",
-        ["==", ["get", yearKey], null],
-        0, // Transparent for null
+        ["<", ["coalesce", ["get", yearKey], -1], 0],
+        0, // Transparent for null (coalesced to -1)
         ["boolean", ["feature-state", "hover"], false],
         0.7, // Hover
         0.6, // Normal (includes 0)
@@ -252,8 +252,8 @@ const Map = ({
 
       map.current.setPaintProperty("aco-hexagons-fill", "fill-opacity", [
         "case",
-        ["==", ["get", `totalKelp_${selectedYear}`], null],
-        0, // Transparent for null
+        ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0],
+        0, // Transparent for null (coalesced to -1)
         ["boolean", ["feature-state", "hover"], false],
         0.85, // Hover
         0.7, // Normal (includes 0)
@@ -300,8 +300,8 @@ const Map = ({
 
       map.current.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
         "case",
-        ["==", ["get", `totalKelp_${selectedYear}`], null],
-        0, // Transparent for null
+        ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0],
+        0, // Transparent for null (coalesced to -1)
         ["boolean", ["feature-state", "hover"], false],
         0.85, // Hover
         0.7, // Normal (includes 0)
@@ -675,8 +675,8 @@ const Map = ({
           ],
           "fill-opacity": [
             "case",
-            ["==", ["get", displayYearKey], null],
-            0, // Transparent for null
+            ["<", ["coalesce", ["get", displayYearKey], -1], 0],
+            0, // Transparent for null (coalesced to -1)
             0.6, // Normal opacity (includes 0)
           ],
         },
@@ -984,7 +984,7 @@ const Map = ({
               ],
               "fill-opacity": [
                 "case",
-                ["==", ["get", displayYearKey], null], // If null or undefined
+                ["<", ["coalesce", ["get", displayYearKey], -1], 0], // If null (coalesced to -1)
                 0, // Fully transparent
                 0.6, // Normal opacity (includes 0)
               ],
@@ -1173,7 +1173,7 @@ const Map = ({
           // Update paint property for hover effect
           map.current.setPaintProperty("kelp-hexagons-fill", "fill-opacity", [
             "case",
-            ["==", ["get", displayYearKey], null], // If null or undefined
+            ["<", ["coalesce", ["get", displayYearKey], -1], 0], // If null (coalesced to -1)
             0, // Keep transparent
             ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
             0.7, // Brighter on hover
@@ -1337,7 +1337,7 @@ const Map = ({
                 ],
                 "fill-opacity": [
                   "case",
-                  ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+                  ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
                   0, // Fully transparent
                   0.7, // Normal opacity (includes 0)
                 ],
@@ -1382,7 +1382,7 @@ const Map = ({
             // Update paint property for hover effect (same as satellite)
             map.current.setPaintProperty("aco-hexagons-fill", "fill-opacity", [
               "case",
-              ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+              ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
               0, // Keep transparent
               ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
               0.85, // Brighter on hover
@@ -1606,7 +1606,7 @@ const Map = ({
                 ],
                 "fill-opacity": [
                   "case",
-                  ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+                  ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
                   0, // Fully transparent
                   0.7, // Normal opacity (includes 0)
                 ],
@@ -1669,7 +1669,7 @@ const Map = ({
               "fill-opacity",
               [
                 "case",
-                ["==", ["get", `totalKelp_${selectedYear}`], null], // If null or undefined
+                ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
                 0, // Keep transparent
                 ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
                 0.85, // Brighter on hover
