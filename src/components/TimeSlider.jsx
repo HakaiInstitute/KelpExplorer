@@ -276,7 +276,7 @@ const TimeSlider = ({
         { value: 2010, label: "2010" },
         { value: 2015, label: "2015" },
         { value: 2020, label: "2020" },
-        { value: 2024, label: "2023" },
+        { value: 2023, label: "2023" },
       ];
     }
   };
@@ -292,10 +292,10 @@ const TimeSlider = ({
       elevation={4}
       sx={{
         position: "absolute",
-        bottom: 20,
+        bottom: 6,
         left: "50%",
         transform: "translateX(-50%)",
-        padding: "2px 3px",
+        padding: "1px 6px",
         borderRadius: 2,
         background: "linear-gradient(to bottom, #ffffff, #fafafa)",
         width: "90%",
@@ -304,11 +304,11 @@ const TimeSlider = ({
       }}
     >
       {/* Data source indicator - inside the container */}
-      <Box sx={{ textAlign: "center", mb: 1 }}>
-        <Typography
+      <Box sx={{ textAlign: "center", mb: 1.0 }}>
+        {/* <Typography
           variant="caption"
           sx={{
-            fontSize: "0.85rem",
+            fontSize: "0.75rem",
             color: "text.secondary",
             fontStyle: "italic",
           }}
@@ -316,34 +316,54 @@ const TimeSlider = ({
           {selectedDataSource === "drone" && "Drone data: 2015-2025"}
           {selectedDataSource === "aco" && "Aircraft data: 2020-2024"}
           {selectedDataSource === "satellite" && "Satellite data: 1985-2023"}
-        </Typography>
+        </Typography> */}
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mt: 0.5 }}>
-        {/* Play controls */}
-        <Box sx={{ display: "flex", gap: 0.5, alignItems: "center", mb: 3 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        {/* Play controls and Year display stacked vertically */}
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            minWidth: 60,
+            mb: 1,
+          }}
+        >
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
-            <IconButton size="small" onClick={handlePlayPause} color="primary">
-              {isPlaying ? <PauseIcon /> : <PlayArrowIcon />}
+            <IconButton
+              size="small"
+              onClick={handlePlayPause}
+              color="primary"
+              sx={{ mb: 0.1, ml: 2 }}
+            >
+              {isPlaying ? (
+                <PauseIcon fontSize="large" />
+              ) : (
+                <PlayArrowIcon fontSize="large" />
+              )}
             </IconButton>
           </Tooltip>
         </Box>
 
-        {/* Year display */}
-        <Typography
-          variant="h6"
+        {/* Slider */}
+        <Box
           sx={{
-            minWidth: 60,
-            fontWeight: 600,
-            color: "primary.main",
-            mb: 3,
+            flex: 1,
+            pl: (() => {
+              const n = maxYear - minYear + 1;
+              // Band scale with padding 0.1: step = width / (n + 0.2)
+              // Offset to first bar center = step / 2 = width / (2 * (n + 0.2))
+              const paddingPercent = (100 / (2 * (n + 0.2)));
+              return `calc(8px + ${paddingPercent}%)`;
+            })(),
+            pr: (() => {
+              const n = maxYear - minYear + 1;
+              const paddingPercent = (100 / (2 * (n + 0.2)));
+              return `calc(16px + ${paddingPercent}%)`;
+            })(),
           }}
         >
-          {selectedYear}
-        </Typography>
-
-        {/* Slider */}
-        <Box sx={{ flex: 1, px: 2 }}>
           <Slider
             aria-label="Year selection"
             value={selectedYear}

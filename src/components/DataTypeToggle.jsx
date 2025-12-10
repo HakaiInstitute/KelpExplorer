@@ -34,36 +34,39 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   ];
 
   return (
-    <Paper
-      elevation={3}
+    <Box
       sx={{
-        position: "absolute",
-        top: 80,
-        right: 20,
-        zIndex: 1000,
-        padding: 2,
-        borderRadius: 1.5,
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        backdropFilter: "blur(8px)",
-        width: 240,
-        height: "fit-content",
-        border: "1px solid rgba(0, 0, 0, 0.08)",
+        padding: 0,
+        width: "100%",
+        margin: 0,
       }}
     >
-      {/* Title - Unified with Legend style */}
-      <Typography
-        variant="subtitle2"
+      {/* Title - Grey box style from elviz */}
+      <Box
         sx={{
-          fontSize: "0.875rem",
-          fontWeight: 600,
-          color: "text.primary",
-          textAlign: "left",
-          mb: 1.5,
-          letterSpacing: "0.02em",
+          backgroundColor: "rgba(0, 0, 0, 0.05)",
+          padding: "8px 16px",
+          marginBottom: "12px",
+          marginLeft: 0,
+          marginRight: 0,
+          height: "42px",
+          display: "flex",
+          alignItems: "center",
+          borderRadius: 0,
         }}
       >
-        Scale
-      </Typography>
+        <Typography
+          variant="subtitle2"
+          sx={{
+            fontSize: "0.875rem",
+            fontWeight: 400,
+            color: "rgba(0, 0, 0, 0.87)",
+            letterSpacing: "0.02em",
+          }}
+        >
+          Scale
+        </Typography>
+      </Box>
 
       {/* Button Group - Horizontal Layout */}
       <Box
@@ -127,7 +130,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           </Tooltip>
         ))}
       </Box>
-    </Paper>
+    </Box>
   );
 });
 

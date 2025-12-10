@@ -1,10 +1,11 @@
-import { Paper, Typography, Box, Divider, Button } from "@mui/material";
+import { Typography, Box, Divider } from "@mui/material";
 import { kelpColorScale } from "../utils/colorScale";
 
 const Legend = ({
   kelpStats,
   topOffset = 30,
   selectedDataSource = "satellite",
+  selectedAggregation = "hexagons",
   selectedYear = 2024,
   currentZoom = 10,
 }) => {
@@ -26,61 +27,80 @@ const Legend = ({
         }
       case "satellite":
       default:
-        // For satellite, use cutoff value (250,000 m²)
+        // For satellite hexagons, use cutoff value (250,000 m²)
+        // For satellite regions, use actual max value
+        if (selectedAggregation === "regions") {
+          // Use actual max for regions, rounded nicely
+          if (max > 100000) {
+            return Math.ceil(max / 10000) * 10000;
+          } else if (max > 10000) {
+            return Math.ceil(max / 5000) * 5000;
+          } else if (max > 1000) {
+            return Math.ceil(max / 1000) * 1000;
+          } else {
+            return Math.ceil(max / 100) * 100;
+          }
+        }
         return 250000;
     }
   };
 
   const maxValue = getMaxValue();
-  const showGreaterThan = selectedDataSource === "satellite"; // Only show ">" for satellite
+  const showGreaterThan =
+    selectedDataSource === "satellite" && selectedAggregation === "hexagons"; // Only show ">" for satellite hexagons
 
   // Get appropriate middle value for legend
   const getMiddleValue = () => {
-    if (selectedDataSource === "drone" || selectedDataSource === "aco") {
-      // For drone/ACO, show value at 50% of the range
+    if (
+      selectedDataSource === "drone" ||
+      selectedDataSource === "aco" ||
+      selectedAggregation === "regions"
+    ) {
+      // For drone/ACO/regions, show value at 50% of the range
       return Math.round(maxValue * 0.5);
     } else {
-      // For satellite, use original calculation
+      // For satellite hexagons, use original calculation
       return Math.round(Math.min(kelpStats.max * 0.03, maxValue * 0.15));
     }
   };
 
   return (
-    <Paper
-      elevation={3}
+    <Box
       sx={{
-        position: "absolute",
-        top: topOffset,
-        right: 20,
-        zIndex: 1000,
-        padding: 2,
-        borderRadius: 1.5,
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        backdropFilter: "blur(8px)",
-        width: 240,
-        height: "fit-content",
-        border: "1px solid rgba(0, 0, 0, 0.08)",
+        padding: 0,
+        width: "100%",
+        margin: 0,
       }}
     >
       {/* Kelp Coverage Color Scale */}
       <Box sx={{ mb: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
-          {/* Hexagon shape */}
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginRight: 8 }}
-          >
-            <polygon
-              points="6,12 9,6 15,6 18,12 15,18 9,18"
-              fill={kelpColorScale(0.5)} // Medium value
-              stroke="#000"
-              strokeWidth="0.5"
-              opacity="0.7"
-            />
-          </svg>
+        <Box
+          sx={{
+            backgroundColor: "rgba(0, 0, 0, 0.05)",
+            padding: "8px 16px",
+            marginBottom: "12px",
+            marginLeft: 0,
+            marginRight: 0,
+            height: "42px",
+            display: "flex",
+            alignItems: "center",
+            borderRadius: 0,
+          }}
+        >
           <Typography
+            variant="subtitle2"
+            sx={{
+              fontSize: "0.875rem",
+              fontWeight: 400,
+              color: "rgba(0, 0, 0, 0.87)",
+              letterSpacing: "0.02em",
+            }}
+          >
+            Kelp Area {selectedYear}
+          </Typography>
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
+          {/* <Typography
             variant="subtitle2"
             sx={{
               fontSize: "0.875rem",
@@ -90,7 +110,22 @@ const Legend = ({
             }}
           >
             Kelp Area {selectedYear}
-          </Typography>
+          </Typography> */}
+          {/* Hexagon shape */}
+          {/* <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ flexShrink: 0, marginLeft: 8 }}
+          >
+            <polygon
+              points="6,12 9,6 15,6 18,12 15,18 9,18"
+              fill={kelpColorScale(0.5)} // Medium value
+              stroke="#000"
+              strokeWidth="0.5"
+              opacity="0.7"
+            />
+          </svg> */}
         </Box>
 
         {/* Gradient bar with reversed Viridis scale - compacted */}
@@ -101,33 +136,90 @@ const Legend = ({
                 width: "100%",
                 height: 18,
                 // Create gradient with reversed Viridis (yellow to purple)
-                // For satellite: compact scale stopping at 20% of max (where it's mostly purple)
-                // For drone/ACO: full scale to actual max with appropriate transformation
+                // For satellite hexagons: compact scale stopping at 20% of max (where it's mostly purple)
+                // For satellite regions/drone/ACO: full scale to actual max with appropriate transformation
                 background:
-                  selectedDataSource === "satellite"
-                    ? `linear-gradient(to right, 
-                      #ffffff 0%, 
-                      ${kelpColorScale(0.0001)} 2%, 
-                      ${kelpColorScale(0.0005)} 5%, 
-                      ${kelpColorScale(0.001)} 10%, 
-                      ${kelpColorScale(0.005)} 20%, 
-                      ${kelpColorScale(0.01)} 30%, 
-                      ${kelpColorScale(0.02)} 40%, 
-                      ${kelpColorScale(0.05)} 60%, 
-                      ${kelpColorScale(0.1)} 80%, 
+                  selectedDataSource === "satellite" &&
+                  selectedAggregation === "hexagons"
+                    ? `linear-gradient(to right,
+                      #ffffff 0%,
+                      ${kelpColorScale(0.0001)} 2%,
+                      ${kelpColorScale(0.0005)} 5%,
+                      ${kelpColorScale(0.001)} 10%,
+                      ${kelpColorScale(0.005)} 20%,
+                      ${kelpColorScale(0.01)} 30%,
+                      ${kelpColorScale(0.02)} 40%,
+                      ${kelpColorScale(0.05)} 60%,
+                      ${kelpColorScale(0.1)} 80%,
                       ${kelpColorScale(0.2)} 100%)`
-                    : `linear-gradient(to right, 
-                      #ffffff 0%, 
-                      ${kelpColorScale(0.05, selectedDataSource)} 10%, 
-                      ${kelpColorScale(0.15, selectedDataSource)} 20%, 
-                      ${kelpColorScale(0.25, selectedDataSource)} 30%, 
-                      ${kelpColorScale(0.35, selectedDataSource)} 40%, 
-                      ${kelpColorScale(0.45, selectedDataSource)} 50%, 
-                      ${kelpColorScale(0.55, selectedDataSource)} 60%, 
-                      ${kelpColorScale(0.65, selectedDataSource)} 70%, 
-                      ${kelpColorScale(0.75, selectedDataSource)} 80%, 
-                      ${kelpColorScale(0.85, selectedDataSource)} 90%, 
-                      ${kelpColorScale(1, selectedDataSource)} 100%)`,
+                    : `linear-gradient(to right,
+                      #ffffff 0%,
+                      ${kelpColorScale(
+                        0.001,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 2%,
+                      ${kelpColorScale(
+                        0.05,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 10%,
+                      ${kelpColorScale(
+                        0.15,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 20%,
+                      ${kelpColorScale(
+                        0.25,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 30%,
+                      ${kelpColorScale(
+                        0.35,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 40%,
+                      ${kelpColorScale(
+                        0.45,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 50%,
+                      ${kelpColorScale(
+                        0.55,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 60%,
+                      ${kelpColorScale(
+                        0.65,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 70%,
+                      ${kelpColorScale(
+                        0.75,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 80%,
+                      ${kelpColorScale(
+                        0.85,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 90%,
+                      ${kelpColorScale(
+                        1,
+                        selectedAggregation === "regions"
+                          ? "regions"
+                          : selectedDataSource
+                      )} 100%)`,
                 border: "1px solid rgba(0, 0, 0, 0.15)",
                 borderRadius: 1,
               }}
@@ -189,8 +281,8 @@ const Legend = ({
               sx={{
                 display: "block",
                 textAlign: "center",
-                mt: 2,
-                fontSize: "0.6875rem",
+                mt: 1.5,
+                fontSize: "0.75rem",
                 color: "text.secondary",
                 fontStyle: "italic",
                 letterSpacing: "0.01em",
@@ -200,9 +292,10 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
+
       </Box>
 
-      <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
+      <Divider sx={{ my: 2, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
       {/* Kelp Extent Background Section - Maintains space but hides content when not satellite, drone, or aco */}
       <Box
@@ -211,12 +304,15 @@ const Legend = ({
           minHeight: 40, // Maintain consistent height
           display: "flex",
           alignItems: "center",
+          position: "relative",
         }}
       >
+        {/* Show when zoomed in enough for ACO or always for satellite/drone */}
         <Box
           sx={{
             display: "flex",
             alignItems: "center",
+            position: "absolute",
             opacity:
               selectedDataSource === "satellite" ||
               selectedDataSource === "drone" ||
@@ -279,8 +375,52 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
+
+        {/* Show zoom message for ACO when not zoomed in enough */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            position: "absolute",
+            opacity:
+              selectedDataSource === "aco" && currentZoom < 12 ? 1 : 0,
+            transition: "opacity 0.3s ease-in-out",
+            pointerEvents:
+              selectedDataSource === "aco" && currentZoom < 12
+                ? "auto"
+                : "none",
+          }}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            style={{ flexShrink: 0, marginRight: 8 }}
+          >
+            <polygon
+              points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+              fill="none"
+              stroke="#000"
+              strokeWidth="1.5"
+              opacity="0.6"
+            />
+          </svg>
+          <Box>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontSize: "0.875rem",
+                fontWeight: 600,
+                color: "text.secondary",
+                letterSpacing: "0.02em",
+              }}
+            >
+              Zoom to view Kelp Extent Boundary
+            </Typography>
+          </Box>
+        </Box>
       </Box>
-    </Paper>
+    </Box>
   );
 };
 

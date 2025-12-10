@@ -1,9 +1,7 @@
 import { useState, useRef } from "react";
 import Map from "../components/Map";
-import Legend from "../components/Legend";
-import DataTypeToggle from "../components/DataTypeToggle";
-import Sidebar from "../components/Sidebar";
-import SearchBar from "../components/SearchBar";
+import LeftSidebar from "../components/LeftSidebar";
+import BottomBar from "../components/BottomBar";
 import TimeSlider from "../components/TimeSlider";
 import Navigation from "../components/Navigation";
 import { Link } from "react-router-dom";
@@ -15,8 +13,9 @@ function MapPage() {
   const [selectedHexagon, setSelectedHexagon] = useState(null);
   const [selectedDronePolygon, setSelectedDronePolygon] = useState(null);
   const [selectedACOPolygon, setSelectedACOPolygon] = useState(null);
+  const [selectedRegion, setSelectedRegion] = useState(null);
   const [showSidebar, setShowSidebar] = useState(false);
-  const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', or 'aco'
+  const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', 'aco', or 'region'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [acoKelpData, setACOKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
@@ -24,12 +23,15 @@ function MapPage() {
   const [selectedDataSource, setSelectedDataSource] = useState("satellite"); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
+  const [regionMaxKelp, setRegionMaxKelp] = useState(0); // Add region max
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
+  const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
+  const aggregationHandlerRef = useRef(null);
 
-  // Calculate appropriate stats based on selected data source
+  // Calculate appropriate stats based on selected data source and aggregation
   const getAdjustedStats = () => {
     switch (selectedDataSource) {
       case "drone":
@@ -38,6 +40,10 @@ function MapPage() {
         return { min: 0, max: acoMaxKelp };
       case "satellite":
       default:
+        // For satellite, use region max if regions aggregation is selected
+        if (selectedAggregation === "regions") {
+          return { min: 0, max: regionMaxKelp };
+        }
         return kelpStats;
     }
   };
@@ -54,61 +60,38 @@ function MapPage() {
         </div>
       </header>
 
-      {/* Sidebar for time series plot */}
-      <Sidebar
+      {/* Left Sidebar */}
+      <LeftSidebar
+        mapRef={mapRef}
+        selectedYear={selectedYear}
+        kelpStats={getAdjustedStats()}
+        selectedDataSource={selectedDataSource}
+        selectedAggregation={selectedAggregation}
+        currentZoom={currentZoom}
+        dataTypeToggleRef={dataTypeToggleRef}
+        layerVisibilityHandlerRef={layerVisibilityHandlerRef}
+        aggregationHandlerRef={aggregationHandlerRef}
+        setSelectedDataSource={setSelectedDataSource}
+        setSelectedHexagon={setSelectedHexagon}
+        setSelectedDronePolygon={setSelectedDronePolygon}
+        setSelectedACOPolygon={setSelectedACOPolygon}
+        setSelectedRegion={setSelectedRegion}
+        setShowSidebar={setShowSidebar}
+      />
+
+      {/* BottomBar for time series plot */}
+      <BottomBar
         showSidebar={showSidebar}
         sidebarType={sidebarType}
         selectedHexagon={selectedHexagon}
         selectedDronePolygon={selectedDronePolygon}
         selectedACOPolygon={selectedACOPolygon}
+        selectedRegion={selectedRegion}
         droneKelpData={droneKelpData}
         acoKelpData={acoKelpData}
         setShowSidebar={setShowSidebar}
         mapRef={mapRef}
         selectedYear={selectedYear}
-      />
-
-      {/* Search Bar */}
-      {mapLoaded && <SearchBar mapRef={mapRef} topOffset={420} />}
-
-      {/* Data Type Toggle Buttons */}
-      <DataTypeToggle
-        ref={dataTypeToggleRef}
-        onLayerVisibilityChange={(visibilityState) => {
-          // Use the ref-based handler from Map component
-          if (layerVisibilityHandlerRef.current) {
-            layerVisibilityHandlerRef.current(visibilityState);
-          }
-
-          // Update selected data source
-          if (visibilityState.satellite) setSelectedDataSource("satellite");
-          else if (visibilityState.drone) setSelectedDataSource("drone");
-          else if (visibilityState.aco) setSelectedDataSource("aco");
-
-          // Clear selections and close sidebar when layers change
-          // Clear non-visible layer selections
-          if (!visibilityState.satellite) {
-            setSelectedHexagon(null);
-          }
-          if (!visibilityState.drone) {
-            setSelectedDronePolygon(null);
-          }
-          if (!visibilityState.aco) {
-            setSelectedACOPolygon(null);
-          }
-
-          // Close sidebar when switching layers
-          setShowSidebar(false);
-        }}
-      />
-
-      {/* Simplified Legend */}
-      <Legend
-        kelpStats={getAdjustedStats()}
-        topOffset={200}
-        selectedDataSource={selectedDataSource}
-        selectedYear={selectedYear}
-        currentZoom={currentZoom}
       />
 
       {/* Time Slider */}
@@ -132,6 +115,7 @@ function MapPage() {
         setSelectedHexagon={setSelectedHexagon}
         setSelectedDronePolygon={setSelectedDronePolygon}
         setSelectedACOPolygon={setSelectedACOPolygon}
+        setSelectedRegion={setSelectedRegion}
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
         showSidebar={showSidebar}
@@ -140,9 +124,12 @@ function MapPage() {
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChange={layerVisibilityHandlerRef}
+        onAggregationChange={aggregationHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
+        setRegionMaxKelp={setRegionMaxKelp}
         setCurrentZoom={setCurrentZoom}
+        setSelectedAggregation={setSelectedAggregation}
       />
 
       {/* Error display */}

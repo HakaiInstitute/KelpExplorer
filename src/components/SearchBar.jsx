@@ -166,24 +166,24 @@ const SearchBar = ({ mapRef, topOffset = 320 }) => {
 
   return (
     <>
-      {/* Magnifying glass icon positioned below legend */}
-      <IconButton
-        onClick={() => setIsOpen(true)}
-        sx={{
-          position: "absolute",
-          top: topOffset,
-          right: 20,
-          zIndex: 1000,
-          backgroundColor: "rgba(255, 255, 255, 0.95)",
-          backdropFilter: "blur(10px)",
-          border: "1px solid rgba(0, 0, 0, 0.12)",
-          "&:hover": {
-            backgroundColor: "rgba(255, 255, 255, 1)",
-          },
-        }}
-      >
-        <SearchIcon />
-      </IconButton>
+      {/* Magnifying glass icon */}
+      <Box sx={{ width: "100%" }}>
+        <IconButton
+          onClick={() => setIsOpen(true)}
+          sx={{
+            width: "100%",
+            backgroundColor: "rgba(255, 255, 255, 0.5)",
+            backdropFilter: "blur(10px)",
+            border: "1px solid rgba(0, 0, 0, 0.12)",
+            borderRadius: 1,
+            "&:hover": {
+              backgroundColor: "rgba(255, 255, 255, 0.8)",
+            },
+          }}
+        >
+          <SearchIcon />
+        </IconButton>
+      </Box>
 
       {/* Search popup window */}
       <Fade in={isOpen}>

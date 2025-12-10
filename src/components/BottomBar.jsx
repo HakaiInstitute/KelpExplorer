@@ -1,6 +1,5 @@
 import { useRef, useState, useEffect } from "react";
 import {
-  Drawer,
   Box,
   Typography,
   IconButton,
@@ -8,24 +7,30 @@ import {
   Divider,
   Button,
   useTheme,
+  Chip,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import HexagonChart from "./charts/HexagonChart";
 import DroneChart from "./charts/DroneChart";
 import ACOChart from "./charts/ACOChart";
+import SubareasChart from "./charts/SubareasChart";
 import HexagonStats from "./stats/HexagonStats";
 import DroneStats from "./stats/DroneStats";
 import ACOStats from "./stats/ACOStats";
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
 
-const Sidebar = ({
+const BottomBar = ({
   showSidebar,
   sidebarType,
   selectedHexagon,
   selectedDronePolygon,
   selectedACOPolygon,
+  selectedRegion,
   droneKelpData,
   acoKelpData,
   setShowSidebar,
@@ -41,6 +46,8 @@ const Sidebar = ({
   const [overlappingHexagonsForACO, setOverlappingHexagonsForACO] = useState(
     []
   );
+  const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
+  const [regionTrendInfo, setRegionTrendInfo] = useState(null);
 
   // Find the hexagon that overlaps with the selected drone hexagon
   useEffect(() => {
@@ -301,78 +308,73 @@ const Sidebar = ({
   };
 
   return (
-    <Drawer
-      anchor="left"
-      open={showSidebar}
-      onClose={() => setShowSidebar(false)}
-      variant="persistent"
+    <Box
       sx={{
-        "& .MuiDrawer-paper": {
-          width: 420,
-          boxSizing: "border-box",
-          background: "transparent",
-          border: "none",
-          boxShadow: "none",
-          padding: 2,
-          marginTop: "70px", // Push sidebar below header
-          height: "calc(100vh - 70px)", // Adjust height to account for header
-          pointerEvents: "none", // Allow mouse events to pass through to map
-        },
+        position: "fixed",
+        bottom: showSidebar ? 75 : -500, // Position above TimeSlider (which is at bottom: 6)
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: "90%",
+        maxWidth: 700,
+        zIndex: 999, // Below TimeSlider (which is 1000)
+        transition: "bottom 0.3s ease-in-out",
+        pointerEvents: showSidebar ? "auto" : "none",
       }}
     >
       <Paper
         elevation={8}
         sx={{
           height: "fit-content",
-          maxHeight: "90vh",
+          maxHeight: "45vh",
           display: "flex",
           flexDirection: "column",
-          borderRadius: 3,
+          borderRadius: 2,
           overflow: "hidden",
           background: "linear-gradient(to bottom, #ffffff, #fafafa)",
-          pointerEvents: "auto", // Re-enable mouse events on the actual content
         }}
       >
-        {/* Header */}
+        {/* Compact Header */}
         <Box
           sx={{
-            padding: 3,
-            background: "linear-gradient(135deg, #667eea 0%, #22c55e 100%)",
-            color: "white",
+            padding: "8px 16px",
             position: "relative",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            borderBottom: "1px solid rgba(0, 0, 0, 0.12)",
           }}
         >
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{ fontWeight: 600, fontSize: "1rem" }}
+          >
+            {sidebarType === "hexagon"
+              ? "Landsat satellite data"
+              : sidebarType === "aco"
+              ? "Airplane Survey Data"
+              : sidebarType === "region"
+              ? "Landsat satellite data"
+              : "Drone Survey Data"}
+          </Typography>
           <IconButton
             onClick={() => setShowSidebar(false)}
             sx={{
-              position: "absolute",
-              top: 12,
-              right: 12,
-              color: "white",
-              backgroundColor: "rgba(255,255,255,0.2)",
+              color: "black",
               "&:hover": {
-                backgroundColor: "rgba(255,255,255,0.3)",
+                backgroundColor: "rgba(0, 0, 0, 0.04)",
               },
             }}
             size="small"
           >
-            <CloseIcon />
+            <CloseIcon fontSize="small" />
           </IconButton>
-
-          <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
-            {sidebarType === "hexagon"
-              ? "Kelp Time Series"
-              : sidebarType === "aco"
-              ? "Airplane Survey Data"
-              : "Drone Survey Data"}
-          </Typography>
         </Box>
 
         {/* Chart and Stats Content */}
         <Box
           sx={{
-            overflow: "auto",
-            padding: 2,
+            padding: 1.5,
           }}
         >
           {/* Compare with Landsat button - only show for drone data */}
@@ -424,78 +426,89 @@ const Sidebar = ({
             )}
           */}
 
-          {!showLandsatComparison && !showACOLandsatComparison && (
-            <>
-              <Typography
-                variant="subtitle1"
+          {!showLandsatComparison &&
+            !showACOLandsatComparison &&
+            (sidebarType === "hexagon" || sidebarType === "region") && (
+              <Box
                 sx={{
-                  mb: 2,
-                  color: "text.primary",
-                  fontWeight: 500,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  mb: 1,
                 }}
               >
-                {sidebarType === "hexagon"
-                  ? "Annual Kelp Coverage (m²)"
-                  : sidebarType === "aco"
-                  ? "Kelp Area by Species (m²)"
-                  : "Kelp Area by Species (m²)"}
-              </Typography>
-
-              {sidebarType === "hexagon" && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    display: "block",
-                    mb: 2,
-                    mt: -1.5,
-                    color: "text.secondary",
-                    fontSize: "0.75rem",
-                    fontStyle: "italic",
-                  }}
-                >
-                  From Landsat imagery
-                </Typography>
-              )}
-
-              {sidebarType === "drone" && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    display: "block",
-                    mb: 2,
-                    mt: -1.5,
-                    color: "text.secondary",
-                    fontSize: "0.75rem",
-                    fontStyle: "italic",
-                  }}
-                >
-                  From high-resolution drone surveys
-                </Typography>
-              )}
-
-              {sidebarType === "aco" && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    display: "block",
-                    mb: 2,
-                    mt: -1.5,
-                    color: "text.secondary",
-                    fontSize: "0.75rem",
-                    fontStyle: "italic",
-                  }}
-                >
-                  From airplane surveys
-                </Typography>
-              )}
-            </>
-          )}
+                {/* <Box>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{
+                      color: "text.primary",
+                      fontWeight: 500,
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    Annual Kelp Coverage
+                  </Typography>
+                </Box> */}
+                {(sidebarType === "hexagon"
+                  ? hexagonTrendInfo
+                  : regionTrendInfo) && (
+                  <Chip
+                    icon={
+                      (sidebarType === "hexagon"
+                        ? hexagonTrendInfo
+                        : regionTrendInfo
+                      ).trend === "Increasing" ? (
+                        <TrendingUpIcon fontSize="small" />
+                      ) : (sidebarType === "hexagon"
+                          ? hexagonTrendInfo
+                          : regionTrendInfo
+                        ).trend === "Decreasing" ? (
+                        <TrendingDownIcon fontSize="small" />
+                      ) : (
+                        <TrendingFlatIcon fontSize="small" />
+                      )
+                    }
+                    label={
+                      (sidebarType === "hexagon"
+                        ? hexagonTrendInfo
+                        : regionTrendInfo
+                      ).trend
+                    }
+                    size="small"
+                    sx={{
+                      bgcolor:
+                        (sidebarType === "hexagon"
+                          ? hexagonTrendInfo
+                          : regionTrendInfo
+                        ).trend === "Increasing"
+                          ? "#22c55e"
+                          : (sidebarType === "hexagon"
+                              ? hexagonTrendInfo
+                              : regionTrendInfo
+                            ).trend === "Decreasing"
+                          ? "#ef4444"
+                          : "#6b7280",
+                      color: "white",
+                      "& .MuiChip-icon": { color: "white" },
+                    }}
+                  />
+                )}
+              </Box>
+            )}
 
           <Box ref={chartRef} sx={{ mb: 0 }}>
             {sidebarType === "hexagon" && selectedHexagon && (
               <HexagonChart
                 selectedHexagon={selectedHexagon}
                 selectedYear={selectedYear}
+                onTrendInfoChange={setHexagonTrendInfo}
+              />
+            )}
+            {sidebarType === "region" && selectedRegion && (
+              <SubareasChart
+                selectedRegion={selectedRegion}
+                selectedYear={selectedYear}
+                onTrendInfoChange={setRegionTrendInfo}
               />
             )}
             {sidebarType === "drone" &&
@@ -595,8 +608,8 @@ const Sidebar = ({
           )}
         </Box>
       </Paper>
-    </Drawer>
+    </Box>
   );
 };
 
-export default Sidebar;
+export default BottomBar;
