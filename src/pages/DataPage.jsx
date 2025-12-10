@@ -1,0 +1,416 @@
+import { useEffect } from "react";
+import { useLocation, Link as RouterLink } from "react-router-dom";
+import {
+  Box,
+  Typography,
+  Container,
+  Paper,
+  Link,
+} from "@mui/material";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import "./DataPage.css";
+import Navigation from "../components/Navigation";
+
+const DataPage = () => {
+  const location = useLocation();
+
+  // Scroll to section when URL changes
+  useEffect(() => {
+    const hash = location.hash.replace("#", "");
+    if (hash) {
+      const element = document.getElementById(hash);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }, [location.hash]);
+
+  const headerSection = {
+    title: "KelpExplorer Data Products",
+    content: "KelpExplorer provides access to three distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
+  };
+
+  const datasetSections = [
+    {
+      id: "drone-kelp-data",
+      title: "Drone-Derived Kelp Data",
+      metadata: [
+        { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
+        { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
+        { label: "Temporal Range", value: "Annual Data 2015 - 2025" },
+        { label: "Representation", value: "Polygons of kelp extents" },
+        { label: "Data Type", value: "File Geodatabase Feature Class" },
+      ],
+      description: "This data package includes a geodatabase which includes: - Polygon vector features of canopy kelp - Polygon vector features of the area of interest (AOI) of each monitoring site - A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent. - Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.",
+      bestFor: [
+        "Detailed site assessments of species-level canopy extent",
+        "Monitoring small-scale restoration projects",
+        "Research requiring fine-scale canopy metrics",
+      ],
+      limitations: "Limited geographic extent; data availability depends on survey campaigns.",
+      links: [
+        {
+          text: "Link to Metadata Record",
+          url: "https://catalogue.hakai.org/dataset/ca-cioos_291b98a4-d868-462c-852a-d6cf79ecf6ce",
+        },
+        {
+          text: "Direct download .zip",
+          url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
+        },
+      ],
+      imageSrc: "images/20240723_Calvert_WestBeach2ndBeachKelp_rgb_kelp.jpg",
+      imagePlaceholder: "Drone kelp data visualization",
+    },
+    {
+      id: "aco-kelp-data",
+      title: "Airborne Coastal Observatory (ACO) Kelp Data",
+      metadata: [
+        { label: "Resolution", value: "High (10-20cm scale)" },
+        { label: "Coverage", value: "Regional coastal surveys" },
+        { label: "Temporal Range", value: "Annual data 2020-2024" },
+        { label: "Representation", value: "Polygons of kelp extents" },
+        { label: "Data Type", value: "File Geodatabase Feature Class (available upon request)" },
+      ],
+      description: "The Airborne Coastal Observatory uses PhaseOne cameras to deliver high-resolution kelp canopy maps across broader coastal regions. ACO data bridges the gap between drone-scale detail and satellite-scale coverage.",
+      bestFor: [
+        "Regional kelp assessments of species-level kelp forest extent",
+        "Detailed coastline mapping",
+        "Ground truthing and validation of satellite-derived products",
+      ],
+      limitations: "Campaign-based availability; not continuous temporal coverage.",
+      links: [
+        {
+          text: "Metadata Record 2020-2022",
+          url: "https://catalogue.hakai.org/dataset/ca-cioos_e8343aa0-dbea-4267-9f78-662bec08d4bc",
+        },
+        {
+          text: "Metadata Record 2023",
+          url: "https://catalogue.hakai.org/dataset/ca-cioos_f7a867ce-0f18-43f6-8148-775235d800b6",
+        },
+        {
+          text: "Metadata Record 2024",
+          url: "https://catalogue.hakai.org/dataset/ca-cioos_34a20547-cb60-4ecf-901b-f4ca52eae451",
+        },
+      ],
+      imageSrc: "images/ACO_data_img.jpg",
+      imagePlaceholder: "ACO kelp data visualization",
+      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present (image courtesy of the Hakai Institute).",
+    },
+    {
+      id: "landsat-kelp-data",
+      title: "Landsat-Derived Kelp Data",
+      metadata: [
+        { label: "Resolution", value: "Moderate (30-meter pixels)" },
+        { label: "Coverage", value: "Coastwide" },
+        { label: "Temporal Range", value: "Quarterly (1985–present)" },
+        { label: "Representation", value: "Raster of kelp detections as percentage of satellite passes" },
+        { label: "Data Type", value: "Tiff files" },
+      ],
+      description: "Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.",
+      bestFor: [
+        "Long-term trend analysis",
+        "Coastwide kelp monitoring",
+        "Climate impact studies",
+        "Seasonal and interannual variability",
+      ],
+      limitations: "Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.",
+      links: [
+        {
+          text: "Link to Metadata Record",
+          url: "#", // Placeholder - user didn't provide URL
+        },
+        {
+          text: "Direct Download Zip",
+          url: "https://mct-kelp-files-kkju04w5ml.s3.us-west-2.amazonaws.com/Landsat_CentralCoast_Kelp/BC_CentralCoast_Landsat_Kelp.zip",
+        },
+      ],
+      imageSrc: "images/landsat_data_img.jpg",
+      imagePlaceholder: "Landsat kelp data visualization",
+      imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 20 m spatial resolution (image courtesy of the USGS).",
+    },
+  ];
+
+  return (
+    <div className="data-page">
+      {/* Header with Navigation */}
+      <header className="header">
+        <div className="header-content">
+          <RouterLink to="/" className="logo">
+            KelpExplorer
+          </RouterLink>
+          <Navigation />
+        </div>
+      </header>
+
+      <Container maxWidth="xl" sx={{ mt: "70px", pb: 6 }}>
+        {/* Header Section */}
+        <Box sx={{ textAlign: "center", py: 6 }}>
+          <Typography
+            variant="h2"
+            sx={{
+              fontSize: "3rem",
+              fontWeight: 800,
+              background: "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+              mb: 2,
+            }}
+          >
+            {headerSection.title}
+          </Typography>
+          <Typography
+            variant="h6"
+            sx={{
+              fontSize: "1.25rem",
+              color: "#475569",
+              lineHeight: 1.8,
+              maxWidth: "900px",
+              mx: "auto",
+              mt: 3,
+            }}
+          >
+            {headerSection.content}
+          </Typography>
+        </Box>
+
+        {/* Dataset Sections */}
+        {datasetSections.map((section) => (
+          <Box
+            id={section.id}
+            key={section.id}
+            sx={{
+              mb: 4,
+              backgroundColor: "white",
+              borderRadius: 2,
+              boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
+              overflow: "hidden",
+            }}
+          >
+            <Box sx={{ p: 4 }}>
+              <Typography
+                variant="h4"
+                sx={{
+                  fontSize: "2rem",
+                  fontWeight: 700,
+                  color: "#134e4a",
+                  mb: 3,
+                }}
+              >
+                {section.title}
+              </Typography>
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 4,
+                }}
+              >
+                <Box>
+                  {/* Links at top */}
+                  {section.links.length > 0 && (
+                    <Box sx={{ mb: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
+                      {section.links.map((link, index) => (
+                        <Link
+                          key={index}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          sx={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 0.5,
+                            color: "#0f766e",
+                            textDecoration: "none",
+                            fontWeight: 600,
+                            fontSize: "0.95rem",
+                            "&:hover": {
+                              textDecoration: "underline",
+                            },
+                          }}
+                        >
+                          {link.text}
+                          <OpenInNewIcon sx={{ fontSize: "1rem" }} />
+                        </Link>
+                      ))}
+                    </Box>
+                  )}
+
+                  {/* Metadata */}
+                  {section.metadata && (
+                    <Box sx={{ mb: 3 }}>
+                      {section.metadata.map((item, index) => (
+                        <Box key={index} sx={{ mb: 0.5 }}>
+                          <Typography
+                            component="span"
+                            sx={{
+                              fontWeight: 600,
+                              color: "#1e293b",
+                              fontSize: "1rem",
+                            }}
+                          >
+                            {item.label}:
+                          </Typography>{" "}
+                          <Typography
+                            component="span"
+                            sx={{
+                              color: "#475569",
+                              fontSize: "1rem",
+                            }}
+                          >
+                            {item.value}
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                  )}
+
+                  {/* Description */}
+                  {section.description && (
+                    <Typography
+                      variant="body1"
+                      sx={{
+                        fontSize: "1.125rem",
+                        color: "#475569",
+                        lineHeight: 1.8,
+                        mb: 3,
+                        whiteSpace: "pre-line",
+                      }}
+                    >
+                      {section.description}
+                    </Typography>
+                  )}
+
+                  {/* Best For */}
+                  {section.bestFor && section.bestFor.length > 0 && (
+                    <Box sx={{ mb: 2 }}>
+                      <Typography
+                        sx={{
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          fontSize: "1.05rem",
+                          mb: 1,
+                        }}
+                      >
+                        Best for:
+                      </Typography>
+                      <Box component="ul" sx={{ pl: 3, m: 0 }}>
+                        {section.bestFor.map((item, index) => (
+                          <li key={index}>
+                            <Typography
+                              sx={{
+                                color: "#475569",
+                                fontSize: "1rem",
+                                lineHeight: 1.6,
+                              }}
+                            >
+                              {item}
+                            </Typography>
+                          </li>
+                        ))}
+                      </Box>
+                    </Box>
+                  )}
+
+                  {/* Limitations */}
+                  {section.limitations && (
+                    <Box>
+                      <Typography
+                        sx={{
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          fontSize: "1.05rem",
+                          mb: 0.5,
+                        }}
+                      >
+                        Limitations:
+                      </Typography>
+                      <Typography
+                        sx={{
+                          color: "#475569",
+                          fontSize: "1rem",
+                          lineHeight: 1.6,
+                        }}
+                      >
+                        {section.limitations}
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "flex-start",
+                  }}
+                >
+                  {section.imageSrc ? (
+                    <Box
+                      sx={{
+                        borderRadius: 2,
+                        overflow: "hidden",
+                        width: "100%",
+                        minHeight: 400,
+                      }}
+                    >
+                      <img
+                        src={`${import.meta.env.BASE_URL}${section.imageSrc}`}
+                        alt={section.imagePlaceholder}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          borderRadius: "8px",
+                        }}
+                      />
+                    </Box>
+                  ) : (
+                    <Box
+                      sx={{
+                        background:
+                          "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
+                        borderRadius: 2,
+                        p: 3,
+                        textAlign: "center",
+                        color: "white",
+                        fontStyle: "italic",
+                        minHeight: 400,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: "100%",
+                      }}
+                    >
+                      <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                        [Image: {section.imagePlaceholder}]
+                      </Typography>
+                    </Box>
+                  )}
+                  {section.imageCaption && (
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "#64748b",
+                        fontSize: "0.875rem",
+                        mt: 1.5,
+                        lineHeight: 1.5,
+                        fontStyle: "italic",
+                      }}
+                    >
+                      {section.imageCaption}
+                    </Typography>
+                  )}
+                </Box>
+              </Box>
+            </Box>
+          </Box>
+        ))}
+      </Container>
+    </div>
+  );
+};
+
+export default DataPage;
