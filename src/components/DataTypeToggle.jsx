@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { Box, Button, Typography, Paper, Tooltip } from "@mui/material";
 import { useState, useImperativeHandle, forwardRef } from "react";
+import { TbPlaneInflight, TbDrone, TbSatellite } from "react-icons/tb";
 
 const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   const [selectedLayer, setSelectedLayer] = useState("satellite");
@@ -28,9 +29,9 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   };
 
   const dataSourceOptions = [
-    { key: "satellite", label: "Coastal", tooltip: "Satellite imagery" },
-    { key: "aco", label: "Regional", tooltip: "Aircraft imagery" },
-    { key: "drone", label: "Local", tooltip: "Drone imagery" },
+    { key: "satellite", label: "Coastal", tooltip: "Satellite imagery", icon: <TbSatellite /> },
+    { key: "aco", label: "Regional", tooltip: "Aircraft imagery", icon: <TbPlaneInflight /> },
+    { key: "drone", label: "Local", tooltip: "Drone imagery", icon: <TbDrone /> },
   ];
 
   return (
@@ -77,7 +78,9 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         }}
       >
         {dataSourceOptions.map((option) => (
-          <Tooltip key={option.key} title={option.tooltip} arrow>
+          <Tooltip key={option.key} title={<Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            {option.tooltip} {option.icon}
+          </Box>} arrow>
             <Button
               onClick={() => handleLayerChange(option.key)}
               variant={selectedLayer === option.key ? "contained" : "outlined"}
