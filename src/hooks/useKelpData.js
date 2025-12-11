@@ -27,7 +27,7 @@ export const useKelpData = () => {
             fetch(
               `${
                 import.meta.env.BASE_URL
-              }Landsat_kelp_extent_HexagonsV5.geojson`
+              }Landsat_kelp_extent_HexagonsV5_NC_CC.geojson`
             ),
             fetch(
               `${
