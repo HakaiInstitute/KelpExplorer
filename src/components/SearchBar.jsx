@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   TextField,
   Autocomplete,
@@ -185,133 +186,138 @@ const SearchBar = ({ mapRef, topOffset = 320 }) => {
         </IconButton>
       </Box>
 
-      {/* Search popup window */}
-      <Fade in={isOpen}>
-        <Paper
-          elevation={8}
-          sx={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            zIndex: 1500,
-            width: 450,
-            backgroundColor: "rgba(255, 255, 255, 0.98)",
-            backdropFilter: "blur(10px)",
-            borderRadius: 2,
-          }}
-        >
-          <Box sx={{ p: 2 }}>
-            <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-              <Typography
-                variant="h6"
-                sx={{ flex: 1, fontSize: "1rem", fontWeight: 600 }}
-              >
-                Search Places
-              </Typography>
-              <IconButton
-                onClick={() => {
-                  setIsOpen(false);
-                  setInputValue("");
-                }}
-                size="small"
-              >
-                <CloseIcon />
-              </IconButton>
-            </Box>
-
-            <Autocomplete
-              freeSolo
-              options={options}
-              loading={loading}
-              inputValue={inputValue}
-              onInputChange={(_, newInputValue) => {
-                setInputValue(newInputValue);
+      {/* Render popup and backdrop using Portal to escape parent positioning */}
+      {isOpen &&
+        createPortal(
+          <>
+            {/* Backdrop to close popup when clicking outside */}
+            <Box
+              onClick={() => {
+                setIsOpen(false);
+                setInputValue("");
               }}
-              onChange={handlePlaceSelect}
-              getOptionLabel={(option) => {
-                if (typeof option === "string") {
-                  return option;
-                }
-                return option.label || "";
-              }}
-              componentsProps={{
-                popper: {
-                  sx: {
-                    zIndex: 1600,
-                  },
-                },
-              }}
-              renderOption={(props, option) => (
-                <Box
-                  component="li"
-                  {...props}
-                  sx={{ display: "flex", alignItems: "center", gap: 1 }}
-                >
-                  <LocationOnIcon fontSize="small" color="action" />
-                  <Typography variant="body2">{option.label}</Typography>
-                </Box>
-              )}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  placeholder="Search for a place..."
-                  variant="outlined"
-                  size="small"
-                  autoFocus
-                  InputProps={{
-                    ...params.InputProps,
-                    startAdornment: (
-                      <SearchIcon sx={{ color: "action.active", mr: 1 }} />
-                    ),
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      backgroundColor: "white",
-                      "& fieldset": {
-                        borderColor: "rgba(0, 0, 0, 0.23)",
-                      },
-                      "&:hover fieldset": {
-                        borderColor: "primary.main",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "primary.main",
-                      },
-                    },
-                  }}
-                />
-              )}
-              noOptionsText={
-                inputValue.length < 2
-                  ? "Type at least 2 characters to search"
-                  : "No places found in Central Coast BC"
-              }
               sx={{
-                width: "100%",
+                position: "fixed",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: "rgba(0, 0, 0, 0.3)",
+                zIndex: 1400,
               }}
             />
-          </Box>
-        </Paper>
-      </Fade>
 
-      {/* Backdrop to close popup when clicking outside */}
-      {isOpen && (
-        <Box
-          onClick={() => {
-            setIsOpen(false);
-            setInputValue("");
-          }}
-          sx={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.3)",
-            zIndex: 1400,
-          }}
-        />
-      )}
+            {/* Search popup window */}
+            <Fade in={isOpen}>
+              <Paper
+                elevation={8}
+                sx={{
+                  position: "fixed",
+                  top: "50%",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                  zIndex: 1500,
+                  width: 450,
+                  backgroundColor: "rgba(255, 255, 255, 0.98)",
+                  backdropFilter: "blur(10px)",
+                  borderRadius: 2,
+                }}
+              >
+                <Box sx={{ p: 2 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
+                    <Typography
+                      variant="h6"
+                      sx={{ flex: 1, fontSize: "1rem", fontWeight: 600 }}
+                    >
+                      Search Places
+                    </Typography>
+                    <IconButton
+                      onClick={() => {
+                        setIsOpen(false);
+                        setInputValue("");
+                      }}
+                      size="small"
+                    >
+                      <CloseIcon />
+                    </IconButton>
+                  </Box>
+
+                  <Autocomplete
+                    freeSolo
+                    options={options}
+                    loading={loading}
+                    inputValue={inputValue}
+                    onInputChange={(_, newInputValue) => {
+                      setInputValue(newInputValue);
+                    }}
+                    onChange={handlePlaceSelect}
+                    getOptionLabel={(option) => {
+                      if (typeof option === "string") {
+                        return option;
+                      }
+                      return option.label || "";
+                    }}
+                    componentsProps={{
+                      popper: {
+                        sx: {
+                          zIndex: 1600,
+                        },
+                      },
+                    }}
+                    renderOption={(props, option) => (
+                      <Box
+                        component="li"
+                        {...props}
+                        sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                      >
+                        <LocationOnIcon fontSize="small" color="action" />
+                        <Typography variant="body2">{option.label}</Typography>
+                      </Box>
+                    )}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        placeholder="Search for a place..."
+                        variant="outlined"
+                        size="small"
+                        autoFocus
+                        InputProps={{
+                          ...params.InputProps,
+                          startAdornment: (
+                            <SearchIcon sx={{ color: "action.active", mr: 1 }} />
+                          ),
+                        }}
+                        sx={{
+                          "& .MuiOutlinedInput-root": {
+                            backgroundColor: "white",
+                            "& fieldset": {
+                              borderColor: "rgba(0, 0, 0, 0.23)",
+                            },
+                            "&:hover fieldset": {
+                              borderColor: "primary.main",
+                            },
+                            "&.Mui-focused fieldset": {
+                              borderColor: "primary.main",
+                            },
+                          },
+                        }}
+                      />
+                    )}
+                    noOptionsText={
+                      inputValue.length < 2
+                        ? "Type at least 2 characters to search"
+                        : "No places found in Central Coast BC"
+                    }
+                    sx={{
+                      width: "100%",
+                    }}
+                  />
+                </Box>
+              </Paper>
+            </Fade>
+          </>,
+          document.body
+        )}
     </>
   );
 };
