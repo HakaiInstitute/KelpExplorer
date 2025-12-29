@@ -38,6 +38,9 @@ function MapPage() {
         return { min: 0, max: droneMaxKelp };
       case "aco":
         return { min: 0, max: acoMaxKelp };
+      case "sentinel":
+        // Sentinel uses same stats structure as satellite hexagons
+        return kelpStats;
       case "satellite":
       default:
         // For satellite, use region max if regions aggregation is selected

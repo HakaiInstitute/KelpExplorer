@@ -30,7 +30,7 @@ export const STEP_PERCENTAGES = [
 /**
  * Applies the kelp density color scale transformation
  * @param {number} normalizedValue - Value between 0 and 1
- * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
+ * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {string} - Hex color from Viridis scale
  */
 export function kelpColorScale(normalizedValue, dataType = 'satellite') {
@@ -40,6 +40,10 @@ export function kelpColorScale(normalizedValue, dataType = 'satellite') {
   // Apply different transformations based on data type
   let tNew;
   switch (dataType) {
+    case 'sentinel':
+      // Sentinel: higher resolution satellite, use aggressive compression like Landsat
+      tNew = Math.pow(reversed, 10);
+      break;
     case 'drone':
     case 'aco':
     case 'regions':
@@ -60,7 +64,7 @@ export function kelpColorScale(normalizedValue, dataType = 'satellite') {
 /**
  * Creates color steps array for Mapbox styling
  * @param {number} maxKelpValue - Maximum kelp pixel count
- * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
+ * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {Array} - Array of alternating thresholds and colors for Mapbox
  */
 export function createColorSteps(maxKelpValue, dataType = 'satellite') {
@@ -140,7 +144,7 @@ const LINEAR_STEP_PERCENTAGES = [
 
 /**
  * Creates fallback color steps when max value is not available
- * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
+ * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {Array} - Array of alternating thresholds and colors
  */
 function createFallbackColorSteps(dataType = 'satellite') {
@@ -194,7 +198,7 @@ export function pixelsToArea(pixels) {
  * Gets the color for a specific kelp density value
  * @param {number} value - Kelp pixel count
  * @param {number} maxValue - Maximum kelp pixel count
- * @param {string} dataType - Type of data: 'satellite', 'drone', or 'aco'
+ * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {string} - Hex color
  */
 export function getKelpColor(value, maxValue, dataType = 'satellite') {

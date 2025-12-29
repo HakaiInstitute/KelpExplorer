@@ -31,6 +31,8 @@ const TimeSlider = ({
         return { minYear: 2015, maxYear: 2025 }; // Drone data starts from 2015
       case "aco":
         return { minYear: 2020, maxYear: 2024 }; // ACO data starts from 2020
+      case "sentinel":
+        return { minYear: 2020, maxYear: 2024 }; // Sentinel data 2020-2024
       case "satellite":
       default:
         return { minYear: 1985, maxYear: 2023 }; // Satellite has full range
@@ -246,8 +248,8 @@ const TimeSlider = ({
 
   // Custom marks for the slider - dynamically adjust based on data source
   const getMarks = () => {
-    if (selectedDataSource === "aco") {
-      // ACO has only 5 years of data
+    if (selectedDataSource === "aco" || selectedDataSource === "sentinel") {
+      // ACO and Sentinel both have 5 years of data (2020-2024)
       return [
         { value: 2020, label: "2020" },
         { value: 2021, label: "2021" },

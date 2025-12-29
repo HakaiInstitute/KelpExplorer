@@ -21,6 +21,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         satellite: newLayer === "satellite",
         drone: newLayer === "drone",
         aco: newLayer === "aco",
+        sentinel: newLayer === "sentinel",
       };
 
       // Send the complete state in one call
@@ -29,9 +30,30 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   };
 
   const dataSourceOptions = [
-    { key: "satellite", label: "Coastal", tooltip: "Satellite imagery", icon: <TbSatellite /> },
-    { key: "aco", label: "Regional", tooltip: "Aircraft imagery", icon: <TbPlaneInflight /> },
-    { key: "drone", label: "Local", tooltip: "Drone imagery", icon: <TbDrone /> },
+    {
+      key: "satellite",
+      label: "Landsat",
+      tooltip: "Satellite imagery",
+      icon: <TbSatellite />,
+    },
+    {
+      key: "sentinel",
+      label: "Sentinel",
+      tooltip: "Sentinel satellite imagery",
+      icon: <TbSatellite />,
+    },
+    {
+      key: "aco",
+      label: "ACO",
+      tooltip: "Aircraft imagery",
+      icon: <TbPlaneInflight />,
+    },
+    {
+      key: "drone",
+      label: "Drone",
+      tooltip: "Drone imagery",
+      icon: <TbDrone />,
+    },
   ];
 
   return (
@@ -78,9 +100,15 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         }}
       >
         {dataSourceOptions.map((option) => (
-          <Tooltip key={option.key} title={<Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            {option.tooltip} {option.icon}
-          </Box>} arrow>
+          <Tooltip
+            key={option.key}
+            title={
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                {option.tooltip} {option.icon}
+              </Box>
+            }
+            arrow
+          >
             <Button
               onClick={() => handleLayerChange(option.key)}
               variant={selectedLayer === option.key ? "contained" : "outlined"}

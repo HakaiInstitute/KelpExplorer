@@ -50,6 +50,7 @@ const Map = ({
     droneData,
     acoData,
     dfoRegionsData,
+    sentinelData,
     parsedDroneData,
     parsedACOData,
     loading: dataLoading,
@@ -68,6 +69,7 @@ const Map = ({
     satellite: true,
     drone: false,
     aco: false,
+    sentinel: false,
   });
 
   // Aggregation state
@@ -158,7 +160,7 @@ const Map = ({
     setSelectedACOPolygon,
   ]);
 
-  // Update satellite layer when year changes
+  // Update satellite and sentinel layers when year changes
   useEffect(() => {
     if (!map.current || !isDataLoaded) return;
     if (!map.current.getLayer("kelp-hexagons-fill")) return;
@@ -186,6 +188,27 @@ const Map = ({
       0.7, // Hover
       0.6, // Normal (includes 0)
     ]);
+
+    // Update Sentinel layer if it exists (years 2020-2024 only)
+    if (map.current.getLayer("sentinel-hexagons-fill") && map.current._sentinelMaxKelpValue) {
+      const sentinelMaxKelp = map.current._sentinelMaxKelpValue;
+      const sentinelColorSteps = createColorSteps(sentinelMaxKelp, "sentinel");
+
+      map.current.setPaintProperty("sentinel-hexagons-fill", "fill-color", [
+        "step",
+        ["coalesce", ["get", yearKey], -1],
+        ...sentinelColorSteps,
+      ]);
+
+      map.current.setPaintProperty("sentinel-hexagons-fill", "fill-opacity", [
+        "case",
+        ["<", ["coalesce", ["get", yearKey], -1], 0],
+        0, // Transparent for null
+        ["boolean", ["feature-state", "hover"], false],
+        0.7, // Hover
+        0.6, // Normal
+      ]);
+    }
 
     // Update DFO regions layer if it exists
     if (map.current.getLayer("dfo-regions-fill") && map.current._dfoMaxKelpValue) {
@@ -420,6 +443,30 @@ const Map = ({
           acoExtentVisible
         );
       }
+
+      // Toggle sentinel layers
+      const sentinelVisible = layerVisibility.sentinel ? "visible" : "none";
+      if (mapInstance.getLayer("sentinel-hexagons-fill")) {
+        mapInstance.setLayoutProperty(
+          "sentinel-hexagons-fill",
+          "visibility",
+          sentinelVisible
+        );
+      }
+      if (mapInstance.getLayer("sentinel-hexagons-outline")) {
+        mapInstance.setLayoutProperty(
+          "sentinel-hexagons-outline",
+          "visibility",
+          sentinelVisible
+        );
+      }
+      if (mapInstance.getLayer("sentinel-hexagons-selected")) {
+        mapInstance.setLayoutProperty(
+          "sentinel-hexagons-selected",
+          "visibility",
+          sentinelVisible
+        );
+      }
     } catch (error) {
       console.error("Error updating layer visibility:", error);
     }
@@ -504,7 +551,7 @@ const Map = ({
 
   // Setup layers when both map and data are ready
   useEffect(() => {
-    if (!map.current || !kelpData || !droneData || !acoData || dataLoading) {
+    if (!map.current || !kelpData || !droneData || !acoData || !sentinelData || dataLoading) {
       return;
     }
 
@@ -578,6 +625,7 @@ const Map = ({
         map.current._kelpData = kelpData;
         map.current._droneData = droneData;
         map.current._acoData = acoData;
+        map.current._sentinelData = sentinelData;
         map.current._selectedYear = selectedYear;
 
         map.current.fire("dataready");
@@ -592,6 +640,7 @@ const Map = ({
     kelpData,
     droneData,
     acoData,
+    sentinelData,
     dataLoading,
     selectedYear,
     setOverallMaxKelp,
@@ -954,10 +1003,11 @@ const Map = ({
         const kelpData = map.current._kelpData;
         const droneData = map.current._droneData;
         const acoData = map.current._acoData;
+        const sentinelData = map.current._sentinelData;
         const selectedYear = map.current._selectedYear;
         const overallMaxKelpValue = map.current._overallMaxKelpValue;
 
-        if (!kelpData || !droneData || !acoData) {
+        if (!kelpData || !droneData || !acoData || !sentinelData) {
           console.error("Data not available in dataready handler");
           return;
         }
@@ -1815,6 +1865,113 @@ const Map = ({
           } catch (error) {
             console.error("Error loading drone data:", error);
             console.error("Drone error details:", error.message, error.stack);
+            // Don't set error state as this is optional data
+          }
+
+          // Load and add Sentinel hexagon data
+          try {
+            if (!sentinelData) {
+              throw new Error("Sentinel data was not loaded properly");
+            }
+
+            // Add source for Sentinel data
+            map.current.addSource("sentinel-hexagons", {
+              type: "geojson",
+              data: sentinelData,
+            });
+
+            // Calculate min/max for Sentinel data color scale (years 2020-2024)
+            let sentinelMinKelp = Infinity;
+            let sentinelMaxKelpValue = -Infinity;
+
+            for (let year = 2020; year <= 2024; year++) {
+              const yearKey = `nKelp_Sum_${year}`;
+              sentinelData.features.forEach((feature) => {
+                if (feature.properties[yearKey] != null) {
+                  const kelpCount = feature.properties[yearKey] || 0;
+                  if (kelpCount < sentinelMinKelp) sentinelMinKelp = kelpCount;
+                  if (kelpCount > sentinelMaxKelpValue)
+                    sentinelMaxKelpValue = kelpCount;
+                }
+              });
+            }
+
+            // Handle edge cases
+            if (sentinelMinKelp === Infinity) sentinelMinKelp = 0;
+            if (sentinelMaxKelpValue === -Infinity) sentinelMaxKelpValue = 1;
+
+            // Store on map object for year changes
+            map.current._sentinelMaxKelpValue = sentinelMaxKelpValue;
+
+            // Create color steps for Sentinel
+            const sentinelColorSteps = createColorSteps(sentinelMaxKelpValue, "sentinel");
+
+            const displayYearKey = `nKelp_Sum_${selectedYear}`;
+
+            // Add fill layer for Sentinel hexagons
+            map.current.addLayer({
+              id: "sentinel-hexagons-fill",
+              type: "fill",
+              source: "sentinel-hexagons",
+              paint: {
+                "fill-color": [
+                  "step",
+                  ["coalesce", ["get", displayYearKey], -1],
+                  ...sentinelColorSteps,
+                ],
+                "fill-opacity": [
+                  "case",
+                  ["<", ["coalesce", ["get", displayYearKey], -1], 0],
+                  0, // Transparent for null
+                  ["boolean", ["feature-state", "hover"], false],
+                  0.7, // Hover
+                  0.6, // Normal
+                ],
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            // Add outline layer
+            map.current.addLayer({
+              id: "sentinel-hexagons-outline",
+              type: "line",
+              source: "sentinel-hexagons",
+              paint: {
+                "line-color": "#000000",
+                "line-width": 1,
+                "line-opacity": 0.3,
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            // Add selected highlight layer
+            map.current.addLayer({
+              id: "sentinel-hexagons-selected",
+              type: "line",
+              source: "sentinel-hexagons",
+              paint: {
+                "line-color": "#ff69b4",
+                "line-width": 1,
+                "line-opacity": [
+                  "case",
+                  ["boolean", ["feature-state", "selected"], false],
+                  1.5,
+                  0.0,
+                ],
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            console.log("Sentinel layers added successfully");
+          } catch (error) {
+            console.error("Error loading Sentinel data:", error);
+            console.error("Sentinel error details:", error.message, error.stack);
             // Don't set error state as this is optional data
           }
         } catch (error) {
