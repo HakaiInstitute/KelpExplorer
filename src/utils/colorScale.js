@@ -5,6 +5,26 @@ import { interpolateViridis } from "d3-scale-chromatic";
  * Uses reversed Viridis scale with power transformation
  */
 
+/**
+ * Pixel to m² conversion factors for different satellite/sensor types
+ */
+export const PIXEL_TO_M2 = {
+  satellite: 900,  // Landsat: 30m × 30m = 900 m²/pixel
+  sentinel: 100,   // Sentinel-2: 10m × 10m = 100 m²/pixel
+  drone: 1,        // Drone data already in m²
+  aco: 1,          // ACO data already in m²
+  regions: 900,    // DFO regions use Landsat data
+};
+
+/**
+ * Get the pixel to m² conversion factor for a data type
+ * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
+ * @returns {number} - Conversion factor (m²/pixel)
+ */
+export function getPixelToM2(dataType) {
+  return PIXEL_TO_M2[dataType] || PIXEL_TO_M2.satellite;
+}
+
 // Step percentages for creating color thresholds
 // More granular at the low end to distinguish sparse kelp
 export const STEP_PERCENTAGES = [

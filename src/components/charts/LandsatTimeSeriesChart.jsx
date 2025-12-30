@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import { Box } from "@mui/material";
+import { getPixelToM2 } from "../../utils/colorScale";
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -21,8 +22,8 @@ const LandsatTimeSeriesChart = ({
     // Extract time series data and convert pixels to m²
     const years = [];
     const values = [];
-    // Different pixel sizes: Landsat = 30x30m (900m²), Sentinel-2 = 10x10m (100m²)
-    const PIXEL_TO_M2 = dataType === "sentinel" ? 100 : 900;
+    // Get conversion factor based on data type (Landsat = 900m²/pixel, Sentinel = 100m²/pixel)
+    const PIXEL_TO_M2 = getPixelToM2(dataType);
 
     // Determine year range based on data type
     const yearRange = dataType === "sentinel"

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import * as d3 from "d3";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { createColorSteps } from "../utils/colorScale";
+import { createColorSteps, getPixelToM2 } from "../utils/colorScale";
 import { useKelpData } from "../hooks/useKelpData";
 import { createLayerEventHandlers } from "../utils/mapEventHandlers";
 
@@ -615,11 +615,9 @@ const Map = ({
         map.current._overallMaxKelpValue = overallMaxKelpValue;
 
         // Convert pixel values to m² for consistency
-        const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-
         setKelpStats({
           min: 0, // Always start from 0 for clarity
-          max: Math.round(overallMaxKelpValue * PIXEL_TO_M2),
+          max: Math.round(overallMaxKelpValue * getPixelToM2('satellite')),
         });
 
         // Trigger the rest of the setup by firing the dataready event
@@ -674,7 +672,6 @@ const Map = ({
       const overallMaxKelpValue = map.current._overallMaxKelpValue || 1;
 
       // Calculate max kelp value across all years for DFO regions
-      const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
       let dfoMaxKelpValue = -Infinity;
       for (let year = 1985; year <= 2024; year++) {
         const yearKey = `nKelp_Sum_${year}`;
@@ -698,7 +695,7 @@ const Map = ({
 
       // Pass region max to parent for legend adjustment (convert to m²)
       if (setRegionMaxKelp) {
-        setRegionMaxKelp(dfoMaxKelpValue * PIXEL_TO_M2);
+        setRegionMaxKelp(dfoMaxKelpValue * getPixelToM2('regions'));
       }
 
       // Create color steps for DFO regions (use 'regions' type for gentler color distribution)
@@ -809,8 +806,7 @@ const Map = ({
             const props = feature.properties;
             const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
             const kelpPixels = props[yearKey] || 0;
-            const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-            const kelpValueM2 = Math.round(kelpPixels * PIXEL_TO_M2);
+            const kelpValueM2 = Math.round(kelpPixels * getPixelToM2('regions'));
             const percentMapped = props.percentMapped || 0;
             const mgmtAreaId = props.MGMT_A_ID || "Unknown";
 
@@ -1340,12 +1336,11 @@ const Map = ({
                 );
 
                 if (totalKelpM2 > 0) {
-                  // Convert m² to pixels for color scale
-                  const totalKelpPixels = totalKelpM2 / 900;
-                  if (totalKelpPixels < acoMinKelp)
-                    acoMinKelp = totalKelpPixels;
-                  if (totalKelpPixels > acoMaxKelp)
-                    acoMaxKelp = totalKelpPixels;
+                  // ACO data is already in m², no conversion needed
+                  if (totalKelpM2 < acoMinKelp)
+                    acoMinKelp = totalKelpM2;
+                  if (totalKelpM2 > acoMaxKelp)
+                    acoMaxKelp = totalKelpM2;
                 }
               });
             }
@@ -1354,13 +1349,13 @@ const Map = ({
             if (acoMinKelp === Infinity) acoMinKelp = 0;
             if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
 
-            // Store ACO max for legend (in m²) and on map object for year changes
+            // Store ACO max for legend and color scale (already in m²)
             if (setACOMaxKelp) {
-              setACOMaxKelp(acoMaxKelp * 900); // Convert back to m² for legend
+              setACOMaxKelp(acoMaxKelp);
             }
-            map.current._acoMaxKelp = acoMaxKelp; // Store in pixels for color scale
+            map.current._acoMaxKelp = acoMaxKelp; // Store in m² for color scale
 
-            // Create color scale for ACO data using pixel counts
+            // Create color scale for ACO data using m² values
             const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
 
             // Add total kelp sum for current year as a property for visualization
@@ -1608,12 +1603,11 @@ const Map = ({
                 });
 
                 if (totalKelpM2 > 0) {
-                  // Convert m² to pixels for color scale
-                  const totalKelpPixels = totalKelpM2 / 900;
-                  if (totalKelpPixels < droneMinKelp)
-                    droneMinKelp = totalKelpPixels;
-                  if (totalKelpPixels > droneMaxKelp)
-                    droneMaxKelp = totalKelpPixels;
+                  // Drone data is already in m², no conversion needed
+                  if (totalKelpM2 < droneMinKelp)
+                    droneMinKelp = totalKelpM2;
+                  if (totalKelpM2 > droneMaxKelp)
+                    droneMaxKelp = totalKelpM2;
                 }
               });
             }
@@ -1622,13 +1616,13 @@ const Map = ({
             if (droneMinKelp === Infinity) droneMinKelp = 0;
             if (droneMaxKelp === -Infinity) droneMaxKelp = 1;
 
-            // Store drone max for legend (in m²) and on map object for year changes
+            // Store drone max for legend and color scale (already in m²)
             if (setDroneMaxKelp) {
-              setDroneMaxKelp(droneMaxKelp * 900); // Convert back to m² for legend
+              setDroneMaxKelp(droneMaxKelp);
             }
-            map.current._droneMaxKelp = droneMaxKelp; // Store in pixels for color scale
+            map.current._droneMaxKelp = droneMaxKelp; // Store in m² for color scale
 
-            // Create color scale for drone data using pixel counts
+            // Create color scale for drone data using m² values
             const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
 
             // Add total kelp sum for current year as a property for visualization
@@ -1915,10 +1909,8 @@ const Map = ({
             map.current._sentinelMaxKelpValue = sentinelMaxKelpValue;
 
             // Pass sentinel max to parent for legend adjustment (convert to m²)
-            // Sentinel-2 pixels are 10m x 10m = 100 m²/pixel (not 900 like Landsat)
-            const SENTINEL_PIXEL_TO_M2 = 100;
             if (setSentinelMaxKelp) {
-              setSentinelMaxKelp(sentinelMaxKelpValue * SENTINEL_PIXEL_TO_M2);
+              setSentinelMaxKelp(sentinelMaxKelpValue * getPixelToM2('sentinel'));
             }
 
             // Create color steps for Sentinel
@@ -2022,8 +2014,7 @@ const Map = ({
                 // Show popup with hexagon info
                 const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
                 const kelpPixels = feature.properties[yearKey] || 0;
-                const SENTINEL_PIXEL_TO_M2 = 100; // Sentinel-2: 1 pixel = 10x10m = 100m²
-                const kelpValueM2 = Math.round(kelpPixels * SENTINEL_PIXEL_TO_M2);
+                const kelpValueM2 = Math.round(kelpPixels * getPixelToM2('sentinel'));
 
                 const popupContent = `
                   <div style="font-family: Arial, sans-serif; padding: 4px;">

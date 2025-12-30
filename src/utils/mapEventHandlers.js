@@ -1,4 +1,5 @@
 import mapboxgl from "mapbox-gl";
+import { getPixelToM2 } from "./colorScale";
 
 /**
  * Layer priority for interaction handling
@@ -69,7 +70,7 @@ export const createKelpPopupHTML = (config) => {
  * Calculate kelp data for popup display
  */
 export const calculateKelpData = (layerType, properties, currentYear) => {
-  if (layerType === "satellite") {
+  if (layerType === "satellite" || layerType === "sentinel") {
     const yearKey = `nKelp_Sum_${currentYear}`;
     const kelpCount = properties[yearKey];
 
@@ -78,7 +79,7 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
       return { totalKelp: 0, species: [], hasData: false };
     }
 
-    const areaM2 = kelpCount * 900; // Convert pixels to m²
+    const areaM2 = kelpCount * getPixelToM2(layerType); // Convert pixels to m²
     return { totalKelp: areaM2, species: [], hasData: true };
   }
 
