@@ -21,7 +21,8 @@ const LandsatTimeSeriesChart = ({
     // Extract time series data and convert pixels to m²
     const years = [];
     const values = [];
-    const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+    // Different pixel sizes: Landsat = 30x30m (900m²), Sentinel-2 = 10x10m (100m²)
+    const PIXEL_TO_M2 = dataType === "sentinel" ? 100 : 900;
 
     // Determine year range based on data type
     const yearRange = dataType === "sentinel"

@@ -2022,8 +2022,8 @@ const Map = ({
                 // Show popup with hexagon info
                 const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
                 const kelpPixels = feature.properties[yearKey] || 0;
-                const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-                const kelpValueM2 = Math.round(kelpPixels * PIXEL_TO_M2);
+                const SENTINEL_PIXEL_TO_M2 = 100; // Sentinel-2: 1 pixel = 10x10m = 100m²
+                const kelpValueM2 = Math.round(kelpPixels * SENTINEL_PIXEL_TO_M2);
 
                 const popupContent = `
                   <div style="font-family: Arial, sans-serif; padding: 4px;">
