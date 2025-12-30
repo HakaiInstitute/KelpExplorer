@@ -15,7 +15,8 @@ const Legend = ({
     switch (selectedDataSource) {
       case "drone":
       case "aco":
-        // For drone/ACO, show the actual max value (rounded to nice number)
+      case "sentinel":
+        // For drone/ACO/sentinel, show the actual max value (rounded to nice number)
         if (max > 100000) {
           return Math.ceil(max / 10000) * 10000; // Round up to nearest 10,000
         } else if (max > 10000) {
@@ -47,16 +48,17 @@ const Legend = ({
 
   const maxValue = getMaxValue();
   const showGreaterThan =
-    selectedDataSource === "satellite" && selectedAggregation === "hexagons"; // Only show ">" for satellite hexagons
+    selectedDataSource === "satellite" && selectedAggregation === "hexagons"; // Only show ">" for satellite hexagons (not sentinel)
 
   // Get appropriate middle value for legend
   const getMiddleValue = () => {
     if (
       selectedDataSource === "drone" ||
       selectedDataSource === "aco" ||
+      selectedDataSource === "sentinel" ||
       selectedAggregation === "regions"
     ) {
-      // For drone/ACO/regions, show value at 50% of the range
+      // For drone/ACO/sentinel/regions, show value at 50% of the range
       return Math.round(maxValue * 0.5);
     } else {
       // For satellite hexagons, use original calculation
@@ -137,7 +139,7 @@ const Legend = ({
                 height: 18,
                 // Create gradient with reversed Viridis (yellow to purple)
                 // For satellite hexagons: compact scale stopping at 20% of max (where it's mostly purple)
-                // For satellite regions/drone/ACO: full scale to actual max with appropriate transformation
+                // For satellite regions/drone/ACO/sentinel: full scale to actual max with appropriate transformation
                 background:
                   selectedDataSource === "satellite" &&
                   selectedAggregation === "hexagons"

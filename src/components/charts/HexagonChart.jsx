@@ -4,13 +4,15 @@ const HexagonChart = ({
   selectedHexagon,
   selectedYear,
   onTrendInfoChange,
+  dataType = "landsat",
 }) => {
   return (
     <LandsatTimeSeriesChart
       data={selectedHexagon}
       selectedYear={selectedYear}
       onTrendInfoChange={onTrendInfoChange}
-      gradientId="landsatGradient"
+      gradientId={dataType === "sentinel" ? "sentinelGradient" : "landsatGradient"}
+      dataType={dataType}
     />
   );
 };
