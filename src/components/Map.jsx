@@ -1915,9 +1915,10 @@ const Map = ({
             map.current._sentinelMaxKelpValue = sentinelMaxKelpValue;
 
             // Pass sentinel max to parent for legend adjustment (convert to m²)
-            const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+            // Sentinel-2 pixels are 10m x 10m = 100 m²/pixel (not 900 like Landsat)
+            const SENTINEL_PIXEL_TO_M2 = 100;
             if (setSentinelMaxKelp) {
-              setSentinelMaxKelp(sentinelMaxKelpValue * PIXEL_TO_M2);
+              setSentinelMaxKelp(sentinelMaxKelpValue * SENTINEL_PIXEL_TO_M2);
             }
 
             // Create color steps for Sentinel
