@@ -37,6 +37,7 @@ jobs:
           publish_dir: ./dist
           destination_dir: dev
           keep_files: true
+          force_orphan: true
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
           commit_message: 'deploy: Dev deployment from ${{ github.sha }}'
