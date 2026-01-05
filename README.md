@@ -41,7 +41,7 @@ The repository uses GitHub Actions for automated deployments:
 
 The `dev` branch is automatically deployed to a persistent development environment:
 
-- **Dev URL**: `https://dev.d3w08r4jky7ebf.amplifyapp.com`
+- **Dev URL**: [https://dev.d3w08r4jky7ebf.amplifyapp.com](https://dev.d3w08r4jky7ebf.amplifyapp.com)
 - **Trigger**: Push to `dev` branch
 - **Manual Trigger**: Available via Amplify UI
 
@@ -49,7 +49,7 @@ The `dev` branch is automatically deployed to a persistent development environme
 
 The `main` branch is automatically deployed to production:
 
-- **Production URL**: `https://kelpexplorer.hakai.org`
+- **Production URL**: [https://kelpexplorer.hakai.org](https://kelpexplorer.hakai.org)
 - **Trigger**: Push to `main` branch (typically via merging `dev` to `main`)
 - **Manual Trigger**: Available via Amplify UI
 
@@ -57,7 +57,7 @@ The `main` branch is automatically deployed to production:
 
 When you open a pull request against the `dev` or `main` branch, a preview deployment is automatically created:
 
-- **Preview URL**: `https://pr-<number>.d3w08r4jky7ebf.amplifyapp.com`
+- **Preview URL**: `https://pr-<number>.d3w08r4jky7ebf.amplifyapp.com` (links are posted in the in PR when built)
 - **Automatic Updates**: Preview rebuilds on every push to the PR
 - **Automatic Cleanup**: Preview is deleted when PR is closed/merged
 
