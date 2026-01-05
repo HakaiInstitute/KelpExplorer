@@ -1,4 +1,5 @@
 import mapboxgl from "mapbox-gl";
+import { getPixelToM2 } from "./colorScale";
 
 /**
  * Layer priority for interaction handling
@@ -14,7 +15,7 @@ const LAYER_PRIORITY = {
  * Generate popup HTML for kelp data
  */
 export const createKelpPopupHTML = (config) => {
-  const { layerType, properties, currentYear, totalKelp, species } = config;
+  const { layerType, properties, currentYear, totalKelp, species, hasData } = config;
 
   const layerStyles = {
     satellite: { bg: "#fff", color: "#08519c", title: "Kelp Coverage" },
@@ -23,6 +24,16 @@ export const createKelpPopupHTML = (config) => {
   };
 
   const style = layerStyles[layerType] || layerStyles.satellite;
+
+  // If no data exists for this year, show "Not surveyed" message
+  if (!hasData) {
+    return `
+      <div style="padding: 10px; background: ${style.bg};">
+        <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
+        <div style="font-size: 14px; color: #666;">Not surveyed in ${currentYear}</div>
+      </div>
+    `;
+  }
 
   if (layerType === "satellite") {
     const areaM2 = Math.round(totalKelp).toLocaleString();
@@ -38,28 +49,19 @@ export const createKelpPopupHTML = (config) => {
 
   // For drone and ACO layers with species breakdown
   const areaM2 = Math.round(totalKelp).toLocaleString();
-  const speciesBreakdown =
-    species.length > 0
-      ? `<div style="font-size: 12px; color: #666;">${species.join(
-          "<br>"
-        )}</div>`
-      : "";
+  // Only show species breakdown if total is > 0 when rounded
+  const showSpeciesBreakdown = Math.round(totalKelp) > 0 && species.length > 0;
+  const speciesBreakdown = showSpeciesBreakdown
+    ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>`
+    : "";
 
   return `
     <div style="padding: 10px; background: ${style.bg};">
-      <h4 style="margin: 0 0 8px 0; color: ${style.color};">${
-    style.title
-  } ${currentYear}</h4>
-      ${
-        totalKelp > 0
-          ? `
-        <div style="font-size: 18px; font-weight: bold; color: ${style.color}; margin-bottom: 4px;">
-          ${areaM2} m² total
-        </div>
-        ${speciesBreakdown}
-      `
-          : `<div style="font-size: 14px; color: #666;">Area not measured in ${currentYear}</div>`
-      }
+      <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
+      <div style="font-size: 18px; font-weight: bold; color: ${style.color}; margin-bottom: 4px;">
+        ${areaM2} m² total
+      </div>
+      ${speciesBreakdown}
     </div>
   `;
 };
@@ -68,30 +70,40 @@ export const createKelpPopupHTML = (config) => {
  * Calculate kelp data for popup display
  */
 export const calculateKelpData = (layerType, properties, currentYear) => {
-  if (layerType === "satellite") {
+  if (layerType === "satellite" || layerType === "sentinel") {
     const yearKey = `nKelp_Sum_${currentYear}`;
-    const kelpCount = properties[yearKey] || 0;
-    const areaM2 = kelpCount * 900; // Convert pixels to m²
-    return { totalKelp: areaM2, species: [] };
+    const kelpCount = properties[yearKey];
+
+    // Check if data exists (not null/undefined)
+    if (kelpCount === null || kelpCount === undefined) {
+      return { totalKelp: 0, species: [], hasData: false };
+    }
+
+    const areaM2 = kelpCount * getPixelToM2(layerType); // Convert pixels to m²
+    return { totalKelp: areaM2, species: [], hasData: true };
   }
 
   // For drone and ACO layers
   let totalKelp = 0;
   const species = [];
+  let hasData = false;
   const keys =
     layerType === "drone" ? ["Macro", "Nereo", "Mixed"] : ["Macro", "Nereo"];
 
   keys.forEach((speciesName) => {
     const key = `nKelp_Sum_${currentYear}_${speciesName}`;
-    if (properties[key] && properties[key] > 0) {
+    if (properties[key] !== null && properties[key] !== undefined) {
+      hasData = true;
       totalKelp += properties[key];
-      species.push(
-        `${speciesName}: ${Math.round(properties[key]).toLocaleString()} m²`
-      );
+      if (properties[key] > 0) {
+        species.push(
+          `${speciesName}: ${Math.round(properties[key]).toLocaleString()} m²`
+        );
+      }
     }
   });
 
-  return { totalKelp, species };
+  return { totalKelp, species, hasData };
 };
 
 /**
@@ -187,7 +199,7 @@ export const createLayerEventHandlers = (config) => {
       // Show popup
       const properties = feature.properties;
       const currentYear = selectedYearRef.current;
-      const { totalKelp, species } = calculateKelpData(
+      const { totalKelp, species, hasData } = calculateKelpData(
         layerType,
         properties,
         currentYear
@@ -199,6 +211,7 @@ export const createLayerEventHandlers = (config) => {
         currentYear,
         totalKelp,
         species,
+        hasData,
       });
 
       popup.setLngLat(e.lngLat).setHTML(html).addTo(map);

@@ -50,12 +50,16 @@ const LeftSidebar = ({
               }
 
               if (visibilityState.satellite) setSelectedDataSource("satellite");
+              else if (visibilityState.sentinel) setSelectedDataSource("sentinel");
               else if (visibilityState.drone) setSelectedDataSource("drone");
               else if (visibilityState.aco) setSelectedDataSource("aco");
 
               if (!visibilityState.satellite) {
                 setSelectedHexagon(null);
                 setSelectedRegion(null);
+              }
+              if (!visibilityState.sentinel) {
+                setSelectedHexagon(null);
               }
               if (!visibilityState.drone) {
                 setSelectedDronePolygon(null);

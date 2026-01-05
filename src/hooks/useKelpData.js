@@ -4,13 +4,14 @@ const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
 
 /**
  * Custom hook to load and process kelp data from GeoJSON files
- * @returns {Object} { kelpData, droneData, acoData, dfoRegionsData, parsedDroneData, parsedACOData, loading, error }
+ * @returns {Object} { kelpData, droneData, acoData, dfoRegionsData, sentinelData, parsedDroneData, parsedACOData, loading, error }
  */
 export const useKelpData = () => {
   const [kelpData, setKelpData] = useState(null);
   const [droneData, setDroneData] = useState(null);
   const [acoData, setAcoData] = useState(null);
   const [dfoRegionsData, setDfoRegionsData] = useState(null);
+  const [sentinelData, setSentinelData] = useState(null);
   const [parsedDroneData, setParsedDroneData] = useState([]);
   const [parsedACOData, setParsedACOData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -21,13 +22,13 @@ export const useKelpData = () => {
       try {
         setLoading(true);
 
-        // Load all four datasets in parallel
-        const [kelpResponse, droneResponse, acoResponse, dfoResponse] =
+        // Load all five datasets in parallel
+        const [kelpResponse, droneResponse, acoResponse, dfoResponse, sentinelResponse] =
           await Promise.all([
             fetch(
               `${
                 import.meta.env.BASE_URL
-              }Landsat_kelp_extent_HexagonsV5.geojson`
+              }Landsat_kelp_extent_HexagonsV5_NC_CC.geojson`
             ),
             fetch(
               `${
@@ -38,22 +39,27 @@ export const useKelpData = () => {
             fetch(
               `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`
             ),
+            fetch(
+              `${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1.json`
+            ),
           ]);
 
         if (
           !kelpResponse.ok ||
           !droneResponse.ok ||
           !acoResponse.ok ||
-          !dfoResponse.ok
+          !dfoResponse.ok ||
+          !sentinelResponse.ok
         ) {
           throw new Error("Failed to fetch one or more data files");
         }
 
-        const [kelpJson, droneJson, acoJson, dfoJson] = await Promise.all([
+        const [kelpJson, droneJson, acoJson, dfoJson, sentinelJson] = await Promise.all([
           kelpResponse.json(),
           droneResponse.json(),
           acoResponse.json(),
           dfoResponse.json(),
+          sentinelResponse.json(),
         ]);
 
         // Process kelp data - ensure features have IDs
@@ -148,10 +154,20 @@ export const useKelpData = () => {
           });
         }
 
+        // Process Sentinel data - ensure features have IDs
+        if (sentinelJson.features) {
+          sentinelJson.features.forEach((feature, index) => {
+            if (!feature.id) {
+              feature.id = index + 6000; // Offset to avoid conflicts
+            }
+          });
+        }
+
         setKelpData(kelpJson);
         setDroneData(droneJson);
         setAcoData(acoJson);
         setDfoRegionsData(dfoJson);
+        setSentinelData(sentinelJson);
         setParsedDroneData(droneDataByYearSite);
         setParsedACOData(acoDataByGrid);
         setLoading(false);
@@ -170,6 +186,7 @@ export const useKelpData = () => {
     droneData,
     acoData,
     dfoRegionsData,
+    sentinelData,
     parsedDroneData,
     parsedACOData,
     loading,

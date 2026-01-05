@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import { Box } from "@mui/material";
+import { getPixelToM2 } from "../../utils/colorScale";
 
 const LandsatTimeSeriesChart = ({
   data,
   selectedYear,
   onTrendInfoChange,
   gradientId = "landsatGradient",
+  dataType = "landsat",
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -20,10 +22,16 @@ const LandsatTimeSeriesChart = ({
     // Extract time series data and convert pixels to m²
     const years = [];
     const values = [];
-    const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
+    // Get conversion factor based on data type (Landsat = 900m²/pixel, Sentinel = 100m²/pixel)
+    const PIXEL_TO_M2 = getPixelToM2(dataType);
+
+    // Determine year range based on data type
+    const yearRange = dataType === "sentinel"
+      ? { start: 2020, end: 2024 }
+      : { start: 1985, end: 2023 };
 
     // Create complete year range, using 0 for missing data
-    for (let year = 1985; year <= 2023; year++) {
+    for (let year = yearRange.start; year <= yearRange.end; year++) {
       const key = `nKelp_Sum_${year}`;
       years.push(year);
       // Convert pixels to m² or use 0 if no data
@@ -89,7 +97,9 @@ const LandsatTimeSeriesChart = ({
       .range([height, 0]);
 
     // Add X axis - use same tick values as TimeSlider for alignment
-    const tickValues = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
+    const tickValues = dataType === "sentinel"
+      ? [2020, 2021, 2022, 2023, 2024]
+      : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
@@ -105,7 +115,7 @@ const LandsatTimeSeriesChart = ({
     svg.append("g").call(d3.axisLeft(yScale));
 
     // Add vertical line for selected year
-    if (selectedYear && selectedYear >= 1985 && selectedYear <= 2023) {
+    if (selectedYear && selectedYear >= yearRange.start && selectedYear <= yearRange.end) {
       svg
         .append("line")
         .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
@@ -241,7 +251,7 @@ const LandsatTimeSeriesChart = ({
     if (onTrendInfoChange) {
       onTrendInfoChange(newTrendInfo);
     }
-  }, [data, selectedYear, onTrendInfoChange, gradientId]);
+  }, [data, selectedYear, onTrendInfoChange, gradientId, dataType]);
 
   return (
     <Box>

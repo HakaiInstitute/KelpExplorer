@@ -24,6 +24,7 @@ function MapPage() {
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const [regionMaxKelp, setRegionMaxKelp] = useState(0); // Add region max
+  const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
   const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
   const mapRef = useRef(null);
@@ -38,6 +39,8 @@ function MapPage() {
         return { min: 0, max: droneMaxKelp };
       case "aco":
         return { min: 0, max: acoMaxKelp };
+      case "sentinel":
+        return { min: 0, max: sentinelMaxKelp };
       case "satellite":
       default:
         // For satellite, use region max if regions aggregation is selected
@@ -128,6 +131,7 @@ function MapPage() {
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
         setRegionMaxKelp={setRegionMaxKelp}
+        setSentinelMaxKelp={setSentinelMaxKelp}
         setCurrentZoom={setCurrentZoom}
         setSelectedAggregation={setSelectedAggregation}
       />

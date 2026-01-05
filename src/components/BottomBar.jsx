@@ -351,6 +351,8 @@ const BottomBar = ({
           >
             {sidebarType === "hexagon"
               ? "Landsat satellite data"
+              : sidebarType === "sentinel"
+              ? "Sentinel-2 satellite data"
               : sidebarType === "aco"
               ? "Airplane Survey Data"
               : sidebarType === "region"
@@ -428,7 +430,7 @@ const BottomBar = ({
 
           {!showLandsatComparison &&
             !showACOLandsatComparison &&
-            (sidebarType === "hexagon" || sidebarType === "region") && (
+            (sidebarType === "hexagon" || sidebarType === "sentinel" || sidebarType === "region") && (
               <Box
                 sx={{
                   display: "flex",
@@ -502,6 +504,14 @@ const BottomBar = ({
                 selectedHexagon={selectedHexagon}
                 selectedYear={selectedYear}
                 onTrendInfoChange={setHexagonTrendInfo}
+              />
+            )}
+            {sidebarType === "sentinel" && selectedHexagon && (
+              <HexagonChart
+                selectedHexagon={selectedHexagon}
+                selectedYear={selectedYear}
+                onTrendInfoChange={setHexagonTrendInfo}
+                dataType="sentinel"
               />
             )}
             {sidebarType === "region" && selectedRegion && (
