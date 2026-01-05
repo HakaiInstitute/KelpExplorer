@@ -353,13 +353,6 @@ const Map = ({
           satelliteVisible
         );
       }
-      if (mapInstance.getLayer("kelp-hexagons-outline")) {
-        mapInstance.setLayoutProperty(
-          "kelp-hexagons-outline",
-          "visibility",
-          satelliteVisible
-        );
-      }
       if (mapInstance.getLayer("kelp-hexagons-selected")) {
         mapInstance.setLayoutProperty(
           "kelp-hexagons-selected",
@@ -397,13 +390,6 @@ const Map = ({
       if (mapInstance.getLayer("aco-hexagons-fill")) {
         mapInstance.setLayoutProperty(
           "aco-hexagons-fill",
-          "visibility",
-          acoVisible
-        );
-      }
-      if (mapInstance.getLayer("aco-hexagons-outline")) {
-        mapInstance.setLayoutProperty(
-          "aco-hexagons-outline",
           "visibility",
           acoVisible
         );
@@ -455,13 +441,6 @@ const Map = ({
           sentinelVisible
         );
       }
-      if (mapInstance.getLayer("sentinel-hexagons-outline")) {
-        mapInstance.setLayoutProperty(
-          "sentinel-hexagons-outline",
-          "visibility",
-          sentinelVisible
-        );
-      }
       if (mapInstance.getLayer("sentinel-hexagons-selected")) {
         mapInstance.setLayoutProperty(
           "sentinel-hexagons-selected",
@@ -488,9 +467,6 @@ const Map = ({
       const hexVisible = showHexagons && layerVisibility.satellite ? "visible" : "none";
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
         mapInstance.setLayoutProperty("kelp-hexagons-fill", "visibility", hexVisible);
-      }
-      if (mapInstance.getLayer("kelp-hexagons-outline")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-outline", "visibility", hexVisible);
       }
       if (mapInstance.getLayer("kelp-hexagons-selected")) {
         mapInstance.setLayoutProperty("kelp-hexagons-selected", "visibility", hexVisible);
@@ -1039,17 +1015,6 @@ const Map = ({
             },
           });
 
-          // Add an outline layer for the hexagons
-          map.current.addLayer({
-            id: "kelp-hexagons-outline",
-            type: "line",
-            source: "kelp-hexagons",
-            paint: {
-              "line-color": "#000000",
-              "line-width": 1,
-              "line-opacity": 0.3,
-            },
-          });
 
           // Add a highlight layer for selected hexagons
           map.current.addLayer({
@@ -1403,20 +1368,6 @@ const Map = ({
               },
             });
 
-            // Add an outline layer for the ACO hexagons
-            map.current.addLayer({
-              id: "aco-hexagons-outline",
-              type: "line",
-              source: "aco-hexagons",
-              paint: {
-                "line-color": "#8b4789",
-                "line-width": 1.2,
-                "line-opacity": 1,
-              },
-              layout: {
-                visibility: "none", // Start hidden
-              },
-            });
 
             // Add a highlight layer for selected ACO hexagons
             map.current.addLayer({
@@ -1943,20 +1894,6 @@ const Map = ({
               },
             });
 
-            // Add outline layer
-            map.current.addLayer({
-              id: "sentinel-hexagons-outline",
-              type: "line",
-              source: "sentinel-hexagons",
-              paint: {
-                "line-color": "#000000",
-                "line-width": 1,
-                "line-opacity": 0.3,
-              },
-              layout: {
-                visibility: "none", // Start hidden
-              },
-            });
 
             // Add selected highlight layer
             map.current.addLayer({
