@@ -523,7 +523,12 @@ const BottomBar = ({
                       <Typography
                         variant="caption"
                         sx={{
-                          color: "#ef4444",
+                          color: (sidebarType === "hexagon"
+                            ? hexagonTrendInfo.slope
+                            : regionTrendInfo.slope
+                          ) > 0
+                            ? "#22c55e"
+                            : "#ef4444",
                           fontWeight: 600,
                           fontSize: "0.75rem",
                         }}
