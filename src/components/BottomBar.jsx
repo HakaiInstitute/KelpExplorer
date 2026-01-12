@@ -434,66 +434,158 @@ const BottomBar = ({
               <Box
                 sx={{
                   display: "flex",
-                  justifyContent: "space-between",
+                  justifyContent: "flex-end",
                   alignItems: "center",
                   mb: 1,
                 }}
               >
-                {/* <Box>
-                  <Typography
-                    variant="subtitle1"
-                    sx={{
-                      color: "text.primary",
-                      fontWeight: 500,
-                      fontSize: "0.95rem",
-                    }}
-                  >
-                    Annual Kelp Coverage
-                  </Typography>
-                </Box> */}
                 {(sidebarType === "hexagon"
                   ? hexagonTrendInfo
-                  : regionTrendInfo) && (
-                  <Chip
-                    icon={
-                      (sidebarType === "hexagon"
-                        ? hexagonTrendInfo
-                        : regionTrendInfo
-                      ).trend === "Increasing" ? (
-                        <TrendingUpIcon fontSize="small" />
-                      ) : (sidebarType === "hexagon"
-                          ? hexagonTrendInfo
-                          : regionTrendInfo
-                        ).trend === "Decreasing" ? (
-                        <TrendingDownIcon fontSize="small" />
-                      ) : (
-                        <TrendingFlatIcon fontSize="small" />
-                      )
-                    }
-                    label={
-                      (sidebarType === "hexagon"
-                        ? hexagonTrendInfo
-                        : regionTrendInfo
-                      ).trend
-                    }
-                    size="small"
+                  : regionTrendInfo) && (sidebarType === "hexagon"
+                    ? hexagonTrendInfo.isSignificant
+                    : regionTrendInfo.isSignificant) && (
+                  <Box
                     sx={{
-                      bgcolor:
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      px: 1.5,
+                      py: 0.75,
+                    }}
+                  >
+                    {/* Dashed line legend */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.5,
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: 24,
+                          height: 0,
+                          borderTop: "2px dashed #ef4444",
+                        }}
+                      />
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#6b7280",
+                          fontSize: "0.7rem",
+                        }}
+                      >
+                        Trend
+                      </Typography>
+                    </Box>
+
+                    <Divider orientation="vertical" flexItem />
+
+                    {/* Statistics */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                      }}
+                    >
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#374151",
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        R² = {(sidebarType === "hexagon"
+                          ? hexagonTrendInfo.rSquared
+                          : regionTrendInfo.rSquared
+                        ).toFixed(3)}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#374151",
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        p {(sidebarType === "hexagon"
+                          ? hexagonTrendInfo.pValue
+                          : regionTrendInfo.pValue
+                        ) < 0.001
+                          ? "< 0.001"
+                          : (sidebarType === "hexagon"
+                              ? hexagonTrendInfo.pValue
+                              : regionTrendInfo.pValue
+                            ) < 0.01
+                          ? "< 0.01"
+                          : "< 0.05"}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#ef4444",
+                          fontWeight: 600,
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        {(sidebarType === "hexagon"
+                          ? hexagonTrendInfo.slope
+                          : regionTrendInfo.slope
+                        ) > 0
+                          ? "+"
+                          : ""}
+                        {(sidebarType === "hexagon"
+                          ? hexagonTrendInfo.slope
+                          : regionTrendInfo.slope
+                        ).toFixed(1)}{" "}
+                        m²/yr
+                      </Typography>
+                    </Box>
+
+                    <Divider orientation="vertical" flexItem />
+
+                    {/* Trend chip */}
+                    <Chip
+                      icon={
                         (sidebarType === "hexagon"
                           ? hexagonTrendInfo
                           : regionTrendInfo
-                        ).trend === "Increasing"
-                          ? "#22c55e"
-                          : (sidebarType === "hexagon"
-                              ? hexagonTrendInfo
-                              : regionTrendInfo
-                            ).trend === "Decreasing"
-                          ? "#ef4444"
-                          : "#6b7280",
-                      color: "white",
-                      "& .MuiChip-icon": { color: "white" },
-                    }}
-                  />
+                        ).trend === "Increasing" ? (
+                          <TrendingUpIcon fontSize="small" />
+                        ) : (sidebarType === "hexagon"
+                            ? hexagonTrendInfo
+                            : regionTrendInfo
+                          ).trend === "Decreasing" ? (
+                          <TrendingDownIcon fontSize="small" />
+                        ) : (
+                          <TrendingFlatIcon fontSize="small" />
+                        )
+                      }
+                      label={
+                        (sidebarType === "hexagon"
+                          ? hexagonTrendInfo
+                          : regionTrendInfo
+                        ).trend
+                      }
+                      size="small"
+                      sx={{
+                        bgcolor:
+                          (sidebarType === "hexagon"
+                            ? hexagonTrendInfo
+                            : regionTrendInfo
+                          ).trend === "Increasing"
+                            ? "#22c55e"
+                            : (sidebarType === "hexagon"
+                                ? hexagonTrendInfo
+                                : regionTrendInfo
+                              ).trend === "Decreasing"
+                            ? "#ef4444"
+                            : "#6b7280",
+                        color: "white",
+                        "& .MuiChip-icon": { color: "white" },
+                      }}
+                    />
+                  </Box>
                 )}
               </Box>
             )}
