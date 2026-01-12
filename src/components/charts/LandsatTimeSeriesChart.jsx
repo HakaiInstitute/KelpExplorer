@@ -22,6 +22,7 @@ const LandsatTimeSeriesChart = ({
     // Extract time series data and convert pixels to m²
     const years = [];
     const values = [];
+    const hasData = []; // Track which years have actual data vs missing
     // Get conversion factor based on data type (Landsat = 900m²/pixel, Sentinel = 100m²/pixel)
     const PIXEL_TO_M2 = getPixelToM2(dataType);
 
@@ -30,22 +31,38 @@ const LandsatTimeSeriesChart = ({
       ? { start: 2020, end: 2024 }
       : { start: 1985, end: 2023 };
 
-    // Create complete year range, using 0 for missing data
+    // Create complete year range, tracking missing data
     for (let year = yearRange.start; year <= yearRange.end; year++) {
       const key = `nKelp_Sum_${year}`;
       years.push(year);
-      // Convert pixels to m² or use 0 if no data
-      values.push(
-        data[key] !== undefined
-          ? data[key] * PIXEL_TO_M2
-          : 0
-      );
+      if (data[key] !== undefined) {
+        values.push(data[key] * PIXEL_TO_M2);
+        hasData.push(true);
+      } else {
+        values.push(null); // Use null for missing data
+        hasData.push(false);
+      }
     }
 
-    // Calculate linear regression using only years with data (non-zero values)
+    // Fill missing values with the next available value (looking forward)
+    const displayValues = values.map((val, i) => {
+      if (val === null) {
+        // Find next non-null value
+        for (let j = i + 1; j < values.length; j++) {
+          if (values[j] !== null) {
+            return values[j];
+          }
+        }
+        // If no future value, use 0
+        return 0;
+      }
+      return val;
+    });
+
+    // Calculate linear regression using only years with data (non-zero, non-null values)
     const dataPoints = years
       .map((year, i) => ({ year, value: values[i] }))
-      .filter((d) => d.value > 0);
+      .filter((d) => d.value !== null && d.value > 0);
 
     let slope = 0;
     let intercept = 0;
@@ -145,7 +162,7 @@ const LandsatTimeSeriesChart = ({
 
     const yScale = d3
       .scaleLinear()
-      .domain([0, d3.max(values) * 1.1]) // Add 10% padding at top for year label
+      .domain([0, d3.max(displayValues) * 1.1]) // Add 10% padding at top for year label
       .nice()
       .range([height, 0]);
 
@@ -228,7 +245,7 @@ const LandsatTimeSeriesChart = ({
     // Add bars
     svg
       .selectAll(".bar")
-      .data(values)
+      .data(displayValues)
       .enter()
       .append("rect")
       .attr("class", "bar")
@@ -236,13 +253,13 @@ const LandsatTimeSeriesChart = ({
       .attr("y", (d) => yScale(d))
       .attr("width", xScale.bandwidth())
       .attr("height", (d) => height - yScale(d))
-      .attr("fill", `url(#${gradientId})`)
-      .attr("opacity", 0.8)
+      .attr("fill", (d, i) => hasData[i] ? `url(#${gradientId})` : "#d1d5db")
+      .attr("opacity", (d, i) => hasData[i] ? 0.8 : 0.5)
       .on("mouseover", function (event, d) {
         // Highlight bar on hover
         d3.select(this).attr("opacity", 1);
 
-        const i = values.indexOf(d);
+        const i = displayValues.indexOf(d);
         const tooltip = d3
           .select("body")
           .append("div")
@@ -259,15 +276,19 @@ const LandsatTimeSeriesChart = ({
 
         tooltip.transition().duration(200).style("opacity", 0.9);
 
+        const actualValue = values[i];
         tooltip
           .html(
-            `Year: ${years[i]}<br/>Area: ${Math.round(d).toLocaleString()} m²`
+            actualValue !== null
+              ? `Year: ${years[i]}<br/>Area: ${Math.round(actualValue).toLocaleString()} m²`
+              : `Year: ${years[i]}<br/>No data available`
           )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
       })
-      .on("mouseout", function () {
-        d3.select(this).attr("opacity", 0.8);
+      .on("mouseout", function (event, d) {
+        const i = displayValues.indexOf(d);
+        d3.select(this).attr("opacity", hasData[i] ? 0.8 : 0.5);
         d3.selectAll(".d3-tooltip").remove();
       });
 
@@ -289,7 +310,9 @@ const LandsatTimeSeriesChart = ({
         .attr("opacity", 0.7);
     }
 
+
     // Set trend info
+    const hasMissingData = hasData.some(d => !d);
     const trendText =
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const changePerYear = Math.abs(slope).toFixed(1);
@@ -300,6 +323,7 @@ const LandsatTimeSeriesChart = ({
       rSquared: rSquared,
       pValue: pValue,
       isSignificant: isSignificant,
+      hasMissingData: hasMissingData,
     };
     setTrendInfo(newTrendInfo);
 

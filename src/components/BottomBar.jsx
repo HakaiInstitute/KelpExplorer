@@ -434,11 +434,45 @@ const BottomBar = ({
               <Box
                 sx={{
                   display: "flex",
-                  justifyContent: "flex-end",
+                  justifyContent: "space-between",
                   alignItems: "center",
                   mb: 1,
                 }}
               >
+                {/* No data legend - left side */}
+                {(sidebarType === "hexagon"
+                  ? hexagonTrendInfo
+                  : regionTrendInfo) && (sidebarType === "hexagon"
+                    ? hexagonTrendInfo.hasMissingData
+                    : regionTrendInfo.hasMissingData) && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.5,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 12,
+                        height: 12,
+                        bgcolor: "#d1d5db",
+                        opacity: 0.5,
+                      }}
+                    />
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "#6b7280",
+                        fontSize: "0.7rem",
+                      }}
+                    >
+                      No data
+                    </Typography>
+                  </Box>
+                )}
+
+                {/* Trend info - right side */}
                 {(sidebarType === "hexagon"
                   ? hexagonTrendInfo
                   : regionTrendInfo) && (sidebarType === "hexagon"

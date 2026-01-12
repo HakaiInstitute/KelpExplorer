@@ -61,7 +61,11 @@ const Map = ({
   // Debug: Log when DFO data is loaded
   useEffect(() => {
     if (dfoRegionsData) {
-      console.log("DFO regions data loaded:", dfoRegionsData.features?.length, "features");
+      console.log(
+        "DFO regions data loaded:",
+        dfoRegionsData.features?.length,
+        "features"
+      );
     }
   }, [dfoRegionsData]);
 
@@ -192,7 +196,10 @@ const Map = ({
     ]);
 
     // Update Sentinel layer if it exists (years 2020-2024 only)
-    if (map.current.getLayer("sentinel-hexagons-fill") && map.current._sentinelMaxKelpValue) {
+    if (
+      map.current.getLayer("sentinel-hexagons-fill") &&
+      map.current._sentinelMaxKelpValue
+    ) {
       const sentinelMaxKelp = map.current._sentinelMaxKelpValue;
       const sentinelColorSteps = createColorSteps(sentinelMaxKelp, "sentinel");
 
@@ -213,7 +220,10 @@ const Map = ({
     }
 
     // Update DFO regions layer if it exists
-    if (map.current.getLayer("dfo-regions-fill") && map.current._dfoMaxKelpValue) {
+    if (
+      map.current.getLayer("dfo-regions-fill") &&
+      map.current._dfoMaxKelpValue
+    ) {
       const dfoMaxKelp = map.current._dfoMaxKelpValue;
       const dfoColorSteps = createColorSteps(dfoMaxKelp, "regions");
 
@@ -232,7 +242,6 @@ const Map = ({
         0.6, // Normal (includes 0)
       ]);
     }
-
   }, [selectedYear, isDataLoaded]);
 
   // Update ACO and Drone layers when year changes
@@ -464,35 +473,59 @@ const Map = ({
       const showRegions = aggregationType === "regions";
 
       // Toggle hexagon layers (only for satellite - shown when hexagons selected AND satellite visible)
-      const hexVisible = showHexagons && layerVisibility.satellite ? "visible" : "none";
+      const hexVisible =
+        showHexagons && layerVisibility.satellite ? "visible" : "none";
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-fill", "visibility", hexVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-fill",
+          "visibility",
+          hexVisible
+        );
       }
       if (mapInstance.getLayer("kelp-hexagons-selected")) {
-        mapInstance.setLayoutProperty("kelp-hexagons-selected", "visibility", hexVisible);
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-selected",
+          "visibility",
+          hexVisible
+        );
       }
 
       // Toggle DFO regions layers (shown when regions selected AND satellite visible)
-      const regionsVisible = showRegions && layerVisibility.satellite ? "visible" : "none";
+      const regionsVisible =
+        showRegions && layerVisibility.satellite ? "visible" : "none";
       const hasDfoLayer = mapInstance.getLayer("dfo-regions-fill");
 
       console.log(`Aggregation type: ${aggregationType}`);
-      console.log(`Show regions: ${showRegions}, Satellite visible: ${layerVisibility.satellite}`);
+      console.log(
+        `Show regions: ${showRegions}, Satellite visible: ${layerVisibility.satellite}`
+      );
       console.log(`Regions visibility: ${regionsVisible}`);
       console.log(`Has DFO layer: ${!!hasDfoLayer}`);
 
       if (hasDfoLayer) {
-        mapInstance.setLayoutProperty("dfo-regions-fill", "visibility", regionsVisible);
+        mapInstance.setLayoutProperty(
+          "dfo-regions-fill",
+          "visibility",
+          regionsVisible
+        );
         console.log("Set dfo-regions-fill visibility to:", regionsVisible);
       } else {
         console.warn("dfo-regions-fill layer not found!");
       }
 
       if (mapInstance.getLayer("dfo-regions-outline")) {
-        mapInstance.setLayoutProperty("dfo-regions-outline", "visibility", regionsVisible);
+        mapInstance.setLayoutProperty(
+          "dfo-regions-outline",
+          "visibility",
+          regionsVisible
+        );
       }
       if (mapInstance.getLayer("dfo-regions-selected")) {
-        mapInstance.setLayoutProperty("dfo-regions-selected", "visibility", regionsVisible);
+        mapInstance.setLayoutProperty(
+          "dfo-regions-selected",
+          "visibility",
+          regionsVisible
+        );
       }
     } catch (error) {
       console.error("Error updating aggregation visibility:", error);
@@ -529,7 +562,14 @@ const Map = ({
 
   // Setup layers when both map and data are ready
   useEffect(() => {
-    if (!map.current || !kelpData || !droneData || !acoData || !sentinelData || dataLoading) {
+    if (
+      !map.current ||
+      !kelpData ||
+      !droneData ||
+      !acoData ||
+      !sentinelData ||
+      dataLoading
+    ) {
       return;
     }
 
@@ -593,7 +633,7 @@ const Map = ({
         // Convert pixel values to m² for consistency
         setKelpStats({
           min: 0, // Always start from 0 for clarity
-          max: Math.round(overallMaxKelpValue * getPixelToM2('satellite')),
+          max: Math.round(overallMaxKelpValue * getPixelToM2("satellite")),
         });
 
         // Trigger the rest of the setup by firing the dataready event
@@ -641,7 +681,11 @@ const Map = ({
       return;
     }
 
-    console.log("Setting up DFO regions layers with", dfoRegionsData.features.length, "features");
+    console.log(
+      "Setting up DFO regions layers with",
+      dfoRegionsData.features.length,
+      "features"
+    );
 
     try {
       const displayYearKey = `nKelp_Sum_${selectedYear}`;
@@ -671,7 +715,7 @@ const Map = ({
 
       // Pass region max to parent for legend adjustment (convert to m²)
       if (setRegionMaxKelp) {
-        setRegionMaxKelp(dfoMaxKelpValue * getPixelToM2('regions'));
+        setRegionMaxKelp(dfoMaxKelpValue * getPixelToM2("regions"));
       }
 
       // Create color steps for DFO regions (use 'regions' type for gentler color distribution)
@@ -782,7 +826,9 @@ const Map = ({
             const props = feature.properties;
             const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
             const kelpPixels = props[yearKey] || 0;
-            const kelpValueM2 = Math.round(kelpPixels * getPixelToM2('regions'));
+            const kelpValueM2 = Math.round(
+              kelpPixels * getPixelToM2("regions")
+            );
             const percentMapped = props.percentMapped || 0;
             const mgmtAreaId = props.MGMT_A_ID || "Unknown";
 
@@ -852,7 +898,6 @@ const Map = ({
 
       // Set up handlers after a brief delay to ensure map is ready
       setTimeout(setupDFOHandlers, 100);
-
     } catch (error) {
       console.error("Error setting up DFO regions layers:", error);
     }
@@ -881,7 +926,7 @@ const Map = ({
         try {
           map.current = new mapboxgl.Map({
             container: mapContainer.current,
-            style: "mapbox://styles/mapbox/light-v11",
+            style: "mapbox://styles/hakai/ckwpei0yq08cj15nthgd4ql45",
             center: [-128.5, 50.8],
             zoom: 10,
             attributionControl: false,
@@ -1014,7 +1059,6 @@ const Map = ({
               ],
             },
           });
-
 
           // Add a highlight layer for selected hexagons
           map.current.addLayer({
@@ -1161,9 +1205,15 @@ const Map = ({
                 selectedHexId = null;
               }
 
-              if (map.current._selectedSentinelId !== null && map.current._selectedSentinelId !== undefined) {
+              if (
+                map.current._selectedSentinelId !== null &&
+                map.current._selectedSentinelId !== undefined
+              ) {
                 map.current.setFeatureState(
-                  { source: "sentinel-hexagons", id: map.current._selectedSentinelId },
+                  {
+                    source: "sentinel-hexagons",
+                    id: map.current._selectedSentinelId,
+                  },
                   { selected: false }
                 );
                 map.current._selectedSentinelId = null;
@@ -1302,10 +1352,8 @@ const Map = ({
 
                 if (totalKelpM2 > 0) {
                   // ACO data is already in m², no conversion needed
-                  if (totalKelpM2 < acoMinKelp)
-                    acoMinKelp = totalKelpM2;
-                  if (totalKelpM2 > acoMaxKelp)
-                    acoMaxKelp = totalKelpM2;
+                  if (totalKelpM2 < acoMinKelp) acoMinKelp = totalKelpM2;
+                  if (totalKelpM2 > acoMaxKelp) acoMaxKelp = totalKelpM2;
                 }
               });
             }
@@ -1358,7 +1406,11 @@ const Map = ({
                 ],
                 "fill-opacity": [
                   "case",
-                  ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
+                  [
+                    "<",
+                    ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+                    0,
+                  ], // If null (coalesced to -1)
                   0, // Fully transparent
                   0.7, // Normal opacity (includes 0)
                 ],
@@ -1367,7 +1419,6 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-
 
             // Add a highlight layer for selected ACO hexagons
             map.current.addLayer({
@@ -1555,10 +1606,8 @@ const Map = ({
 
                 if (totalKelpM2 > 0) {
                   // Drone data is already in m², no conversion needed
-                  if (totalKelpM2 < droneMinKelp)
-                    droneMinKelp = totalKelpM2;
-                  if (totalKelpM2 > droneMaxKelp)
-                    droneMaxKelp = totalKelpM2;
+                  if (totalKelpM2 < droneMinKelp) droneMinKelp = totalKelpM2;
+                  if (totalKelpM2 > droneMaxKelp) droneMaxKelp = totalKelpM2;
                 }
               });
             }
@@ -1612,7 +1661,11 @@ const Map = ({
                 ],
                 "fill-opacity": [
                   "case",
-                  ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
+                  [
+                    "<",
+                    ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+                    0,
+                  ], // If null (coalesced to -1)
                   0, // Fully transparent
                   0.7, // Normal opacity (includes 0)
                 ],
@@ -1675,7 +1728,11 @@ const Map = ({
               "fill-opacity",
               [
                 "case",
-                ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
+                [
+                  "<",
+                  ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+                  0,
+                ], // If null (coalesced to -1)
                 0, // Keep transparent
                 ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
                 0.85, // Brighter on hover
@@ -1861,11 +1918,16 @@ const Map = ({
 
             // Pass sentinel max to parent for legend adjustment (convert to m²)
             if (setSentinelMaxKelp) {
-              setSentinelMaxKelp(sentinelMaxKelpValue * getPixelToM2('sentinel'));
+              setSentinelMaxKelp(
+                sentinelMaxKelpValue * getPixelToM2("sentinel")
+              );
             }
 
             // Create color steps for Sentinel
-            const sentinelColorSteps = createColorSteps(sentinelMaxKelpValue, "sentinel");
+            const sentinelColorSteps = createColorSteps(
+              sentinelMaxKelpValue,
+              "sentinel"
+            );
 
             const displayYearKey = `nKelp_Sum_${selectedYear}`;
 
@@ -1893,7 +1955,6 @@ const Map = ({
                 visibility: "none", // Start hidden
               },
             });
-
 
             // Add selected highlight layer
             map.current.addLayer({
@@ -1951,7 +2012,9 @@ const Map = ({
                 // Show popup with hexagon info
                 const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
                 const kelpPixels = feature.properties[yearKey] || 0;
-                const kelpValueM2 = Math.round(kelpPixels * getPixelToM2('sentinel'));
+                const kelpValueM2 = Math.round(
+                  kelpPixels * getPixelToM2("sentinel")
+                );
 
                 const popupContent = `
                   <div style="font-family: Arial, sans-serif; padding: 4px;">
@@ -2002,7 +2065,10 @@ const Map = ({
                 // Update the selected state for highlighting
                 if (map.current._selectedSentinelId !== undefined) {
                   map.current.setFeatureState(
-                    { source: "sentinel-hexagons", id: map.current._selectedSentinelId },
+                    {
+                      source: "sentinel-hexagons",
+                      id: map.current._selectedSentinelId,
+                    },
                     { selected: false }
                   );
                 }
@@ -2014,10 +2080,13 @@ const Map = ({
                 );
               }
             });
-
           } catch (error) {
             console.error("Error loading Sentinel data:", error);
-            console.error("Sentinel error details:", error.message, error.stack);
+            console.error(
+              "Sentinel error details:",
+              error.message,
+              error.stack
+            );
             // Don't set error state as this is optional data
           }
         } catch (error) {
