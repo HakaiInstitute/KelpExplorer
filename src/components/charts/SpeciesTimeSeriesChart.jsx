@@ -4,12 +4,14 @@ import { Box, Typography, Chip } from "@mui/material";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
+import { getKelpColor } from "../../utils/colorScale";
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
   selectedYear,
   dataSource = "drone", // "drone" or "aco"
   noDataMessage = "No data available",
+  layerMaxKelp = null,
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -115,13 +117,19 @@ const SpeciesTimeSeriesChart = ({
       .nice()
       .range([height, 0]);
 
-    // Color scale for species
-    const colorScale = d3
-      .scaleOrdinal()
-      .domain(speciesList)
-      .range(dataSource === "aco"
-        ? ["#3b82f6", "#f59e0b", "#ec4899", "#10b981"]
-        : ["#3b82f6", "#f59e0b", "#10b981"]);
+    // Determine dataType for color scale
+    const colorDataType = dataSource === "aco" ? "aco" : "drone";
+
+    // Use the layer-wide max kelp value (in m²) for color scaling
+    // This matches how the map colors hexagons - using the max across the entire layer
+    const maxKelpValue = layerMaxKelp || 1;
+
+    // Color function for species bars - use kelp color scale
+    const getSpeciesBarColor = (species, value) => {
+      if (value === 0) return "#d1d5db";
+      // Use the value relative to layer max for color calculation
+      return getKelpColor(value, maxKelpValue, colorDataType);
+    };
 
     // Stack the data
     const stack = d3
@@ -169,10 +177,9 @@ const SpeciesTimeSeriesChart = ({
       .data(stackedData)
       .enter()
       .append("g")
-      .attr("class", "species-group")
-      .attr("fill", (d) => colorScale(d.key));
+      .attr("class", "species-group");
 
-    // Add bars
+    // Add bars with colors from kelp color scale
     groups
       .selectAll("rect")
       .data((d) => d)
@@ -182,6 +189,11 @@ const SpeciesTimeSeriesChart = ({
       .attr("y", (d) => yScale(d[1]))
       .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
       .attr("width", xScale.bandwidth())
+      .attr("fill", function(d) {
+        const species = d3.select(this.parentNode).datum().key;
+        const value = d.data[species];
+        return getSpeciesBarColor(species, value);
+      })
       .on("mouseover", function (event, d) {
         // Remove any existing tooltips first
         d3.selectAll(".d3-tooltip").remove();
@@ -286,15 +298,25 @@ const SpeciesTimeSeriesChart = ({
     return "#6b7280";
   };
 
-  // Color scale for species legend
+  // Color scale for species legend - use average kelp color for each species
   const getSpeciesColor = (sp) => {
-    const colorScale = d3
-      .scaleOrdinal()
-      .domain(species)
-      .range(dataSource === "aco"
-        ? ["#3b82f6", "#f59e0b", "#ec4899", "#10b981"]
-        : ["#3b82f6", "#f59e0b", "#10b981"]);
-    return colorScale(sp);
+    if (!data || data.length === 0) return "#d1d5db";
+
+    // Get all values for this species
+    const speciesData = data.filter((d) => d.species === sp);
+    if (speciesData.length === 0) return "#d1d5db";
+
+    // Calculate average value for this species
+    const avgValue = speciesData.reduce((sum, d) => sum + (d.avg_area || 0), 0) / speciesData.length;
+
+    // Use the layer-wide max kelp value for color scaling
+    const maxValue = layerMaxKelp || 1;
+
+    // Determine dataType for color scale
+    const colorDataType = dataSource === "aco" ? "aco" : "drone";
+
+    // Return color based on average value
+    return getKelpColor(avgValue, maxValue, colorDataType);
   };
 
   return (

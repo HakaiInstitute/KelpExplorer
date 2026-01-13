@@ -4,6 +4,7 @@ const DroneChart = ({
   selectedDronePolygon,
   droneKelpData,
   selectedYear,
+  layerMaxKelp,
 }) => {
   if (!selectedDronePolygon || !droneKelpData) return null;
 
@@ -29,6 +30,7 @@ const DroneChart = ({
       selectedYear={selectedYear}
       dataSource="drone"
       noDataMessage="No data available for this site"
+      layerMaxKelp={layerMaxKelp}
     />
   );
 };

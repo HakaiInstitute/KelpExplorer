@@ -95,6 +95,11 @@ function MapPage() {
         setShowSidebar={setShowSidebar}
         mapRef={mapRef}
         selectedYear={selectedYear}
+        overallMaxKelp={overallMaxKelp}
+        droneMaxKelp={droneMaxKelp}
+        acoMaxKelp={acoMaxKelp}
+        regionMaxKelp={regionMaxKelp}
+        sentinelMaxKelp={sentinelMaxKelp}
       />
 
       {/* Time Slider */}
