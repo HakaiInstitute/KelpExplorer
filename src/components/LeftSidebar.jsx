@@ -50,7 +50,8 @@ const LeftSidebar = ({
               }
 
               if (visibilityState.satellite) setSelectedDataSource("satellite");
-              else if (visibilityState.sentinel) setSelectedDataSource("sentinel");
+              else if (visibilityState.sentinel)
+                setSelectedDataSource("sentinel");
               else if (visibilityState.drone) setSelectedDataSource("drone");
               else if (visibilityState.aco) setSelectedDataSource("aco");
 
@@ -98,7 +99,7 @@ const LeftSidebar = ({
           />
 
           {/* Search Bar */}
-          <SearchBar mapRef={mapRef} />
+          {/* <SearchBar mapRef={mapRef} /> */}
         </Stack>
       </Paper>
 
