@@ -18,7 +18,7 @@ function MapPage() {
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', 'aco', or 'region'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [acoKelpData, setACOKelpData] = useState(null);
-  const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
+  const [selectedYear, setSelectedYear] = useState(2023); // Default year within all data ranges
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const [selectedDataSource, setSelectedDataSource] = useState("satellite"); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max

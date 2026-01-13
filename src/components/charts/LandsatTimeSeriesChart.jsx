@@ -167,17 +167,20 @@ const LandsatTimeSeriesChart = ({
       .nice()
       .range([height, 0]);
 
-    // Add X axis - use same tick values as TimeSlider for alignment
-    const tickValues = dataType === "sentinel"
+    // Add X axis - use tick values that exist in the data range
+    // Filter tickValues to only include years in the actual data range
+    const allTickValues = dataType === "sentinel"
       ? [2020, 2021, 2022, 2023, 2024]
-      : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
+      : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
+    const tickValues = allTickValues.filter(year => year >= yearRange.start && year <= yearRange.end);
+
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(
         d3
           .axisBottom(xScale)
-          .tickValues(tickValues) // Align with TimeSlider marks
+          .tickValues(tickValues) // Only show ticks for years with data
       )
       .selectAll("text")
       .style("text-anchor", "middle");
@@ -227,9 +230,9 @@ const LandsatTimeSeriesChart = ({
                         : "satellite"; // landsat or default
 
     // Use the layer-wide max kelp value (in pixels) for color scaling
-    // layerMaxKelp comes from MapPage in m², so convert back to pixels
+    // layerMaxKelp is already in pixels from Map.jsx
     // This matches how the map colors hexagons - using the max across the entire layer
-    const maxKelpPixels = layerMaxKelp ? (layerMaxKelp / PIXEL_TO_M2) : 1;
+    const maxKelpPixels = layerMaxKelp || 1;
 
     // Add bars
     svg
