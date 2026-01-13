@@ -117,18 +117,24 @@ const SpeciesTimeSeriesChart = ({
       .nice()
       .range([height, 0]);
 
-    // Determine dataType for color scale
-    const colorDataType = dataSource === "aco" ? "aco" : "drone";
+    // Species colors - use consistent colors for species identification
+    // The bar HEIGHT encodes magnitude, color encodes species identity
+    const speciesColors = dataSource === "aco"
+      ? {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#ec4899",        // Pink
+          "Unknown": "#10b981"       // Green
+        }
+      : {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#10b981"         // Green
+        };
 
-    // Use the layer-wide max kelp value (in m²) for color scaling
-    // This matches how the map colors hexagons - using the max across the entire layer
-    const maxKelpValue = layerMaxKelp || 1;
-
-    // Color function for species bars - use kelp color scale
-    const getSpeciesBarColor = (species, value) => {
-      if (value === 0) return "#d1d5db";
-      // Use the value relative to layer max for color calculation
-      return getKelpColor(value, maxKelpValue, colorDataType);
+    // Color function for species bars
+    const getSpeciesBarColor = (species) => {
+      return speciesColors[species] || "#6b7280";
     };
 
     // Stack the data
@@ -179,7 +185,7 @@ const SpeciesTimeSeriesChart = ({
       .append("g")
       .attr("class", "species-group");
 
-    // Add bars with colors from kelp color scale
+    // Add bars with consistent species colors
     groups
       .selectAll("rect")
       .data((d) => d)
@@ -191,8 +197,7 @@ const SpeciesTimeSeriesChart = ({
       .attr("width", xScale.bandwidth())
       .attr("fill", function(d) {
         const species = d3.select(this.parentNode).datum().key;
-        const value = d.data[species];
-        return getSpeciesBarColor(species, value);
+        return getSpeciesBarColor(species);
       })
       .on("mouseover", function (event, d) {
         // Remove any existing tooltips first
@@ -298,25 +303,22 @@ const SpeciesTimeSeriesChart = ({
     return "#6b7280";
   };
 
-  // Color scale for species legend - use average kelp color for each species
+  // Color scale for species legend
   const getSpeciesColor = (sp) => {
-    if (!data || data.length === 0) return "#d1d5db";
+    const speciesColors = dataSource === "aco"
+      ? {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#ec4899",        // Pink
+          "Unknown": "#10b981"       // Green
+        }
+      : {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#10b981"         // Green
+        };
 
-    // Get all values for this species
-    const speciesData = data.filter((d) => d.species === sp);
-    if (speciesData.length === 0) return "#d1d5db";
-
-    // Calculate average value for this species
-    const avgValue = speciesData.reduce((sum, d) => sum + (d.avg_area || 0), 0) / speciesData.length;
-
-    // Use the layer-wide max kelp value for color scaling
-    const maxValue = layerMaxKelp || 1;
-
-    // Determine dataType for color scale
-    const colorDataType = dataSource === "aco" ? "aco" : "drone";
-
-    // Return color based on average value
-    return getKelpColor(avgValue, maxValue, colorDataType);
+    return speciesColors[sp] || "#6b7280";
   };
 
   return (

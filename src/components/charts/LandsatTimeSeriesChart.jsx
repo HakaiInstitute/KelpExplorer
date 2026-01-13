@@ -227,8 +227,9 @@ const LandsatTimeSeriesChart = ({
                         : "satellite"; // landsat or default
 
     // Use the layer-wide max kelp value (in pixels) for color scaling
+    // layerMaxKelp comes from MapPage in m², so convert back to pixels
     // This matches how the map colors hexagons - using the max across the entire layer
-    const maxKelpPixels = layerMaxKelp || 1;
+    const maxKelpPixels = layerMaxKelp ? (layerMaxKelp / PIXEL_TO_M2) : 1;
 
     // Add bars
     svg
