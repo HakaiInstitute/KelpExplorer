@@ -31,6 +31,7 @@ function MapPage() {
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
   const aggregationHandlerRef = useRef(null);
+  const extentVisibilityHandlerRef = useRef(null);
 
   // Calculate appropriate stats based on selected data source and aggregation
   const getAdjustedStats = () => {
@@ -80,6 +81,11 @@ function MapPage() {
         setSelectedACOPolygon={setSelectedACOPolygon}
         setSelectedRegion={setSelectedRegion}
         setShowSidebar={setShowSidebar}
+        onExtentVisibilityChange={(visible) => {
+          if (extentVisibilityHandlerRef.current) {
+            extentVisibilityHandlerRef.current(visible);
+          }
+        }}
       />
 
       {/* BottomBar for time series plot */}
@@ -133,6 +139,7 @@ function MapPage() {
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChange={layerVisibilityHandlerRef}
         onAggregationChange={aggregationHandlerRef}
+        onExtentVisibilityChange={extentVisibilityHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
         setRegionMaxKelp={setRegionMaxKelp}

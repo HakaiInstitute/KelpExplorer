@@ -33,6 +33,7 @@ const Map = ({
   setOverallMaxKelp,
   onLayerVisibilityChange,
   onAggregationChange,
+  onExtentVisibilityChange,
   setDroneMaxKelp, // Add this prop
   setACOMaxKelp, // Add this prop
   setRegionMaxKelp, // Add this prop
@@ -421,35 +422,8 @@ const Map = ({
         );
       }
 
-      // Toggle kelp extent layer - only visible with satellite layer
-      const kelpExtentVisible = layerVisibility.satellite ? "visible" : "none";
-      if (mapInstance.getLayer("kelp-extent-outline")) {
-        mapInstance.setLayoutProperty(
-          "kelp-extent-outline",
-          "visibility",
-          kelpExtentVisible
-        );
-      }
-
-      // Toggle drone extent layer - only visible with drone layer
-      const droneExtentVisible = layerVisibility.drone ? "visible" : "none";
-      if (mapInstance.getLayer("drone-extent-outline")) {
-        mapInstance.setLayoutProperty(
-          "drone-extent-outline",
-          "visibility",
-          droneExtentVisible
-        );
-      }
-
-      // Toggle ACO extent layer - only visible with ACO layer
-      const acoExtentVisible = layerVisibility.aco ? "visible" : "none";
-      if (mapInstance.getLayer("aco-extent-outline")) {
-        mapInstance.setLayoutProperty(
-          "aco-extent-outline",
-          "visibility",
-          acoExtentVisible
-        );
-      }
+      // Note: Extent boundary layers are now controlled by the checkbox in Legend
+      // They are not automatically toggled with data source visibility
 
       // Toggle sentinel layers
       const sentinelVisible = layerVisibility.sentinel ? "visible" : "none";
@@ -576,6 +550,43 @@ const Map = ({
       onAggregationChange.current = handleAggregationChange;
     }
   }, [onAggregationChange, setSelectedAggregation]);
+
+  // Expose extent visibility controls to parent via callback
+  useEffect(() => {
+    if (onExtentVisibilityChange) {
+      const handleExtentVisibilityChange = (visible) => {
+        if (!map.current || !isDataLoaded) return;
+
+        const visibility = visible ? "visible" : "none";
+
+        // Toggle all extent boundary layers
+        if (map.current.getLayer("kelp-extent-outline")) {
+          map.current.setLayoutProperty(
+            "kelp-extent-outline",
+            "visibility",
+            visibility
+          );
+        }
+        if (map.current.getLayer("drone-extent-outline")) {
+          map.current.setLayoutProperty(
+            "drone-extent-outline",
+            "visibility",
+            visibility
+          );
+        }
+        if (map.current.getLayer("aco-extent-outline")) {
+          map.current.setLayoutProperty(
+            "aco-extent-outline",
+            "visibility",
+            visibility
+          );
+        }
+      };
+
+      // Store the handler so parent can use it
+      onExtentVisibilityChange.current = handleExtentVisibilityChange;
+    }
+  }, [onExtentVisibilityChange, isDataLoaded]);
 
   // Setup layers when both map and data are ready
   useEffect(() => {
@@ -1360,16 +1371,19 @@ const Map = ({
               data: kelpExtentData,
             });
 
-            // Add outline layer for kelp extent - this will be persistent and shown under other layers
+            // Add outline layer for kelp extent - hidden by default, controlled by checkbox
             map.current.addLayer(
               {
                 id: "kelp-extent-outline",
                 type: "line",
                 source: "kelp-extent",
                 paint: {
-                  "line-color": "#000", // Sea green color for kelp extent
+                  "line-color": "#000",
                   "line-width": 1,
                   "line-opacity": 0.6,
+                },
+                layout: {
+                  visibility: "none", // Start hidden
                 },
               },
               "kelp-hexagons-fill"
