@@ -514,7 +514,7 @@ const BottomBar = ({
                           fontSize: "0.7rem",
                         }}
                       >
-                        Trend
+                        Slope
                       </Typography>
                     </Box>
 
@@ -566,7 +566,7 @@ const BottomBar = ({
                             ? hexagonTrendInfo.slope
                             : regionTrendInfo.slope
                           ) > 0
-                            ? "#22c55e"
+                            ? "#3b82f6"
                             : "#ef4444",
                           fontWeight: 600,
                           fontSize: "0.75rem",
@@ -618,7 +618,7 @@ const BottomBar = ({
                             ? hexagonTrendInfo
                             : regionTrendInfo
                           ).trend === "Increasing"
-                            ? "#22c55e"
+                            ? "#3b82f6"
                             : (sidebarType === "hexagon"
                                 ? hexagonTrendInfo
                                 : regionTrendInfo
