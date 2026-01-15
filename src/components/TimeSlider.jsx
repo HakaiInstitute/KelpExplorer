@@ -24,9 +24,23 @@ const TimeSlider = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
 
-  // Static year range for all data sources
-  const minYear = 1985;
-  const maxYear = 2025;
+  // Dynamic year range based on selected data source
+  const getYearRange = () => {
+    switch (selectedDataSource) {
+      case 'drone':
+        return { minYear: 2015, maxYear: 2025 };
+      case 'aco':
+        return { minYear: 2020, maxYear: 2024 };
+      case 'sentinel':
+        return { minYear: 2020, maxYear: 2024 };
+      case 'satellite':
+      case 'region':
+      default:
+        return { minYear: 1985, maxYear: 2023 };
+    }
+  };
+
+  const { minYear, maxYear } = getYearRange();
 
   // Extract years that have drone data
   useEffect(() => {
@@ -186,6 +200,14 @@ const TimeSlider = ({
     updateMapLayers();
   }, [selectedYear, mapRef, droneKelpData, overallMaxKelp, selectedDataSource]);
 
+  // Constrain selected year when data source changes
+  useEffect(() => {
+    if (selectedYear < minYear || selectedYear > maxYear) {
+      // Smoothly transition to a valid year
+      setSelectedYear(Math.max(minYear, Math.min(maxYear, selectedYear)));
+    }
+  }, [selectedDataSource, minYear, maxYear, selectedYear, setSelectedYear]);
+
   // Auto-play functionality
   useEffect(() => {
     if (!isPlaying) return;
@@ -224,18 +246,45 @@ const TimeSlider = ({
     setIsPlaying(false);
   };
 
-  // Static marks for the slider - consistent across all data sources
-  const marks = [
-    { value: 1985, label: "1985" },
-    { value: 1990, label: "1990" },
-    { value: 1995, label: "1995" },
-    { value: 2000, label: "2000" },
-    { value: 2005, label: "2005" },
-    { value: 2010, label: "2010" },
-    { value: 2015, label: "2015" },
-    { value: 2020, label: "2020" },
-    { value: 2025, label: "2025" },
-  ];
+  // Dynamic marks based on selected data source
+  const getMarks = () => {
+    switch (selectedDataSource) {
+      case 'drone':
+        return [
+          { value: 2015, label: "2015" },
+          { value: 2017, label: "2017" },
+          { value: 2019, label: "2019" },
+          { value: 2021, label: "2021" },
+          { value: 2023, label: "2023" },
+          { value: 2025, label: "2025" },
+        ];
+      case 'aco':
+      case 'sentinel':
+        return [
+          { value: 2020, label: "2020" },
+          { value: 2021, label: "2021" },
+          { value: 2022, label: "2022" },
+          { value: 2023, label: "2023" },
+          { value: 2024, label: "2024" },
+        ];
+      case 'satellite':
+      case 'region':
+      default:
+        return [
+          { value: 1985, label: "1985" },
+          { value: 1990, label: "1990" },
+          { value: 1995, label: "1995" },
+          { value: 2000, label: "2000" },
+          { value: 2005, label: "2005" },
+          { value: 2010, label: "2010" },
+          { value: 2015, label: "2015" },
+          { value: 2020, label: "2020" },
+          { value: 2023, label: "2023" },
+        ];
+    }
+  };
+
+  const marks = getMarks();
 
   function getAriaValueText(value) {
     return `Year ${value}`;
@@ -316,6 +365,7 @@ const TimeSlider = ({
               const paddingPercent = (100 / (2 * (n + 0.2)));
               return `calc(16px + ${paddingPercent}%)`;
             })(),
+            transition: 'padding-left 0.3s ease-in-out, padding-right 0.3s ease-in-out',
           }}
         >
           <Slider
@@ -329,6 +379,7 @@ const TimeSlider = ({
             marks={marks}
             valueLabelDisplay="auto"
             sx={{
+              transition: 'all 0.3s ease-in-out',
               "& .MuiSlider-track": {
                 display: "none", // Hide the filled track
               },
@@ -345,6 +396,7 @@ const TimeSlider = ({
               "& .MuiSlider-markLabel": {
                 fontSize: "0.7rem",
                 color: "text.secondary", // Consistent color for all labels
+                transition: 'opacity 0.3s ease-in-out',
                 "&.MuiSlider-markLabelActive": {
                   color: "text.secondary", // Keep same color when active
                 },
