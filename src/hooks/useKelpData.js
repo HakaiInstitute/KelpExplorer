@@ -23,26 +23,29 @@ export const useKelpData = () => {
         setLoading(true);
 
         // Load all five datasets in parallel
-        const [kelpResponse, droneResponse, acoResponse, dfoResponse, sentinelResponse] =
-          await Promise.all([
-            fetch(
-              `${
-                import.meta.env.BASE_URL
-              }Landsat_kelp_extent_HexagonsV5_NC_CC.geojson`
-            ),
-            fetch(
-              `${
-                import.meta.env.BASE_URL
-              }Drone_kelp_hex_summary20251112-134934.geojson`
-            ),
-            fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
-            fetch(
-              `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`
-            ),
-            fetch(
-              `${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1.json`
-            ),
-          ]);
+        const [
+          kelpResponse,
+          droneResponse,
+          acoResponse,
+          dfoResponse,
+          sentinelResponse,
+        ] = await Promise.all([
+          fetch(
+            `${
+              import.meta.env.BASE_URL
+            }Landsat_kelp_extent_HexagonsV6_NC_CC_Scaled.json`
+          ),
+          fetch(
+            `${
+              import.meta.env.BASE_URL
+            }Drone_kelp_hex_summary20251112-134934.geojson`
+          ),
+          fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
+          fetch(
+            `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`
+          ),
+          fetch(`${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1.json`),
+        ]);
 
         if (
           !kelpResponse.ok ||
@@ -54,13 +57,14 @@ export const useKelpData = () => {
           throw new Error("Failed to fetch one or more data files");
         }
 
-        const [kelpJson, droneJson, acoJson, dfoJson, sentinelJson] = await Promise.all([
-          kelpResponse.json(),
-          droneResponse.json(),
-          acoResponse.json(),
-          dfoResponse.json(),
-          sentinelResponse.json(),
-        ]);
+        const [kelpJson, droneJson, acoJson, dfoJson, sentinelJson] =
+          await Promise.all([
+            kelpResponse.json(),
+            droneResponse.json(),
+            acoResponse.json(),
+            dfoResponse.json(),
+            sentinelResponse.json(),
+          ]);
 
         // Process kelp data - ensure features have IDs
         if (kelpJson.features) {

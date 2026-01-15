@@ -590,14 +590,14 @@ const Map = ({
 
   // Setup layers when both map and data are ready
   useEffect(() => {
-    console.log('Setup layers effect:', {
+    console.log("Setup layers effect:", {
       hasMap: !!map.current,
       hasKelpData: !!kelpData,
       hasDroneData: !!droneData,
       hasAcoData: !!acoData,
       hasSentinelData: !!sentinelData,
       dataLoading,
-      isDataLoaded
+      isDataLoaded,
     });
 
     if (
@@ -608,28 +608,31 @@ const Map = ({
       !sentinelData ||
       dataLoading
     ) {
-      console.log('Early return: missing data or loading');
+      console.log("Early return: missing data or loading");
       return;
     }
 
     // Wait for map to be fully loaded
     if (!isMapReady) {
-      console.log('Map not ready yet, waiting...');
+      console.log("Map not ready yet, waiting...");
       return;
     }
 
-    console.log('Map is ready, proceeding with layer setup');
+    console.log("Map is ready, proceeding with layer setup");
 
     // Check if layers already exist
     if (map.current.getSource("kelp-hexagons")) {
-      console.log('Layers already exist, ensuring state is set');
+      console.log("Layers already exist, ensuring state is set");
       // Layers already set up, just ensure isDataLoaded is true
       if (!isDataLoaded) {
         setIsDataLoaded(true);
       }
       // Also ensure max value is set if it's missing
-      if (!map.current._overallMaxKelpValue || map.current._overallMaxKelpValue === 1) {
-        console.log('Recalculating max kelp value for existing layers');
+      if (
+        !map.current._overallMaxKelpValue ||
+        map.current._overallMaxKelpValue === 1
+      ) {
+        console.log("Recalculating max kelp value for existing layers");
         let overallMaxKelpValue = -Infinity;
         for (let year = 1985; year <= 2023; year++) {
           const yearKey = `nKelp_Sum_${year}`;
@@ -643,7 +646,7 @@ const Map = ({
           });
         }
         if (overallMaxKelpValue > 0 && overallMaxKelpValue !== -Infinity) {
-          console.log('Recalculated max kelp value:', overallMaxKelpValue);
+          console.log("Recalculated max kelp value:", overallMaxKelpValue);
           map.current._overallMaxKelpValue = overallMaxKelpValue;
           setOverallMaxKelp(overallMaxKelpValue);
           setKelpStats({
@@ -655,7 +658,7 @@ const Map = ({
       return;
     }
 
-    console.log('Starting layer setup...');
+    console.log("Starting layer setup...");
 
     // Setup layers directly here with access to the data
     const setupLayers = async () => {
@@ -690,11 +693,11 @@ const Map = ({
         }
 
         if (overallMaxKelpValue === -Infinity) {
-          console.error('No kelp data found in any year!');
+          console.error("No kelp data found in any year!");
           overallMaxKelpValue = 1;
         }
 
-        console.log('Calculated max kelp value:', overallMaxKelpValue);
+        console.log("Calculated max kelp value:", overallMaxKelpValue);
 
         // Store the max for color scaling
         setOverallMaxKelp(overallMaxKelpValue);
@@ -1076,7 +1079,7 @@ const Map = ({
       });
 
       map.current.on("load", async () => {
-        console.log('Map loaded!');
+        console.log("Map loaded!");
         setMapLoaded(true);
         setIsMapReady(true); // Trigger layer setup effect
         // Set initial zoom level
@@ -1360,7 +1363,7 @@ const Map = ({
             const kelpExtentResponse = await fetch(
               `${
                 import.meta.env.BASE_URL
-              }Landsat_kelp_extent_smoothedPolygons.geojson`
+              }Landsat_kelp_maxextent_clipped_20260113.geojson`
             );
             // don't show for now
             const kelpExtentData = await kelpExtentResponse.json();
