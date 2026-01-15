@@ -75,7 +75,7 @@ const LeftSidebar = ({
           />
 
           {/* Data Aggregation Toggle */}
-          <DataAggregationToggle
+          {/* <DataAggregationToggle
             selectedDataSource={selectedDataSource}
             onAggregationChange={(aggregationType) => {
               if (aggregationHandlerRef.current) {
@@ -88,7 +88,7 @@ const LeftSidebar = ({
               setSelectedRegion(null);
               setShowSidebar(false);
             }}
-          />
+          /> */}
 
           {/* Legend */}
           <Legend
