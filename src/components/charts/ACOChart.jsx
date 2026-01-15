@@ -5,6 +5,7 @@ const ACOChart = ({
   acoKelpData,
   selectedYear,
   layerMaxKelp,
+  onTrendInfoChange,
 }) => {
   if (!selectedACOPolygon || !acoKelpData) return null;
 
@@ -20,6 +21,7 @@ const ACOChart = ({
       dataSource="aco"
       noDataMessage="No data available for this region"
       layerMaxKelp={layerMaxKelp}
+      onTrendInfoChange={onTrendInfoChange}
     />
   );
 };

@@ -53,6 +53,8 @@ const BottomBar = ({
   );
   const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
   const [regionTrendInfo, setRegionTrendInfo] = useState(null);
+  const [droneTrendInfo, setDroneTrendInfo] = useState(null);
+  const [acoTrendInfo, setAcoTrendInfo] = useState(null);
 
   // Find the hexagon that overlaps with the selected drone hexagon
   useEffect(() => {
@@ -312,6 +314,15 @@ const BottomBar = ({
     return [...new Set(regionData.map((d) => d.year))].sort();
   };
 
+  // Helper function to get current trend info based on sidebar type
+  const getCurrentTrendInfo = () => {
+    if (sidebarType === "hexagon" || sidebarType === "sentinel") return hexagonTrendInfo;
+    if (sidebarType === "region") return regionTrendInfo;
+    if (sidebarType === "drone") return droneTrendInfo;
+    if (sidebarType === "aco") return acoTrendInfo;
+    return null;
+  };
+
   return (
     <Box
       sx={{
@@ -434,8 +445,7 @@ const BottomBar = ({
           */}
 
           {!showLandsatComparison &&
-            !showACOLandsatComparison &&
-            (sidebarType === "hexagon" || sidebarType === "sentinel" || sidebarType === "region") && (
+            !showACOLandsatComparison && (
               <Box
                 sx={{
                   display: "flex",
@@ -445,11 +455,15 @@ const BottomBar = ({
                 }}
               >
                 {/* No data legend - left side */}
-                {(sidebarType === "hexagon"
+                {(sidebarType === "hexagon" || sidebarType === "sentinel"
                   ? hexagonTrendInfo
-                  : regionTrendInfo) && (sidebarType === "hexagon"
+                  : sidebarType === "region"
+                  ? regionTrendInfo
+                  : null) && (sidebarType === "hexagon" || sidebarType === "sentinel"
                     ? hexagonTrendInfo.hasMissingData
-                    : regionTrendInfo.hasMissingData) && (
+                    : sidebarType === "region"
+                    ? regionTrendInfo.hasMissingData
+                    : false) && (
                   <Box
                     sx={{
                       display: "flex",
@@ -477,12 +491,8 @@ const BottomBar = ({
                   </Box>
                 )}
 
-                {/* Trend info - right side */}
-                {(sidebarType === "hexagon"
-                  ? hexagonTrendInfo
-                  : regionTrendInfo) && (sidebarType === "hexagon"
-                    ? hexagonTrendInfo.isSignificant
-                    : regionTrendInfo.isSignificant) && (
+                {/* Trend info - right side - only show if significant */}
+                {getCurrentTrendInfo()?.isSignificant && (
                   <Box
                     sx={{
                       display: "flex",
@@ -528,6 +538,7 @@ const BottomBar = ({
                         gap: 1,
                       }}
                     >
+                      {/* Show R² and p-value for all data types */}
                       <Typography
                         variant="caption"
                         sx={{
@@ -535,10 +546,7 @@ const BottomBar = ({
                           fontSize: "0.75rem",
                         }}
                       >
-                        R² = {(sidebarType === "hexagon"
-                          ? hexagonTrendInfo.rSquared
-                          : regionTrendInfo.rSquared
-                        ).toFixed(3)}
+                        R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
                       </Typography>
                       <Typography
                         variant="caption"
@@ -547,42 +555,24 @@ const BottomBar = ({
                           fontSize: "0.75rem",
                         }}
                       >
-                        p {(sidebarType === "hexagon"
-                          ? hexagonTrendInfo.pValue
-                          : regionTrendInfo.pValue
-                        ) < 0.001
+                        p {getCurrentTrendInfo().pValue < 0.001
                           ? "< 0.001"
-                          : (sidebarType === "hexagon"
-                              ? hexagonTrendInfo.pValue
-                              : regionTrendInfo.pValue
-                            ) < 0.01
+                          : getCurrentTrendInfo().pValue < 0.01
                           ? "< 0.01"
                           : "< 0.05"}
                       </Typography>
                       <Typography
                         variant="caption"
                         sx={{
-                          color: (sidebarType === "hexagon"
-                            ? hexagonTrendInfo.slope
-                            : regionTrendInfo.slope
-                          ) > 0
+                          color: getCurrentTrendInfo().slope > 0
                             ? "#3b82f6"
                             : "#ef4444",
                           fontWeight: 600,
                           fontSize: "0.75rem",
                         }}
                       >
-                        {(sidebarType === "hexagon"
-                          ? hexagonTrendInfo.slope
-                          : regionTrendInfo.slope
-                        ) > 0
-                          ? "+"
-                          : ""}
-                        {(sidebarType === "hexagon"
-                          ? hexagonTrendInfo.slope
-                          : regionTrendInfo.slope
-                        ).toFixed(1)}{" "}
-                        m²/yr
+                        {getCurrentTrendInfo().slope > 0 ? "+" : ""}
+                        {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
                       </Typography>
                     </Box>
 
@@ -591,38 +581,21 @@ const BottomBar = ({
                     {/* Trend chip */}
                     <Chip
                       icon={
-                        (sidebarType === "hexagon"
-                          ? hexagonTrendInfo
-                          : regionTrendInfo
-                        ).trend === "Increasing" ? (
+                        getCurrentTrendInfo().trend === "Increasing" ? (
                           <TrendingUpIcon fontSize="small" />
-                        ) : (sidebarType === "hexagon"
-                            ? hexagonTrendInfo
-                            : regionTrendInfo
-                          ).trend === "Decreasing" ? (
+                        ) : getCurrentTrendInfo().trend === "Decreasing" ? (
                           <TrendingDownIcon fontSize="small" />
                         ) : (
                           <TrendingFlatIcon fontSize="small" />
                         )
                       }
-                      label={
-                        (sidebarType === "hexagon"
-                          ? hexagonTrendInfo
-                          : regionTrendInfo
-                        ).trend
-                      }
+                      label={getCurrentTrendInfo().trend}
                       size="small"
                       sx={{
                         bgcolor:
-                          (sidebarType === "hexagon"
-                            ? hexagonTrendInfo
-                            : regionTrendInfo
-                          ).trend === "Increasing"
+                          getCurrentTrendInfo().trend === "Increasing"
                             ? "#3b82f6"
-                            : (sidebarType === "hexagon"
-                                ? hexagonTrendInfo
-                                : regionTrendInfo
-                              ).trend === "Decreasing"
+                            : getCurrentTrendInfo().trend === "Decreasing"
                             ? "#ef4444"
                             : "#6b7280",
                         color: "white",
@@ -670,6 +643,7 @@ const BottomBar = ({
                   hideTitle={true}
                   selectedYear={selectedYear}
                   layerMaxKelp={droneMaxKelp}
+                  onTrendInfoChange={setDroneTrendInfo}
                 />
               )}
             {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
@@ -680,6 +654,7 @@ const BottomBar = ({
                 hideTitle={true}
                 selectedYear={selectedYear}
                 layerMaxKelp={acoMaxKelp}
+                onTrendInfoChange={setAcoTrendInfo}
               />
             )}
           </Box>
