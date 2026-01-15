@@ -85,16 +85,20 @@ const LandsatTimeSeriesChart = ({
 
       // Calculate R-squared
       const meanY = sumY / n;
-      const ssTotal = dataValues.reduce((acc, y) => acc + Math.pow(y - meanY, 2), 0);
+      const ssTotal = dataValues.reduce(
+        (acc, y) => acc + Math.pow(y - meanY, 2),
+        0
+      );
       const ssResidual = dataValues.reduce((acc, y, i) => {
         const predicted = slope * dataYears[i] + intercept;
         return acc + Math.pow(y - predicted, 2);
       }, 0);
-      rSquared = 1 - (ssResidual / ssTotal);
+      rSquared = 1 - ssResidual / ssTotal;
 
       // Calculate p-value for the slope
       // Standard error of the slope
-      const se = Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
+      const se =
+        Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
       // t-statistic
       const tStat = Math.abs(slope / se);
       // degrees of freedom
@@ -104,9 +108,22 @@ const LandsatTimeSeriesChart = ({
       // For simplicity, using a two-tailed test with critical value approach
       // t-critical values for common df at p=0.05 (two-tailed)
       const tCritical = {
-        1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571,
-        6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
-        15: 2.131, 20: 2.086, 30: 2.042, 40: 2.021, 60: 2.000, 120: 1.980
+        1: 12.706,
+        2: 4.303,
+        3: 3.182,
+        4: 2.776,
+        5: 2.571,
+        6: 2.447,
+        7: 2.365,
+        8: 2.306,
+        9: 2.262,
+        10: 2.228,
+        15: 2.131,
+        20: 2.086,
+        30: 2.042,
+        40: 2.021,
+        60: 2.0,
+        120: 1.98,
       };
 
       // Find closest df for critical value
@@ -172,9 +189,7 @@ const LandsatTimeSeriesChart = ({
       .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(
-        d3
-          .axisBottom(xScale)
-          .tickValues(tickValues) // Only show ticks for years with data
+        d3.axisBottom(xScale).tickValues(tickValues) // Only show ticks for years with data
       )
       .selectAll("text")
       .style("text-anchor", "middle");
@@ -183,7 +198,11 @@ const LandsatTimeSeriesChart = ({
     svg.append("g").call(d3.axisLeft(yScale));
 
     // Add vertical line for selected year
-    if (selectedYear && selectedYear >= yearRange.start && selectedYear <= yearRange.end) {
+    if (
+      selectedYear &&
+      selectedYear >= yearRange.start &&
+      selectedYear <= yearRange.end
+    ) {
       svg
         .append("line")
         .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
@@ -219,9 +238,12 @@ const LandsatTimeSeriesChart = ({
       .text("Kelp Coverage (m²)");
 
     // Determine dataType string for color scale (map component dataType to colorScale dataType)
-    const colorDataType = dataType === "sentinel" ? "sentinel"
-                        : dataType === "regions" ? "regions"
-                        : "satellite"; // landsat or default
+    const colorDataType =
+      dataType === "sentinel"
+        ? "sentinel"
+        : dataType === "regions"
+        ? "regions"
+        : "satellite"; // landsat or default
 
     // Use the layer-wide max kelp value (in pixels) for color scaling
     // layerMaxKelp is already in pixels from Map.jsx
@@ -236,22 +258,27 @@ const LandsatTimeSeriesChart = ({
       .append("rect")
       .attr("class", "bar")
       .attr("x", (d, i) => xScale(years[i]))
-      .attr("y", (d) => yScale(d))
+      .attr("y", (d, i) => (hasData[i] ? yScale(d) : 0))
       .attr("width", xScale.bandwidth())
-      .attr("height", (d) => height - yScale(d))
+      .attr("height", (d, i) => (hasData[i] ? height - yScale(d) : height))
       .attr("fill", (d, i) => {
-        if (!hasData[i]) return "#d1d5db";
+        if (!hasData[i]) return "none";
         // Convert m² back to pixels for color calculation
         const pixelValue = values[i] / PIXEL_TO_M2;
         // Use this hexagon's max value for color scaling
         return getKelpColor(pixelValue, maxKelpPixels, colorDataType);
       })
-      .attr("opacity", (d, i) => hasData[i] ? 0.8 : 0.5)
+      .attr("stroke", (d, i) => (hasData[i] ? "none" : "black"))
+      .attr("stroke-width", (d, i) => (hasData[i] ? 0 : 1))
+      .attr("opacity", (d, i) => (hasData[i] ? 0.8 : 0.1))
       .on("mouseover", function (event, d) {
-        // Highlight bar on hover
-        d3.select(this).attr("opacity", 1);
-
         const i = displayValues.indexOf(d);
+
+        // Highlight bar on hover
+        if (hasData[i]) {
+          d3.select(this).attr("opacity", 1);
+        }
+
         const tooltip = d3
           .select("body")
           .append("div")
@@ -272,7 +299,9 @@ const LandsatTimeSeriesChart = ({
         tooltip
           .html(
             actualValue !== null
-              ? `Year: ${years[i]}<br/>Area: ${Math.round(actualValue).toLocaleString()} m²`
+              ? `Year: ${years[i]}<br/>Area: ${Math.round(
+                  actualValue
+                ).toLocaleString()} m²`
               : `Year: ${years[i]}<br/>No data available`
           )
           .style("left", event.pageX + 10 + "px")
@@ -280,7 +309,7 @@ const LandsatTimeSeriesChart = ({
       })
       .on("mouseout", function (event, d) {
         const i = displayValues.indexOf(d);
-        d3.select(this).attr("opacity", hasData[i] ? 0.8 : 0.5);
+        d3.select(this).attr("opacity", hasData[i] ? 0.8 : 1);
         d3.selectAll(".d3-tooltip").remove();
       });
 
@@ -302,9 +331,8 @@ const LandsatTimeSeriesChart = ({
         .attr("opacity", 0.7);
     }
 
-
     // Set trend info
-    const hasMissingData = hasData.some(d => !d);
+    const hasMissingData = hasData.some((d) => !d);
     const trendText =
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const changePerYear = Math.abs(slope).toFixed(1);
@@ -328,7 +356,7 @@ const LandsatTimeSeriesChart = ({
   return (
     <Box>
       {/* Chart */}
-      <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
+      <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
     </Box>
   );
 };

@@ -141,6 +141,7 @@ const SpeciesTimeSeriesChart = ({
     const trendText =
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const changePerYear = Math.abs(slope).toFixed(1);
+    const hasMissingData = dataByYear.some((d) => d.total === 0);
     const newTrendInfo = {
       trend: trendText,
       slope: slope,
@@ -148,6 +149,7 @@ const SpeciesTimeSeriesChart = ({
       rSquared: rSquared,
       pValue: pValue,
       isSignificant: isSignificant,
+      hasMissingData: hasMissingData,
     };
     setTrendInfo(newTrendInfo);
 
@@ -281,6 +283,46 @@ const SpeciesTimeSeriesChart = ({
               d.data.year
             }<br/>Species: ${speciesName}<br/>Area: ${Math.round(value).toLocaleString()} m²`
           )
+          .style("left", event.pageX + 10 + "px")
+          .style("top", event.pageY - 28 + "px");
+      })
+      .on("mouseout", function () {
+        d3.selectAll(".d3-tooltip").remove();
+      });
+
+    // Add empty bars with black outline for years with no data
+    svg
+      .selectAll(".no-data-bar")
+      .data(dataByYear.filter((d) => d.total === 0))
+      .enter()
+      .append("rect")
+      .attr("class", "no-data-bar")
+      .attr("x", (d) => xScale(d.year))
+      .attr("y", 0)
+      .attr("width", xScale.bandwidth())
+      .attr("height", height)
+      .attr("fill", "none")
+      .attr("stroke", "black")
+      .attr("stroke-width", 1)
+      .on("mouseover", function (event, d) {
+        const tooltip = d3
+          .select("body")
+          .append("div")
+          .attr("class", "d3-tooltip")
+          .style("position", "absolute")
+          .style("background", "rgba(0, 0, 0, 0.8)")
+          .style("color", "white")
+          .style("padding", "8px")
+          .style("border-radius", "4px")
+          .style("font-size", "12px")
+          .style("pointer-events", "none")
+          .style("z-index", "9999")
+          .style("opacity", 0);
+
+        tooltip.transition().duration(200).style("opacity", 0.9);
+
+        tooltip
+          .html(`Year: ${d.year}<br/>No data available`)
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
       })

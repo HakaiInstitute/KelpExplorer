@@ -449,21 +449,14 @@ const BottomBar = ({
               <Box
                 sx={{
                   display: "flex",
-                  justifyContent: "space-between",
+                  justifyContent: "flex-end",
                   alignItems: "center",
                   mb: 1,
+                  gap: 2,
                 }}
               >
-                {/* No data legend - left side */}
-                {(sidebarType === "hexagon" || sidebarType === "sentinel"
-                  ? hexagonTrendInfo
-                  : sidebarType === "region"
-                  ? regionTrendInfo
-                  : null) && (sidebarType === "hexagon" || sidebarType === "sentinel"
-                    ? hexagonTrendInfo.hasMissingData
-                    : sidebarType === "region"
-                    ? regionTrendInfo.hasMissingData
-                    : false) && (
+                {/* No data legend */}
+                {getCurrentTrendInfo()?.hasMissingData && (
                   <Box
                     sx={{
                       display: "flex",
@@ -475,8 +468,8 @@ const BottomBar = ({
                       sx={{
                         width: 12,
                         height: 12,
-                        bgcolor: "#d1d5db",
-                        opacity: 0.5,
+                        border: "1px solid black",
+                        bgcolor: "transparent",
                       }}
                     />
                     <Typography
@@ -491,7 +484,7 @@ const BottomBar = ({
                   </Box>
                 )}
 
-                {/* Trend info - right side - only show if significant */}
+                {/* Trend info - only show if significant */}
                 {getCurrentTrendInfo()?.isSignificant && (
                   <Box
                     sx={{

@@ -414,6 +414,13 @@ const Map = ({
           acoVisible
         );
       }
+      if (mapInstance.getLayer("aco-hexagons-outline")) {
+        mapInstance.setLayoutProperty(
+          "aco-hexagons-outline",
+          "visibility",
+          acoVisible
+        );
+      }
       if (mapInstance.getLayer("aco-hexagons-labels")) {
         mapInstance.setLayoutProperty(
           "aco-hexagons-labels",
@@ -430,6 +437,13 @@ const Map = ({
       if (mapInstance.getLayer("sentinel-hexagons-fill")) {
         mapInstance.setLayoutProperty(
           "sentinel-hexagons-fill",
+          "visibility",
+          sentinelVisible
+        );
+      }
+      if (mapInstance.getLayer("sentinel-hexagons-outline")) {
+        mapInstance.setLayoutProperty(
+          "sentinel-hexagons-outline",
           "visibility",
           sentinelVisible
         );
@@ -1514,6 +1528,21 @@ const Map = ({
               },
             });
 
+            // Add an outline layer for ACO hexagons
+            map.current.addLayer({
+              id: "aco-hexagons-outline",
+              type: "line",
+              source: "aco-hexagons",
+              paint: {
+                "line-color": "#666666",
+                "line-width": 0.5,
+                "line-opacity": 0.3,
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
             // Add a highlight layer for selected ACO hexagons
             map.current.addLayer({
               id: "aco-hexagons-selected",
@@ -1790,9 +1819,9 @@ const Map = ({
               type: "line",
               source: "drone-hexagons",
               paint: {
-                "line-color": "#ff6b35",
-                "line-width": 1.2,
-                "line-opacity": 1,
+                "line-color": "#666666",
+                "line-width": 0.5,
+                "line-opacity": 0.3,
               },
               layout: {
                 visibility: "none", // Start hidden
@@ -2044,6 +2073,21 @@ const Map = ({
                   0.7, // Hover
                   0.6, // Normal
                 ],
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            // Add an outline layer for Sentinel hexagons
+            map.current.addLayer({
+              id: "sentinel-hexagons-outline",
+              type: "line",
+              source: "sentinel-hexagons",
+              paint: {
+                "line-color": "#666666",
+                "line-width": 0.5,
+                "line-opacity": 0.3,
               },
               layout: {
                 visibility: "none", // Start hidden
