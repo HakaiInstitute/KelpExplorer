@@ -39,9 +39,9 @@ const SpeciesTimeSeriesChart = ({
     const speciesList = [...new Set(data.map((d) => d.species))].sort();
     setSpecies(speciesList);
 
-    // Create complete year range based on data source type (not just data years)
-    const minYear = dataSource === "aco" ? 2020 : 2015;
-    const maxYear = dataSource === "aco" ? 2024 : 2025;
+    // Use consistent year range for all data sources (matches timeline slider)
+    const minYear = 1985;
+    const maxYear = 2025;
     const years = [];
     for (let year = minYear; year <= maxYear; year++) {
       years.push(year);
@@ -146,16 +146,8 @@ const SpeciesTimeSeriesChart = ({
 
     const stackedData = stack(dataByYear);
 
-    // Add X axis with horizontal labels - align with TimeSlider marks
-    const getTickValues = () => {
-      if (dataSource === "aco") {
-        return [2020, 2021, 2022, 2023, 2024];
-      } else {
-        return [2015, 2017, 2019, 2021, 2023, 2025];
-      }
-    };
-
-    const tickValues = getTickValues();
+    // Add X axis with horizontal labels - use consistent tick values for all data types
+    const tickValues = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)

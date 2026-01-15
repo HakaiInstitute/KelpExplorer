@@ -27,10 +27,8 @@ const LandsatTimeSeriesChart = ({
     // Get conversion factor based on data type (Landsat = 900m²/pixel, Sentinel = 100m²/pixel)
     const PIXEL_TO_M2 = getPixelToM2(dataType);
 
-    // Determine year range based on data type
-    const yearRange = dataType === "sentinel"
-      ? { start: 2020, end: 2024 }
-      : { start: 1985, end: 2023 };
+    // Use consistent year range for all data types (matches timeline slider)
+    const yearRange = { start: 1985, end: 2025 };
 
     // Create complete year range, tracking missing data
     for (let year = yearRange.start; year <= yearRange.end; year++) {
@@ -167,12 +165,8 @@ const LandsatTimeSeriesChart = ({
       .nice()
       .range([height, 0]);
 
-    // Add X axis - use tick values that exist in the data range
-    // Filter tickValues to only include years in the actual data range
-    const allTickValues = dataType === "sentinel"
-      ? [2020, 2021, 2022, 2023, 2024]
-      : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
-    const tickValues = allTickValues.filter(year => year >= yearRange.start && year <= yearRange.end);
+    // Add X axis - use consistent tick values for all data types
+    const tickValues = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
 
     svg
       .append("g")
