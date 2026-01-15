@@ -44,7 +44,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
     },
     {
       key: "aco",
-      label: "ACO",
+      label: "Aircraft",
       tooltip: "Aircraft imagery",
       icon: <TbPlaneInflight />,
     },
@@ -87,7 +87,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
             letterSpacing: "0.02em",
           }}
         >
-          Scale
+          Data Source
         </Typography>
       </Box>
 
