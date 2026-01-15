@@ -29,42 +29,56 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Dynamic gradient bar matching map color scale
 - Shows appropriate max values per data type
 - Different scales for satellite hexagons vs regions/drone/ACO
+- Checkbox control to show/hide kelp extent boundary layers (default: unchecked/hidden)
+- Displays extent date ranges: satellite (1985-2023), drone (2015-2024), ACO (2020-2024)
 
 ### Sidebars
-- **LeftSidebar**: Data type toggle, aggregation toggle, legend, search
-- **BottomBar**: Timeline slider, detail panels for selected features
+- **LeftSidebar**: Data type toggle, aggregation toggle, legend with extent boundary control
+- **BottomBar**: Timeline slider, detail panels for selected features, trend analysis with linear regression
+  - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
+  - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
 
 ## Data Structure
-- Satellite: Hexagons with `nKelp_Sum_YYYY` properties (pixels)
-- Drone/ACO: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m²)
-- DFO Regions: Polygons with `nKelp_Sum_YYYY` properties (pixels)
-- Years: 1985-2024 (satellite), 2015-2025 (drone), 2020-2024 (ACO)
+- **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pixels, 1985-2024)
+- **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pixels, 2020-2024)
+- **Drone**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m², 2015-2025)
+- **ACO (Airplane)**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo` properties (m², 2020-2024)
+- **DFO Regions**: Polygons with `nKelp_Sum_YYYY` properties (pixels)
+- **Conversion**: 1 pixel = 900 m² (30m x 30m Landsat resolution)
 
-## Recent Changes
-- Updated regional/local color scales to use square root transformation for more even yellow-green distribution
-- Added color for values >= 0.001 pixels (~1m²) to show yellow instead of white for small values
-- Fixed legend gradient to start color at 2% instead of 10% for regional/local data
-- Changed "No kelp detected" to "Low kelp amounts" and "Not measured" to "Not surveyed in {year}"
+## Map Layers
+- **Hexagon layers**: `kelp-hexagons-fill`, `sentinel-hexagons-fill`, `drone-hexagons-fill`, `aco-hexagons-fill`
+- **Region layers**: `dfo-regions-fill` (DFO management areas, alternative to satellite hexagons)
+- **Extent layers**: `kelp-extent-outline`, `drone-extent-outline`, `aco-extent-outline`
+  - Show max extent boundaries across all years
+  - Controlled by Legend checkbox (default: hidden)
+  - Independent of data source visibility
 
-## Common Tasks
+## State Management Patterns
+- **Layer visibility**: Callback refs pattern via `onLayerVisibilityChange`, `onAggregationChange`, `onExtentVisibilityChange`
+- **Feature selection**: Feature state API for hover/selection highlighting
+- **Year changes**: Update paint properties dynamically without recreating layers
+
+## Common Development Tasks
 
 ### Adjusting Color Scales
-Edit `src/utils/colorScale.js`:
-- Modify power transformation in `kelpColorScale()` function
-- Update threshold values in `createColorSteps()`
-- Different dataTypes: 'satellite', 'drone', 'aco', 'regions'
+1. Edit `src/utils/colorScale.js`:
+   - Modify power transformation in `kelpColorScale()` function
+   - Update threshold values in `createColorSteps()`
+   - dataTypes: 'satellite', 'drone', 'aco', 'regions', 'sentinel'
+2. Update Legend gradient if needed (`src/components/Legend.jsx`)
 
 ### Adding New Layers
 1. Load data in `src/hooks/useKelpData.js`
-2. Add source and layers in Map.jsx's `dataready` event handler
-3. Create event handlers using `createLayerEventHandlers()`
-4. Add visibility toggle in DataTypeToggle component
+2. Add source and layers in `Map.jsx` dataready event handler
+3. Create event handlers using `createLayerEventHandlers()` in `src/utils/mapEventHandlers.js`
+4. Add visibility toggle in `DataTypeToggle.jsx`
+5. Update state management in `MapPage.jsx` if needed
 
-### Modifying Legend
-Edit `src/components/Legend.jsx`:
-- Update gradient stops in the linear-gradient CSS
-- Adjust getMaxValue() for custom max value handling
-- Modify getMiddleValue() for middle label positioning
+### Adding New Map Controls
+- Use callback ref pattern through MapPage → component hierarchy
+- Store handler refs in MapPage, expose via useEffect in Map component
+- See extent visibility control as reference implementation
 
 ## File Locations
 - Map: `src/components/Map.jsx`
@@ -75,9 +89,29 @@ Edit `src/components/Legend.jsx`:
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
 
-## Important Notes
-- Always pass correct `dataType` parameter to color scale functions
-- Color scales work with normalized values (0-1) internally
-- Mapbox uses pixel values for thresholds, display uses m²
-- Feature states used for hover/selection highlighting
-- Year changes update paint properties dynamically without recreating layers
+## Important Conventions
+- **Always pass correct `dataType`** parameter to color scale functions
+- **Color scales**: Work with normalized values (0-1) internally, then convert to pixel thresholds
+- **Data values**: Mapbox uses pixel values for thresholds, UI displays m²
+- **Feature states**: Used for hover/selection highlighting (`hover: true/false`, `selected: true/false`)
+- **Year changes**: Update paint properties dynamically, don't recreate layers
+- **Extent layers**: All default to `visibility: "none"`, controlled only by Legend checkbox
+- **Trend colors**: Blue (#3b82f6) for positive/increasing, red (#ef4444) for negative/decreasing
+  - Avoids confusion with viridis scale (yellow-green-cyan-blue-purple)
+
+## Data Flow
+```
+MapPage (state container)
+  ↓
+Map.jsx (Mapbox initialization, layer setup)
+  ↓
+useKelpData hook (data loading)
+  ↓
+mapEventHandlers.js (hover, click, popup handlers)
+
+MapPage (callback refs)
+  ↓
+LeftSidebar → Legend → onExtentVisibilityChange
+  ↓
+Map.jsx (layer visibility control)
+```
