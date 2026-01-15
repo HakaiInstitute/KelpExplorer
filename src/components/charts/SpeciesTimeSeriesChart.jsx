@@ -4,12 +4,14 @@ import { Box, Typography, Chip } from "@mui/material";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
+import { getKelpColor } from "../../utils/colorScale";
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
   selectedYear,
   dataSource = "drone", // "drone" or "aco"
   noDataMessage = "No data available",
+  layerMaxKelp = null,
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -115,13 +117,25 @@ const SpeciesTimeSeriesChart = ({
       .nice()
       .range([height, 0]);
 
-    // Color scale for species
-    const colorScale = d3
-      .scaleOrdinal()
-      .domain(speciesList)
-      .range(dataSource === "aco"
-        ? ["#3b82f6", "#f59e0b", "#ec4899", "#10b981"]
-        : ["#3b82f6", "#f59e0b", "#10b981"]);
+    // Species colors - use consistent colors for species identification
+    // The bar HEIGHT encodes magnitude, color encodes species identity
+    const speciesColors = dataSource === "aco"
+      ? {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#ec4899",        // Pink
+          "Unknown": "#10b981"       // Green
+        }
+      : {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#10b981"         // Green
+        };
+
+    // Color function for species bars
+    const getSpeciesBarColor = (species) => {
+      return speciesColors[species] || "#6b7280";
+    };
 
     // Stack the data
     const stack = d3
@@ -169,10 +183,9 @@ const SpeciesTimeSeriesChart = ({
       .data(stackedData)
       .enter()
       .append("g")
-      .attr("class", "species-group")
-      .attr("fill", (d) => colorScale(d.key));
+      .attr("class", "species-group");
 
-    // Add bars
+    // Add bars with consistent species colors
     groups
       .selectAll("rect")
       .data((d) => d)
@@ -182,6 +195,10 @@ const SpeciesTimeSeriesChart = ({
       .attr("y", (d) => yScale(d[1]))
       .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
       .attr("width", xScale.bandwidth())
+      .attr("fill", function(d) {
+        const species = d3.select(this.parentNode).datum().key;
+        return getSpeciesBarColor(species);
+      })
       .on("mouseover", function (event, d) {
         // Remove any existing tooltips first
         d3.selectAll(".d3-tooltip").remove();
@@ -288,13 +305,20 @@ const SpeciesTimeSeriesChart = ({
 
   // Color scale for species legend
   const getSpeciesColor = (sp) => {
-    const colorScale = d3
-      .scaleOrdinal()
-      .domain(species)
-      .range(dataSource === "aco"
-        ? ["#3b82f6", "#f59e0b", "#ec4899", "#10b981"]
-        : ["#3b82f6", "#f59e0b", "#10b981"]);
-    return colorScale(sp);
+    const speciesColors = dataSource === "aco"
+      ? {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#ec4899",        // Pink
+          "Unknown": "#10b981"       // Green
+        }
+      : {
+          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
+          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
+          "Mixed": "#10b981"         // Green
+        };
+
+    return speciesColors[sp] || "#6b7280";
   };
 
   return (

@@ -36,6 +36,11 @@ const BottomBar = ({
   setShowSidebar,
   mapRef,
   selectedYear,
+  overallMaxKelp,
+  droneMaxKelp,
+  acoMaxKelp,
+  regionMaxKelp,
+  sentinelMaxKelp,
 }) => {
   const chartRef = useRef(null);
   const theme = useTheme();
@@ -509,7 +514,7 @@ const BottomBar = ({
                           fontSize: "0.7rem",
                         }}
                       >
-                        Trend
+                        Slope
                       </Typography>
                     </Box>
 
@@ -561,7 +566,7 @@ const BottomBar = ({
                             ? hexagonTrendInfo.slope
                             : regionTrendInfo.slope
                           ) > 0
-                            ? "#22c55e"
+                            ? "#3b82f6"
                             : "#ef4444",
                           fontWeight: 600,
                           fontSize: "0.75rem",
@@ -613,7 +618,7 @@ const BottomBar = ({
                             ? hexagonTrendInfo
                             : regionTrendInfo
                           ).trend === "Increasing"
-                            ? "#22c55e"
+                            ? "#3b82f6"
                             : (sidebarType === "hexagon"
                                 ? hexagonTrendInfo
                                 : regionTrendInfo
@@ -635,6 +640,7 @@ const BottomBar = ({
                 selectedHexagon={selectedHexagon}
                 selectedYear={selectedYear}
                 onTrendInfoChange={setHexagonTrendInfo}
+                layerMaxKelp={overallMaxKelp}
               />
             )}
             {sidebarType === "sentinel" && selectedHexagon && (
@@ -643,6 +649,7 @@ const BottomBar = ({
                 selectedYear={selectedYear}
                 onTrendInfoChange={setHexagonTrendInfo}
                 dataType="sentinel"
+                layerMaxKelp={sentinelMaxKelp}
               />
             )}
             {sidebarType === "region" && selectedRegion && (
@@ -650,6 +657,7 @@ const BottomBar = ({
                 selectedRegion={selectedRegion}
                 selectedYear={selectedYear}
                 onTrendInfoChange={setRegionTrendInfo}
+                layerMaxKelp={regionMaxKelp}
               />
             )}
             {sidebarType === "drone" &&
@@ -661,6 +669,7 @@ const BottomBar = ({
                   showComparison={showLandsatComparison}
                   hideTitle={true}
                   selectedYear={selectedYear}
+                  layerMaxKelp={droneMaxKelp}
                 />
               )}
             {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
@@ -670,6 +679,7 @@ const BottomBar = ({
                 showComparison={showACOLandsatComparison}
                 hideTitle={true}
                 selectedYear={selectedYear}
+                layerMaxKelp={acoMaxKelp}
               />
             )}
           </Box>

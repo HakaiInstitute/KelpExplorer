@@ -21,6 +21,7 @@ const LeftSidebar = ({
   setSelectedACOPolygon,
   setSelectedRegion,
   setShowSidebar,
+  onExtentVisibilityChange,
 }) => {
   return (
     <>
@@ -96,6 +97,7 @@ const LeftSidebar = ({
             selectedAggregation={selectedAggregation}
             selectedYear={selectedYear}
             currentZoom={currentZoom}
+            onExtentVisibilityChange={onExtentVisibilityChange}
           />
 
           {/* Search Bar */}

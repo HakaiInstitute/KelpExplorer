@@ -33,6 +33,7 @@ const Map = ({
   setOverallMaxKelp,
   onLayerVisibilityChange,
   onAggregationChange,
+  onExtentVisibilityChange,
   setDroneMaxKelp, // Add this prop
   setACOMaxKelp, // Add this prop
   setRegionMaxKelp, // Add this prop
@@ -44,6 +45,7 @@ const Map = ({
   const map = useRef(null);
   const initializingRef = useRef(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [isMapReady, setIsMapReady] = useState(false);
 
   // Load kelp data using custom hook
   const {
@@ -194,6 +196,8 @@ const Map = ({
       0.7, // Hover
       0.6, // Normal (includes 0)
     ]);
+
+    // Note: Outline opacity stays constant at 0.3, no need to update per year
 
     // Update Sentinel layer if it exists (years 2020-2024 only)
     if (
@@ -362,6 +366,13 @@ const Map = ({
           satelliteVisible
         );
       }
+      if (mapInstance.getLayer("kelp-hexagons-outline")) {
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-outline",
+          "visibility",
+          satelliteVisible
+        );
+      }
       if (mapInstance.getLayer("kelp-hexagons-selected")) {
         mapInstance.setLayoutProperty(
           "kelp-hexagons-selected",
@@ -411,35 +422,8 @@ const Map = ({
         );
       }
 
-      // Toggle kelp extent layer - only visible with satellite layer
-      const kelpExtentVisible = layerVisibility.satellite ? "visible" : "none";
-      if (mapInstance.getLayer("kelp-extent-outline")) {
-        mapInstance.setLayoutProperty(
-          "kelp-extent-outline",
-          "visibility",
-          kelpExtentVisible
-        );
-      }
-
-      // Toggle drone extent layer - only visible with drone layer
-      const droneExtentVisible = layerVisibility.drone ? "visible" : "none";
-      if (mapInstance.getLayer("drone-extent-outline")) {
-        mapInstance.setLayoutProperty(
-          "drone-extent-outline",
-          "visibility",
-          droneExtentVisible
-        );
-      }
-
-      // Toggle ACO extent layer - only visible with ACO layer
-      const acoExtentVisible = layerVisibility.aco ? "visible" : "none";
-      if (mapInstance.getLayer("aco-extent-outline")) {
-        mapInstance.setLayoutProperty(
-          "aco-extent-outline",
-          "visibility",
-          acoExtentVisible
-        );
-      }
+      // Note: Extent boundary layers are now controlled by the checkbox in Legend
+      // They are not automatically toggled with data source visibility
 
       // Toggle sentinel layers
       const sentinelVisible = layerVisibility.sentinel ? "visible" : "none";
@@ -478,6 +462,13 @@ const Map = ({
       if (mapInstance.getLayer("kelp-hexagons-fill")) {
         mapInstance.setLayoutProperty(
           "kelp-hexagons-fill",
+          "visibility",
+          hexVisible
+        );
+      }
+      if (mapInstance.getLayer("kelp-hexagons-outline")) {
+        mapInstance.setLayoutProperty(
+          "kelp-hexagons-outline",
           "visibility",
           hexVisible
         );
@@ -560,8 +551,55 @@ const Map = ({
     }
   }, [onAggregationChange, setSelectedAggregation]);
 
+  // Expose extent visibility controls to parent via callback
+  useEffect(() => {
+    if (onExtentVisibilityChange) {
+      const handleExtentVisibilityChange = (visible) => {
+        if (!map.current || !isDataLoaded) return;
+
+        const visibility = visible ? "visible" : "none";
+
+        // Toggle all extent boundary layers
+        if (map.current.getLayer("kelp-extent-outline")) {
+          map.current.setLayoutProperty(
+            "kelp-extent-outline",
+            "visibility",
+            visibility
+          );
+        }
+        if (map.current.getLayer("drone-extent-outline")) {
+          map.current.setLayoutProperty(
+            "drone-extent-outline",
+            "visibility",
+            visibility
+          );
+        }
+        if (map.current.getLayer("aco-extent-outline")) {
+          map.current.setLayoutProperty(
+            "aco-extent-outline",
+            "visibility",
+            visibility
+          );
+        }
+      };
+
+      // Store the handler so parent can use it
+      onExtentVisibilityChange.current = handleExtentVisibilityChange;
+    }
+  }, [onExtentVisibilityChange, isDataLoaded]);
+
   // Setup layers when both map and data are ready
   useEffect(() => {
+    console.log('Setup layers effect:', {
+      hasMap: !!map.current,
+      hasKelpData: !!kelpData,
+      hasDroneData: !!droneData,
+      hasAcoData: !!acoData,
+      hasSentinelData: !!sentinelData,
+      dataLoading,
+      isDataLoaded
+    });
+
     if (
       !map.current ||
       !kelpData ||
@@ -570,27 +608,54 @@ const Map = ({
       !sentinelData ||
       dataLoading
     ) {
+      console.log('Early return: missing data or loading');
       return;
     }
 
     // Wait for map to be fully loaded
-    // Use isStyleLoaded() which is more reliable than loaded()
-    const isMapReady = map.current.isStyleLoaded && map.current.isStyleLoaded();
-
     if (!isMapReady) {
-      // Set up a listener for when the map loads and re-run this effect
-      const onMapLoad = () => {
-        // Force a re-render to trigger this effect again
-        setIsDataLoaded((prev) => !prev);
-      };
-      map.current.once("style.load", onMapLoad);
+      console.log('Map not ready yet, waiting...');
       return;
     }
+
+    console.log('Map is ready, proceeding with layer setup');
 
     // Check if layers already exist
     if (map.current.getSource("kelp-hexagons")) {
+      console.log('Layers already exist, ensuring state is set');
+      // Layers already set up, just ensure isDataLoaded is true
+      if (!isDataLoaded) {
+        setIsDataLoaded(true);
+      }
+      // Also ensure max value is set if it's missing
+      if (!map.current._overallMaxKelpValue || map.current._overallMaxKelpValue === 1) {
+        console.log('Recalculating max kelp value for existing layers');
+        let overallMaxKelpValue = -Infinity;
+        for (let year = 1985; year <= 2023; year++) {
+          const yearKey = `nKelp_Sum_${year}`;
+          kelpData.features.forEach((feature) => {
+            if (feature.properties[yearKey] != null) {
+              const kelpCount = feature.properties[yearKey] || 0;
+              if (kelpCount > overallMaxKelpValue) {
+                overallMaxKelpValue = kelpCount;
+              }
+            }
+          });
+        }
+        if (overallMaxKelpValue > 0 && overallMaxKelpValue !== -Infinity) {
+          console.log('Recalculated max kelp value:', overallMaxKelpValue);
+          map.current._overallMaxKelpValue = overallMaxKelpValue;
+          setOverallMaxKelp(overallMaxKelpValue);
+          setKelpStats({
+            min: 0,
+            max: Math.round(overallMaxKelpValue * getPixelToM2("satellite")),
+          });
+        }
+      }
       return;
     }
+
+    console.log('Starting layer setup...');
 
     // Setup layers directly here with access to the data
     const setupLayers = async () => {
@@ -605,8 +670,8 @@ const Map = ({
         let overallMinKelp = Infinity;
         let overallMaxKelpValue = -Infinity;
 
-        // Check all years from 1985 to 2024
-        for (let year = 1985; year <= 2024; year++) {
+        // Check all years from 1985 to 2023 (Landsat data range)
+        for (let year = 1985; year <= 2023; year++) {
           const yearKey = `nKelp_Sum_${year}`;
 
           kelpData.features.forEach((feature) => {
@@ -623,6 +688,13 @@ const Map = ({
         if (overallMinKelp === Infinity) {
           overallMinKelp = 0;
         }
+
+        if (overallMaxKelpValue === -Infinity) {
+          console.error('No kelp data found in any year!');
+          overallMaxKelpValue = 1;
+        }
+
+        console.log('Calculated max kelp value:', overallMaxKelpValue);
 
         // Store the max for color scaling
         setOverallMaxKelp(overallMaxKelpValue);
@@ -662,6 +734,8 @@ const Map = ({
     setOverallMaxKelp,
     setKelpStats,
     setMapError,
+    isMapReady,
+    isDataLoaded,
   ]);
 
   // Setup DFO regions layers when data is ready
@@ -1002,7 +1076,9 @@ const Map = ({
       });
 
       map.current.on("load", async () => {
+        console.log('Map loaded!');
         setMapLoaded(true);
+        setIsMapReady(true); // Trigger layer setup effect
         // Set initial zoom level
         if (setCurrentZoom) {
           setCurrentZoom(map.current.getZoom());
@@ -1057,6 +1133,18 @@ const Map = ({
                 0, // Fully transparent
                 0.6, // Normal opacity (includes 0)
               ],
+            },
+          });
+
+          // Add outline layer for satellite hexagons
+          map.current.addLayer({
+            id: "kelp-hexagons-outline",
+            type: "line",
+            source: "kelp-hexagons",
+            paint: {
+              "line-color": "#666666",
+              "line-width": 0.5,
+              "line-opacity": 0.3, // Always show outline, even for null/zero values
             },
           });
 
@@ -1283,16 +1371,19 @@ const Map = ({
               data: kelpExtentData,
             });
 
-            // Add outline layer for kelp extent - this will be persistent and shown under other layers
+            // Add outline layer for kelp extent - hidden by default, controlled by checkbox
             map.current.addLayer(
               {
                 id: "kelp-extent-outline",
                 type: "line",
                 source: "kelp-extent",
                 paint: {
-                  "line-color": "#000", // Sea green color for kelp extent
+                  "line-color": "#000",
                   "line-width": 1,
                   "line-opacity": 0.6,
+                },
+                layout: {
+                  visibility: "none", // Start hidden
                 },
               },
               "kelp-hexagons-fill"

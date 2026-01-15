@@ -4,6 +4,7 @@ const SubareasChart = ({
   selectedRegion,
   selectedYear,
   onTrendInfoChange,
+  layerMaxKelp,
 }) => {
   return (
     <LandsatTimeSeriesChart
@@ -11,6 +12,8 @@ const SubareasChart = ({
       selectedYear={selectedYear}
       onTrendInfoChange={onTrendInfoChange}
       gradientId="regionGradient"
+      dataType="regions"
+      layerMaxKelp={layerMaxKelp}
     />
   );
 };

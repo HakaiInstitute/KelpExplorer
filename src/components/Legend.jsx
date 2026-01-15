@@ -1,4 +1,4 @@
-import { Typography, Box, Divider } from "@mui/material";
+import { Typography, Box, Divider, Checkbox, FormControlLabel } from "@mui/material";
 import { kelpColorScale } from "../utils/colorScale";
 
 const Legend = ({
@@ -8,6 +8,7 @@ const Legend = ({
   selectedAggregation = "hexagons",
   selectedYear = 2024,
   currentZoom = 10,
+  onExtentVisibilityChange,
 }) => {
   // Get appropriate max value for legend
   const getMaxValue = () => {
@@ -299,128 +300,111 @@ const Legend = ({
 
       <Divider sx={{ my: 2, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
-      {/* Kelp Extent Background Section - Maintains space but hides content when not satellite, drone, or aco */}
+      {/* Kelp Extent Background Section with Checkbox */}
       <Box
         sx={{
           mb: 0,
-          minHeight: 40, // Maintain consistent height
+          minHeight: 60,
           display: "flex",
-          alignItems: "center",
-          position: "relative",
+          flexDirection: "column",
         }}
       >
-        {/* Show when zoomed in enough for ACO or always for satellite/drone */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            position: "absolute",
-            opacity:
-              selectedDataSource === "satellite" ||
-              selectedDataSource === "drone" ||
-              (selectedDataSource === "aco" && currentZoom >= 12)
-                ? 1
-                : 0,
-            transition: "opacity 0.3s ease-in-out",
-            pointerEvents:
-              selectedDataSource === "satellite" ||
-              selectedDataSource === "drone" ||
-              (selectedDataSource === "aco" && currentZoom >= 12)
-                ? "auto"
-                : "none",
-          }}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginRight: 8 }}
-          >
-            <polygon
-              points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
-              fill="none"
-              stroke="#000"
-              strokeWidth="1.5"
-              opacity="0.6"
+        {/* Checkbox to show/hide extent boundary */}
+        <FormControlLabel
+          control={
+            <Checkbox
+              defaultChecked={false}
+              onChange={(e) => {
+                if (onExtentVisibilityChange) {
+                  onExtentVisibilityChange(e.target.checked);
+                }
+              }}
+              size="small"
+              sx={{
+                color: "rgba(0, 0, 0, 0.6)",
+                "&.Mui-checked": {
+                  color: "primary.main",
+                },
+              }}
             />
-          </svg>
-          <Box>
-            <Typography
-              variant="subtitle2"
-              sx={{
-                fontSize: "0.875rem",
-                fontWeight: 600,
-                color: "text.primary",
-                letterSpacing: "0.02em",
-              }}
-            >
-              Kelp Extent Boundary
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "0.6875rem",
-                color: "text.secondary",
-                fontStyle: "italic",
-                display: "block",
-                letterSpacing: "0.01em",
-                mt: 0.25,
-              }}
-            >
-              {selectedDataSource === "satellite"
-                ? "(Extent from 1985 - 2023)"
-                : selectedDataSource === "drone"
-                ? "(Extent from 2015 - 2024)"
-                : selectedDataSource === "aco"
-                ? "(Extent from 2020 - 2024)"
-                : "(Extent from 1985 - 2023)"}
-            </Typography>
-          </Box>
-        </Box>
+          }
+          label={
+            <Box sx={{ display: "flex", alignItems: "center" }}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                style={{ flexShrink: 0, marginRight: 6 }}
+              >
+                <polygon
+                  points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+                  fill="none"
+                  stroke="#000"
+                  strokeWidth="1.5"
+                  opacity="0.6"
+                />
+              </svg>
+              <Typography
+                variant="subtitle2"
+                sx={{
+                  fontSize: "0.875rem",
+                  fontWeight: 600,
+                  color: "text.primary",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                Show Kelp Extent Boundary
+              </Typography>
+            </Box>
+          }
+          sx={{
+            ml: 0,
+            mb: 1,
+          }}
+        />
 
-        {/* Show zoom message for ACO when not zoomed in enough */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            position: "absolute",
-            opacity:
-              selectedDataSource === "aco" && currentZoom < 12 ? 1 : 0,
-            transition: "opacity 0.3s ease-in-out",
-            pointerEvents:
-              selectedDataSource === "aco" && currentZoom < 12
-                ? "auto"
-                : "none",
-          }}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginRight: 8 }}
+        {/* Date range info - shown when available */}
+        {(selectedDataSource === "satellite" ||
+          selectedDataSource === "drone" ||
+          (selectedDataSource === "aco" && currentZoom >= 12)) && (
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: "0.6875rem",
+              color: "text.secondary",
+              fontStyle: "italic",
+              display: "block",
+              letterSpacing: "0.01em",
+              ml: 4,
+              mt: -0.5,
+            }}
           >
-            <polygon
-              points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
-              fill="none"
-              stroke="#000"
-              strokeWidth="1.5"
-              opacity="0.6"
-            />
-          </svg>
-          <Box>
-            <Typography
-              variant="subtitle2"
-              sx={{
-                fontSize: "0.875rem",
-                fontWeight: 600,
-                color: "text.secondary",
-                letterSpacing: "0.02em",
-              }}
-            >
-              Zoom to view Kelp Extent Boundary
-            </Typography>
-          </Box>
-        </Box>
+            {selectedDataSource === "satellite"
+              ? "(Extent from 1985 - 2023)"
+              : selectedDataSource === "drone"
+              ? "(Extent from 2015 - 2024)"
+              : selectedDataSource === "aco"
+              ? "(Extent from 2020 - 2024)"
+              : "(Extent from 1985 - 2023)"}
+          </Typography>
+        )}
+
+        {/* Zoom message for ACO when not zoomed in enough */}
+        {selectedDataSource === "aco" && currentZoom < 12 && (
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: "0.75rem",
+              fontWeight: 600,
+              color: "text.secondary",
+              letterSpacing: "0.02em",
+              ml: 4,
+              mt: -0.5,
+            }}
+          >
+            Zoom to view Kelp Extent Boundary
+          </Typography>
+        )}
       </Box>
     </Box>
   );

@@ -18,7 +18,7 @@ function MapPage() {
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', 'aco', or 'region'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [acoKelpData, setACOKelpData] = useState(null);
-  const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
+  const [selectedYear, setSelectedYear] = useState(2023); // Default year within all data ranges
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const [selectedDataSource, setSelectedDataSource] = useState("satellite"); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
@@ -31,6 +31,7 @@ function MapPage() {
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
   const aggregationHandlerRef = useRef(null);
+  const extentVisibilityHandlerRef = useRef(null);
 
   // Calculate appropriate stats based on selected data source and aggregation
   const getAdjustedStats = () => {
@@ -80,6 +81,11 @@ function MapPage() {
         setSelectedACOPolygon={setSelectedACOPolygon}
         setSelectedRegion={setSelectedRegion}
         setShowSidebar={setShowSidebar}
+        onExtentVisibilityChange={(visible) => {
+          if (extentVisibilityHandlerRef.current) {
+            extentVisibilityHandlerRef.current(visible);
+          }
+        }}
       />
 
       {/* BottomBar for time series plot */}
@@ -95,6 +101,11 @@ function MapPage() {
         setShowSidebar={setShowSidebar}
         mapRef={mapRef}
         selectedYear={selectedYear}
+        overallMaxKelp={overallMaxKelp}
+        droneMaxKelp={droneMaxKelp}
+        acoMaxKelp={acoMaxKelp}
+        regionMaxKelp={regionMaxKelp}
+        sentinelMaxKelp={sentinelMaxKelp}
       />
 
       {/* Time Slider */}
@@ -128,6 +139,7 @@ function MapPage() {
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChange={layerVisibilityHandlerRef}
         onAggregationChange={aggregationHandlerRef}
+        onExtentVisibilityChange={extentVisibilityHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
         setRegionMaxKelp={setRegionMaxKelp}

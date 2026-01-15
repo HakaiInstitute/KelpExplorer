@@ -24,31 +24,9 @@ const TimeSlider = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
 
-  // Define year ranges for each data source
-  const getYearRange = () => {
-    switch (selectedDataSource) {
-      case "drone":
-        return { minYear: 2015, maxYear: 2025 }; // Drone data starts from 2015
-      case "aco":
-        return { minYear: 2020, maxYear: 2024 }; // ACO data starts from 2020
-      case "sentinel":
-        return { minYear: 2020, maxYear: 2024 }; // Sentinel data 2020-2024
-      case "satellite":
-      default:
-        return { minYear: 1985, maxYear: 2023 }; // Satellite has full range
-    }
-  };
-
-  const { minYear, maxYear } = getYearRange();
-
-  // Adjust selected year when data source changes
-  useEffect(() => {
-    if (selectedYear < minYear) {
-      setSelectedYear(minYear);
-    } else if (selectedYear > maxYear) {
-      setSelectedYear(maxYear);
-    }
-  }, [selectedDataSource, minYear, maxYear]); // Remove selectedYear from dependencies to prevent infinite loop
+  // Static year range for all data sources
+  const minYear = 1985;
+  const maxYear = 2025;
 
   // Extract years that have drone data
   useEffect(() => {
@@ -246,44 +224,18 @@ const TimeSlider = ({
     setIsPlaying(false);
   };
 
-  // Custom marks for the slider - dynamically adjust based on data source
-  const getMarks = () => {
-    if (selectedDataSource === "aco" || selectedDataSource === "sentinel") {
-      // ACO and Sentinel both have 5 years of data (2020-2024)
-      return [
-        { value: 2020, label: "2020" },
-        { value: 2021, label: "2021" },
-        { value: 2022, label: "2022" },
-        { value: 2023, label: "2023" },
-        { value: 2024, label: "2024" },
-      ];
-    } else if (selectedDataSource === "drone") {
-      // Drone data from 2015-2025
-      return [
-        { value: 2015, label: "2015" },
-        { value: 2017, label: "2017" },
-        { value: 2019, label: "2019" },
-        { value: 2021, label: "2021" },
-        { value: 2023, label: "2023" },
-        { value: 2025, label: "2025" },
-      ];
-    } else {
-      // Satellite has full range
-      return [
-        { value: 1985, label: "1985" },
-        { value: 1990, label: "1990" },
-        { value: 1995, label: "1995" },
-        { value: 2000, label: "2000" },
-        { value: 2005, label: "2005" },
-        { value: 2010, label: "2010" },
-        { value: 2015, label: "2015" },
-        { value: 2020, label: "2020" },
-        { value: 2023, label: "2023" },
-      ];
-    }
-  };
-
-  const marks = getMarks();
+  // Static marks for the slider - consistent across all data sources
+  const marks = [
+    { value: 1985, label: "1985" },
+    { value: 1990, label: "1990" },
+    { value: 1995, label: "1995" },
+    { value: 2000, label: "2000" },
+    { value: 2005, label: "2005" },
+    { value: 2010, label: "2010" },
+    { value: 2015, label: "2015" },
+    { value: 2020, label: "2020" },
+    { value: 2025, label: "2025" },
+  ];
 
   function getAriaValueText(value) {
     return `Year ${value}`;

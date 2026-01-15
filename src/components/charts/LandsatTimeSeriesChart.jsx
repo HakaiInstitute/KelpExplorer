@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import { Box } from "@mui/material";
-import { getPixelToM2 } from "../../utils/colorScale";
+import { getPixelToM2, getKelpColor } from "../../utils/colorScale";
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -9,6 +9,7 @@ const LandsatTimeSeriesChart = ({
   onTrendInfoChange,
   gradientId = "landsatGradient",
   dataType = "landsat",
+  layerMaxKelp = null,
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -166,17 +167,20 @@ const LandsatTimeSeriesChart = ({
       .nice()
       .range([height, 0]);
 
-    // Add X axis - use same tick values as TimeSlider for alignment
-    const tickValues = dataType === "sentinel"
+    // Add X axis - use tick values that exist in the data range
+    // Filter tickValues to only include years in the actual data range
+    const allTickValues = dataType === "sentinel"
       ? [2020, 2021, 2022, 2023, 2024]
-      : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
+      : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
+    const tickValues = allTickValues.filter(year => year >= yearRange.start && year <= yearRange.end);
+
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(
         d3
           .axisBottom(xScale)
-          .tickValues(tickValues) // Align with TimeSlider marks
+          .tickValues(tickValues) // Only show ticks for years with data
       )
       .selectAll("text")
       .style("text-anchor", "middle");
@@ -220,27 +224,15 @@ const LandsatTimeSeriesChart = ({
       .style("font-size", "12px")
       .text("Kelp Coverage (m²)");
 
-    // Add gradient for bars to match Landsat comparison charts
-    const gradient = svg
-      .append("defs")
-      .append("linearGradient")
-      .attr("id", gradientId)
-      .attr("x1", "0%")
-      .attr("x2", "0%")
-      .attr("y1", "0%")
-      .attr("y2", "100%");
+    // Determine dataType string for color scale (map component dataType to colorScale dataType)
+    const colorDataType = dataType === "sentinel" ? "sentinel"
+                        : dataType === "regions" ? "regions"
+                        : "satellite"; // landsat or default
 
-    gradient
-      .append("stop")
-      .attr("offset", "0%")
-      .style("stop-color", "#fb923c")
-      .style("stop-opacity", 1);
-
-    gradient
-      .append("stop")
-      .attr("offset", "100%")
-      .style("stop-color", "#f97316")
-      .style("stop-opacity", 1);
+    // Use the layer-wide max kelp value (in pixels) for color scaling
+    // layerMaxKelp is already in pixels from Map.jsx
+    // This matches how the map colors hexagons - using the max across the entire layer
+    const maxKelpPixels = layerMaxKelp || 1;
 
     // Add bars
     svg
@@ -253,7 +245,13 @@ const LandsatTimeSeriesChart = ({
       .attr("y", (d) => yScale(d))
       .attr("width", xScale.bandwidth())
       .attr("height", (d) => height - yScale(d))
-      .attr("fill", (d, i) => hasData[i] ? `url(#${gradientId})` : "#d1d5db")
+      .attr("fill", (d, i) => {
+        if (!hasData[i]) return "#d1d5db";
+        // Convert m² back to pixels for color calculation
+        const pixelValue = values[i] / PIXEL_TO_M2;
+        // Use this hexagon's max value for color scaling
+        return getKelpColor(pixelValue, maxKelpPixels, colorDataType);
+      })
       .attr("opacity", (d, i) => hasData[i] ? 0.8 : 0.5)
       .on("mouseover", function (event, d) {
         // Highlight bar on hover
