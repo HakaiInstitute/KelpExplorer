@@ -53,9 +53,7 @@ const SpeciesTimeSeriesChart = ({
       const yearData = { year };
       let total = 0;
       speciesList.forEach((sp) => {
-        const record = data.find(
-          (d) => d.year === year && d.species === sp
-        );
+        const record = data.find((d) => d.year === year && d.species === sp);
         yearData[sp] = record ? record.avg_area : 0;
         total += yearData[sp];
       });
@@ -90,16 +88,20 @@ const SpeciesTimeSeriesChart = ({
 
       // Calculate R-squared
       const meanY = sumY / n;
-      const ssTotal = trendTotals.reduce((acc, y) => acc + Math.pow(y - meanY, 2), 0);
+      const ssTotal = trendTotals.reduce(
+        (acc, y) => acc + Math.pow(y - meanY, 2),
+        0
+      );
       const ssResidual = trendTotals.reduce((acc, y, i) => {
         const predicted = slope * trendYears[i] + intercept;
         return acc + Math.pow(y - predicted, 2);
       }, 0);
-      rSquared = 1 - (ssResidual / ssTotal);
+      rSquared = 1 - ssResidual / ssTotal;
 
       // Calculate p-value for the slope
       // Standard error of the slope
-      const se = Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
+      const se =
+        Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
       // t-statistic
       const tStat = Math.abs(slope / se);
       // degrees of freedom
@@ -108,9 +110,22 @@ const SpeciesTimeSeriesChart = ({
       // Approximate p-value using t-distribution
       // t-critical values for common df at p=0.05 (two-tailed)
       const tCritical = {
-        1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571,
-        6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
-        15: 2.131, 20: 2.086, 30: 2.042, 40: 2.021, 60: 2.000, 120: 1.980
+        1: 12.706,
+        2: 4.303,
+        3: 3.182,
+        4: 2.776,
+        5: 2.571,
+        6: 2.447,
+        7: 2.365,
+        8: 2.306,
+        9: 2.262,
+        10: 2.228,
+        15: 2.131,
+        20: 2.086,
+        30: 2.042,
+        40: 2.021,
+        60: 2.0,
+        120: 1.98,
       };
 
       // Find closest df for critical value
@@ -183,18 +198,19 @@ const SpeciesTimeSeriesChart = ({
 
     // Species colors - use consistent colors for species identification
     // The bar HEIGHT encodes magnitude, color encodes species identity
-    const speciesColors = dataSource === "aco"
-      ? {
-          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
-          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
-          "Mixed": "#ec4899",        // Pink
-          "Unknown": "#10b981"       // Green
-        }
-      : {
-          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
-          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
-          "Mixed": "#10b981"         // Green
-        };
+    const speciesColors =
+      dataSource === "aco"
+        ? {
+            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
+            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
+            Mixed: "#ec4899", // Pink
+            Unknown: "#10b981", // Green
+          }
+        : {
+            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
+            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
+            Mixed: "#10b981", // Green
+          };
 
     // Color function for species bars
     const getSpeciesBarColor = (species) => {
@@ -259,7 +275,7 @@ const SpeciesTimeSeriesChart = ({
       .attr("y", (d) => yScale(d[1]))
       .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
       .attr("width", xScale.bandwidth())
-      .attr("fill", function(d) {
+      .attr("fill", function (d) {
         const species = d3.select(this.parentNode).datum().key;
         return getSpeciesBarColor(species);
       })
@@ -289,7 +305,9 @@ const SpeciesTimeSeriesChart = ({
           .html(
             `Year: ${
               d.data.year
-            }<br/>Species: ${speciesName}<br/>Area: ${Math.round(value).toLocaleString()} m²`
+            }<br/>Species: ${speciesName}<br/>Area: ${Math.round(
+              value
+            ).toLocaleString()} m²`
           )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
@@ -312,6 +330,7 @@ const SpeciesTimeSeriesChart = ({
       .attr("fill", "none")
       .attr("stroke", "black")
       .attr("stroke-width", 1)
+      .attr("stroke-opacity", 0.1)
       .on("mouseover", function (event, d) {
         const tooltip = d3
           .select("body")
@@ -409,18 +428,19 @@ const SpeciesTimeSeriesChart = ({
 
   // Color scale for species legend
   const getSpeciesColor = (sp) => {
-    const speciesColors = dataSource === "aco"
-      ? {
-          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
-          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
-          "Mixed": "#ec4899",        // Pink
-          "Unknown": "#10b981"       // Green
-        }
-      : {
-          "Nereo": "#3b82f6",        // Blue - Nereocystis (bull kelp)
-          "Macro": "#f59e0b",        // Amber/Orange - Macrocystis (giant kelp)
-          "Mixed": "#10b981"         // Green
-        };
+    const speciesColors =
+      dataSource === "aco"
+        ? {
+            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
+            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
+            Mixed: "#ec4899", // Pink
+            Unknown: "#10b981", // Green
+          }
+        : {
+            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
+            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
+            Mixed: "#10b981", // Green
+          };
 
     return speciesColors[sp] || "#6b7280";
   };
@@ -429,7 +449,16 @@ const SpeciesTimeSeriesChart = ({
     <Box>
       {/* Trend Info and Species Legend */}
       {(trendInfo || species.length > 0) && (
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap", mb: 1 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+            flexWrap: "wrap",
+            mb: 1,
+          }}
+        >
           {/* Trend Info - only show if significant */}
           {trendInfo && trendInfo.isSignificant && (
             <Chip
@@ -467,7 +496,7 @@ const SpeciesTimeSeriesChart = ({
       )}
 
       {/* Chart */}
-      <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
+      <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
     </Box>
   );
 };
