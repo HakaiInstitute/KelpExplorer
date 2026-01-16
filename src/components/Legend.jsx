@@ -14,7 +14,6 @@ const Legend = ({
   selectedDataSource = "satellite",
   selectedAggregation = "hexagons",
   selectedYear = 2024,
-  currentZoom = 10,
   onExtentVisibilityChange,
 }) => {
   // Get appropriate max value for legend
@@ -322,7 +321,7 @@ const Legend = ({
               defaultChecked={false}
               onChange={(e) => {
                 if (onExtentVisibilityChange) {
-                  onExtentVisibilityChange(e.target.checked);
+                  onExtentVisibilityChange(e.target.checked, selectedDataSource);
                 }
               }}
               size="small"
@@ -379,7 +378,7 @@ const Legend = ({
         {/* Date range info - shown when available */}
         {(selectedDataSource === "satellite" ||
           selectedDataSource === "drone" ||
-          (selectedDataSource === "aco" && currentZoom >= 12)) && (
+          selectedDataSource === "aco") && (
           <Typography
             variant="caption"
             sx={{
@@ -399,23 +398,6 @@ const Legend = ({
                 : selectedDataSource === "aco"
                   ? "(2020 - 2024)"
                   : "(1985 - 2023)"}
-          </Typography>
-        )}
-
-        {/* Zoom message for ACO when not zoomed in enough */}
-        {selectedDataSource === "aco" && currentZoom < 12 && (
-          <Typography
-            variant="caption"
-            sx={{
-              fontSize: "0.75rem",
-              fontWeight: 600,
-              color: "text.secondary",
-              letterSpacing: "0.02em",
-              ml: 4,
-              mt: -0.5,
-            }}
-          >
-            Zoom to view Kelp Extent Boundary
           </Typography>
         )}
       </Box>

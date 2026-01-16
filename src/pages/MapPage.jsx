@@ -81,9 +81,9 @@ function MapPage() {
         setSelectedACOPolygon={setSelectedACOPolygon}
         setSelectedRegion={setSelectedRegion}
         setShowSidebar={setShowSidebar}
-        onExtentVisibilityChange={(visible) => {
+        onExtentVisibilityChange={(visible, dataSource) => {
           if (extentVisibilityHandlerRef.current) {
-            extentVisibilityHandlerRef.current(visible);
+            extentVisibilityHandlerRef.current(visible, dataSource);
           }
         }}
       />

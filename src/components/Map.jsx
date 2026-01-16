@@ -82,6 +82,9 @@ const Map = ({
   // Aggregation state
   const [aggregationType, setAggregationType] = useState("hexagons");
 
+  // Extent visibility state (tracks if checkbox is checked)
+  const [extentVisible, setExtentVisible] = useState(false);
+
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
 
@@ -569,38 +572,47 @@ const Map = ({
   useEffect(() => {
     if (onExtentVisibilityChange) {
       const handleExtentVisibilityChange = (visible) => {
-        if (!map.current || !isDataLoaded) return;
-
-        const visibility = visible ? "visible" : "none";
-
-        // Toggle all extent boundary layers
-        if (map.current.getLayer("kelp-extent-outline")) {
-          map.current.setLayoutProperty(
-            "kelp-extent-outline",
-            "visibility",
-            visibility
-          );
-        }
-        if (map.current.getLayer("drone-extent-outline")) {
-          map.current.setLayoutProperty(
-            "drone-extent-outline",
-            "visibility",
-            visibility
-          );
-        }
-        if (map.current.getLayer("aco-extent-outline")) {
-          map.current.setLayoutProperty(
-            "aco-extent-outline",
-            "visibility",
-            visibility
-          );
-        }
+        setExtentVisible(visible);
       };
 
       // Store the handler so parent can use it
       onExtentVisibilityChange.current = handleExtentVisibilityChange;
     }
-  }, [onExtentVisibilityChange, isDataLoaded]);
+  }, [onExtentVisibilityChange]);
+
+  // Update extent layers when extentVisible or layerVisibility changes
+  useEffect(() => {
+    if (!map.current || !isDataLoaded) return;
+
+    // Determine which data source is currently active
+    let activeSource = "satellite";
+    if (layerVisibility.drone) activeSource = "drone";
+    else if (layerVisibility.aco) activeSource = "aco";
+    else if (layerVisibility.sentinel) activeSource = "sentinel";
+
+    // Show only the extent layer matching the active data source (if extent is visible)
+    if (map.current.getLayer("kelp-extent-outline")) {
+      map.current.setLayoutProperty(
+        "kelp-extent-outline",
+        "visibility",
+        extentVisible && (activeSource === "satellite" || activeSource === "sentinel") ? "visible" : "none"
+      );
+    }
+    if (map.current.getLayer("drone-extent-outline")) {
+      map.current.setLayoutProperty(
+        "drone-extent-outline",
+        "visibility",
+        extentVisible && activeSource === "drone" ? "visible" : "none"
+      );
+    }
+    if (map.current.getLayer("aco-extent-outline")) {
+      map.current.setLayoutProperty(
+        "aco-extent-outline",
+        "visibility",
+        extentVisible && activeSource === "aco" ? "visible" : "none"
+      );
+    }
+  }, [extentVisible, layerVisibility, isDataLoaded]);
 
   // Setup layers when both map and data are ready
   useEffect(() => {
