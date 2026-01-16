@@ -1,4 +1,11 @@
-import { Typography, Box, Divider, Checkbox, FormControlLabel } from "@mui/material";
+import {
+  Typography,
+  Box,
+  Divider,
+  Checkbox,
+  FormControlLabel,
+  Tooltip,
+} from "@mui/material";
 import { kelpColorScale } from "../utils/colorScale";
 
 const Legend = ({
@@ -161,67 +168,67 @@ const Legend = ({
                         0.001,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 2%,
                       ${kelpColorScale(
                         0.05,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 10%,
                       ${kelpColorScale(
                         0.15,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 20%,
                       ${kelpColorScale(
                         0.25,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 30%,
                       ${kelpColorScale(
                         0.35,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 40%,
                       ${kelpColorScale(
                         0.45,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 50%,
                       ${kelpColorScale(
                         0.55,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 60%,
                       ${kelpColorScale(
                         0.65,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 70%,
                       ${kelpColorScale(
                         0.75,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 80%,
                       ${kelpColorScale(
                         0.85,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 90%,
                       ${kelpColorScale(
                         1,
                         selectedAggregation === "regions"
                           ? "regions"
-                          : selectedDataSource
+                          : selectedDataSource,
                       )} 100%)`,
                 border: "1px solid rgba(0, 0, 0, 0.15)",
                 borderRadius: 1,
@@ -295,7 +302,6 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
-
       </Box>
 
       <Divider sx={{ my: 2, borderColor: "rgba(0, 0, 0, 0.08)" }} />
@@ -344,17 +350,24 @@ const Legend = ({
                   opacity="0.6"
                 />
               </svg>
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                  color: "text.primary",
-                  letterSpacing: "0.02em",
-                }}
+              <Tooltip
+                title="This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
+                arrow
+                placement="top"
               >
-                Show Kelp Extent Boundary
-              </Typography>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontSize: "0.875rem",
+                    fontWeight: 600,
+                    color: "text.primary",
+                    letterSpacing: "0.02em",
+                    cursor: "help",
+                  }}
+                >
+                  Kelp Forest Footprint
+                </Typography>
+              </Tooltip>
             </Box>
           }
           sx={{
@@ -380,12 +393,12 @@ const Legend = ({
             }}
           >
             {selectedDataSource === "satellite"
-              ? "(Extent from 1985 - 2023)"
+              ? "(1985 - 2023)"
               : selectedDataSource === "drone"
-              ? "(Extent from 2015 - 2024)"
-              : selectedDataSource === "aco"
-              ? "(Extent from 2020 - 2024)"
-              : "(Extent from 1985 - 2023)"}
+                ? "(2015 - 2024)"
+                : selectedDataSource === "aco"
+                  ? "(2020 - 2024)"
+                  : "(1985 - 2023)"}
           </Typography>
         )}
 
