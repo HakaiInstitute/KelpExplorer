@@ -675,9 +675,10 @@ const Map = ({
           console.log("Recalculated max kelp value:", overallMaxKelpValue);
           map.current._overallMaxKelpValue = overallMaxKelpValue;
           setOverallMaxKelp(overallMaxKelpValue);
+          // Landsat hexagon data is already in m² (pre-scaled in JSON)
           setKelpStats({
             min: 0,
-            max: Math.round(overallMaxKelpValue * getPixelToM2("satellite")),
+            max: Math.round(overallMaxKelpValue),
           });
         }
       }
@@ -731,10 +732,10 @@ const Map = ({
         // Store on map object for later use when year changes
         map.current._overallMaxKelpValue = overallMaxKelpValue;
 
-        // Convert pixel values to m² for consistency
+        // Landsat hexagon data is already in m² (pre-scaled in JSON)
         setKelpStats({
           min: 0, // Always start from 0 for clarity
-          max: Math.round(overallMaxKelpValue * getPixelToM2("satellite")),
+          max: Math.round(overallMaxKelpValue),
         });
 
         // Trigger the rest of the setup by firing the dataready event

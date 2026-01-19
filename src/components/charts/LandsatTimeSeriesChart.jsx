@@ -247,13 +247,10 @@ const LandsatTimeSeriesChart = ({
         ? "regions"
         : "satellite"; // landsat or default
 
-    // Use the layer-wide max kelp value (in pixels) for color scaling
-    // For Landsat satellite data, layerMaxKelp is in pixels
-    // For Sentinel and other data types, layerMaxKelp is in m² and needs conversion
+    // Use the layer-wide max kelp value for color scaling
+    // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)
     // This matches how the map colors hexagons - using the max across the entire layer
-    const maxKelpPixels = dataType === "landsat" || dataType === "satellite"
-      ? (layerMaxKelp || 1)
-      : (layerMaxKelp / PIXEL_TO_M2) || 1;
+    const maxKelpForColor = layerMaxKelp || 1;
 
     // Add bars
     svg
@@ -268,10 +265,9 @@ const LandsatTimeSeriesChart = ({
       .attr("height", (d, i) => (hasData[i] ? height - yScale(d) : height))
       .attr("fill", (d, i) => {
         if (!hasData[i]) return "none";
-        // Convert m² back to pixels for color calculation
-        const pixelValue = values[i] / PIXEL_TO_M2;
-        // Use this hexagon's max value for color scaling
-        return getKelpColor(pixelValue, maxKelpPixels, colorDataType);
+        // Values are in m² (Landsat is pre-scaled, others converted via PIXEL_TO_M2)
+        // Use the layer-wide max for color scaling to match map hexagon colors
+        return getKelpColor(values[i], maxKelpForColor, colorDataType);
       })
       .attr("stroke", (d, i) => (hasData[i] ? "none" : "black"))
       .attr("stroke-width", (d, i) => (hasData[i] ? 0 : 1))
