@@ -248,9 +248,12 @@ const LandsatTimeSeriesChart = ({
         : "satellite"; // landsat or default
 
     // Use the layer-wide max kelp value (in pixels) for color scaling
-    // layerMaxKelp is already in pixels from Map.jsx
+    // For Landsat satellite data, layerMaxKelp is in pixels
+    // For Sentinel and other data types, layerMaxKelp is in m² and needs conversion
     // This matches how the map colors hexagons - using the max across the entire layer
-    const maxKelpPixels = layerMaxKelp || 1;
+    const maxKelpPixels = dataType === "landsat" || dataType === "satellite"
+      ? (layerMaxKelp || 1)
+      : (layerMaxKelp / PIXEL_TO_M2) || 1;
 
     // Add bars
     svg

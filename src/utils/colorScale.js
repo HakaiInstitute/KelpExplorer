@@ -63,7 +63,7 @@ export function kelpColorScale(normalizedValue, dataType = "satellite") {
     case "sentinel":
       // Sentinel: use square root for balanced color distribution
       // This expands the yellow/green range for better visual differentiation
-      tNew = Math.pow(reversed, 2);
+      tNew = Math.pow(reversed, 0.5);
       break;
     case "drone":
     case "aco":
