@@ -1,12 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  Box,
-  Slider,
-  Typography,
-  IconButton,
-  Paper,
-  Tooltip,
-} from "@mui/material";
+import { Box, Slider, IconButton, Paper, Tooltip } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
@@ -306,37 +299,6 @@ const TimeSlider = ({
         zIndex: 1000,
       }}
     >
-      {/* Time range indicator - centered above slider */}
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          mt: 0.5,
-          mb: -0.5,
-        }}
-      >
-        <Box
-          sx={{
-            px: 1.5,
-            py: 0.25,
-            borderRadius: 1,
-            bgcolor: "rgba(0, 0, 0, 0.04)",
-            border: "1px solid rgba(0, 0, 0, 0.08)",
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{
-              fontSize: "0.75rem",
-              fontWeight: 500,
-              color: "text.secondary",
-            }}
-          >
-            {minYear} – {maxYear}
-          </Typography>
-        </Box>
-      </Box>
-
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         {/* Play controls and Year display stacked vertically */}
         <Box

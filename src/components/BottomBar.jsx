@@ -49,7 +49,7 @@ const BottomBar = ({
   const [showACOLandsatComparison, setShowACOLandsatComparison] =
     useState(false);
   const [overlappingHexagonsForACO, setOverlappingHexagonsForACO] = useState(
-    []
+    [],
   );
   const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
   const [regionTrendInfo, setRegionTrendInfo] = useState(null);
@@ -91,11 +91,11 @@ const BottomBar = ({
       // Store original visibility states
       const origSatelliteVis = map.getLayoutProperty(
         "kelp-hexagons-fill",
-        "visibility"
+        "visibility",
       );
       const origDroneVis = map.getLayoutProperty(
         "drone-hexagons-fill",
-        "visibility"
+        "visibility",
       );
 
       // Make layers visible for querying
@@ -112,7 +112,7 @@ const BottomBar = ({
             [0, 0],
             [canvas.width, canvas.height],
           ],
-          { layers: ["drone-hexagons-fill"] }
+          { layers: ["drone-hexagons-fill"] },
         );
 
         const droneFeature = droneFeatures.find((f) => {
@@ -161,17 +161,17 @@ const BottomBar = ({
         map.setLayoutProperty(
           "kelp-hexagons-fill",
           "visibility",
-          origSatelliteVis || "none"
+          origSatelliteVis || "none",
         );
         map.setLayoutProperty(
           "kelp-hexagons-outline",
           "visibility",
-          origSatelliteVis || "none"
+          origSatelliteVis || "none",
         );
         map.setLayoutProperty(
           "drone-hexagons-fill",
           "visibility",
-          origDroneVis || "visible"
+          origDroneVis || "visible",
         );
       }, 200);
     } catch (error) {
@@ -191,11 +191,11 @@ const BottomBar = ({
       // Temporarily show all layers
       const satelliteLayerVisibility = map.getLayoutProperty(
         "kelp-hexagons-fill",
-        "visibility"
+        "visibility",
       );
       const acoLayerVisibility = map.getLayoutProperty(
         "aco-hexagons-fill",
-        "visibility"
+        "visibility",
       );
 
       map.setLayoutProperty("kelp-hexagons-fill", "visibility", "visible");
@@ -208,7 +208,7 @@ const BottomBar = ({
           [0, 0],
           [canvas.width, canvas.height],
         ],
-        { layers: ["aco-hexagons-fill"] }
+        { layers: ["aco-hexagons-fill"] },
       );
 
       const acoFeature = acoFeatures.find((f) => {
@@ -262,12 +262,12 @@ const BottomBar = ({
       map.setLayoutProperty(
         "kelp-hexagons-fill",
         "visibility",
-        satelliteLayerVisibility || "visible"
+        satelliteLayerVisibility || "visible",
       );
       map.setLayoutProperty(
         "aco-hexagons-fill",
         "visibility",
-        acoLayerVisibility || "visible"
+        acoLayerVisibility || "visible",
       );
     } catch (error) {
       console.error("Error finding overlapping hexagons for ACO:", error);
@@ -308,7 +308,7 @@ const BottomBar = ({
     if (!acoKelpData || !selectedACOPolygon) return [];
 
     const regionData = acoKelpData.filter(
-      (d) => d.Regn_name === selectedACOPolygon.regionName
+      (d) => d.Regn_name === selectedACOPolygon.regionName,
     );
 
     return [...new Set(regionData.map((d) => d.year))].sort();
@@ -316,7 +316,8 @@ const BottomBar = ({
 
   // Helper function to get current trend info based on sidebar type
   const getCurrentTrendInfo = () => {
-    if (sidebarType === "hexagon" || sidebarType === "sentinel") return hexagonTrendInfo;
+    if (sidebarType === "hexagon" || sidebarType === "sentinel")
+      return hexagonTrendInfo;
     if (sidebarType === "region") return regionTrendInfo;
     if (sidebarType === "drone") return droneTrendInfo;
     if (sidebarType === "aco") return acoTrendInfo;
@@ -327,7 +328,7 @@ const BottomBar = ({
     <Box
       sx={{
         position: "fixed",
-        bottom: showSidebar ? 75 : -500, // Position above TimeSlider (which is at bottom: 6)
+        bottom: showSidebar ? 68 : -500, // Position above TimeSlider (which is at bottom: 6)
         left: "50%",
         transform: "translateX(-50%)",
         width: "90%",
@@ -368,12 +369,12 @@ const BottomBar = ({
             {sidebarType === "hexagon"
               ? "Landsat satellite data"
               : sidebarType === "sentinel"
-              ? "Sentinel-2 satellite data"
-              : sidebarType === "aco"
-              ? "Airplane Survey Data"
-              : sidebarType === "region"
-              ? "Landsat satellite data"
-              : "Drone Survey Data"}
+                ? "Sentinel-2 satellite data"
+                : sidebarType === "aco"
+                  ? "Airplane Survey Data"
+                  : sidebarType === "region"
+                    ? "Landsat satellite data"
+                    : "Drone Survey Data"}
           </Typography>
           <IconButton
             onClick={() => setShowSidebar(false)}
@@ -444,19 +445,57 @@ const BottomBar = ({
             )}
           */}
 
-          {!showLandsatComparison &&
-            !showACOLandsatComparison && (
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  alignItems: "center",
-                  mb: 1,
-                  gap: 2,
-                }}
-              >
-                {/* No data legend */}
-                {getCurrentTrendInfo()?.hasMissingData && (
+          {!showLandsatComparison && !showACOLandsatComparison && (
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "flex-end",
+                alignItems: "center",
+                mb: 1,
+                gap: 2,
+              }}
+            >
+              {/* No data legend */}
+              {getCurrentTrendInfo()?.hasMissingData && (
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.5,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 12,
+                      height: 12,
+                      border: "1px solid black",
+                      bgcolor: "transparent",
+                    }}
+                  />
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "#6b7280",
+                      fontSize: "0.7rem",
+                    }}
+                  >
+                    No data
+                  </Typography>
+                </Box>
+              )}
+
+              {/* Trend info - only show if significant */}
+              {getCurrentTrendInfo()?.isSignificant && (
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.5,
+                    px: 1.5,
+                    py: 0.75,
+                  }}
+                >
+                  {/* Dashed line legend */}
                   <Box
                     sx={{
                       display: "flex",
@@ -466,10 +505,9 @@ const BottomBar = ({
                   >
                     <Box
                       sx={{
-                        width: 12,
-                        height: 12,
-                        border: "1px solid black",
-                        bgcolor: "transparent",
+                        width: 24,
+                        height: 0,
+                        borderTop: "2px dashed #ef4444",
                       }}
                     />
                     <Typography
@@ -479,126 +517,90 @@ const BottomBar = ({
                         fontSize: "0.7rem",
                       }}
                     >
-                      No data
+                      Slope
                     </Typography>
                   </Box>
-                )}
 
-                {/* Trend info - only show if significant */}
-                {getCurrentTrendInfo()?.isSignificant && (
+                  <Divider orientation="vertical" flexItem />
+
+                  {/* Statistics */}
                   <Box
                     sx={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 1.5,
-                      px: 1.5,
-                      py: 0.75,
+                      gap: 1,
                     }}
                   >
-                    {/* Dashed line legend */}
-                    <Box
+                    {/* Show R² and p-value for all data types */}
+                    <Typography
+                      variant="caption"
                       sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 0.5,
+                        color: "#374151",
+                        fontSize: "0.75rem",
                       }}
                     >
-                      <Box
-                        sx={{
-                          width: 24,
-                          height: 0,
-                          borderTop: "2px dashed #ef4444",
-                        }}
-                      />
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#6b7280",
-                          fontSize: "0.7rem",
-                        }}
-                      >
-                        Slope
-                      </Typography>
-                    </Box>
-
-                    <Divider orientation="vertical" flexItem />
-
-                    {/* Statistics */}
-                    <Box
+                      R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
+                    </Typography>
+                    <Typography
+                      variant="caption"
                       sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
+                        color: "#374151",
+                        fontSize: "0.75rem",
                       }}
                     >
-                      {/* Show R² and p-value for all data types */}
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#374151",
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#374151",
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        p {getCurrentTrendInfo().pValue < 0.001
-                          ? "< 0.001"
-                          : getCurrentTrendInfo().pValue < 0.01
+                      p{" "}
+                      {getCurrentTrendInfo().pValue < 0.001
+                        ? "< 0.001"
+                        : getCurrentTrendInfo().pValue < 0.01
                           ? "< 0.01"
                           : "< 0.05"}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: getCurrentTrendInfo().slope > 0
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color:
+                          getCurrentTrendInfo().slope > 0
                             ? "#3b82f6"
                             : "#ef4444",
-                          fontWeight: 600,
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        {getCurrentTrendInfo().slope > 0 ? "+" : ""}
-                        {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
-                      </Typography>
-                    </Box>
+                        fontWeight: 600,
+                        fontSize: "0.75rem",
+                      }}
+                    >
+                      {getCurrentTrendInfo().slope > 0 ? "+" : ""}
+                      {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
+                    </Typography>
+                  </Box>
 
-                    <Divider orientation="vertical" flexItem />
+                  <Divider orientation="vertical" flexItem />
 
-                    {/* Trend chip */}
-                    <Chip
-                      icon={
-                        getCurrentTrendInfo().trend === "Increasing" ? (
-                          <TrendingUpIcon fontSize="small" />
-                        ) : getCurrentTrendInfo().trend === "Decreasing" ? (
-                          <TrendingDownIcon fontSize="small" />
-                        ) : (
-                          <TrendingFlatIcon fontSize="small" />
-                        )
-                      }
-                      label={getCurrentTrendInfo().trend}
-                      size="small"
-                      sx={{
-                        bgcolor:
-                          getCurrentTrendInfo().trend === "Increasing"
-                            ? "#3b82f6"
-                            : getCurrentTrendInfo().trend === "Decreasing"
+                  {/* Trend chip */}
+                  <Chip
+                    icon={
+                      getCurrentTrendInfo().trend === "Increasing" ? (
+                        <TrendingUpIcon fontSize="small" />
+                      ) : getCurrentTrendInfo().trend === "Decreasing" ? (
+                        <TrendingDownIcon fontSize="small" />
+                      ) : (
+                        <TrendingFlatIcon fontSize="small" />
+                      )
+                    }
+                    label={getCurrentTrendInfo().trend}
+                    size="small"
+                    sx={{
+                      bgcolor:
+                        getCurrentTrendInfo().trend === "Increasing"
+                          ? "#3b82f6"
+                          : getCurrentTrendInfo().trend === "Decreasing"
                             ? "#ef4444"
                             : "#6b7280",
-                        color: "white",
-                        "& .MuiChip-icon": { color: "white" },
-                      }}
-                    />
-                  </Box>
-                )}
-              </Box>
-            )}
+                      color: "white",
+                      "& .MuiChip-icon": { color: "white" },
+                    }}
+                  />
+                </Box>
+              )}
+            </Box>
+          )}
 
           <Box ref={chartRef} sx={{ mb: 0 }}>
             {sidebarType === "hexagon" && selectedHexagon && (

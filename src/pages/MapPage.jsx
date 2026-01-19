@@ -3,6 +3,7 @@ import Map from "../components/Map";
 import LeftSidebar from "../components/LeftSidebar";
 import BottomBar from "../components/BottomBar";
 import TimeSlider from "../components/TimeSlider";
+import TimeRangeIndicator from "../components/TimeRangeIndicator";
 import Navigation from "../components/Navigation";
 import { Link } from "react-router-dom";
 
@@ -107,6 +108,14 @@ function MapPage() {
         regionMaxKelp={regionMaxKelp}
         sentinelMaxKelp={sentinelMaxKelp}
       />
+
+      {/* Time Range Indicator - hidden when charts are open */}
+      {mapLoaded && (
+        <TimeRangeIndicator
+          selectedDataSource={selectedDataSource}
+          showSidebar={showSidebar}
+        />
+      )}
 
       {/* Time Slider */}
       {mapLoaded && (
