@@ -277,11 +277,12 @@ const Map = ({
             }
           }
         );
-        // If no data exists, set to null; otherwise use the total (even if 0)
-        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
+        // If no data exists, set to null; otherwise use the total in m² (even if 0)
+        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
       });
 
       // Update fill-color and opacity BEFORE updating the data
+      // _acoMaxKelp is stored in m²
       const acoMaxKelp = map.current._acoMaxKelp || 1;
       const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
 
@@ -325,11 +326,12 @@ const Map = ({
             hasData = true;
           }
         });
-        // If no data exists, set to null; otherwise use the total (even if 0)
-        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 / 900 : null;
+        // If no data exists, set to null; otherwise use the total in m² (even if 0)
+        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
       });
 
       // Update fill-color and opacity BEFORE updating the data
+      // _droneMaxKelp is stored in m²
       const droneMaxKelp = map.current._droneMaxKelp || 1;
       const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
 
@@ -1507,10 +1509,8 @@ const Map = ({
                   hasData = true;
                 }
               });
-              // Store as pixels for color mapping. If no data exists, set to null
-              props[`totalKelp_${selectedYear}`] = hasData
-                ? totalKelpM2 / 900
-                : null;
+              // Store in m² for color mapping. If no data exists, set to null
+              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
             });
 
             // Add a fill layer for the ACO hexagons with color scale
@@ -1777,10 +1777,8 @@ const Map = ({
                   hasData = true;
                 }
               });
-              // Store as pixels for color mapping. If no data exists, set to null
-              props[`totalKelp_${selectedYear}`] = hasData
-                ? totalKelpM2 / 900
-                : null;
+              // Store in m² for color mapping. If no data exists, set to null
+              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
             });
 
             // Add a fill layer for the drone hexagons with color scale

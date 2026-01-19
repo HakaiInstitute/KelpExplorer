@@ -74,7 +74,7 @@ const TimeSlider = ({
           const droneData = source._data;
 
           // Calculate total kelp for each feature for the selected year
-          let droneMaxKelpPixels = 0;
+          let droneMaxKelp = 0;
           droneData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
@@ -98,28 +98,21 @@ const TimeSlider = ({
               hasData = true;
             }
 
-            // Convert to pixels for color scale and store
+            // Store total in m² (drone data is already in m²)
             // If no data exists, set to null; otherwise use total (even if 0)
-            const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
-            props[`totalKelp_${selectedYear}`] = totalKelpPixels;
+            props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
 
-            if (
-              totalKelpPixels !== null &&
-              totalKelpPixels > droneMaxKelpPixels
-            ) {
-              droneMaxKelpPixels = totalKelpPixels;
+            if (hasData && totalKelpM2 > droneMaxKelp) {
+              droneMaxKelp = totalKelpM2;
             }
           });
 
           // Update the source with modified data
           source.setData(droneData);
 
-          // Create new color scale for drone data using pixel counts
-          if (droneMaxKelpPixels > 0) {
-            const droneColorSteps = createColorSteps(
-              droneMaxKelpPixels,
-              "drone"
-            );
+          // Create new color scale for drone data (values in m²)
+          if (droneMaxKelp > 0) {
+            const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
 
             // Update the drone layer color based on the selected year's total
             map.setPaintProperty("drone-hexagons-fill", "fill-color", [
@@ -139,7 +132,7 @@ const TimeSlider = ({
           const acoData = acoSource._data;
 
           // Calculate total kelp for each feature for the selected year
-          let acoMaxKelpPixels = 0;
+          let acoMaxKelp = 0;
           acoData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
@@ -158,25 +151,21 @@ const TimeSlider = ({
               hasData = true;
             }
 
-            // Convert to pixels for color scale and store
+            // Store total in m² (ACO data is already in m²)
             // If no data exists, set to null; otherwise use total (even if 0)
-            const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
-            props[`totalKelp_${selectedYear}`] = totalKelpPixels;
+            props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
 
-            if (
-              totalKelpPixels !== null &&
-              totalKelpPixels > acoMaxKelpPixels
-            ) {
-              acoMaxKelpPixels = totalKelpPixels;
+            if (hasData && totalKelpM2 > acoMaxKelp) {
+              acoMaxKelp = totalKelpM2;
             }
           });
 
           // Update the source with modified data
           acoSource.setData(acoData);
 
-          // Create new color scale for ACO data using pixel counts
-          if (acoMaxKelpPixels > 0) {
-            const acoColorSteps = createColorSteps(acoMaxKelpPixels, "aco");
+          // Create new color scale for ACO data (values in m²)
+          if (acoMaxKelp > 0) {
+            const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
 
             // Update the ACO layer color based on the selected year's total
             map.setPaintProperty("aco-hexagons-fill", "fill-color", [
