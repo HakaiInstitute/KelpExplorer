@@ -87,7 +87,7 @@ const LandsatTimeSeriesChart = ({
       const meanY = sumY / n;
       const ssTotal = dataValues.reduce(
         (acc, y) => acc + Math.pow(y - meanY, 2),
-        0
+        0,
       );
       const ssResidual = dataValues.reduce((acc, y, i) => {
         const predicted = slope * dataYears[i] + intercept;
@@ -189,7 +189,7 @@ const LandsatTimeSeriesChart = ({
       .append("g")
       .attr("transform", `translate(0,${height})`)
       .call(
-        d3.axisBottom(xScale).tickValues(tickValues) // Only show ticks for years with data
+        d3.axisBottom(xScale).tickValues(tickValues), // Only show ticks for years with data
       )
       .selectAll("text")
       .style("text-anchor", "middle");
@@ -242,8 +242,8 @@ const LandsatTimeSeriesChart = ({
       dataType === "sentinel"
         ? "sentinel"
         : dataType === "regions"
-        ? "regions"
-        : "satellite"; // landsat or default
+          ? "regions"
+          : "satellite"; // landsat or default
 
     // Use the layer-wide max kelp value (in pixels) for color scaling
     // layerMaxKelp is already in pixels from Map.jsx
@@ -300,9 +300,9 @@ const LandsatTimeSeriesChart = ({
           .html(
             actualValue !== null
               ? `Year: ${years[i]}<br/>Area: ${Math.round(
-                  actualValue
+                  actualValue,
                 ).toLocaleString()} m²`
-              : `Year: ${years[i]}<br/>No data available`
+              : `Year: ${years[i]}<br/>No data available`,
           )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
