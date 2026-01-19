@@ -306,20 +306,35 @@ const TimeSlider = ({
         zIndex: 1000,
       }}
     >
-      {/* Data source indicator - inside the container */}
-      <Box sx={{ textAlign: "center", mb: 1.0 }}>
-        {/* <Typography
-          variant="caption"
+      {/* Time range indicator - centered above slider */}
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "center",
+          mt: 0.5,
+          mb: -0.5,
+        }}
+      >
+        <Box
           sx={{
-            fontSize: "0.75rem",
-            color: "text.secondary",
-            fontStyle: "italic",
+            px: 1.5,
+            py: 0.25,
+            borderRadius: 1,
+            bgcolor: "rgba(0, 0, 0, 0.04)",
+            border: "1px solid rgba(0, 0, 0, 0.08)",
           }}
         >
-          {selectedDataSource === "drone" && "Drone data: 2015-2025"}
-          {selectedDataSource === "aco" && "Aircraft data: 2020-2024"}
-          {selectedDataSource === "satellite" && "Satellite data: 1985-2023"}
-        </Typography> */}
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: "0.75rem",
+              fontWeight: 500,
+              color: "text.secondary",
+            }}
+          >
+            {minYear} – {maxYear}
+          </Typography>
+        </Box>
       </Box>
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
