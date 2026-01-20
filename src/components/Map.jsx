@@ -40,6 +40,7 @@ const Map = ({
   setSentinelMaxKelp, // Add this prop
   setCurrentZoom, // Add this prop
   setSelectedAggregation, // Add this prop
+  isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -88,10 +89,18 @@ const Map = ({
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
 
+  // Store isTimeSliderPlaying in a ref so it's accessible in event handlers
+  const isTimeSliderPlayingRef = useRef(isTimeSliderPlaying);
+
   // Update the ref when selectedYear changes
   useEffect(() => {
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
+
+  // Update the ref when isTimeSliderPlaying changes
+  useEffect(() => {
+    isTimeSliderPlayingRef.current = isTimeSliderPlaying;
+  }, [isTimeSliderPlaying]);
 
   // Pass loaded data to parent components
   useEffect(() => {
@@ -909,29 +918,31 @@ const Map = ({
               { hover: true }
             );
 
-            // Show popup with region info
-            const props = feature.properties;
-            const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
-            const kelpPixels = props[yearKey] || 0;
-            const kelpValueM2 = Math.round(
-              kelpPixels * getPixelToM2("regions")
-            );
-            const percentMapped = props.percentMapped || 0;
-            const mgmtAreaId = props.MGMT_A_ID || "Unknown";
+            // Show popup with region info only if time slider is not playing
+            if (!isTimeSliderPlayingRef.current) {
+              const props = feature.properties;
+              const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
+              const kelpPixels = props[yearKey] || 0;
+              const kelpValueM2 = Math.round(
+                kelpPixels * getPixelToM2("regions")
+              );
+              const percentMapped = props.percentMapped || 0;
+              const mgmtAreaId = props.MGMT_A_ID || "Unknown";
 
-            const popupContent = `
-              <div style="font-family: Arial, sans-serif; padding: 4px;">
-                <strong>DFO Region: ${mgmtAreaId}</strong><br/>
-                <strong>Year:</strong> ${selectedYearRef.current}<br/>
-                <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}<br/>
-                <strong>Percent Mapped:</strong> ${percentMapped.toFixed(1)}%
-              </div>
-            `;
+              const popupContent = `
+                <div style="font-family: Arial, sans-serif; padding: 4px;">
+                  <strong>DFO Region: ${mgmtAreaId}</strong><br/>
+                  <strong>Year:</strong> ${selectedYearRef.current}<br/>
+                  <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}<br/>
+                  <strong>Percent Mapped:</strong> ${percentMapped.toFixed(1)}%
+                </div>
+              `;
 
-            dfoPopup
-              .setLngLat(e.lngLat)
-              .setHTML(popupContent)
-              .addTo(map.current);
+              dfoPopup
+                .setLngLat(e.lngLat)
+                .setHTML(popupContent)
+                .addTo(map.current);
+            }
           }
         });
 
@@ -1264,6 +1275,7 @@ const Map = ({
               },
             },
             layerConfigs,
+            isTimeSliderPlayingRef,
           });
 
           // Register satellite layer event handlers
@@ -1618,6 +1630,7 @@ const Map = ({
                 },
               },
               layerConfigs,
+              isTimeSliderPlayingRef,
             });
 
             // Register ACO layer event handlers
@@ -1923,6 +1936,7 @@ const Map = ({
                 },
               },
               layerConfigs,
+              isTimeSliderPlayingRef,
             });
 
             // Register drone layer event handlers
@@ -2124,25 +2138,27 @@ const Map = ({
                   { hover: true }
                 );
 
-                // Show popup with hexagon info
-                const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
-                const kelpPixels = feature.properties[yearKey] || 0;
-                const kelpValueM2 = Math.round(
-                  kelpPixels * getPixelToM2("sentinel")
-                );
+                // Show popup with hexagon info only if time slider is not playing
+                if (!isTimeSliderPlayingRef.current) {
+                  const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
+                  const kelpPixels = feature.properties[yearKey] || 0;
+                  const kelpValueM2 = Math.round(
+                    kelpPixels * getPixelToM2("sentinel")
+                  );
 
-                const popupContent = `
-                  <div style="font-family: Arial, sans-serif; padding: 4px;">
-                    <strong>Sentinel-2 Hexagon</strong><br/>
-                    <strong>Year:</strong> ${selectedYearRef.current}<br/>
-                    <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}
-                  </div>
-                `;
+                  const popupContent = `
+                    <div style="font-family: Arial, sans-serif; padding: 4px;">
+                      <strong>Sentinel-2 Hexagon</strong><br/>
+                      <strong>Year:</strong> ${selectedYearRef.current}<br/>
+                      <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}
+                    </div>
+                  `;
 
-                sentinelPopup
-                  .setLngLat(e.lngLat)
-                  .setHTML(popupContent)
-                  .addTo(map.current);
+                  sentinelPopup
+                    .setLngLat(e.lngLat)
+                    .setHTML(popupContent)
+                    .addTo(map.current);
+                }
               }
             });
 

@@ -28,6 +28,7 @@ function MapPage() {
   const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
   const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
+  const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
@@ -126,6 +127,7 @@ function MapPage() {
           setSelectedYear={setSelectedYear}
           overallMaxKelp={overallMaxKelp}
           selectedDataSource={selectedDataSource}
+          onPlayingChange={setIsTimeSliderPlaying}
         />
       )}
 
@@ -155,6 +157,7 @@ function MapPage() {
         setSentinelMaxKelp={setSentinelMaxKelp}
         setCurrentZoom={setCurrentZoom}
         setSelectedAggregation={setSelectedAggregation}
+        isTimeSliderPlaying={isTimeSliderPlaying}
       />
 
       {/* Error display */}

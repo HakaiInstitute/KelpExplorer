@@ -13,9 +13,17 @@ const TimeSlider = ({
   setSelectedYear,
   overallMaxKelp,
   selectedDataSource, // Add this prop
+  onPlayingChange, // Add this prop to notify parent when playing state changes
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
+
+  // Notify parent when playing state changes
+  useEffect(() => {
+    if (onPlayingChange) {
+      onPlayingChange(isPlaying);
+    }
+  }, [isPlaying, onPlayingChange]);
 
   // Dynamic year range based on selected data source
   const getYearRange = () => {

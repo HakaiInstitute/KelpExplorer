@@ -152,6 +152,7 @@ export const createLayerEventHandlers = (config) => {
     selectionState,
     callbacks,
     layerConfigs = [],
+    isTimeSliderPlayingRef, // Add ref to check if time slider is playing
   } = config;
 
   // Track internal state
@@ -196,25 +197,27 @@ export const createLayerEventHandlers = (config) => {
         );
       }
 
-      // Show popup
-      const properties = feature.properties;
-      const currentYear = selectedYearRef.current;
-      const { totalKelp, species, hasData } = calculateKelpData(
-        layerType,
-        properties,
-        currentYear
-      );
+      // Show popup only if time slider is not playing
+      if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
+        const properties = feature.properties;
+        const currentYear = selectedYearRef.current;
+        const { totalKelp, species, hasData } = calculateKelpData(
+          layerType,
+          properties,
+          currentYear
+        );
 
-      const html = createKelpPopupHTML({
-        layerType,
-        properties,
-        currentYear,
-        totalKelp,
-        species,
-        hasData,
-      });
+        const html = createKelpPopupHTML({
+          layerType,
+          properties,
+          currentYear,
+          totalKelp,
+          species,
+          hasData,
+        });
 
-      popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+      }
     }
 
     return { hoverId: currentHoverId };
