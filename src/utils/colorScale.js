@@ -3,6 +3,20 @@ import { interpolateViridis } from "d3-scale-chromatic";
 /**
  * Color scale configuration for kelp density visualization
  * Uses reversed Viridis scale with power transformation
+ *
+ * IMPORTANT: This is the single source of truth for all kelp color mapping.
+ *
+ * For MAP hexagons:
+ *   - Use createColorSteps(maxValue, dataType) to generate Mapbox step expression arrays
+ *
+ * For CHARTS (bars, legends):
+ *   - Use getKelpColor(value, maxValue, dataType) to get individual colors
+ *   - This function mirrors createColorSteps' bucketing logic to ensure charts match map
+ *
+ * Both functions use the same:
+ *   - Step percentages (LINEAR_STEP_PERCENTAGES for drone/aco/regions, STEP_PERCENTAGES for satellite)
+ *   - Color transformation (kelpColorScale with square root for drone/aco, power-10 for satellite)
+ *   - Threshold rounding (Math.round for consistency)
  */
 
 /**
@@ -86,9 +100,20 @@ export function kelpColorScale(normalizedValue, dataType = "satellite") {
 
 /**
  * Creates color steps array for Mapbox styling
- * @param {number} maxKelpValue - Maximum kelp pixel count
+ *
+ * USE THIS FOR: Map hexagon fill-color paint properties
+ *
+ * Example:
+ *   const colorSteps = createColorSteps(acoMaxKelp, "aco");
+ *   map.setPaintProperty("aco-hexagons-fill", "fill-color", [
+ *     "step",
+ *     ["case", hasDataExpression, sumExpression, -1],
+ *     ...colorSteps,
+ *   ]);
+ *
+ * @param {number} maxKelpValue - Maximum kelp value across ALL years for this data type
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
- * @returns {Array} - Array of alternating thresholds and colors for Mapbox
+ * @returns {Array} - Array of alternating thresholds and colors for Mapbox step expression
  */
 export function createColorSteps(maxKelpValue, dataType = "satellite") {
   const colorSteps = [];
@@ -225,16 +250,106 @@ export function pixelsToArea(pixels) {
 }
 
 /**
- * Gets the color for a specific kelp density value
- * @param {number} value - Kelp pixel count
- * @param {number} maxValue - Maximum kelp pixel count
+ * Gets the color for a specific kelp density value using the same bucketing as the map
+ *
+ * USE THIS FOR: Chart bars, legends, or any individual value coloring
+ *
+ * IMPORTANT: Uses discrete bucketing to match createColorSteps() - colors will be identical
+ * to what appears on map hexagons for the same value.
+ *
+ * Example:
+ *   return getKelpColor(d.total, maxKelpForColor, dataSource);
+ *
+ * @param {number} value - Kelp value to color
+ * @param {number} maxValue - Maximum kelp value (should be same max used for map layer)
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
- * @returns {string} - Hex color
+ * @returns {string} - Hex color matching the map's color for this value
  */
 export function getKelpColor(value, maxValue, dataType = "satellite") {
   if (value === 0) return "#ffffff"; // White for no kelp
   if (!maxValue || maxValue <= 0) return kelpColorScale(0, dataType); // Yellow if no max
 
-  const normalized = Math.min(value / maxValue, 1); // Ensure we don't exceed 1
-  return kelpColorScale(normalized, dataType);
+  // Build the same thresholds array as createColorSteps to ensure exact matching
+  const stepPercentages =
+    dataType === "drone" || dataType === "aco" || dataType === "regions"
+      ? LINEAR_STEP_PERCENTAGES
+      : STEP_PERCENTAGES;
+
+  const thresholds = new Map();
+
+  // Match the special thresholds from createColorSteps
+  if (dataType === "drone" || dataType === "aco" || dataType === "regions") {
+    thresholds.set(0.001, 0.01); // Map threshold to percentage
+  }
+
+  const firstThresholdValue =
+    dataType === "drone" || dataType === "aco" || dataType === "regions"
+      ? 0.01
+      : 1 / maxValue;
+  thresholds.set(1, firstThresholdValue);
+
+  // Add the same thresholds as createColorSteps (with rounding)
+  stepPercentages.forEach((percentage) => {
+    const threshold = Math.round(maxValue * percentage);
+    if (threshold > 1) {
+      thresholds.set(threshold, percentage);
+    }
+  });
+
+  // Sort thresholds and find which bucket this value falls into
+  const sortedThresholds = Array.from(thresholds.entries()).sort(
+    (a, b) => a[0] - b[0]
+  );
+
+  // In Mapbox step expressions: ["step", input, color0, threshold1, color1, ...]
+  // If input < threshold1, use color0
+  // If threshold1 <= input < threshold2, use color1
+  // So find the highest threshold where value >= threshold
+  let bucketPercentage = firstThresholdValue; // Default
+
+  for (let i = sortedThresholds.length - 1; i >= 0; i--) {
+    const [threshold, percentage] = sortedThresholds[i];
+    if (value >= threshold) {
+      bucketPercentage = percentage;
+      break;
+    }
+  }
+
+  return kelpColorScale(bucketPercentage, dataType);
+}
+
+/**
+ * Validates that getKelpColor produces colors matching createColorSteps thresholds
+ * Use this in development to verify chart/map color consistency
+ * @param {number} maxValue - Maximum kelp value to test
+ * @param {string} dataType - Data type to test
+ * @returns {boolean} - True if validation passes
+ */
+export function validateColorConsistency(maxValue, dataType = "aco") {
+  const colorSteps = createColorSteps(maxValue, dataType);
+
+  // Extract thresholds from the color steps array
+  // Format: [baseColor, threshold1, color1, threshold2, color2, ...]
+  const thresholds = [];
+  for (let i = 1; i < colorSteps.length; i += 2) {
+    thresholds.push({ threshold: colorSteps[i], expectedColor: colorSteps[i + 1] });
+  }
+
+  // Test each threshold
+  let allMatch = true;
+  thresholds.forEach(({ threshold, expectedColor }) => {
+    const actualColor = getKelpColor(threshold, maxValue, dataType);
+    if (actualColor !== expectedColor) {
+      console.warn(
+        `Color mismatch at threshold ${threshold}: expected ${expectedColor}, got ${actualColor}`
+      );
+      allMatch = false;
+    }
+  });
+
+  if (allMatch) {
+    console.log(`✓ Color consistency validated for ${dataType} with max ${maxValue}`);
+  }
+
+  return allMatch;
 }
