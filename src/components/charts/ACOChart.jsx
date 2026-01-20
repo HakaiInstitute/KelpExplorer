@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import SpeciesTimeSeriesChart from "./SpeciesTimeSeriesChart";
 
 const ACOChart = ({
@@ -7,12 +8,15 @@ const ACOChart = ({
   layerMaxKelp,
   onTrendInfoChange,
 }) => {
-  if (!selectedACOPolygon || !acoKelpData) return null;
+  // Memoize filtered data to prevent infinite re-renders
+  const regionData = useMemo(() => {
+    if (!selectedACOPolygon || !acoKelpData) return [];
+    return acoKelpData.filter(
+      (d) => d.Regn_name === selectedACOPolygon.regionName
+    );
+  }, [selectedACOPolygon, acoKelpData]);
 
-  // Filter data for selected region
-  const regionData = acoKelpData.filter(
-    (d) => d.Regn_name === selectedACOPolygon.regionName
-  );
+  if (!selectedACOPolygon || !acoKelpData) return null;
 
   return (
     <SpeciesTimeSeriesChart

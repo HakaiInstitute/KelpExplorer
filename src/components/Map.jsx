@@ -106,6 +106,7 @@ const Map = ({
     }
   }, [parsedACOData, setACOKelpData]);
 
+
   // Handle data loading errors
   useEffect(() => {
     if (dataError) {
@@ -256,104 +257,84 @@ const Map = ({
     if (!map.current || !isDataLoaded) return;
     if (!acoData || !droneData) return;
 
-    // Update ACO layer
-    if (
-      map.current.getLayer("aco-hexagons-fill") &&
-      map.current.getSource("aco-hexagons")
-    ) {
-      // Recalculate totalKelp for the new year
-      const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
-
-      // Calculate and set the new property for each feature
-      acoData.features.forEach((feature) => {
-        const props = feature.properties;
-        let totalKelpM2 = 0;
-        let hasData = false;
-        [`${currentACOYearKey}_Macro`, `${currentACOYearKey}_Nereo`].forEach(
-          (key) => {
-            if (props[key] !== undefined && props[key] !== null) {
-              totalKelpM2 += props[key];
-              hasData = true;
-            }
-          }
-        );
-        // If no data exists, set to null; otherwise use the total in m² (even if 0)
-        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
-      });
-
-      // Update fill-color and opacity BEFORE updating the data
-      // _acoMaxKelp is stored in m²
+    // Update ACO layer using Mapbox expressions (like Landsat)
+    if (map.current.getLayer("aco-hexagons-fill")) {
       const acoMaxKelp = map.current._acoMaxKelp || 1;
       const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
 
+      // Build expression to sum species values for the new year
+      const acoYearKey = `nKelp_Sum_${selectedYear}`;
+      const acoSumExpression = [
+        "+",
+        ["coalesce", ["get", `${acoYearKey}_Macro`], 0],
+        ["coalesce", ["get", `${acoYearKey}_Nereo`], 0],
+      ];
+
+      // Check if ANY species has data (not both null)
+      const acoHasDataExpression = [
+        "any",
+        ["!=", ["get", `${acoYearKey}_Macro`], null],
+        ["!=", ["get", `${acoYearKey}_Nereo`], null],
+      ];
+
       map.current.setPaintProperty("aco-hexagons-fill", "fill-color", [
         "step",
-        ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+        ["case", acoHasDataExpression, acoSumExpression, -1],
         ...acoColorSteps,
       ]);
 
       map.current.setPaintProperty("aco-hexagons-fill", "fill-opacity", [
         "case",
-        ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0],
-        0, // Transparent for null (coalesced to -1)
+        ["!", acoHasDataExpression], // No data for this year
+        0, // Transparent
         ["boolean", ["feature-state", "hover"], false],
         0.85, // Hover
         0.7, // Normal (includes 0)
       ]);
-
-      // Update the source data after paint properties are set
-      map.current.getSource("aco-hexagons").setData(acoData);
     }
 
-    // Update Drone layer
-    if (
-      map.current.getLayer("drone-hexagons-fill") &&
-      map.current.getSource("drone-hexagons")
-    ) {
-      // Recalculate totalKelp for the new year
-      const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
-      droneData.features.forEach((feature) => {
-        const props = feature.properties;
-        let totalKelpM2 = 0;
-        let hasData = false;
-        [
-          `${currentDroneYearKey}_Macro`,
-          `${currentDroneYearKey}_Nereo`,
-          `${currentDroneYearKey}_Mixed`,
-        ].forEach((key) => {
-          if (props[key] !== undefined && props[key] !== null) {
-            totalKelpM2 += props[key];
-            hasData = true;
-          }
-        });
-        // If no data exists, set to null; otherwise use the total in m² (even if 0)
-        props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
-      });
-
-      // Update fill-color and opacity BEFORE updating the data
-      // _droneMaxKelp is stored in m²
+    // Update Drone layer using Mapbox expressions (like Landsat)
+    if (map.current.getLayer("drone-hexagons-fill")) {
       const droneMaxKelp = map.current._droneMaxKelp || 1;
       const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
 
+      // Build expression to sum species values for the new year
+      const droneYearKey = `nKelp_Sum_${selectedYear}`;
+      const droneSumExpression = [
+        "+",
+        ["coalesce", ["get", `${droneYearKey}_Macro`], 0],
+        ["coalesce", ["get", `${droneYearKey}_Nereo`], 0],
+        ["coalesce", ["get", `${droneYearKey}_Mixed`], 0],
+      ];
+
+      // Check if ANY species has data (not all null)
+      const droneHasDataExpression = [
+        "any",
+        ["!=", ["get", `${droneYearKey}_Macro`], null],
+        ["!=", ["get", `${droneYearKey}_Nereo`], null],
+        ["!=", ["get", `${droneYearKey}_Mixed`], null],
+      ];
+
       map.current.setPaintProperty("drone-hexagons-fill", "fill-color", [
         "step",
-        ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+        ["case", droneHasDataExpression, droneSumExpression, -1],
         ...droneColorSteps,
       ]);
 
       map.current.setPaintProperty("drone-hexagons-fill", "fill-opacity", [
         "case",
-        ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0],
-        0, // Transparent for null (coalesced to -1)
+        ["!", droneHasDataExpression], // No data for this year
+        0, // Transparent
         ["boolean", ["feature-state", "hover"], false],
         0.85, // Hover
         0.7, // Normal (includes 0)
       ]);
-
-      // Update the source data after paint properties are set
-      map.current.getSource("drone-hexagons").setData(droneData);
     }
-  }, [selectedYear, isDataLoaded, acoData, droneData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedYear, isDataLoaded, layerVisibility]);
+  // Note: acoData/droneData not needed as dependencies - we use Mapbox expressions
+  // that read directly from the source data, no mutation needed
+  // layerVisibility is included so paint properties are refreshed when switching to ACO/Drone view
 
   // Layer visibility management
   useEffect(() => {
@@ -1131,7 +1112,8 @@ const Map = ({
         const droneData = map.current._droneData;
         const acoData = map.current._acoData;
         const sentinelData = map.current._sentinelData;
-        const selectedYear = map.current._selectedYear;
+        // Use selectedYearRef.current to get the CURRENT year, not the stale stored value
+        const selectedYear = selectedYearRef.current;
         const overallMaxKelpValue = map.current._overallMaxKelpValue;
 
         if (!kelpData || !droneData || !acoData || !sentinelData) {
@@ -1454,7 +1436,7 @@ const Map = ({
             });
 
             // Calculate min/max for ACO data color scale
-            // Note: ACO data is stored in m², but color scale needs pixels
+            // Note: ACO data is stored in m²
             let acoMinKelp = Infinity;
             let acoMaxKelp = -Infinity;
 
@@ -1494,27 +1476,25 @@ const Map = ({
             // Create color scale for ACO data using m² values
             const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
 
-            // Add total kelp sum for current year as a property for visualization
-            const currentACOYearKey = `nKelp_Sum_${selectedYear}`;
-            acoData.features.forEach((feature) => {
-              const props = feature.properties;
-              let totalKelpM2 = 0;
-              let hasData = false;
-              [
-                `${currentACOYearKey}_Macro`,
-                `${currentACOYearKey}_Nereo`,
-              ].forEach((key) => {
-                if (props[key] !== undefined && props[key] !== null) {
-                  totalKelpM2 += props[key];
-                  hasData = true;
-                }
-              });
-              // Store in m² for color mapping. If no data exists, set to null
-              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
-            });
+            // Build Mapbox expression to sum species values for the current year
+            // This approach matches Landsat - using expressions to read data directly
+            // instead of pre-computing values that can get out of sync
+            const acoYearKey = `nKelp_Sum_${selectedYear}`;
+            const acoSumExpression = [
+              "+",
+              ["coalesce", ["get", `${acoYearKey}_Macro`], 0],
+              ["coalesce", ["get", `${acoYearKey}_Nereo`], 0],
+            ];
+
+            // Check if ANY species has data (not both null)
+            const acoHasDataExpression = [
+              "any",
+              ["!=", ["get", `${acoYearKey}_Macro`], null],
+              ["!=", ["get", `${acoYearKey}_Nereo`], null],
+            ];
 
             // Add a fill layer for the ACO hexagons with color scale
-            // Treat null as transparent but show 0 as white
+            // Use expression to compute sum at render time (like Landsat)
             map.current.addLayer({
               id: "aco-hexagons-fill",
               type: "fill",
@@ -1522,16 +1502,12 @@ const Map = ({
               paint: {
                 "fill-color": [
                   "step",
-                  ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+                  ["case", acoHasDataExpression, acoSumExpression, -1],
                   ...acoColorSteps,
                 ],
                 "fill-opacity": [
                   "case",
-                  [
-                    "<",
-                    ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
-                    0,
-                  ], // If null (coalesced to -1)
+                  ["!", acoHasDataExpression], // No data for this year
                   0, // Fully transparent
                   0.7, // Normal opacity (includes 0)
                 ],
@@ -1576,7 +1552,7 @@ const Map = ({
             // Update paint property for hover effect (same as satellite)
             map.current.setPaintProperty("aco-hexagons-fill", "fill-opacity", [
               "case",
-              ["<", ["coalesce", ["get", `totalKelp_${selectedYear}`], -1], 0], // If null (coalesced to -1)
+              ["!", acoHasDataExpression], // No data for this year
               0, // Keep transparent
               ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
               0.85, // Brighter on hover
@@ -1719,7 +1695,7 @@ const Map = ({
             });
 
             // Calculate min/max for drone data color scale
-            // Note: Drone data is stored in m², but color scale needs pixels
+            // Note: Drone data is stored in m²
             let droneMinKelp = Infinity;
             let droneMaxKelp = -Infinity;
 
@@ -1761,28 +1737,26 @@ const Map = ({
             // Create color scale for drone data using m² values
             const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
 
-            // Add total kelp sum for current year as a property for visualization
-            const currentDroneYearKey = `nKelp_Sum_${selectedYear}`;
-            droneData.features.forEach((feature) => {
-              const props = feature.properties;
-              let totalKelpM2 = 0;
-              let hasData = false;
-              [
-                `${currentDroneYearKey}_Macro`,
-                `${currentDroneYearKey}_Nereo`,
-                `${currentDroneYearKey}_Mixed`,
-              ].forEach((key) => {
-                if (props[key] !== undefined && props[key] !== null) {
-                  totalKelpM2 += props[key];
-                  hasData = true;
-                }
-              });
-              // Store in m² for color mapping. If no data exists, set to null
-              props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
-            });
+            // Build Mapbox expression to sum species values for the current year
+            // This approach matches Landsat - using expressions to read data directly
+            const droneYearKey = `nKelp_Sum_${selectedYear}`;
+            const droneSumExpression = [
+              "+",
+              ["coalesce", ["get", `${droneYearKey}_Macro`], 0],
+              ["coalesce", ["get", `${droneYearKey}_Nereo`], 0],
+              ["coalesce", ["get", `${droneYearKey}_Mixed`], 0],
+            ];
+
+            // Check if ANY species has data (not all null)
+            const droneHasDataExpression = [
+              "any",
+              ["!=", ["get", `${droneYearKey}_Macro`], null],
+              ["!=", ["get", `${droneYearKey}_Nereo`], null],
+              ["!=", ["get", `${droneYearKey}_Mixed`], null],
+            ];
 
             // Add a fill layer for the drone hexagons with color scale
-            // Treat null as transparent but show 0 as white
+            // Use expression to compute sum at render time (like Landsat)
             map.current.addLayer({
               id: "drone-hexagons-fill",
               type: "fill",
@@ -1790,16 +1764,12 @@ const Map = ({
               paint: {
                 "fill-color": [
                   "step",
-                  ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
+                  ["case", droneHasDataExpression, droneSumExpression, -1],
                   ...droneColorSteps,
                 ],
                 "fill-opacity": [
                   "case",
-                  [
-                    "<",
-                    ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
-                    0,
-                  ], // If null (coalesced to -1)
+                  ["!", droneHasDataExpression], // No data for this year
                   0, // Fully transparent
                   0.7, // Normal opacity (includes 0)
                 ],
@@ -1862,11 +1832,7 @@ const Map = ({
               "fill-opacity",
               [
                 "case",
-                [
-                  "<",
-                  ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
-                  0,
-                ], // If null (coalesced to -1)
+                ["!", droneHasDataExpression], // No data for this year
                 0, // Keep transparent
                 ["boolean", ["feature-state", "hover"], false], // Otherwise check hover
                 0.85, // Brighter on hover

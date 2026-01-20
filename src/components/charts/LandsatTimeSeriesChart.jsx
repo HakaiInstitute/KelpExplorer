@@ -14,6 +14,12 @@ const LandsatTimeSeriesChart = ({
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
 
+  // Store callback in ref to avoid infinite re-renders
+  const onTrendInfoChangeRef = useRef(onTrendInfoChange);
+  useEffect(() => {
+    onTrendInfoChangeRef.current = onTrendInfoChange;
+  }, [onTrendInfoChange]);
+
   useEffect(() => {
     if (!data) return;
 
@@ -250,7 +256,9 @@ const LandsatTimeSeriesChart = ({
     // Use the layer-wide max kelp value for color scaling
     // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)
     // This matches how the map colors hexagons - using the max across the entire layer
-    const maxKelpForColor = layerMaxKelp || 1;
+    // If layerMaxKelp isn't available yet (0 or null), use the local chart max as fallback
+    const localMax = d3.max(displayValues) || 1;
+    const maxKelpForColor = layerMaxKelp > 0 ? layerMaxKelp : localMax;
 
     // Add bars
     svg
@@ -348,11 +356,11 @@ const LandsatTimeSeriesChart = ({
     };
     setTrendInfo(newTrendInfo);
 
-    // Call callback if provided
-    if (onTrendInfoChange) {
-      onTrendInfoChange(newTrendInfo);
+    // Call callback if provided (using ref to avoid infinite re-renders)
+    if (onTrendInfoChangeRef.current) {
+      onTrendInfoChangeRef.current(newTrendInfo);
     }
-  }, [data, selectedYear, onTrendInfoChange, gradientId, dataType]);
+  }, [data, selectedYear, gradientId, dataType, layerMaxKelp]);
 
   return (
     <Box>

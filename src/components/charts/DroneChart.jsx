@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import SpeciesTimeSeriesChart from "./SpeciesTimeSeriesChart";
 
 const DroneChart = ({
@@ -7,23 +8,33 @@ const DroneChart = ({
   layerMaxKelp,
   onTrendInfoChange,
 }) => {
+  // Extract siteName with memoization
+  const siteName = useMemo(() => {
+    if (!selectedDronePolygon) return null;
+    return (
+      selectedDronePolygon.properties?.siteName ||
+      selectedDronePolygon.siteName
+    );
+  }, [selectedDronePolygon]);
+
+  // Memoize filtered data to prevent infinite re-renders
+  const siteData = useMemo(() => {
+    if (!siteName || !droneKelpData) return [];
+    return droneKelpData.filter((d) => d.siteName === siteName);
+  }, [siteName, droneKelpData]);
+
   if (!selectedDronePolygon || !droneKelpData) return null;
 
-  // Filter data for selected site
-  const siteName =
-    selectedDronePolygon.properties?.siteName ||
-    selectedDronePolygon.siteName;
-
   if (!siteName) {
-    return <SpeciesTimeSeriesChart
-      data={[]}
-      selectedYear={selectedYear}
-      dataSource="drone"
-      noDataMessage="No site name available for this hexagon"
-    />;
+    return (
+      <SpeciesTimeSeriesChart
+        data={[]}
+        selectedYear={selectedYear}
+        dataSource="drone"
+        noDataMessage="No site name available for this hexagon"
+      />
+    );
   }
-
-  const siteData = droneKelpData.filter((d) => d.siteName === siteName);
 
   return (
     <SpeciesTimeSeriesChart

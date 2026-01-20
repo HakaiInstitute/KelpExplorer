@@ -12,7 +12,7 @@ import { interpolateViridis } from "d3-scale-chromatic";
 export const PIXEL_TO_M2 = {
   satellite: 1,    // Landsat hexagons: data is pre-scaled to m² in JSON
   landsat: 1,      // Alias for satellite
-  sentinel: 100,   // Sentinel-2: 10m × 10m = 100 m²/pixel
+  sentinel: 1,     // Sentinel-2: data is pre-scaled to m² in JSON
   drone: 1,        // Drone data already in m²
   aco: 1,          // ACO data already in m²
   regions: 900,    // DFO regions: still in pixels, need conversion (30m × 30m)

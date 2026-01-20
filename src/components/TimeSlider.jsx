@@ -115,9 +115,10 @@ const TimeSlider = ({
             const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
 
             // Update the drone layer color based on the selected year's total
+            // Use coalesce to handle null values (features without data for this year)
             map.setPaintProperty("drone-hexagons-fill", "fill-color", [
               "step",
-              ["get", `totalKelp_${selectedYear}`],
+              ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
               ...droneColorSteps,
             ]);
           }
@@ -168,9 +169,10 @@ const TimeSlider = ({
             const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
 
             // Update the ACO layer color based on the selected year's total
+            // Use coalesce to handle null values (features without data for this year)
             map.setPaintProperty("aco-hexagons-fill", "fill-color", [
               "step",
-              ["get", `totalKelp_${selectedYear}`],
+              ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
               ...acoColorSteps,
             ]);
           }

@@ -16,7 +16,17 @@ const SpeciesTimeSeriesChart = ({
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
-  const [species, setSpecies] = useState([]);
+  const [tableData, setTableData] = useState({
+    years: [],
+    dataByYear: [],
+    speciesList: [],
+  });
+
+  // Store callback in ref to avoid infinite re-renders
+  const onTrendInfoChangeRef = useRef(onTrendInfoChange);
+  useEffect(() => {
+    onTrendInfoChangeRef.current = onTrendInfoChange;
+  }, [onTrendInfoChange]);
 
   useEffect(() => {
     if (!data || data.length === 0) {
@@ -29,7 +39,7 @@ const SpeciesTimeSeriesChart = ({
         .style("fill", "#6b7280")
         .text(noDataMessage);
       setTrendInfo(null);
-      setSpecies([]);
+      setTableData({ years: [], dataByYear: [], speciesList: [] });
       return;
     }
 
@@ -38,7 +48,6 @@ const SpeciesTimeSeriesChart = ({
 
     // Get species list from data
     const speciesList = [...new Set(data.map((d) => d.species))].sort();
-    setSpecies(speciesList);
 
     // Dynamic year range based on data source (matches timeline slider)
     const minYear = dataSource === "aco" ? 2020 : 2015;
@@ -61,6 +70,9 @@ const SpeciesTimeSeriesChart = ({
       return yearData;
     });
 
+    // Update table data state
+    setTableData({ years, dataByYear, speciesList });
+
     // Calculate trend using only years with data (non-zero totals)
     const dataPointsForTrend = dataByYear.filter((d) => d.total > 0);
 
@@ -78,10 +90,9 @@ const SpeciesTimeSeriesChart = ({
       const sumY = trendTotals.reduce((a, b) => a + b, 0);
       const sumXY = trendYears.reduce(
         (acc, x, i) => acc + x * trendTotals[i],
-        0
+        0,
       );
       const sumX2 = trendYears.reduce((acc, x) => acc + x * x, 0);
-      const sumY2 = trendTotals.reduce((acc, y) => acc + y * y, 0);
 
       slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
       intercept = (sumY - slope * sumX) / n;
@@ -90,7 +101,7 @@ const SpeciesTimeSeriesChart = ({
       const meanY = sumY / n;
       const ssTotal = trendTotals.reduce(
         (acc, y) => acc + Math.pow(y - meanY, 2),
-        0
+        0,
       );
       const ssResidual = trendTotals.reduce((acc, y, i) => {
         const predicted = slope * trendYears[i] + intercept;
@@ -168,9 +179,9 @@ const SpeciesTimeSeriesChart = ({
     };
     setTrendInfo(newTrendInfo);
 
-    // Call callback if provided
-    if (onTrendInfoChange) {
-      onTrendInfoChange(newTrendInfo);
+    // Call callback if provided (using ref to avoid infinite re-renders)
+    if (onTrendInfoChangeRef.current) {
+      onTrendInfoChangeRef.current(newTrendInfo);
     }
 
     // Set dimensions and margins to align with TimeSlider (similar to LandsatTimeSeriesChart)
@@ -196,35 +207,10 @@ const SpeciesTimeSeriesChart = ({
       .nice()
       .range([height, 0]);
 
-    // Species colors - use consistent colors for species identification
-    // The bar HEIGHT encodes magnitude, color encodes species identity
-    const speciesColors =
-      dataSource === "aco"
-        ? {
-            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
-            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
-            Mixed: "#ec4899", // Pink
-            Unknown: "#10b981", // Green
-          }
-        : {
-            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
-            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
-            Mixed: "#10b981", // Green
-          };
-
-    // Color function for species bars
-    const getSpeciesBarColor = (species) => {
-      return speciesColors[species] || "#6b7280";
-    };
-
-    // Stack the data
-    const stack = d3
-      .stack()
-      .keys(speciesList)
-      .order(d3.stackOrderNone)
-      .offset(d3.stackOffsetNone);
-
-    const stackedData = stack(dataByYear);
+    // Use the layer-wide max kelp value for color scaling (matches how map colors hexagons)
+    // If layerMaxKelp isn't available yet (0 or null), use the local chart max as fallback
+    const localMax = d3.max(dataByYear, (d) => d.total) || 1;
+    const maxKelpForColor = layerMaxKelp > 0 ? layerMaxKelp : localMax;
 
     // Add X axis - use same tick values as TimeSlider for alignment
     const getTickValues = () => {
@@ -257,34 +243,33 @@ const SpeciesTimeSeriesChart = ({
       .style("font-size", "12px")
       .text("Kelp Coverage (m²)");
 
-    // Create groups for each species
-    const groups = svg
-      .selectAll(".species-group")
-      .data(stackedData)
-      .enter()
-      .append("g")
-      .attr("class", "species-group");
-
-    // Add bars with consistent species colors
-    groups
-      .selectAll("rect")
-      .data((d) => d)
+    // Add bars colored by value (matching hexagon colors on map)
+    svg
+      .selectAll(".bar")
+      .data(dataByYear)
       .enter()
       .append("rect")
-      .attr("x", (d) => xScale(d.data.year))
-      .attr("y", (d) => yScale(d[1]))
-      .attr("height", (d) => yScale(d[0]) - yScale(d[1]))
+      .attr("class", "bar")
+      .attr("x", (d) => xScale(d.year))
+      .attr("y", (d) => (d.total > 0 ? yScale(d.total) : 0))
       .attr("width", xScale.bandwidth())
-      .attr("fill", function (d) {
-        const species = d3.select(this.parentNode).datum().key;
-        return getSpeciesBarColor(species);
+      .attr("height", (d) => (d.total > 0 ? height - yScale(d.total) : height))
+      .attr("fill", (d) => {
+        if (d.total === 0) return "none";
+        // Color based on total value, matching hexagon colors
+        return getKelpColor(d.total, maxKelpForColor, dataSource);
       })
+      .attr("stroke", (d) => (d.total === 0 ? "black" : "none"))
+      .attr("stroke-width", (d) => (d.total === 0 ? 1 : 0))
+      .attr("opacity", (d) => (d.total > 0 ? 0.8 : 0.1))
       .on("mouseover", function (event, d) {
         // Remove any existing tooltips first
         d3.selectAll(".d3-tooltip").remove();
 
-        const speciesName = d3.select(this.parentNode).datum().key;
-        const value = d.data[speciesName];
+        if (d.total > 0) {
+          d3.select(this).attr("opacity", 1);
+        }
+
         const tooltip = d3
           .select("body")
           .append("div")
@@ -301,59 +286,30 @@ const SpeciesTimeSeriesChart = ({
 
         tooltip.transition().duration(200).style("opacity", 0.9);
 
-        tooltip
-          .html(
-            `Year: ${
-              d.data.year
-            }<br/>Species: ${speciesName}<br/>Area: ${Math.round(
-              value
-            ).toLocaleString()} m²`
-          )
-          .style("left", event.pageX + 10 + "px")
-          .style("top", event.pageY - 28 + "px");
+        if (d.total > 0) {
+          // Build species breakdown for tooltip
+          const speciesBreakdown = speciesList
+            .filter((sp) => d[sp] > 0)
+            .map((sp) => `${sp}: ${Math.round(d[sp]).toLocaleString()} m²`)
+            .join("<br/>");
+
+          tooltip
+            .html(
+              `Year: ${d.year}<br/>Total: ${Math.round(
+                d.total,
+              ).toLocaleString()} m²<br/>${speciesBreakdown}`,
+            )
+            .style("left", event.pageX + 10 + "px")
+            .style("top", event.pageY - 28 + "px");
+        } else {
+          tooltip
+            .html(`Year: ${d.year}<br/>No data available`)
+            .style("left", event.pageX + 10 + "px")
+            .style("top", event.pageY - 28 + "px");
+        }
       })
-      .on("mouseout", function () {
-        d3.selectAll(".d3-tooltip").remove();
-      });
-
-    // Add empty bars with black outline for years with no data
-    svg
-      .selectAll(".no-data-bar")
-      .data(dataByYear.filter((d) => d.total === 0))
-      .enter()
-      .append("rect")
-      .attr("class", "no-data-bar")
-      .attr("x", (d) => xScale(d.year))
-      .attr("y", 0)
-      .attr("width", xScale.bandwidth())
-      .attr("height", height)
-      .attr("fill", "none")
-      .attr("stroke", "black")
-      .attr("stroke-width", 1)
-      .attr("stroke-opacity", 0.1)
-      .on("mouseover", function (event, d) {
-        const tooltip = d3
-          .select("body")
-          .append("div")
-          .attr("class", "d3-tooltip")
-          .style("position", "absolute")
-          .style("background", "rgba(0, 0, 0, 0.8)")
-          .style("color", "white")
-          .style("padding", "8px")
-          .style("border-radius", "4px")
-          .style("font-size", "12px")
-          .style("pointer-events", "none")
-          .style("z-index", "9999")
-          .style("opacity", 0);
-
-        tooltip.transition().duration(200).style("opacity", 0.9);
-
-        tooltip
-          .html(`Year: ${d.year}<br/>No data available`)
-          .style("left", event.pageX + 10 + "px")
-          .style("top", event.pageY - 28 + "px");
-      })
-      .on("mouseout", function () {
+      .on("mouseout", function (event, d) {
+        d3.select(this).attr("opacity", d.total > 0 ? 0.8 : 0.1);
         d3.selectAll(".d3-tooltip").remove();
       });
 
@@ -408,7 +364,7 @@ const SpeciesTimeSeriesChart = ({
         .attr("fill", "#667eea")
         .text(selectedYear);
     }
-  }, [data, selectedYear, dataSource, noDataMessage, onTrendInfoChange]);
+  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp]);
 
   const getTrendIcon = () => {
     if (!trendInfo) return null;
@@ -426,71 +382,151 @@ const SpeciesTimeSeriesChart = ({
     return "#6b7280";
   };
 
-  // Color scale for species legend
-  const getSpeciesColor = (sp) => {
-    const speciesColors =
-      dataSource === "aco"
-        ? {
-            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
-            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
-            Mixed: "#ec4899", // Pink
-            Unknown: "#10b981", // Green
-          }
-        : {
-            Nereo: "#3b82f6", // Blue - Nereocystis (bull kelp)
-            Macro: "#f59e0b", // Amber/Orange - Macrocystis (giant kelp)
-            Mixed: "#10b981", // Green
-          };
-
-    return speciesColors[sp] || "#6b7280";
-  };
-
   return (
     <Box>
-      {/* Trend Info and Species Legend */}
-      {(trendInfo || species.length > 0) && (
+      {/* Trend Info */}
+      {trendInfo && trendInfo.isSignificant && (
+        <Box sx={{ mb: 1 }}>
+          <Chip
+            icon={getTrendIcon()}
+            label={`${trendInfo.trend}`}
+            size="small"
+            sx={{
+              bgcolor: getTrendColor(),
+              color: "white",
+              "& .MuiChip-icon": { color: "white" },
+            }}
+          />
+        </Box>
+      )}
+
+      {/* Species Breakdown Table */}
+      {tableData.speciesList.length > 0 && tableData.dataByYear.length > 0 && (
         <Box
           sx={{
             display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 1.5,
-            flexWrap: "wrap",
-            mb: 1,
+            fontSize: "10px",
+            py: 0.5,
+            my: 0.5,
+            borderTop: "1px solid",
+            borderBottom: "1px solid",
+            borderColor: "divider",
           }}
         >
-          {/* Trend Info - only show if significant */}
-          {trendInfo && trendInfo.isSignificant && (
-            <Chip
-              icon={getTrendIcon()}
-              label={`${trendInfo.trend}`}
-              size="small"
+          {/* Row headers on the right side (to match legend position) */}
+          <Box
+            sx={{
+              width: 84, // Match left margin of chart
+              flexShrink: 0,
+              display: "flex",
+              flexDirection: "column",
+              pr: 1,
+            }}
+          >
+            <Typography
+              variant="caption"
               sx={{
-                bgcolor: getTrendColor(),
-                color: "white",
-                "& .MuiChip-icon": { color: "white" },
+                fontSize: "10px",
+                lineHeight: 1,
+                fontWeight: 600,
+                textAlign: "right",
+                mb: 0.5,
+                color: "text.secondary",
               }}
-            />
-          )}
-
-          {/* Species Legend */}
-          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-            {species.map((sp) => (
+            >
+              Species
+            </Typography>
+            {tableData.speciesList.map((sp) => (
               <Box
                 key={sp}
-                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  height: 16,
+                  gap: 0.5,
+                }}
               >
-                <Box
-                  sx={{
-                    width: 12,
-                    height: 12,
-                    bgcolor: getSpeciesColor(sp),
-                    borderRadius: 0.5,
-                  }}
-                />
-                <Typography variant="caption">{sp}</Typography>
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: "10px", lineHeight: 1 }}
+                >
+                  {sp}
+                </Typography>
               </Box>
             ))}
+          </Box>
+
+          {/* Values grid aligned with bars */}
+          <Box
+            sx={{
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              pr: 2, // Match right margin of chart (16px)
+            }}
+          >
+            {/* Header row for alignment with "Species" label */}
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: "10px",
+                lineHeight: 1,
+                fontWeight: 600,
+                textAlign: "center",
+                mb: 0.5,
+                color: "text.secondary",
+              }}
+            >
+              Area (m²)
+            </Typography>
+            {/* Year columns */}
+            <Box sx={{ display: "flex", flex: 1 }}>
+              {tableData.years.map((year) => {
+                const yearData = tableData.dataByYear.find(
+                  (d) => d.year === year,
+                );
+                return (
+                  <Box
+                    key={year}
+                    sx={{
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      px: 0.25,
+                    }}
+                  >
+                    {tableData.speciesList.map((sp) => {
+                    const value = yearData ? yearData[sp] : 0;
+                    return (
+                      <Box
+                        key={sp}
+                        sx={{
+                          height: 16,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: value > 0 ? "text.primary" : "text.disabled",
+                        }}
+                      >
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            fontSize: "9px",
+                            lineHeight: 1,
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {value > 0 ? Math.round(value).toLocaleString() : "-"}
+                        </Typography>
+                      </Box>
+                    );
+                  })}
+                  </Box>
+                );
+              })}
+            </Box>
           </Box>
         </Box>
       )}

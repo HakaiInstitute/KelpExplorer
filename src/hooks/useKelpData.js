@@ -14,6 +14,8 @@ export const useKelpData = () => {
   const [sentinelData, setSentinelData] = useState(null);
   const [parsedDroneData, setParsedDroneData] = useState([]);
   const [parsedACOData, setParsedACOData] = useState([]);
+  const [droneMaxKelp, setDroneMaxKelp] = useState(0);
+  const [acoMaxKelp, setAcoMaxKelp] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -33,18 +35,20 @@ export const useKelpData = () => {
           fetch(
             `${
               import.meta.env.BASE_URL
-            }Landsat_kelp_extent_HexagonsV6_NC_CC_Scaled.json`
+            }Landsat_kelp_extent_HexagonsV6_NC_CC_Scaled.json`,
           ),
           fetch(
             `${
               import.meta.env.BASE_URL
-            }Drone_kelp_hex_summary20251112-134934.geojson`
+            }Drone_kelp_hex_summary20251112-134934.geojson`,
           ),
           fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
           fetch(
-            `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`
+            `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`,
           ),
-          fetch(`${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1.json`),
+          fetch(
+            `${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1_m2Scaled.geojson`,
+          ),
         ]);
 
         if (
@@ -76,7 +80,9 @@ export const useKelpData = () => {
         }
 
         // Process drone data - extract yearly kelp data for sidebar
+        // Also calculate max kelp value across all features and years
         const droneDataByYearSite = [];
+        let calculatedDroneMax = 0;
         droneJson.features.forEach((feature) => {
           const props = feature.properties;
           const siteName = props.siteName || props.siteName_1;
@@ -87,6 +93,9 @@ export const useKelpData = () => {
               const nereoKey = `nKelp_Sum_${year}_Nereo`;
               const mixedKey = `nKelp_Sum_${year}_Mixed`;
 
+              // Calculate total for this year to track max
+              let yearTotal = 0;
+
               if (props[macroKey] !== undefined && props[macroKey] > 0) {
                 droneDataByYearSite.push({
                   year: year,
@@ -94,6 +103,7 @@ export const useKelpData = () => {
                   species: "Macro",
                   avg_area: props[macroKey],
                 });
+                yearTotal += props[macroKey];
               }
 
               if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
@@ -103,6 +113,7 @@ export const useKelpData = () => {
                   species: "Nereo",
                   avg_area: props[nereoKey],
                 });
+                yearTotal += props[nereoKey];
               }
 
               if (props[mixedKey] !== undefined && props[mixedKey] > 0) {
@@ -112,13 +123,20 @@ export const useKelpData = () => {
                   species: "Mixed",
                   avg_area: props[mixedKey],
                 });
+                yearTotal += props[mixedKey];
+              }
+
+              if (yearTotal > calculatedDroneMax) {
+                calculatedDroneMax = yearTotal;
               }
             }
           }
         });
 
         // Process ACO data - extract yearly kelp data for sidebar
+        // Also calculate max kelp value across all features and years
         const acoDataByGrid = [];
+        let calculatedAcoMax = 0;
         acoJson.features.forEach((feature) => {
           const props = feature.properties;
           const gridId = props.GRID_ID || "Unknown Grid";
@@ -126,6 +144,9 @@ export const useKelpData = () => {
           for (let year = 2020; year <= 2024; year++) {
             const macroKey = `nKelp_Sum_${year}_Macro`;
             const nereoKey = `nKelp_Sum_${year}_Nereo`;
+
+            // Calculate total for this year to track max
+            let yearTotal = 0;
 
             if (props[macroKey] !== undefined && props[macroKey] > 0) {
               acoDataByGrid.push({
@@ -135,6 +156,7 @@ export const useKelpData = () => {
                 avg_area: props[macroKey],
                 low_data_flag: "",
               });
+              yearTotal += props[macroKey];
             }
 
             if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
@@ -145,6 +167,11 @@ export const useKelpData = () => {
                 avg_area: props[nereoKey],
                 low_data_flag: "",
               });
+              yearTotal += props[nereoKey];
+            }
+
+            if (yearTotal > calculatedAcoMax) {
+              calculatedAcoMax = yearTotal;
             }
           }
         });
@@ -174,6 +201,8 @@ export const useKelpData = () => {
         setSentinelData(sentinelJson);
         setParsedDroneData(droneDataByYearSite);
         setParsedACOData(acoDataByGrid);
+        setDroneMaxKelp(calculatedDroneMax);
+        setAcoMaxKelp(calculatedAcoMax);
         setLoading(false);
       } catch (err) {
         console.error("Error loading kelp data:", err);
@@ -193,6 +222,8 @@ export const useKelpData = () => {
     sentinelData,
     parsedDroneData,
     parsedACOData,
+    droneMaxKelp,
+    acoMaxKelp,
     loading,
     error,
   };
