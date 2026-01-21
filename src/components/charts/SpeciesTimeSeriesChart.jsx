@@ -55,17 +55,37 @@ const SpeciesTimeSeriesChart = ({
     }
 
     // Restructure data for stacking with complete year range
+    // Track whether data exists for each year (to distinguish "surveyed with 0" from "not surveyed")
     const dataByYear = years.map((year) => {
       const yearData = { year };
       let total = 0;
+      let hasDataForYear = false;
       speciesList.forEach((sp) => {
         const record = data.find((d) => d.year === year && d.species === sp);
-        yearData[sp] = record ? record.avg_area : 0;
+        if (record) {
+          hasDataForYear = true;
+          yearData[sp] = record.avg_area;
+        } else {
+          yearData[sp] = 0;
+        }
         total += yearData[sp];
       });
       yearData.total = total;
+      yearData.hasData = hasDataForYear;
       return yearData;
     });
+
+    // Debug: log dataByYear for ACO to check hasData flag
+    if (dataSource === "aco") {
+      console.log(
+        "ACO dataByYear:",
+        dataByYear.map((d) => ({
+          year: d.year,
+          total: d.total,
+          hasData: d.hasData,
+        })),
+      );
+    }
 
     // Update table data state
     setTableData({ years, dataByYear, speciesList });
@@ -164,7 +184,7 @@ const SpeciesTimeSeriesChart = ({
     const trendText =
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const changePerYear = Math.abs(slope).toFixed(1);
-    const hasMissingData = dataByYear.some((d) => d.total === 0);
+    const hasMissingData = dataByYear.some((d) => !d.hasData);
     const newTrendInfo = {
       trend: trendText,
       slope: slope,
@@ -241,6 +261,10 @@ const SpeciesTimeSeriesChart = ({
       .text("Kelp Coverage (m²)");
 
     // Add bars colored by value (matching hexagon colors on map)
+    // hasData=true means the area was surveyed (show data, even if 0)
+    // hasData=false means no survey data exists (show "no data" bar)
+    // For 0 values with data, show a small bar at the bottom with "0" label
+    const zeroBarHeight = 1; // Small indicator bar for 0 values
     svg
       .selectAll(".bar")
       .data(dataByYear)
@@ -248,22 +272,33 @@ const SpeciesTimeSeriesChart = ({
       .append("rect")
       .attr("class", "bar")
       .attr("x", (d) => xScale(d.year))
-      .attr("y", (d) => (d.total > 0 ? yScale(d.total) : 0))
+      .attr("y", (d) => {
+        if (!d.hasData) return 0; // No data - full height empty bar
+        if (d.total === 0) return height - zeroBarHeight; // Zero value - small bar at bottom
+        return yScale(d.total); // Normal bar
+      })
       .attr("width", xScale.bandwidth())
-      .attr("height", (d) => (d.total > 0 ? height - yScale(d.total) : height))
+      .attr("height", (d) => {
+        if (!d.hasData) return height; // No data - full height
+        if (d.total === 0) return zeroBarHeight; // Zero value - small indicator
+        return height - yScale(d.total); // Normal bar
+      })
       .attr("fill", (d) => {
-        if (d.total === 0) return "none";
+        if (!d.hasData) return "none"; // No survey data - empty bar
+        if (d.total === 0) return "#e0e0e0"; // Surveyed but 0 kelp - light gray bar
         // Color based on total value, matching hexagon colors
         return getKelpColor(d.total, maxKelpForColor, dataSource);
       })
-      .attr("stroke", (d) => (d.total === 0 ? "black" : "none"))
-      .attr("stroke-width", (d) => (d.total === 0 ? 1 : 0))
-      .attr("opacity", (d) => (d.total > 0 ? 0.8 : 0.1))
+      .attr("stroke", (d) =>
+        !d.hasData ? "black" : d.total === 0 ? "#999" : "none",
+      )
+      .attr("stroke-width", (d) => (!d.hasData ? 1 : d.total === 0 ? 1 : 0))
+      .attr("opacity", (d) => (d.hasData ? 0.8 : 0.1))
       .on("mouseover", function (event, d) {
         // Remove any existing tooltips first
         d3.selectAll(".d3-tooltip").remove();
 
-        if (d.total > 0) {
+        if (d.hasData) {
           d3.select(this).attr("opacity", 1);
         }
 
@@ -283,7 +318,7 @@ const SpeciesTimeSeriesChart = ({
 
         tooltip.transition().duration(200).style("opacity", 0.9);
 
-        if (d.total > 0) {
+        if (d.hasData) {
           // Build species breakdown for tooltip
           const speciesBreakdown = speciesList
             .filter((sp) => d[sp] > 0)
@@ -294,7 +329,7 @@ const SpeciesTimeSeriesChart = ({
             .html(
               `Year: ${d.year}<br/>Total: ${Math.round(
                 d.total,
-              ).toLocaleString()} m²<br/>${speciesBreakdown}`,
+              ).toLocaleString()} m²${speciesBreakdown ? "<br/>" + speciesBreakdown : ""}`,
             )
             .style("left", event.pageX + 10 + "px")
             .style("top", event.pageY - 28 + "px");
@@ -306,7 +341,7 @@ const SpeciesTimeSeriesChart = ({
         }
       })
       .on("mouseout", function (event, d) {
-        d3.select(this).attr("opacity", d.total > 0 ? 0.8 : 0.1);
+        d3.select(this).attr("opacity", d.hasData ? 0.8 : 0.1);
         d3.selectAll(".d3-tooltip").remove();
       });
 
@@ -463,31 +498,33 @@ const SpeciesTimeSeriesChart = ({
                     }}
                   >
                     {tableData.speciesList.map((sp) => {
-                    const value = yearData ? yearData[sp] : 0;
-                    return (
-                      <Box
-                        key={sp}
-                        sx={{
-                          height: 16,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: value > 0 ? "text.primary" : "text.disabled",
-                        }}
-                      >
-                        <Typography
-                          variant="caption"
+                      const value = yearData ? yearData[sp] : 0;
+                      return (
+                        <Box
+                          key={sp}
                           sx={{
-                            fontSize: "9px",
-                            lineHeight: 1,
-                            fontVariantNumeric: "tabular-nums",
+                            height: 16,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            color: value > 0 ? "text.primary" : "text.disabled",
                           }}
                         >
-                          {value > 0 ? Math.round(value).toLocaleString() : "-"}
-                        </Typography>
-                      </Box>
-                    );
-                  })}
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              fontSize: "9px",
+                              lineHeight: 1,
+                              fontVariantNumeric: "tabular-nums",
+                            }}
+                          >
+                            {value > 0
+                              ? Math.round(value).toLocaleString()
+                              : "-"}
+                          </Typography>
+                        </Box>
+                      );
+                    })}
                   </Box>
                 );
               })}
