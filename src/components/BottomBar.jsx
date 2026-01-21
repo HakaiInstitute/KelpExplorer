@@ -449,20 +449,135 @@ const BottomBar = ({
             !showACOLandsatComparison &&
             (sidebarType === "hexagon" ||
               sidebarType === "sentinel" ||
-              sidebarType === "region") && (
+              sidebarType === "region") &&
+            getCurrentTrendInfo()?.isSignificant && (
               <Box
                 sx={{
                   display: "flex",
-                  justifyContent: "space-between",
+                  justifyContent: "flex-end",
                   alignItems: "center",
                   mb: 1,
                   gap: 2,
                 }}
               >
-                {/* No data legend - left side */}
-                {getCurrentTrendInfo()?.hasMissingData ? (
+                {/* Dashed line legend */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.5,
+                  }}
+                >
                   <Box
                     sx={{
+                      width: 24,
+                      height: 0,
+                      borderTop: "2px dashed #ef4444",
+                    }}
+                  />
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "#6b7280",
+                      fontSize: "0.7rem",
+                    }}
+                  >
+                    Slope
+                  </Typography>
+                </Box>
+
+                <Divider orientation="vertical" flexItem />
+
+                {/* Statistics */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "#374151",
+                      fontSize: "0.75rem",
+                    }}
+                  >
+                    R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "#374151",
+                      fontSize: "0.75rem",
+                    }}
+                  >
+                    p{" "}
+                    {getCurrentTrendInfo().pValue < 0.001
+                      ? "< 0.001"
+                      : getCurrentTrendInfo().pValue < 0.01
+                        ? "< 0.01"
+                        : "< 0.05"}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color:
+                        getCurrentTrendInfo().slope > 0 ? "#3b82f6" : "#ef4444",
+                      fontWeight: 600,
+                      fontSize: "0.75rem",
+                    }}
+                  >
+                    {getCurrentTrendInfo().slope > 0 ? "+" : ""}
+                    {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
+                  </Typography>
+                </Box>
+
+                <Divider orientation="vertical" flexItem />
+
+                {/* Trend chip */}
+                <Chip
+                  icon={
+                    getCurrentTrendInfo().trend === "Increasing" ? (
+                      <TrendingUpIcon fontSize="small" />
+                    ) : getCurrentTrendInfo().trend === "Decreasing" ? (
+                      <TrendingDownIcon fontSize="small" />
+                    ) : (
+                      <TrendingFlatIcon fontSize="small" />
+                    )
+                  }
+                  label={getCurrentTrendInfo().trend}
+                  size="small"
+                  sx={{
+                    bgcolor:
+                      getCurrentTrendInfo().trend === "Increasing"
+                        ? "#3b82f6"
+                        : getCurrentTrendInfo().trend === "Decreasing"
+                          ? "#ef4444"
+                          : "#6b7280",
+                    color: "white",
+                    "& .MuiChip-icon": { color: "white" },
+                  }}
+                />
+              </Box>
+            )}
+
+          <Box ref={chartRef} sx={{ mb: 0 }}>
+            {sidebarType === "hexagon" && selectedHexagon && (
+              <Box sx={{ position: "relative" }}>
+                <HexagonChart
+                  selectedHexagon={selectedHexagon}
+                  selectedYear={selectedYear}
+                  onTrendInfoChange={setHexagonTrendInfo}
+                  layerMaxKelp={overallMaxKelp}
+                />
+                {/* No data legend - below chart */}
+                {hexagonTrendInfo?.hasMissingData && (
+                  <Box
+                    sx={{
+                      position: "absolute",
+                      bottom: -10,
+                      left: 6,
                       display: "flex",
                       alignItems: "center",
                       gap: 0.5,
@@ -487,380 +602,107 @@ const BottomBar = ({
                       No data
                     </Typography>
                   </Box>
-                ) : (
-                  <Box />
                 )}
-
-                {/* Trend info - only show if significant */}
-                {getCurrentTrendInfo()?.isSignificant && (
+              </Box>
+            )}
+            {sidebarType === "sentinel" && selectedHexagon && (
+              <Box sx={{ position: "relative" }}>
+                <HexagonChart
+                  selectedHexagon={selectedHexagon}
+                  selectedYear={selectedYear}
+                  onTrendInfoChange={setHexagonTrendInfo}
+                  dataType="sentinel"
+                  layerMaxKelp={sentinelMaxKelp}
+                />
+                {/* No data legend - below chart */}
+                {hexagonTrendInfo?.hasMissingData && (
                   <Box
                     sx={{
+                      position: "absolute",
+                      bottom: -10,
+                      left: 6,
                       display: "flex",
                       alignItems: "center",
-                      gap: 1.5,
-                      px: 1.5,
-                      py: 0.75,
+                      gap: 0.5,
                     }}
                   >
-                    {/* Dashed line legend */}
                     <Box
                       sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 0.5,
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          width: 24,
-                          height: 0,
-                          borderTop: "2px dashed #ef4444",
-                        }}
-                      />
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#6b7280",
-                          fontSize: "0.7rem",
-                        }}
-                      >
-                        Slope
-                      </Typography>
-                    </Box>
-
-                    <Divider orientation="vertical" flexItem />
-
-                    {/* Statistics */}
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
-                      }}
-                    >
-                      {/* Show R² and p-value for all data types */}
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#374151",
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#374151",
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        p{" "}
-                        {getCurrentTrendInfo().pValue < 0.001
-                          ? "< 0.001"
-                          : getCurrentTrendInfo().pValue < 0.01
-                            ? "< 0.01"
-                            : "< 0.05"}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color:
-                            getCurrentTrendInfo().slope > 0
-                              ? "#3b82f6"
-                              : "#ef4444",
-                          fontWeight: 600,
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        {getCurrentTrendInfo().slope > 0 ? "+" : ""}
-                        {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
-                      </Typography>
-                    </Box>
-
-                    <Divider orientation="vertical" flexItem />
-
-                    {/* Trend chip */}
-                    <Chip
-                      icon={
-                        getCurrentTrendInfo().trend === "Increasing" ? (
-                          <TrendingUpIcon fontSize="small" />
-                        ) : getCurrentTrendInfo().trend === "Decreasing" ? (
-                          <TrendingDownIcon fontSize="small" />
-                        ) : (
-                          <TrendingFlatIcon fontSize="small" />
-                        )
-                      }
-                      label={getCurrentTrendInfo().trend}
-                      size="small"
-                      sx={{
-                        bgcolor:
-                          getCurrentTrendInfo().trend === "Increasing"
-                            ? "#3b82f6"
-                            : getCurrentTrendInfo().trend === "Decreasing"
-                              ? "#ef4444"
-                              : "#6b7280",
-                        color: "white",
-                        "& .MuiChip-icon": { color: "white" },
+                        width: 12,
+                        height: 12,
+                        border: "1px solid black",
+                        bgcolor: "white",
+                        opacity: 0.1,
                       }}
                     />
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "#6b7280",
+                        fontSize: "0.7rem",
+                      }}
+                    >
+                      No data
+                    </Typography>
                   </Box>
                 )}
               </Box>
             )}
-
-          <Box ref={chartRef} sx={{ mb: 0 }}>
-            {sidebarType === "hexagon" && selectedHexagon && (
-              <HexagonChart
-                selectedHexagon={selectedHexagon}
-                selectedYear={selectedYear}
-                onTrendInfoChange={setHexagonTrendInfo}
-                layerMaxKelp={overallMaxKelp}
-              />
-            )}
-            {sidebarType === "sentinel" && selectedHexagon && (
-              <HexagonChart
-                selectedHexagon={selectedHexagon}
-                selectedYear={selectedYear}
-                onTrendInfoChange={setHexagonTrendInfo}
-                dataType="sentinel"
-                layerMaxKelp={sentinelMaxKelp}
-              />
-            )}
             {sidebarType === "region" && selectedRegion && (
-              <SubareasChart
-                selectedRegion={selectedRegion}
-                selectedYear={selectedYear}
-                onTrendInfoChange={setRegionTrendInfo}
-                layerMaxKelp={regionMaxKelp}
-              />
+              <Box sx={{ position: "relative" }}>
+                <SubareasChart
+                  selectedRegion={selectedRegion}
+                  selectedYear={selectedYear}
+                  onTrendInfoChange={setRegionTrendInfo}
+                  layerMaxKelp={regionMaxKelp}
+                />
+                {/* No data legend - below chart */}
+                {regionTrendInfo?.hasMissingData && (
+                  <Box
+                    sx={{
+                      position: "absolute",
+                      bottom: -10,
+                      left: 6,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.5,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 12,
+                        height: 12,
+                        border: "1px solid black",
+                        bgcolor: "white",
+                        opacity: 0.1,
+                      }}
+                    />
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "#6b7280",
+                        fontSize: "0.7rem",
+                      }}
+                    >
+                      No data
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
             )}
             {sidebarType === "drone" &&
               selectedDronePolygon &&
               droneKelpData && (
                 <>
-                  {/* Trend info above chart */}
+                  {/* Trend info row - only show if significant */}
                   {!showLandsatComparison && droneTrendInfo?.isSignificant && (
                     <Box
                       sx={{
                         display: "flex",
-                        justifyContent: "space-between",
+                        justifyContent: "flex-end",
                         alignItems: "center",
                         mb: 1,
                         gap: 2,
-                      }}
-                    >
-                      {/* No data legend - left side */}
-                      {droneTrendInfo?.hasMissingData ? (
-                        <Box
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 0.5,
-                          }}
-                        >
-                          <Box
-                            sx={{
-                              width: 12,
-                              height: 12,
-                              border: "1px solid black",
-                              bgcolor: "white",
-                              opacity: 0.1,
-                            }}
-                          />
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color: "#6b7280",
-                              fontSize: "0.7rem",
-                            }}
-                          >
-                            No data
-                          </Typography>
-                        </Box>
-                      ) : (
-                        <Box />
-                      )}
-
-                      {/* Trend info */}
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1.5,
-                          px: 1.5,
-                          py: 0.75,
-                        }}
-                      >
-                        {/* Dashed line legend */}
-                        <Box
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 0.5,
-                          }}
-                        >
-                          <Box
-                            sx={{
-                              width: 24,
-                              height: 0,
-                              borderTop: "2px dashed #ef4444",
-                            }}
-                          />
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color: "#6b7280",
-                              fontSize: "0.7rem",
-                            }}
-                          >
-                            Slope
-                          </Typography>
-                        </Box>
-
-                        <Divider orientation="vertical" flexItem />
-
-                        {/* Statistics */}
-                        <Box
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 1,
-                          }}
-                        >
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color: "#374151",
-                              fontSize: "0.75rem",
-                            }}
-                          >
-                            R² = {droneTrendInfo.rSquared.toFixed(3)}
-                          </Typography>
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color: "#374151",
-                              fontSize: "0.75rem",
-                            }}
-                          >
-                            p{" "}
-                            {droneTrendInfo.pValue < 0.001
-                              ? "< 0.001"
-                              : droneTrendInfo.pValue < 0.01
-                                ? "< 0.01"
-                                : "< 0.05"}
-                          </Typography>
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color:
-                                droneTrendInfo.slope > 0
-                                  ? "#3b82f6"
-                                  : "#ef4444",
-                              fontWeight: 600,
-                              fontSize: "0.75rem",
-                            }}
-                          >
-                            {droneTrendInfo.slope > 0 ? "+" : ""}
-                            {droneTrendInfo.slope.toFixed(1)} m²/yr
-                          </Typography>
-                        </Box>
-
-                        <Divider orientation="vertical" flexItem />
-
-                        {/* Trend chip */}
-                        <Chip
-                          icon={
-                            droneTrendInfo.trend === "Increasing" ? (
-                              <TrendingUpIcon fontSize="small" />
-                            ) : droneTrendInfo.trend === "Decreasing" ? (
-                              <TrendingDownIcon fontSize="small" />
-                            ) : (
-                              <TrendingFlatIcon fontSize="small" />
-                            )
-                          }
-                          label={droneTrendInfo.trend}
-                          size="small"
-                          sx={{
-                            bgcolor:
-                              droneTrendInfo.trend === "Increasing"
-                                ? "#3b82f6"
-                                : droneTrendInfo.trend === "Decreasing"
-                                  ? "#ef4444"
-                                  : "#6b7280",
-                            color: "white",
-                            "& .MuiChip-icon": { color: "white" },
-                          }}
-                        />
-                      </Box>
-                    </Box>
-                  )}
-
-                  <DroneChart
-                    selectedDronePolygon={selectedDronePolygon}
-                    droneKelpData={droneKelpData}
-                    showComparison={showLandsatComparison}
-                    hideTitle={true}
-                    selectedYear={selectedYear}
-                    layerMaxKelp={droneMaxKelp}
-                    onTrendInfoChange={setDroneTrendInfo}
-                  />
-                </>
-              )}
-            {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
-              <>
-                {/* Trend info above chart */}
-                {!showACOLandsatComparison && acoTrendInfo?.isSignificant && (
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      mb: 1,
-                      gap: 2,
-                    }}
-                  >
-                    {/* No data legend - left side */}
-                    {acoTrendInfo?.hasMissingData ? (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 0.5,
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            width: 12,
-                            height: 12,
-                            border: "1px solid black",
-                            bgcolor: "white",
-                            opacity: 0.1,
-                          }}
-                        />
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "#6b7280",
-                            fontSize: "0.7rem",
-                          }}
-                        >
-                          No data
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <Box />
-                    )}
-
-                    {/* Trend info */}
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1.5,
-                        px: 1.5,
-                        py: 0.75,
                       }}
                     >
                       {/* Dashed line legend */}
@@ -906,7 +748,7 @@ const BottomBar = ({
                             fontSize: "0.75rem",
                           }}
                         >
-                          R² = {acoTrendInfo.rSquared.toFixed(3)}
+                          R² = {droneTrendInfo.rSquared.toFixed(3)}
                         </Typography>
                         <Typography
                           variant="caption"
@@ -916,9 +758,9 @@ const BottomBar = ({
                           }}
                         >
                           p{" "}
-                          {acoTrendInfo.pValue < 0.001
+                          {droneTrendInfo.pValue < 0.001
                             ? "< 0.001"
-                            : acoTrendInfo.pValue < 0.01
+                            : droneTrendInfo.pValue < 0.01
                               ? "< 0.01"
                               : "< 0.05"}
                         </Typography>
@@ -926,13 +768,13 @@ const BottomBar = ({
                           variant="caption"
                           sx={{
                             color:
-                              acoTrendInfo.slope > 0 ? "#3b82f6" : "#ef4444",
+                              droneTrendInfo.slope > 0 ? "#3b82f6" : "#ef4444",
                             fontWeight: 600,
                             fontSize: "0.75rem",
                           }}
                         >
-                          {acoTrendInfo.slope > 0 ? "+" : ""}
-                          {acoTrendInfo.slope.toFixed(1)} m²/yr
+                          {droneTrendInfo.slope > 0 ? "+" : ""}
+                          {droneTrendInfo.slope.toFixed(1)} m²/yr
                         </Typography>
                       </Box>
 
@@ -941,21 +783,21 @@ const BottomBar = ({
                       {/* Trend chip */}
                       <Chip
                         icon={
-                          acoTrendInfo.trend === "Increasing" ? (
+                          droneTrendInfo.trend === "Increasing" ? (
                             <TrendingUpIcon fontSize="small" />
-                          ) : acoTrendInfo.trend === "Decreasing" ? (
+                          ) : droneTrendInfo.trend === "Decreasing" ? (
                             <TrendingDownIcon fontSize="small" />
                           ) : (
                             <TrendingFlatIcon fontSize="small" />
                           )
                         }
-                        label={acoTrendInfo.trend}
+                        label={droneTrendInfo.trend}
                         size="small"
                         sx={{
                           bgcolor:
-                            acoTrendInfo.trend === "Increasing"
+                            droneTrendInfo.trend === "Increasing"
                               ? "#3b82f6"
-                              : acoTrendInfo.trend === "Decreasing"
+                              : droneTrendInfo.trend === "Decreasing"
                                 ? "#ef4444"
                                 : "#6b7280",
                           color: "white",
@@ -963,18 +805,212 @@ const BottomBar = ({
                         }}
                       />
                     </Box>
+                  )}
+
+                  <Box sx={{ position: "relative" }}>
+                    <DroneChart
+                      selectedDronePolygon={selectedDronePolygon}
+                      droneKelpData={droneKelpData}
+                      showComparison={showLandsatComparison}
+                      hideTitle={true}
+                      selectedYear={selectedYear}
+                      layerMaxKelp={droneMaxKelp}
+                      onTrendInfoChange={setDroneTrendInfo}
+                    />
+                    {/* No data legend - below chart */}
+                    {!showLandsatComparison &&
+                      droneTrendInfo?.hasMissingData && (
+                        <Box
+                          sx={{
+                            position: "absolute",
+                            bottom: -10,
+                            left: 6,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 0.5,
+                          }}
+                        >
+                          <Box
+                            sx={{
+                              width: 12,
+                              height: 12,
+                              border: "1px solid black",
+                              bgcolor: "white",
+                              opacity: 0.1,
+                            }}
+                          />
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "#6b7280",
+                              fontSize: "0.7rem",
+                            }}
+                          >
+                            No data
+                          </Typography>
+                        </Box>
+                      )}
+                  </Box>
+                </>
+              )}
+            {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
+              <>
+                {/* Trend info row - only show if significant */}
+                {!showACOLandsatComparison && acoTrendInfo?.isSignificant && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      alignItems: "center",
+                      mb: 1,
+                      gap: 2,
+                    }}
+                  >
+                    {/* Dashed line legend */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.5,
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: 24,
+                          height: 0,
+                          borderTop: "2px dashed #ef4444",
+                        }}
+                      />
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#6b7280",
+                          fontSize: "0.7rem",
+                        }}
+                      >
+                        Slope
+                      </Typography>
+                    </Box>
+
+                    <Divider orientation="vertical" flexItem />
+
+                    {/* Statistics */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                      }}
+                    >
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#374151",
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        R² = {acoTrendInfo.rSquared.toFixed(3)}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#374151",
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        p{" "}
+                        {acoTrendInfo.pValue < 0.001
+                          ? "< 0.001"
+                          : acoTrendInfo.pValue < 0.01
+                            ? "< 0.01"
+                            : "< 0.05"}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: acoTrendInfo.slope > 0 ? "#3b82f6" : "#ef4444",
+                          fontWeight: 600,
+                          fontSize: "0.75rem",
+                        }}
+                      >
+                        {acoTrendInfo.slope > 0 ? "+" : ""}
+                        {acoTrendInfo.slope.toFixed(1)} m²/yr
+                      </Typography>
+                    </Box>
+
+                    <Divider orientation="vertical" flexItem />
+
+                    {/* Trend chip */}
+                    <Chip
+                      icon={
+                        acoTrendInfo.trend === "Increasing" ? (
+                          <TrendingUpIcon fontSize="small" />
+                        ) : acoTrendInfo.trend === "Decreasing" ? (
+                          <TrendingDownIcon fontSize="small" />
+                        ) : (
+                          <TrendingFlatIcon fontSize="small" />
+                        )
+                      }
+                      label={acoTrendInfo.trend}
+                      size="small"
+                      sx={{
+                        bgcolor:
+                          acoTrendInfo.trend === "Increasing"
+                            ? "#3b82f6"
+                            : acoTrendInfo.trend === "Decreasing"
+                              ? "#ef4444"
+                              : "#6b7280",
+                        color: "white",
+                        "& .MuiChip-icon": { color: "white" },
+                      }}
+                    />
                   </Box>
                 )}
 
-                <ACOChart
-                  selectedACOPolygon={selectedACOPolygon}
-                  acoKelpData={acoKelpData}
-                  showComparison={showACOLandsatComparison}
-                  hideTitle={true}
-                  selectedYear={selectedYear}
-                  layerMaxKelp={acoMaxKelp}
-                  onTrendInfoChange={setAcoTrendInfo}
-                />
+                <Box sx={{ position: "relative" }}>
+                  <ACOChart
+                    selectedACOPolygon={selectedACOPolygon}
+                    acoKelpData={acoKelpData}
+                    showComparison={showACOLandsatComparison}
+                    hideTitle={true}
+                    selectedYear={selectedYear}
+                    layerMaxKelp={acoMaxKelp}
+                    onTrendInfoChange={setAcoTrendInfo}
+                  />
+                  {/* No data legend - below chart */}
+                  {!showACOLandsatComparison &&
+                    acoTrendInfo?.hasMissingData && (
+                      <Box
+                        sx={{
+                          position: "absolute",
+                          bottom: -8,
+                          left: 6,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 0.5,
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            width: 12,
+                            height: 12,
+                            border: "1px solid black",
+                            bgcolor: "white",
+                            opacity: 0.1,
+                          }}
+                        />
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "#6b7280",
+                            fontSize: "0.7rem",
+                          }}
+                        >
+                          No data
+                        </Typography>
+                      </Box>
+                    )}
+                </Box>
               </>
             )}
           </Box>
