@@ -639,22 +639,24 @@ const BottomBar = ({
               selectedDronePolygon &&
               droneKelpData && (
                 <>
-                  <Box sx={{ position: "relative" }}>
-                    {!showLandsatComparison &&
-                      droneTrendInfo?.hasMissingData && (
+                  {/* Trend info above chart */}
+                  {!showLandsatComparison && droneTrendInfo?.isSignificant && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        mb: 1,
+                        gap: 2,
+                      }}
+                    >
+                      {/* No data legend - left side */}
+                      {droneTrendInfo?.hasMissingData ? (
                         <Box
                           sx={{
-                            position: "absolute",
-                            top: 40,
-                            left: 8,
                             display: "flex",
                             alignItems: "center",
                             gap: 0.5,
-                            zIndex: 10,
-                            bgcolor: "rgba(255, 255, 255, 0.9)",
-                            px: 0.75,
-                            py: 0.5,
-                            borderRadius: 0.5,
                           }}
                         >
                           <Box
@@ -676,27 +678,11 @@ const BottomBar = ({
                             No data
                           </Typography>
                         </Box>
+                      ) : (
+                        <Box />
                       )}
-                    <DroneChart
-                      selectedDronePolygon={selectedDronePolygon}
-                      droneKelpData={droneKelpData}
-                      showComparison={showLandsatComparison}
-                      hideTitle={true}
-                      selectedYear={selectedYear}
-                      layerMaxKelp={droneMaxKelp}
-                      onTrendInfoChange={setDroneTrendInfo}
-                    />
-                  </Box>
-                  {!showLandsatComparison && droneTrendInfo?.isSignificant && (
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "flex-end",
-                        alignItems: "center",
-                        mt: 1,
-                        gap: 2,
-                      }}
-                    >
+
+                      {/* Trend info */}
                       <Box
                         sx={{
                           display: "flex",
@@ -810,26 +796,38 @@ const BottomBar = ({
                       </Box>
                     </Box>
                   )}
+
+                  <DroneChart
+                    selectedDronePolygon={selectedDronePolygon}
+                    droneKelpData={droneKelpData}
+                    showComparison={showLandsatComparison}
+                    hideTitle={true}
+                    selectedYear={selectedYear}
+                    layerMaxKelp={droneMaxKelp}
+                    onTrendInfoChange={setDroneTrendInfo}
+                  />
                 </>
               )}
             {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
               <>
-                <Box sx={{ position: "relative" }}>
-                  {!showACOLandsatComparison &&
-                    acoTrendInfo?.hasMissingData && (
+                {/* Trend info above chart */}
+                {!showACOLandsatComparison && acoTrendInfo?.isSignificant && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      mb: 1,
+                      gap: 2,
+                    }}
+                  >
+                    {/* No data legend - left side */}
+                    {acoTrendInfo?.hasMissingData ? (
                       <Box
                         sx={{
-                          position: "absolute",
-                          top: 55,
-                          left: 0,
                           display: "flex",
                           alignItems: "center",
                           gap: 0.5,
-                          zIndex: 10,
-                          bgcolor: "rgba(255, 255, 255, 0.1)",
-                          px: 0.1,
-                          py: 0.5,
-                          borderRadius: 0.5,
                         }}
                       >
                         <Box
@@ -851,27 +849,11 @@ const BottomBar = ({
                           No data
                         </Typography>
                       </Box>
+                    ) : (
+                      <Box />
                     )}
-                  <ACOChart
-                    selectedACOPolygon={selectedACOPolygon}
-                    acoKelpData={acoKelpData}
-                    showComparison={showACOLandsatComparison}
-                    hideTitle={true}
-                    selectedYear={selectedYear}
-                    layerMaxKelp={acoMaxKelp}
-                    onTrendInfoChange={setAcoTrendInfo}
-                  />
-                </Box>
-                {!showACOLandsatComparison && acoTrendInfo?.isSignificant && (
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "flex-end",
-                      alignItems: "center",
-                      mt: 1,
-                      gap: 2,
-                    }}
-                  >
+
+                    {/* Trend info */}
                     <Box
                       sx={{
                         display: "flex",
@@ -983,6 +965,16 @@ const BottomBar = ({
                     </Box>
                   </Box>
                 )}
+
+                <ACOChart
+                  selectedACOPolygon={selectedACOPolygon}
+                  acoKelpData={acoKelpData}
+                  showComparison={showACOLandsatComparison}
+                  hideTitle={true}
+                  selectedYear={selectedYear}
+                  layerMaxKelp={acoMaxKelp}
+                  onTrendInfoChange={setAcoTrendInfo}
+                />
               </>
             )}
           </Box>

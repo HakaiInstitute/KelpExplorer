@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
-import { Box, Typography, Chip } from "@mui/material";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import TrendingDownIcon from "@mui/icons-material/TrendingDown";
-import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
+import { Box, Typography } from "@mui/material";
 import { getKelpColor } from "../../utils/colorScale";
 
 const SpeciesTimeSeriesChart = ({
@@ -366,40 +363,8 @@ const SpeciesTimeSeriesChart = ({
     }
   }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp]);
 
-  const getTrendIcon = () => {
-    if (!trendInfo) return null;
-    if (trendInfo.trend === "Increasing")
-      return <TrendingUpIcon fontSize="small" />;
-    if (trendInfo.trend === "Decreasing")
-      return <TrendingDownIcon fontSize="small" />;
-    return <TrendingFlatIcon fontSize="small" />;
-  };
-
-  const getTrendColor = () => {
-    if (!trendInfo) return "#6b7280";
-    if (trendInfo.trend === "Increasing") return "#22c55e";
-    if (trendInfo.trend === "Decreasing") return "#ef4444";
-    return "#6b7280";
-  };
-
   return (
     <Box>
-      {/* Trend Info */}
-      {trendInfo && trendInfo.isSignificant && (
-        <Box sx={{ mb: 1 }}>
-          <Chip
-            icon={getTrendIcon()}
-            label={`${trendInfo.trend}`}
-            size="small"
-            sx={{
-              bgcolor: getTrendColor(),
-              color: "white",
-              "& .MuiChip-icon": { color: "white" },
-            }}
-          />
-        </Box>
-      )}
-
       {/* Species Breakdown Table */}
       {tableData.speciesList.length > 0 && tableData.dataByYear.length > 0 && (
         <Box

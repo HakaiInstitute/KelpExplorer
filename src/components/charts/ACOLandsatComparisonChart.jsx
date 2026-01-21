@@ -5,16 +5,25 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 
-const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPanel = false }) => {
+const ACOLandsatComparisonChart = ({
+  overlappingHexagons,
+  acoYears,
+  showInfoPanel = false,
+}) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
 
   useEffect(() => {
-    if (!overlappingHexagons || overlappingHexagons.length === 0 || !acoYears || acoYears.length === 0) {
+    if (
+      !overlappingHexagons ||
+      overlappingHexagons.length === 0 ||
+      !acoYears ||
+      acoYears.length === 0
+    ) {
       // Clear previous chart
       d3.select(svgRef.current).selectAll("*").remove();
       setTrendInfo(null);
-      
+
       // Show no data message
       d3.select(svgRef.current)
         .append("text")
@@ -62,7 +71,7 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
     });
 
     // Filter data for regression calculation (only years with data)
-    const dataPointsForRegression = aggregatedData.filter(d => d.value > 0);
+    const dataPointsForRegression = aggregatedData.filter((d) => d.value > 0);
 
     if (dataPointsForRegression.length === 0) {
       d3.select(svgRef.current)
@@ -84,12 +93,15 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
     let intercept = 0;
 
     if (dataPointsForRegression.length >= 2) {
-      const regressionYears = dataPointsForRegression.map(d => d.year);
-      const regressionValues = dataPointsForRegression.map(d => d.value);
+      const regressionYears = dataPointsForRegression.map((d) => d.year);
+      const regressionValues = dataPointsForRegression.map((d) => d.value);
       const n = regressionYears.length;
       const sumX = regressionYears.reduce((a, b) => a + b, 0);
       const sumY = regressionValues.reduce((a, b) => a + b, 0);
-      const sumXY = regressionYears.reduce((acc, x, i) => acc + x * regressionValues[i], 0);
+      const sumXY = regressionYears.reduce(
+        (acc, x, i) => acc + x * regressionValues[i],
+        0,
+      );
       const sumX2 = regressionYears.reduce((acc, x) => acc + x * x, 0);
 
       slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
@@ -97,7 +109,8 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
     }
 
     // Set trend info
-    const trendText = slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const trendText =
+      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const changePerYear = Math.abs(slope).toFixed(1);
     setTrendInfo({
       trend: trendText,
@@ -107,12 +120,13 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
     });
 
     // Generate regression line points for years with data
-    const regressionLine = dataPointsForRegression.length >= 2 
-      ? dataPointsForRegression.map((d) => ({
-          x: d.year,
-          y: slope * d.year + intercept,
-        }))
-      : [];
+    const regressionLine =
+      dataPointsForRegression.length >= 2
+        ? dataPointsForRegression.map((d) => ({
+            x: d.year,
+            y: slope * d.year + intercept,
+          }))
+        : [];
 
     // Set dimensions and margins
     const margin = { top: 10, right: 30, bottom: 20, left: 70 };
@@ -216,7 +230,7 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
           .html(
             `Year: ${d.year}<br/>
             Total Landsat Area: ${d.value.toLocaleString()} m²<br/>
-            Hexagons with data: ${d.hexagonCount}`
+            Hexagons with data: ${d.hexagonCount}`,
           )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
@@ -247,8 +261,10 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
 
   const getTrendIcon = () => {
     if (!trendInfo) return null;
-    if (trendInfo.trend === "Increasing") return <TrendingUpIcon fontSize="small" />;
-    if (trendInfo.trend === "Decreasing") return <TrendingDownIcon fontSize="small" />;
+    if (trendInfo.trend === "Increasing")
+      return <TrendingUpIcon fontSize="small" />;
+    if (trendInfo.trend === "Decreasing")
+      return <TrendingDownIcon fontSize="small" />;
     return <TrendingFlatIcon fontSize="small" />;
   };
 
@@ -271,7 +287,7 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
           Landsat Satellite Data Comparison
         </Typography>
-        
+
         {/* Bar Legend */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 1 }}>
           <Box
@@ -283,7 +299,8 @@ const ACOLandsatComparisonChart = ({ overlappingHexagons, acoYears, showInfoPane
             }}
           />
           <Typography variant="caption">
-            Aggregated from {trendInfo?.hexagonCount || 0} overlapping hexagon{trendInfo?.hexagonCount !== 1 ? 's' : ''}
+            Aggregated from {trendInfo?.hexagonCount || 0} overlapping hexagon
+            {trendInfo?.hexagonCount !== 1 ? "s" : ""}
           </Typography>
         </Box>
 
