@@ -25,12 +25,12 @@ export const createKelpPopupHTML = (config) => {
 
   const style = layerStyles[layerType] || layerStyles.satellite;
 
-  // If no data exists for this year, show "Not surveyed" message
+  // If no data exists for this year, show "Insufficient data" message
   if (!hasData) {
     return `
       <div style="padding: 10px; background: ${style.bg};">
         <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-        <div style="font-size: 14px; color: #666;">Not surveyed in ${currentYear}</div>
+        <div style="font-size: 14px; color: #666;">Insufficient data in ${currentYear}</div>
       </div>
     `;
   }
