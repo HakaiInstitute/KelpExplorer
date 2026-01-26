@@ -525,7 +525,9 @@ const BottomBar = ({
                         variant="caption"
                         sx={{
                           color:
-                            getCurrentTrendInfo().slope > 0 ? "#3b82f6" : "#ef4444",
+                            getCurrentTrendInfo().slope > 0
+                              ? "#3b82f6"
+                              : "#ef4444",
                           fontWeight: 600,
                           fontSize: "0.75rem",
                         }}
@@ -586,7 +588,7 @@ const BottomBar = ({
                   onTrendInfoChange={setHexagonTrendInfo}
                   layerMaxKelp={overallMaxKelp}
                 />
-                {/* No data legend - below chart */}
+                {/* Insufficient data legend - below chart */}
                 {hexagonTrendInfo?.hasMissingData && (
                   <Box
                     sx={{
@@ -614,7 +616,7 @@ const BottomBar = ({
                         fontSize: "0.7rem",
                       }}
                     >
-                      No data
+                      Insufficient data
                     </Typography>
                   </Box>
                 )}
@@ -629,7 +631,7 @@ const BottomBar = ({
                   dataType="sentinel"
                   layerMaxKelp={sentinelMaxKelp}
                 />
-                {/* No data legend - below chart */}
+                {/* Insufficient data legend - below chart */}
                 {hexagonTrendInfo?.hasMissingData && (
                   <Box
                     sx={{
@@ -657,7 +659,7 @@ const BottomBar = ({
                         fontSize: "0.7rem",
                       }}
                     >
-                      No data
+                      Insufficient data
                     </Typography>
                   </Box>
                 )}
@@ -671,7 +673,7 @@ const BottomBar = ({
                   onTrendInfoChange={setRegionTrendInfo}
                   layerMaxKelp={regionMaxKelp}
                 />
-                {/* No data legend - below chart */}
+                {/* Insufficient data legend - below chart */}
                 {regionTrendInfo?.hasMissingData && (
                   <Box
                     sx={{
@@ -699,7 +701,7 @@ const BottomBar = ({
                         fontSize: "0.7rem",
                       }}
                     >
-                      No data
+                      Insufficient data
                     </Typography>
                   </Box>
                 )}
@@ -720,7 +722,8 @@ const BottomBar = ({
                         gap: 2,
                       }}
                     >
-                      {droneTrendInfo.isSignificant && droneTrendInfo.yearsWithData >= 5 ? (
+                      {droneTrendInfo.isSignificant &&
+                      droneTrendInfo.yearsWithData >= 5 ? (
                         <>
                           {/* Dashed line legend */}
                           <Box
@@ -785,7 +788,9 @@ const BottomBar = ({
                               variant="caption"
                               sx={{
                                 color:
-                                  droneTrendInfo.slope > 0 ? "#3b82f6" : "#ef4444",
+                                  droneTrendInfo.slope > 0
+                                    ? "#3b82f6"
+                                    : "#ef4444",
                                 fontWeight: 600,
                                 fontSize: "0.75rem",
                               }}
@@ -847,7 +852,7 @@ const BottomBar = ({
                       layerMaxKelp={droneMaxKelp}
                       onTrendInfoChange={setDroneTrendInfo}
                     />
-                    {/* No data legend - below chart */}
+                    {/* Insufficient data legend - below chart */}
                     {!showLandsatComparison &&
                       droneTrendInfo?.hasMissingData && (
                         <Box
@@ -876,7 +881,7 @@ const BottomBar = ({
                               fontSize: "0.7rem",
                             }}
                           >
-                            No data
+                            Insufficient data
                           </Typography>
                         </Box>
                       )}
@@ -896,7 +901,8 @@ const BottomBar = ({
                       gap: 2,
                     }}
                   >
-                    {acoTrendInfo.isSignificant && acoTrendInfo.yearsWithData >= 5 ? (
+                    {acoTrendInfo.isSignificant &&
+                    acoTrendInfo.yearsWithData >= 5 ? (
                       <>
                         {/* Dashed line legend */}
                         <Box
@@ -960,7 +966,8 @@ const BottomBar = ({
                           <Typography
                             variant="caption"
                             sx={{
-                              color: acoTrendInfo.slope > 0 ? "#3b82f6" : "#ef4444",
+                              color:
+                                acoTrendInfo.slope > 0 ? "#3b82f6" : "#ef4444",
                               fontWeight: 600,
                               fontSize: "0.75rem",
                             }}
@@ -1022,7 +1029,7 @@ const BottomBar = ({
                     layerMaxKelp={acoMaxKelp}
                     onTrendInfoChange={setAcoTrendInfo}
                   />
-                  {/* No data legend - below chart */}
+                  {/* Insufficient data legend - below chart */}
                   {!showACOLandsatComparison &&
                     acoTrendInfo?.hasMissingData && (
                       <Box
@@ -1051,7 +1058,7 @@ const BottomBar = ({
                             fontSize: "0.7rem",
                           }}
                         >
-                          No data
+                          Insufficient data
                         </Typography>
                       </Box>
                     )}
