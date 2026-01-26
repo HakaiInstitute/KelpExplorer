@@ -10,6 +10,7 @@ const SpeciesTimeSeriesChart = ({
   noDataMessage = "No data available",
   layerMaxKelp = null,
   onTrendInfoChange,
+  minYearsForTrend = 5, // Minimum years of data required to show trend line
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -264,7 +265,8 @@ const SpeciesTimeSeriesChart = ({
 
     // Species color scale (not in viridis scale)
     // Using colors that don't conflict with the viridis color map
-    const speciesColorScale = d3.scaleOrdinal()
+    const speciesColorScale = d3
+      .scaleOrdinal()
       .domain(speciesList)
       .range(["#ef4444", "#3b82f6", "#10b981", "#f59e0b"]); // red, blue, green, orange
 
@@ -276,7 +278,8 @@ const SpeciesTimeSeriesChart = ({
     // Grouped bars for drone and aco (showing species breakdown)
     if (speciesList.length > 1) {
       // Create sub-scale for grouping bars within each year
-      const subScale = d3.scaleBand()
+      const subScale = d3
+        .scaleBand()
         .domain(speciesList)
         .range([0, xScale.bandwidth()])
         .padding(0.05);
@@ -344,7 +347,10 @@ const SpeciesTimeSeriesChart = ({
               .attr("x", subScale(species))
               .attr("y", value > 0 ? yScale(value) : height - zeroBarHeight)
               .attr("width", subScale.bandwidth())
-              .attr("height", value > 0 ? height - yScale(value) : zeroBarHeight)
+              .attr(
+                "height",
+                value > 0 ? height - yScale(value) : zeroBarHeight,
+              )
               .attr("fill", value > 0 ? speciesColorScale(species) : "#e0e0e0")
               .attr("stroke", value === 0 ? "#999" : "none")
               .attr("stroke-width", value === 0 ? 1 : 0)
@@ -373,7 +379,9 @@ const SpeciesTimeSeriesChart = ({
                 const speciesText = `${species}: ${Math.round(value).toLocaleString()} m²`;
 
                 tooltip
-                  .html(`Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`)
+                  .html(
+                    `Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`,
+                  )
                   .style("left", event.pageX + 10 + "px")
                   .style("top", event.pageY - 28 + "px");
               })
@@ -475,8 +483,12 @@ const SpeciesTimeSeriesChart = ({
           }))
         : [];
 
-    // Add regression line only if statistically significant
-    if (regressionLine.length > 1 && isSignificant) {
+    console.log(dataPointsForTrend); // Add regression line only if statistically significant AND enough years of data
+    if (
+      regressionLine.length > 1 &&
+      isSignificant &&
+      dataPointsForTrend.length >= minYearsForTrend
+    ) {
       const lineGenerator = d3
         .line()
         .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
@@ -517,16 +529,23 @@ const SpeciesTimeSeriesChart = ({
         .attr("fill", "#667eea")
         .text(selectedYear);
     }
-  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp]);
+  }, [
+    data,
+    selectedYear,
+    dataSource,
+    noDataMessage,
+    layerMaxKelp,
+    minYearsForTrend,
+  ]);
 
   // Species color scale for legend (needs to match the one used in rendering)
-  const speciesColorScale = d3.scaleOrdinal()
+  const speciesColorScale = d3
+    .scaleOrdinal()
     .domain(tableData.speciesList)
     .range(["#ef4444", "#3b82f6", "#10b981", "#f59e0b"]); // red, blue, green, orange
 
   return (
     <Box>
-
       {/* Chart */}
       <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
 

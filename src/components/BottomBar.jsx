@@ -573,7 +573,7 @@ const BottomBar = ({
                       fontStyle: "italic",
                     }}
                   >
-                    No trend
+                    No significant trend
                   </Typography>
                 )}
               </Box>
@@ -836,7 +836,7 @@ const BottomBar = ({
                             fontStyle: "italic",
                           }}
                         >
-                          No trend
+                          No significant trend
                         </Typography>
                       )}
                     </Box>
@@ -1013,7 +1013,7 @@ const BottomBar = ({
                           fontStyle: "italic",
                         }}
                       >
-                        No trend
+                        No significant trend
                       </Typography>
                     )}
                   </Box>
