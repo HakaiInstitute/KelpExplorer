@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import { Box, Typography } from "@mui/material";
-import { getKelpColor } from "../../utils/colorScale";
+import { getKelpColor, getSpeciesColor } from "../../utils/colorScale";
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
@@ -91,111 +91,122 @@ const SpeciesTimeSeriesChart = ({
     // Update table data state
     setTableData({ years, dataByYear, speciesList });
 
-    // Calculate trend using only years with data (non-zero totals)
-    const dataPointsForTrend = dataByYear.filter((d) => d.total > 0);
+    // t-critical values for common df at p=0.05 (two-tailed)
+    const tCritical = {
+      1: 12.706,
+      2: 4.303,
+      3: 3.182,
+      4: 2.776,
+      5: 2.571,
+      6: 2.447,
+      7: 2.365,
+      8: 2.306,
+      9: 2.262,
+      10: 2.228,
+      15: 2.131,
+      20: 2.086,
+      30: 2.042,
+      40: 2.021,
+      60: 2.0,
+      120: 1.98,
+    };
 
-    let slope = 0;
-    let intercept = 0;
-    let rSquared = 0;
-    let pValue = 1;
-    let isSignificant = false;
+    // Helper function to calculate trend for a given set of values
+    const calculateTrend = (trendYears, trendValues) => {
+      const n = trendYears.length;
+      if (n < 2) {
+        return { slope: 0, intercept: 0, rSquared: 0, pValue: 1, isSignificant: false };
+      }
 
-    if (dataPointsForTrend.length >= 2) {
-      const trendYears = dataPointsForTrend.map((d) => d.year);
-      const trendTotals = dataPointsForTrend.map((d) => d.total);
-      const n = dataPointsForTrend.length;
       const sumX = trendYears.reduce((a, b) => a + b, 0);
-      const sumY = trendTotals.reduce((a, b) => a + b, 0);
-      const sumXY = trendYears.reduce(
-        (acc, x, i) => acc + x * trendTotals[i],
-        0,
-      );
+      const sumY = trendValues.reduce((a, b) => a + b, 0);
+      const sumXY = trendYears.reduce((acc, x, i) => acc + x * trendValues[i], 0);
       const sumX2 = trendYears.reduce((acc, x) => acc + x * x, 0);
 
-      slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-      intercept = (sumY - slope * sumX) / n;
+      const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+      const intercept = (sumY - slope * sumX) / n;
 
       // Calculate R-squared
       const meanY = sumY / n;
-      const ssTotal = trendTotals.reduce(
-        (acc, y) => acc + Math.pow(y - meanY, 2),
-        0,
-      );
-      const ssResidual = trendTotals.reduce((acc, y, i) => {
+      const ssTotal = trendValues.reduce((acc, y) => acc + Math.pow(y - meanY, 2), 0);
+      const ssResidual = trendValues.reduce((acc, y, i) => {
         const predicted = slope * trendYears[i] + intercept;
         return acc + Math.pow(y - predicted, 2);
       }, 0);
-      rSquared = 1 - ssResidual / ssTotal;
+      const rSquared = ssTotal > 0 ? 1 - ssResidual / ssTotal : 0;
 
       // Calculate p-value for the slope
-      // Standard error of the slope
-      const se =
-        Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
-      // t-statistic
-      const tStat = Math.abs(slope / se);
-      // degrees of freedom
       const df = n - 2;
+      let pValue = 1;
+      let isSignificant = false;
 
-      // Approximate p-value using t-distribution
-      // t-critical values for common df at p=0.05 (two-tailed)
-      const tCritical = {
-        1: 12.706,
-        2: 4.303,
-        3: 3.182,
-        4: 2.776,
-        5: 2.571,
-        6: 2.447,
-        7: 2.365,
-        8: 2.306,
-        9: 2.262,
-        10: 2.228,
-        15: 2.131,
-        20: 2.086,
-        30: 2.042,
-        40: 2.021,
-        60: 2.0,
-        120: 1.98,
-      };
+      if (df > 0) {
+        const se = Math.sqrt(ssResidual / df) / Math.sqrt(sumX2 - (sumX * sumX) / n);
+        const tStat = Math.abs(slope / se);
 
-      // Find closest df for critical value
-      let criticalValue = 1.96; // default for large samples
-      if (df <= 10) {
-        criticalValue = tCritical[df];
-      } else if (df <= 15) {
-        criticalValue = tCritical[15];
-      } else if (df <= 20) {
-        criticalValue = tCritical[20];
-      } else if (df <= 30) {
-        criticalValue = tCritical[30];
-      } else if (df <= 40) {
-        criticalValue = tCritical[40];
+        // Find closest df for critical value
+        let criticalValue = 1.96;
+        if (df <= 10) {
+          criticalValue = tCritical[df];
+        } else if (df <= 15) {
+          criticalValue = tCritical[15];
+        } else if (df <= 20) {
+          criticalValue = tCritical[20];
+        } else if (df <= 30) {
+          criticalValue = tCritical[30];
+        } else if (df <= 40) {
+          criticalValue = tCritical[40];
+        }
+
+        isSignificant = tStat > criticalValue;
+
+        // Rough p-value approximation
+        if (tStat > 4) pValue = 0.001;
+        else if (tStat > 3) pValue = 0.01;
+        else if (tStat > 2.5) pValue = 0.02;
+        else if (tStat > criticalValue) pValue = 0.04;
+        else pValue = 0.1;
       }
 
-      isSignificant = tStat > criticalValue;
+      return { slope, intercept, rSquared, pValue, isSignificant };
+    };
 
-      // Rough p-value approximation based on t-statistic
-      if (tStat > 4) pValue = 0.001;
-      else if (tStat > 3) pValue = 0.01;
-      else if (tStat > 2.5) pValue = 0.02;
-      else if (tStat > criticalValue) pValue = 0.04;
-      else pValue = 0.1;
-    }
+    // Calculate trend for each species separately
+    const speciesTrends = {};
+    speciesList.forEach((species) => {
+      // Get data points where this species has data (value > 0)
+      const speciesDataPoints = dataByYear.filter((d) => d.hasData && d[species] > 0);
+      const trendYears = speciesDataPoints.map((d) => d.year);
+      const trendValues = speciesDataPoints.map((d) => d[species]);
 
-    // Set trend info
-    const trendText =
-      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
-    const changePerYear = Math.abs(slope).toFixed(1);
+      const trendResult = calculateTrend(trendYears, trendValues);
+      const trendText = trendResult.slope > 0 ? "Increasing" : trendResult.slope < 0 ? "Decreasing" : "Stable";
+
+      speciesTrends[species] = {
+        species,
+        trend: trendText,
+        slope: trendResult.slope,
+        intercept: trendResult.intercept,
+        changePerYear: Math.abs(trendResult.slope).toFixed(1),
+        rSquared: trendResult.rSquared,
+        pValue: trendResult.pValue,
+        isSignificant: trendResult.isSignificant,
+        yearsWithData: speciesDataPoints.length,
+        dataPoints: speciesDataPoints,
+      };
+    });
+
+    // Set trend info with per-species data
     const hasMissingData = dataByYear.some((d) => !d.hasData);
-    const yearsWithData = dataPointsForTrend.length;
+    const significantTrends = Object.values(speciesTrends).filter(
+      (t) => t.isSignificant && t.yearsWithData >= minYearsForTrend
+    );
+
     const newTrendInfo = {
-      trend: trendText,
-      slope: slope,
-      changePerYear: changePerYear,
-      rSquared: rSquared,
-      pValue: pValue,
-      isSignificant: isSignificant,
-      hasMissingData: hasMissingData,
-      yearsWithData: yearsWithData,
+      speciesTrends,
+      significantTrends,
+      hasMissingData,
+      hasAnySignificantTrend: significantTrends.length > 0,
     };
     setTrendInfo(newTrendInfo);
 
@@ -263,12 +274,8 @@ const SpeciesTimeSeriesChart = ({
       .style("font-size", "12px")
       .text("Kelp Coverage (m²)");
 
-    // Species color scale (not in viridis scale)
-    // Using colors that don't conflict with the viridis color map
-    const speciesColorScale = d3
-      .scaleOrdinal()
-      .domain(speciesList)
-      .range(["#ef4444", "#3b82f6", "#10b981", "#f59e0b"]); // red, blue, green, orange
+    // Species color scale - use consistent colors from colorScale.js
+    const speciesColorScale = (species) => getSpeciesColor(species);
 
     // Add bars - grouped by species for drone/aco, single colored for others
     // hasData=true means the area was surveyed (show data, even if 0)
@@ -474,36 +481,37 @@ const SpeciesTimeSeriesChart = ({
         });
     }
 
-    // Generate regression line points for years with data
-    const regressionLine =
-      dataPointsForTrend.length >= 2
-        ? dataPointsForTrend.map((d) => ({
-            x: d.year,
-            y: slope * d.year + intercept,
-          }))
-        : [];
+    // Draw regression lines for each species with significant trends
+    const lineGenerator = d3
+      .line()
+      .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+      .y((d) => yScale(d.y));
 
-    console.log(dataPointsForTrend); // Add regression line only if statistically significant AND enough years of data
-    if (
-      regressionLine.length > 1 &&
-      isSignificant &&
-      dataPointsForTrend.length >= minYearsForTrend
-    ) {
-      const lineGenerator = d3
-        .line()
-        .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
-        .y((d) => yScale(d.y));
+    speciesList.forEach((species) => {
+      const speciesTrend = speciesTrends[species];
 
-      svg
-        .append("path")
-        .datum(regressionLine)
-        .attr("fill", "none")
-        .attr("stroke", "#ef4444")
-        .attr("stroke-width", 2)
-        .attr("stroke-dasharray", "5,5")
-        .attr("d", lineGenerator)
-        .attr("opacity", 0.7);
-    }
+      // Only draw if significant AND has enough years of data
+      if (
+        speciesTrend.isSignificant &&
+        speciesTrend.yearsWithData >= minYearsForTrend &&
+        speciesTrend.dataPoints.length >= 2
+      ) {
+        const regressionLine = speciesTrend.dataPoints.map((d) => ({
+          x: d.year,
+          y: speciesTrend.slope * d.year + speciesTrend.intercept,
+        }));
+
+        svg
+          .append("path")
+          .datum(regressionLine)
+          .attr("fill", "none")
+          .attr("stroke", speciesColorScale(species))
+          .attr("stroke-width", 2)
+          .attr("stroke-dasharray", "5,5")
+          .attr("d", lineGenerator)
+          .attr("opacity", 0.7);
+      }
+    });
 
     // Add vertical line for selected year
     if (selectedYear && selectedYear >= minYear && selectedYear <= maxYear) {
@@ -538,11 +546,8 @@ const SpeciesTimeSeriesChart = ({
     minYearsForTrend,
   ]);
 
-  // Species color scale for legend (needs to match the one used in rendering)
-  const speciesColorScale = d3
-    .scaleOrdinal()
-    .domain(tableData.speciesList)
-    .range(["#ef4444", "#3b82f6", "#10b981", "#f59e0b"]); // red, blue, green, orange
+  // Species color scale for legend - use consistent colors from colorScale.js
+  const speciesColorScale = (species) => getSpeciesColor(species);
 
   return (
     <Box>

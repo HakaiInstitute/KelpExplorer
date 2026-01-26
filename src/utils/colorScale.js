@@ -325,6 +325,25 @@ export function getKelpColor(value, maxValue, dataType = "satellite") {
  * @param {string} dataType - Data type to test
  * @returns {boolean} - True if validation passes
  */
+/**
+ * Species color mapping for drone/ACO data
+ * Consistent colors used across charts and trend displays
+ */
+export const SPECIES_COLORS = {
+  Macro: "#ef4444", // red
+  Nereo: "#3b82f6", // blue
+  Mixed: "#10b981", // green
+};
+
+/**
+ * Gets the color for a specific species
+ * @param {string} species - Species name: 'Macro', 'Nereo', 'Mixed'
+ * @returns {string} - Hex color for the species
+ */
+export function getSpeciesColor(species) {
+  return SPECIES_COLORS[species] || "#f59e0b"; // orange fallback
+}
+
 export function validateColorConsistency(maxValue, dataType = "aco") {
   const colorSteps = createColorSteps(maxValue, dataType);
 

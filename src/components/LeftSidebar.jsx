@@ -33,12 +33,27 @@ const LeftSidebar = ({
           left: 10,
           zIndex: 1000,
           width: 260,
-          maxHeight: "calc(100vh - 140px)",
+          maxHeight: "calc(100vh - 420px)", // Leave room for bottom panel (~300px) + time slider (~70px) + margins
           borderRadius: 3,
           backgroundColor: "rgba(255, 255, 255, 0.95)",
           backdropFilter: "blur(8px)",
           display: "flex",
           flexDirection: "column",
+          overflowY: "auto",
+          // Custom scrollbar styling
+          "&::-webkit-scrollbar": {
+            width: "6px",
+          },
+          "&::-webkit-scrollbar-track": {
+            background: "transparent",
+          },
+          "&::-webkit-scrollbar-thumb": {
+            background: "rgba(0, 0, 0, 0.2)",
+            borderRadius: "3px",
+          },
+          "&::-webkit-scrollbar-thumb:hover": {
+            background: "rgba(0, 0, 0, 0.3)",
+          },
         }}
       >
         <Stack spacing={2} sx={{ p: 1 }}>
