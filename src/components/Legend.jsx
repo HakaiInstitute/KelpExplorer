@@ -87,7 +87,7 @@ const Legend = ({
           sx={{
             backgroundColor: "rgba(0, 0, 0, 0.05)",
             padding: "8px 16px",
-            marginBottom: "12px",
+            marginBottom: "1px",
             marginLeft: 0,
             marginRight: 0,
             height: "42px",
@@ -303,13 +303,12 @@ const Legend = ({
         </Box>
       </Box>
 
-      <Divider sx={{ my: 2, borderColor: "rgba(0, 0, 0, 0.08)" }} />
+      <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
       {/* Kelp Extent Background Section with Checkbox */}
       <Box
         sx={{
           mb: 0,
-          minHeight: 60,
           display: "flex",
           flexDirection: "column",
         }}
@@ -321,7 +320,10 @@ const Legend = ({
               defaultChecked={false}
               onChange={(e) => {
                 if (onExtentVisibilityChange) {
-                  onExtentVisibilityChange(e.target.checked, selectedDataSource);
+                  onExtentVisibilityChange(
+                    e.target.checked,
+                    selectedDataSource,
+                  );
                 }
               }}
               size="small"
@@ -371,7 +373,7 @@ const Legend = ({
           }
           sx={{
             ml: 0,
-            mb: 1,
+            mb: 0.5,
           }}
         />
 
