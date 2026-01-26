@@ -68,11 +68,11 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
       <Box
         sx={{
           backgroundColor: "rgba(0, 0, 0, 0.05)",
-          padding: "8px 16px",
-          marginBottom: "12px",
+          padding: "4px 12px",
+          marginBottom: "8px",
           marginLeft: 0,
           marginRight: 0,
-          height: "42px",
+          height: "28px",
           display: "flex",
           alignItems: "center",
           borderRadius: 0,

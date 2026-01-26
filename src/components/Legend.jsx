@@ -82,15 +82,15 @@ const Legend = ({
       }}
     >
       {/* Kelp Coverage Color Scale */}
-      <Box sx={{ mb: 2 }}>
+      <Box sx={{ mb: 1 }}>
         <Box
           sx={{
             backgroundColor: "rgba(0, 0, 0, 0.05)",
-            padding: "8px 16px",
-            marginBottom: "1px",
+            padding: "4px 12px",
+            marginBottom: "8px",
             marginLeft: 0,
             marginRight: 0,
-            height: "42px",
+            height: "28px",
             display: "flex",
             alignItems: "center",
             borderRadius: 0,
@@ -108,7 +108,7 @@ const Legend = ({
             Kelp Area {selectedYear}
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
+        <Box sx={{ display: "flex", alignItems: "center" }}>
           {/* <Typography
             variant="subtitle2"
             sx={{
@@ -303,7 +303,7 @@ const Legend = ({
         </Box>
       </Box>
 
-      <Divider sx={{ my: 1.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
+      <Divider sx={{ my: 0.5, borderColor: "rgba(0, 0, 0, 0.08)" }} />
 
       {/* Kelp Extent Background Section with Checkbox */}
       <Box

@@ -29,7 +29,7 @@ const LeftSidebar = ({
         elevation={3}
         sx={{
           position: "absolute",
-          top: 70,
+          top: 50,
           left: 10,
           zIndex: 1000,
           width: 260,
@@ -56,7 +56,7 @@ const LeftSidebar = ({
           },
         }}
       >
-        <Stack spacing={2} sx={{ p: 1 }}>
+        <Stack spacing={1} sx={{ p: 0.5 }}>
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle
             ref={dataTypeToggleRef}
@@ -120,15 +120,15 @@ const LeftSidebar = ({
             sx={{
               borderTop: "1px solid",
               borderColor: "divider",
-              mx: 1,
+              mx: 0.5,
             }}
           />
 
           {/* Data Source Description */}
           <Box
             sx={{
-              px: 1,
-              py: 0.5,
+              px: 0.5,
+              py: 0,
             }}
           >
             <Typography
