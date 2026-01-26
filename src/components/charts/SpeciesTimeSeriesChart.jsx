@@ -513,8 +513,8 @@ const SpeciesTimeSeriesChart = ({
         .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
         .attr("y1", 0)
         .attr("y2", height)
-        .attr("stroke", "#667eea")
-        .attr("stroke-width", 2)
+        .attr("stroke", "#000000")
+        .attr("stroke-width", 1)
         .attr("stroke-dasharray", "5,5")
         .attr("opacity", 0.7);
 
@@ -525,8 +525,8 @@ const SpeciesTimeSeriesChart = ({
         .attr("y", -5)
         .attr("text-anchor", "middle")
         .attr("font-size", "11px")
-        .attr("font-weight", "600")
-        .attr("fill", "#667eea")
+        .attr("font-weight", "400")
+        .attr("fill", "#000000")
         .text(selectedYear);
     }
   }, [

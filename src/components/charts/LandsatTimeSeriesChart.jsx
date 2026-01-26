@@ -34,9 +34,10 @@ const LandsatTimeSeriesChart = ({
     const PIXEL_TO_M2 = getPixelToM2(dataType);
 
     // Determine year range based on data type (matches dynamic timeline slider)
-    const yearRange = dataType === "sentinel"
-      ? { start: 2020, end: 2024 }
-      : { start: 1985, end: 2023 };
+    const yearRange =
+      dataType === "sentinel"
+        ? { start: 2020, end: 2024 }
+        : { start: 1985, end: 2023 };
 
     // Create complete year range, tracking missing data
     for (let year = yearRange.start; year <= yearRange.end; year++) {
@@ -95,7 +96,7 @@ const LandsatTimeSeriesChart = ({
       const meanY = sumY / n;
       const ssTotal = dataValues.reduce(
         (acc, y) => acc + Math.pow(y - meanY, 2),
-        0
+        0,
       );
       const ssResidual = dataValues.reduce((acc, y, i) => {
         const predicted = slope * dataYears[i] + intercept;
@@ -191,9 +192,10 @@ const LandsatTimeSeriesChart = ({
       .range([height, 0]);
 
     // Add X axis - use same tick values as TimeSlider for alignment
-    const tickValues = dataType === "sentinel"
-      ? [2020, 2021, 2022, 2023, 2024]
-      : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
+    const tickValues =
+      dataType === "sentinel"
+        ? [2020, 2021, 2022, 2023, 2024]
+        : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
 
     svg
       .append("g")
@@ -217,8 +219,8 @@ const LandsatTimeSeriesChart = ({
         .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
         .attr("y1", 0)
         .attr("y2", height)
-        .attr("stroke", "#667eea")
-        .attr("stroke-width", 2)
+        .attr("stroke", "#000000")
+        .attr("stroke-width", 1)
         .attr("stroke-dasharray", "5,5")
         .attr("opacity", 0.7);
 
@@ -229,8 +231,8 @@ const LandsatTimeSeriesChart = ({
         .attr("y", -5)
         .attr("text-anchor", "middle")
         .attr("font-size", "11px")
-        .attr("font-weight", "600")
-        .attr("fill", "#667eea")
+        .attr("font-weight", "400")
+        .attr("fill", "#000000")
         .text(selectedYear);
     }
 
@@ -250,8 +252,8 @@ const LandsatTimeSeriesChart = ({
       dataType === "sentinel"
         ? "sentinel"
         : dataType === "regions"
-        ? "regions"
-        : "satellite"; // landsat or default
+          ? "regions"
+          : "satellite"; // landsat or default
 
     // Use the layer-wide max kelp value for color scaling
     // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)
@@ -309,9 +311,9 @@ const LandsatTimeSeriesChart = ({
           .html(
             actualValue !== null
               ? `Year: ${years[i]}<br/>Area: ${Math.round(
-                  actualValue
+                  actualValue,
                 ).toLocaleString()} m²`
-              : `Year: ${years[i]}<br/>No data available`
+              : `Year: ${years[i]}<br/>No data available`,
           )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
