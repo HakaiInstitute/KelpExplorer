@@ -185,6 +185,7 @@ const SpeciesTimeSeriesChart = ({
       slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
     const changePerYear = Math.abs(slope).toFixed(1);
     const hasMissingData = dataByYear.some((d) => !d.hasData);
+    const yearsWithData = dataPointsForTrend.length;
     const newTrendInfo = {
       trend: trendText,
       slope: slope,
@@ -193,6 +194,7 @@ const SpeciesTimeSeriesChart = ({
       pValue: pValue,
       isSignificant: isSignificant,
       hasMissingData: hasMissingData,
+      yearsWithData: yearsWithData,
     };
     setTrendInfo(newTrendInfo);
 
