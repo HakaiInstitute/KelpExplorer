@@ -125,7 +125,7 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
             </Typography>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
               <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2">Macrocystis:</Typography>
+                <Typography variant="body2" sx={{ fontStyle: "italic" }}>Macrocystis pyrifera:</Typography>
                 <Typography variant="body2" fontWeight="medium">
                   {((speciesBreakdown.Macro / totalLatestArea) * 100).toFixed(
                     1,
@@ -134,7 +134,7 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2">Nereocystis:</Typography>
+                <Typography variant="body2" sx={{ fontStyle: "italic" }}>Nereocystis luetkeana:</Typography>
                 <Typography variant="body2" fontWeight="medium">
                   {((speciesBreakdown.Nereo / totalLatestArea) * 100).toFixed(
                     1,

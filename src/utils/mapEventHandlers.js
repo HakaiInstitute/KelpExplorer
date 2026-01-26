@@ -1,5 +1,5 @@
 import mapboxgl from "mapbox-gl";
-import { getPixelToM2 } from "./colorScale";
+import { getPixelToM2, getSpeciesDisplayName } from "./colorScale";
 
 /**
  * Layer priority for interaction handling
@@ -97,7 +97,7 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
       totalKelp += properties[key];
       if (properties[key] > 0) {
         species.push(
-          `${speciesName}: ${Math.round(properties[key]).toLocaleString()} m²`
+          `<i>${getSpeciesDisplayName(speciesName)}</i>: ${Math.round(properties[key]).toLocaleString()} m²`
         );
       }
     }

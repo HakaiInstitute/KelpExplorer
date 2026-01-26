@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import { Box, Typography } from "@mui/material";
-import { getKelpColor, getSpeciesColor } from "../../utils/colorScale";
+import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from "../../utils/colorScale";
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
@@ -383,7 +383,9 @@ const SpeciesTimeSeriesChart = ({
                 tooltip.transition().duration(200).style("opacity", 0.9);
 
                 const totalText = `Total: ${Math.round(yearData.total).toLocaleString()} m²`;
-                const speciesText = `${species}: ${Math.round(value).toLocaleString()} m²`;
+                const speciesText = species !== "Mixed"
+                  ? `<i>${getSpeciesDisplayName(species)}</i>: ${Math.round(value).toLocaleString()} m²`
+                  : `${getSpeciesDisplayName(species)}: ${Math.round(value).toLocaleString()} m²`;
 
                 tooltip
                   .html(
@@ -457,7 +459,9 @@ const SpeciesTimeSeriesChart = ({
             // Build species breakdown for tooltip
             const speciesBreakdown = speciesList
               .filter((sp) => d[sp] > 0)
-              .map((sp) => `${sp}: ${Math.round(d[sp]).toLocaleString()} m²`)
+              .map((sp) => sp !== "Mixed"
+                ? `<i>${getSpeciesDisplayName(sp)}</i>: ${Math.round(d[sp]).toLocaleString()} m²`
+                : `${getSpeciesDisplayName(sp)}: ${Math.round(d[sp]).toLocaleString()} m²`)
               .join("<br/>");
 
             tooltip
@@ -598,9 +602,10 @@ const SpeciesTimeSeriesChart = ({
                 sx={{
                   fontSize: "0.7rem",
                   color: "#374151",
+                  fontStyle: species !== "Mixed" ? "italic" : "normal",
                 }}
               >
-                {species}
+                {getSpeciesDisplayName(species)}
               </Typography>
             </Box>
           ))}

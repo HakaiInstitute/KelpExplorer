@@ -23,7 +23,7 @@ import DroneStats from "./stats/DroneStats";
 import ACOStats from "./stats/ACOStats";
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
-import { getSpeciesColor } from "../utils/colorScale";
+import { getSpeciesColor, getSpeciesDisplayName } from "../utils/colorScale";
 
 const BottomBar = ({
   showSidebar,
@@ -734,9 +734,10 @@ const BottomBar = ({
                                 color: "#374151",
                                 fontSize: "0.75rem",
                                 fontWeight: 600,
+                                fontStyle: speciesTrend.species !== "Mixed" ? "italic" : "normal",
                               }}
                             >
-                              {speciesTrend.species}:
+                              {getSpeciesDisplayName(speciesTrend.species)}:
                             </Typography>
 
                             {/* Dashed line legend */}
@@ -934,9 +935,10 @@ const BottomBar = ({
                               color: "#374151",
                               fontSize: "0.75rem",
                               fontWeight: 600,
+                              fontStyle: speciesTrend.species !== "Mixed" ? "italic" : "normal",
                             }}
                           >
-                            {speciesTrend.species}:
+                            {getSpeciesDisplayName(speciesTrend.species)}:
                           </Typography>
 
                           {/* Dashed line legend */}

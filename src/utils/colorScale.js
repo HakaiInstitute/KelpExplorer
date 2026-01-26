@@ -336,6 +336,24 @@ export const SPECIES_COLORS = {
 };
 
 /**
+ * Species display name mapping for scientific names
+ */
+export const SPECIES_DISPLAY_NAMES = {
+  Macro: "Macrocystis pyrifera",
+  Nereo: "Nereocystis luetkeana",
+  Mixed: "Mixed",
+};
+
+/**
+ * Gets the display name for a species
+ * @param {string} species - Species key: 'Macro', 'Nereo', 'Mixed'
+ * @returns {string} - Scientific name for display
+ */
+export function getSpeciesDisplayName(species) {
+  return SPECIES_DISPLAY_NAMES[species] || species;
+}
+
+/**
  * Gets the color for a specific species
  * @param {string} species - Species name: 'Macro', 'Nereo', 'Mixed'
  * @returns {string} - Hex color for the species
