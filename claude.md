@@ -7,7 +7,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - React + Vite
 - Mapbox GL JS for mapping
 - Material-UI (MUI) for components
-- D3 for color scales (Viridis)
+- D3 for color scales and charts (Viridis for map, species colors for charts)
 
 ## Key Components
 
@@ -37,6 +37,14 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **BottomBar**: Timeline slider, detail panels for selected features, trend analysis with linear regression
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
+
+### Charts (`src/components/charts/`)
+- **SpeciesTimeSeriesChart**: Shared chart component for drone/ACO data with grouped bars by species
+  - Uses distinct species colors (not viridis): red (#ef4444), blue (#3b82f6), green (#10b981), orange (#f59e0b)
+  - Shows species legend below chart for drone/ACO data
+  - Pattern intentionally differs from satellite charts to show species breakdown
+- **HexagonChart/SubareasChart**: Satellite data charts with single bars colored by viridis scale (matches hex colors on map)
+- **DroneChart/ACOChart**: Wrapper components that use SpeciesTimeSeriesChart
 
 ## Data Structure
 - **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pixels, 1985-2024)
@@ -86,6 +94,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Legend: `src/components/Legend.jsx`
 - Left sidebar: `src/components/LeftSidebar.jsx`
 - Bottom bar: `src/components/BottomBar.jsx`
+- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, DroneChart, ACOChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
 
@@ -98,6 +107,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **Extent layers**: All default to `visibility: "none"`, controlled only by Legend checkbox
 - **Trend colors**: Blue (#3b82f6) for positive/increasing, red (#ef4444) for negative/decreasing
   - Avoids confusion with viridis scale (yellow-green-cyan-blue-purple)
+- **Chart color patterns**:
+  - Satellite (Landsat/Sentinel): Single bars colored by viridis scale matching hex colors on map
+  - Drone/ACO: Grouped bars with species-specific colors (red, blue, green, orange) - intentionally breaks viridis pattern to show species breakdown
 
 ## Data Flow
 ```

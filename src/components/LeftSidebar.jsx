@@ -100,6 +100,70 @@ const LeftSidebar = ({
             onExtentVisibilityChange={onExtentVisibilityChange}
           />
 
+          {/* Divider */}
+          <Box
+            sx={{
+              borderTop: "1px solid",
+              borderColor: "divider",
+              mx: 1,
+            }}
+          />
+
+          {/* Data Source Description */}
+          <Box
+            sx={{
+              px: 1,
+              py: 0.5,
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: "0.75rem",
+                color: "text.secondary",
+                lineHeight: 1.4,
+              }}
+            >
+              {selectedDataSource === "satellite" && (
+                <>
+                  Landsat kelp canopy data derived from 30 m resolution satellite
+                  imagery are summarized in 10 km² hexagons. These data inform
+                  long-term, regional trends in kelp forest canopy dynamics.
+                  Small, sparse and fringing kelp beds may not be detected with
+                  these data.
+                </>
+              )}
+              {selectedDataSource === "sentinel" && (
+                <>
+                  Sentinel-2 kelp canopy extent data derived from 10 m resolution
+                  satellite imagery are summarized within 4 km² hexagons. These
+                  data inform recent trends (2015-onwards) in kelp forest canopy
+                  extent. Small, sparse and fringing kelp beds may not be
+                  detected with these data.
+                </>
+              )}
+              {selectedDataSource === "aco" && (
+                <>
+                  Aircraft kelp canopy extent data derived from 0.1 m resolution
+                  fixed-wing imagery are summarized within 1 km² hexagons. The
+                  data show species-level (Macrocystis sp. and Nereocystis sp.)
+                  kelp forest distribution between 2020-2024.
+                  <br />
+                  <em>Not all regions were surveyed each year.</em>
+                </>
+              )}
+              {selectedDataSource === "drone" && (
+                <>
+                  Drone kelp canopy extent data derived from &lt;0.05 m resolution
+                  imagery summarized at the site level. The data show annual
+                  species-level kelp forest distribution from 2015-present.
+                  <br />
+                  <em>Annual surveys at monitoring sites started in different years.</em>
+                </>
+              )}
+            </Typography>
+          </Box>
+
           {/* Search Bar */}
           {/* <SearchBar mapRef={mapRef} /> */}
         </Stack>
