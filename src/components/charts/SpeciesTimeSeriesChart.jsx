@@ -260,90 +260,209 @@ const SpeciesTimeSeriesChart = ({
       .style("font-size", "12px")
       .text("Kelp Coverage (m²)");
 
-    // Add bars colored by value (matching hexagon colors on map)
+    // Species color scale (not in viridis scale)
+    // Using colors that don't conflict with the viridis color map
+    const speciesColorScale = d3.scaleOrdinal()
+      .domain(speciesList)
+      .range(["#ef4444", "#3b82f6", "#10b981", "#f59e0b"]); // red, blue, green, orange
+
+    // Add bars - grouped by species for drone/aco, single colored for others
     // hasData=true means the area was surveyed (show data, even if 0)
     // hasData=false means no survey data exists (show "no data" bar)
-    // For 0 values with data, show a small bar at the bottom with "0" label
     const zeroBarHeight = 1; // Small indicator bar for 0 values
-    svg
-      .selectAll(".bar")
-      .data(dataByYear)
-      .enter()
-      .append("rect")
-      .attr("class", "bar")
-      .attr("x", (d) => xScale(d.year))
-      .attr("y", (d) => {
-        if (!d.hasData) return 0; // No data - full height empty bar
-        if (d.total === 0) return height - zeroBarHeight; // Zero value - small bar at bottom
-        return yScale(d.total); // Normal bar
-      })
-      .attr("width", xScale.bandwidth())
-      .attr("height", (d) => {
-        if (!d.hasData) return height; // No data - full height
-        if (d.total === 0) return zeroBarHeight; // Zero value - small indicator
-        return height - yScale(d.total); // Normal bar
-      })
-      .attr("fill", (d) => {
-        if (!d.hasData) return "none"; // No survey data - empty bar
-        if (d.total === 0) return "#e0e0e0"; // Surveyed but 0 kelp - light gray bar
-        // Color based on total value, matching hexagon colors
-        return getKelpColor(d.total, maxKelpForColor, dataSource);
-      })
-      .attr("stroke", (d) =>
-        !d.hasData ? "black" : d.total === 0 ? "#999" : "none",
-      )
-      .attr("stroke-width", (d) => (!d.hasData ? 1 : d.total === 0 ? 1 : 0))
-      .attr("opacity", (d) => (d.hasData ? 0.8 : 0.1))
-      .on("mouseover", function (event, d) {
-        // Remove any existing tooltips first
-        d3.selectAll(".d3-tooltip").remove();
 
-        if (d.hasData) {
-          d3.select(this).attr("opacity", 1);
-        }
+    // Grouped bars for drone and aco (showing species breakdown)
+    if (speciesList.length > 1) {
+      // Create sub-scale for grouping bars within each year
+      const subScale = d3.scaleBand()
+        .domain(speciesList)
+        .range([0, xScale.bandwidth()])
+        .padding(0.05);
 
-        const tooltip = d3
-          .select("body")
-          .append("div")
-          .attr("class", "d3-tooltip")
-          .style("position", "absolute")
-          .style("background", "rgba(0, 0, 0, 0.8)")
-          .style("color", "white")
-          .style("padding", "8px")
-          .style("border-radius", "4px")
-          .style("font-size", "12px")
-          .style("pointer-events", "none")
-          .style("z-index", "9999")
-          .style("opacity", 0);
+      // Create groups for each year
+      const yearGroups = svg
+        .selectAll(".year-group")
+        .data(dataByYear)
+        .enter()
+        .append("g")
+        .attr("class", "year-group")
+        .attr("transform", (d) => `translate(${xScale(d.year)},0)`);
 
-        tooltip.transition().duration(200).style("opacity", 0.9);
+      // Add "no data" background bar for years without data
+      yearGroups
+        .filter((d) => !d.hasData)
+        .append("rect")
+        .attr("class", "no-data-bar")
+        .attr("x", 0)
+        .attr("y", 0)
+        .attr("width", xScale.bandwidth())
+        .attr("height", height)
+        .attr("fill", "none")
+        .attr("stroke", "black")
+        .attr("stroke-width", 1)
+        .attr("opacity", 0.1)
+        .on("mouseover", function (event, d) {
+          d3.selectAll(".d3-tooltip").remove();
+          const tooltip = d3
+            .select("body")
+            .append("div")
+            .attr("class", "d3-tooltip")
+            .style("position", "absolute")
+            .style("background", "rgba(0, 0, 0, 0.8)")
+            .style("color", "white")
+            .style("padding", "8px")
+            .style("border-radius", "4px")
+            .style("font-size", "12px")
+            .style("pointer-events", "none")
+            .style("z-index", "9999")
+            .style("opacity", 0);
 
-        if (d.hasData) {
-          // Build species breakdown for tooltip
-          const speciesBreakdown = speciesList
-            .filter((sp) => d[sp] > 0)
-            .map((sp) => `${sp}: ${Math.round(d[sp]).toLocaleString()} m²`)
-            .join("<br/>");
-
-          tooltip
-            .html(
-              `Year: ${d.year}<br/>Total: ${Math.round(
-                d.total,
-              ).toLocaleString()} m²${speciesBreakdown ? "<br/>" + speciesBreakdown : ""}`,
-            )
-            .style("left", event.pageX + 10 + "px")
-            .style("top", event.pageY - 28 + "px");
-        } else {
+          tooltip.transition().duration(200).style("opacity", 0.9);
           tooltip
             .html(`Year: ${d.year}<br/>No data available`)
             .style("left", event.pageX + 10 + "px")
             .style("top", event.pageY - 28 + "px");
-        }
-      })
-      .on("mouseout", function (event, d) {
-        d3.select(this).attr("opacity", d.hasData ? 0.8 : 0.1);
-        d3.selectAll(".d3-tooltip").remove();
-      });
+        })
+        .on("mouseout", function () {
+          d3.selectAll(".d3-tooltip").remove();
+        });
+
+      // Add species bars for years with data
+      yearGroups
+        .filter((d) => d.hasData)
+        .each(function (yearData) {
+          const group = d3.select(this);
+
+          speciesList.forEach((species) => {
+            const value = yearData[species];
+
+            group
+              .append("rect")
+              .attr("class", "species-bar")
+              .attr("x", subScale(species))
+              .attr("y", value > 0 ? yScale(value) : height - zeroBarHeight)
+              .attr("width", subScale.bandwidth())
+              .attr("height", value > 0 ? height - yScale(value) : zeroBarHeight)
+              .attr("fill", value > 0 ? speciesColorScale(species) : "#e0e0e0")
+              .attr("stroke", value === 0 ? "#999" : "none")
+              .attr("stroke-width", value === 0 ? 1 : 0)
+              .attr("opacity", 0.8)
+              .on("mouseover", function (event) {
+                d3.select(this).attr("opacity", 1);
+                d3.selectAll(".d3-tooltip").remove();
+
+                const tooltip = d3
+                  .select("body")
+                  .append("div")
+                  .attr("class", "d3-tooltip")
+                  .style("position", "absolute")
+                  .style("background", "rgba(0, 0, 0, 0.8)")
+                  .style("color", "white")
+                  .style("padding", "8px")
+                  .style("border-radius", "4px")
+                  .style("font-size", "12px")
+                  .style("pointer-events", "none")
+                  .style("z-index", "9999")
+                  .style("opacity", 0);
+
+                tooltip.transition().duration(200).style("opacity", 0.9);
+
+                const totalText = `Total: ${Math.round(yearData.total).toLocaleString()} m²`;
+                const speciesText = `${species}: ${Math.round(value).toLocaleString()} m²`;
+
+                tooltip
+                  .html(`Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`)
+                  .style("left", event.pageX + 10 + "px")
+                  .style("top", event.pageY - 28 + "px");
+              })
+              .on("mouseout", function () {
+                d3.select(this).attr("opacity", 0.8);
+                d3.selectAll(".d3-tooltip").remove();
+              });
+          });
+        });
+    } else {
+      // Single bars colored by value (for satellite data or single species)
+      svg
+        .selectAll(".bar")
+        .data(dataByYear)
+        .enter()
+        .append("rect")
+        .attr("class", "bar")
+        .attr("x", (d) => xScale(d.year))
+        .attr("y", (d) => {
+          if (!d.hasData) return 0; // No data - full height empty bar
+          if (d.total === 0) return height - zeroBarHeight; // Zero value - small bar at bottom
+          return yScale(d.total); // Normal bar
+        })
+        .attr("width", xScale.bandwidth())
+        .attr("height", (d) => {
+          if (!d.hasData) return height; // No data - full height
+          if (d.total === 0) return zeroBarHeight; // Zero value - small indicator
+          return height - yScale(d.total); // Normal bar
+        })
+        .attr("fill", (d) => {
+          if (!d.hasData) return "none"; // No survey data - empty bar
+          if (d.total === 0) return "#e0e0e0"; // Surveyed but 0 kelp - light gray bar
+          // Color based on total value, matching hexagon colors
+          return getKelpColor(d.total, maxKelpForColor, dataSource);
+        })
+        .attr("stroke", (d) =>
+          !d.hasData ? "black" : d.total === 0 ? "#999" : "none",
+        )
+        .attr("stroke-width", (d) => (!d.hasData ? 1 : d.total === 0 ? 1 : 0))
+        .attr("opacity", (d) => (d.hasData ? 0.8 : 0.1))
+        .on("mouseover", function (event, d) {
+          // Remove any existing tooltips first
+          d3.selectAll(".d3-tooltip").remove();
+
+          if (d.hasData) {
+            d3.select(this).attr("opacity", 1);
+          }
+
+          const tooltip = d3
+            .select("body")
+            .append("div")
+            .attr("class", "d3-tooltip")
+            .style("position", "absolute")
+            .style("background", "rgba(0, 0, 0, 0.8)")
+            .style("color", "white")
+            .style("padding", "8px")
+            .style("border-radius", "4px")
+            .style("font-size", "12px")
+            .style("pointer-events", "none")
+            .style("z-index", "9999")
+            .style("opacity", 0);
+
+          tooltip.transition().duration(200).style("opacity", 0.9);
+
+          if (d.hasData) {
+            // Build species breakdown for tooltip
+            const speciesBreakdown = speciesList
+              .filter((sp) => d[sp] > 0)
+              .map((sp) => `${sp}: ${Math.round(d[sp]).toLocaleString()} m²`)
+              .join("<br/>");
+
+            tooltip
+              .html(
+                `Year: ${d.year}<br/>Total: ${Math.round(
+                  d.total,
+                ).toLocaleString()} m²${speciesBreakdown ? "<br/>" + speciesBreakdown : ""}`,
+              )
+              .style("left", event.pageX + 10 + "px")
+              .style("top", event.pageY - 28 + "px");
+          } else {
+            tooltip
+              .html(`Year: ${d.year}<br/>No data available`)
+              .style("left", event.pageX + 10 + "px")
+              .style("top", event.pageY - 28 + "px");
+          }
+        })
+        .on("mouseout", function (event, d) {
+          d3.select(this).attr("opacity", d.hasData ? 0.8 : 0.1);
+          d3.selectAll(".d3-tooltip").remove();
+        });
+    }
 
     // Generate regression line points for years with data
     const regressionLine =
@@ -398,143 +517,69 @@ const SpeciesTimeSeriesChart = ({
     }
   }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp]);
 
+  // Species color scale for legend (needs to match the one used in rendering)
+  const speciesColorScale = d3.scaleOrdinal()
+    .domain(tableData.speciesList)
+    .range(["#ef4444", "#3b82f6", "#10b981", "#f59e0b"]); // red, blue, green, orange
+
   return (
     <Box>
-      {/* Species Breakdown Table */}
-      {tableData.speciesList.length > 0 && tableData.dataByYear.length > 0 && (
-        <Box
-          sx={{
-            display: "flex",
-            fontSize: "10px",
-            py: 0.5,
-            my: 0.5,
-            borderTop: "1px solid",
-            borderBottom: "1px solid",
-            borderColor: "divider",
-          }}
-        >
-          {/* Row headers on the right side (to match legend position) */}
-          <Box
-            sx={{
-              width: 84, // Match left margin of chart
-              flexShrink: 0,
-              display: "flex",
-              flexDirection: "column",
-              pr: 1,
-            }}
-          >
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "10px",
-                lineHeight: 1,
-                fontWeight: 600,
-                textAlign: "right",
-                mb: 0.5,
-                color: "text.secondary",
-              }}
-            >
-              Species
-            </Typography>
-            {tableData.speciesList.map((sp) => (
-              <Box
-                key={sp}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  height: 16,
-                  gap: 0.5,
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: "10px", lineHeight: 1 }}
-                >
-                  {sp}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-
-          {/* Values grid aligned with bars */}
-          <Box
-            sx={{
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              pr: 2, // Match right margin of chart (16px)
-            }}
-          >
-            {/* Header row for alignment with "Species" label */}
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "10px",
-                lineHeight: 1,
-                fontWeight: 600,
-                textAlign: "center",
-                mb: 0.5,
-                color: "text.secondary",
-              }}
-            >
-              Area (m²)
-            </Typography>
-            {/* Year columns */}
-            <Box sx={{ display: "flex", flex: 1 }}>
-              {tableData.years.map((year) => {
-                const yearData = tableData.dataByYear.find(
-                  (d) => d.year === year,
-                );
-                return (
-                  <Box
-                    key={year}
-                    sx={{
-                      flex: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      px: 0.25,
-                    }}
-                  >
-                    {tableData.speciesList.map((sp) => {
-                      const value = yearData ? yearData[sp] : 0;
-                      return (
-                        <Box
-                          key={sp}
-                          sx={{
-                            height: 16,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: value > 0 ? "text.primary" : "text.disabled",
-                          }}
-                        >
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              fontSize: "9px",
-                              lineHeight: 1,
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {value > 0
-                              ? Math.round(value).toLocaleString()
-                              : "-"}
-                          </Typography>
-                        </Box>
-                      );
-                    })}
-                  </Box>
-                );
-              })}
-            </Box>
-          </Box>
-        </Box>
-      )}
 
       {/* Chart */}
       <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
+
+      {/* Species Color Legend - only show for multi-species data (drone/aco) */}
+      {tableData.speciesList.length > 1 && (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 2,
+            mt: 1,
+            mb: 0.5,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: "0.7rem",
+              color: "#6b7280",
+              fontWeight: 600,
+            }}
+          >
+            Species:
+          </Typography>
+          {tableData.speciesList.map((species) => (
+            <Box
+              key={species}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.5,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 16,
+                  height: 12,
+                  bgcolor: speciesColorScale(species),
+                  borderRadius: 0.5,
+                }}
+              />
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: "0.7rem",
+                  color: "#374151",
+                }}
+              >
+                {species}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
     </Box>
   );
 };
