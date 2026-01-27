@@ -285,10 +285,11 @@ const LandsatTimeSeriesChart = ({
       .on("mouseover", function (event, d) {
         const i = displayValues.indexOf(d);
 
+        // Only show hover effects for bars with data (not insufficient data bars)
+        if (!hasData[i]) return;
+
         // Highlight bar on hover
-        if (hasData[i]) {
-          d3.select(this).attr("opacity", 1);
-        }
+        d3.select(this).attr("opacity", 1);
 
         const tooltip = d3
           .select("body")
@@ -309,18 +310,19 @@ const LandsatTimeSeriesChart = ({
         const actualValue = values[i];
         tooltip
           .html(
-            actualValue !== null
-              ? `Year: ${years[i]}<br/>Area: ${Math.round(
-                  actualValue,
-                ).toLocaleString()} m²`
-              : `Year: ${years[i]}<br/>No data available`,
+            `Year: ${years[i]}<br/>Area: ${Math.round(
+              actualValue,
+            ).toLocaleString()} m²`,
           )
           .style("left", event.pageX + 10 + "px")
           .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function (event, d) {
         const i = displayValues.indexOf(d);
-        d3.select(this).attr("opacity", hasData[i] ? 0.8 : 1);
+        // Only reset opacity for bars with data
+        if (hasData[i]) {
+          d3.select(this).attr("opacity", 0.8);
+        }
         d3.selectAll(".d3-tooltip").remove();
       });
 
