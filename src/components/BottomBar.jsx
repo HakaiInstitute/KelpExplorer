@@ -23,7 +23,7 @@ import DroneStats from "./stats/DroneStats";
 import ACOStats from "./stats/ACOStats";
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
-import { getSpeciesColor, getSpeciesDisplayName } from "../utils/colorScale";
+import { getSpeciesColor, getSpeciesDisplayName, getPixelToM2 } from "../utils/colorScale";
 
 const BottomBar = ({
   showSidebar,
@@ -325,6 +325,51 @@ const BottomBar = ({
     return null;
   };
 
+  // Helper function to get current year's value for selected hexagon
+  const getCurrentYearValue = () => {
+    if (!selectedYear) return null;
+
+    if ((sidebarType === "hexagon" || sidebarType === "sentinel") && selectedHexagon) {
+      const key = `nKelp_Sum_${selectedYear}`;
+      const pixelValue = selectedHexagon[key];
+      if (pixelValue === undefined) return null;
+      const PIXEL_TO_M2 = getPixelToM2(sidebarType === "sentinel" ? "sentinel" : "satellite");
+      return { total: pixelValue * PIXEL_TO_M2 };
+    }
+
+    if (sidebarType === "region" && selectedRegion) {
+      const key = `nKelp_Sum_${selectedYear}`;
+      const pixelValue = selectedRegion[key];
+      if (pixelValue === undefined) return null;
+      const PIXEL_TO_M2 = getPixelToM2("satellite");
+      return { total: pixelValue * PIXEL_TO_M2 };
+    }
+
+    if (sidebarType === "drone" && selectedDronePolygon && droneKelpData) {
+      const siteName = selectedDronePolygon.properties?.siteName || selectedDronePolygon.siteName;
+      if (!siteName) return null;
+      const yearData = droneKelpData.filter(d => d.siteName === siteName && d.year === selectedYear);
+      if (yearData.length === 0) return null;
+      const speciesValues = {};
+      yearData.forEach(d => {
+        speciesValues[d.species] = d.avg_area;
+      });
+      return { species: speciesValues };
+    }
+
+    if (sidebarType === "aco" && selectedACOPolygon && acoKelpData) {
+      const yearData = acoKelpData.filter(d => d.Regn_name === selectedACOPolygon.regionName && d.year === selectedYear);
+      if (yearData.length === 0) return null;
+      const speciesValues = {};
+      yearData.forEach(d => {
+        speciesValues[d.species] = d.avg_area;
+      });
+      return { species: speciesValues };
+    }
+
+    return null;
+  };
+
   return (
     <Box
       sx={{
@@ -450,130 +495,166 @@ const BottomBar = ({
             !showACOLandsatComparison &&
             (sidebarType === "hexagon" ||
               sidebarType === "sentinel" ||
-              sidebarType === "region") &&
-            getCurrentTrendInfo() && (
+              sidebarType === "region") && (
               <Box
                 sx={{
                   display: "flex",
-                  justifyContent: "flex-end",
+                  justifyContent: "space-between",
                   alignItems: "center",
                   mb: 1,
                   gap: 2,
                 }}
               >
-                {getCurrentTrendInfo().isSignificant ? (
-                  <>
-                    {/* Dashed line legend */}
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 0.5,
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          width: 24,
-                          height: 0,
-                          borderTop: "2px dashed #ef4444",
-                        }}
-                      />
+                {/* Current year value display */}
+                <Box sx={{ display: "flex", flexDirection: "column" }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "#374151",
+                      fontSize: "0.7rem",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {selectedYear}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: getCurrentYearValue() ? "#374151" : "#9ca3af",
+                      fontSize: "0.85rem",
+                      fontWeight: 600,
+                      fontStyle: getCurrentYearValue() ? "normal" : "italic",
+                    }}
+                  >
+                    {getCurrentYearValue()
+                      ? `${Math.round(getCurrentYearValue().total).toLocaleString()} m²`
+                      : "No data"}
+                  </Typography>
+                </Box>
+
+                {getCurrentTrendInfo() && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 2,
+                    }}
+                  >
+                    {getCurrentTrendInfo().isSignificant ? (
+                      <>
+                        {/* Dashed line legend */}
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 0.5,
+                          }}
+                        >
+                          <Box
+                            sx={{
+                              width: 24,
+                              height: 0,
+                              borderTop: "2px dashed #ef4444",
+                            }}
+                          />
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "#6b7280",
+                              fontSize: "0.7rem",
+                            }}
+                          >
+                            Slope
+                          </Typography>
+                        </Box>
+
+                        <Divider orientation="vertical" flexItem />
+
+                        {/* Statistics */}
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                          }}
+                        >
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "#374151",
+                              fontSize: "0.75rem",
+                            }}
+                          >
+                            R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "#374151",
+                              fontSize: "0.75rem",
+                            }}
+                          >
+                            p{" "}
+                            {getCurrentTrendInfo().pValue < 0.001
+                              ? "< 0.001"
+                              : getCurrentTrendInfo().pValue < 0.01
+                                ? "< 0.01"
+                                : "< 0.05"}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color:
+                                getCurrentTrendInfo().slope > 0
+                                  ? "#f59e0b"
+                                  : "#6b7280",
+                              fontWeight: 600,
+                              fontSize: "0.75rem",
+                            }}
+                          >
+                            {getCurrentTrendInfo().slope > 0 ? "+" : ""}
+                            {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
+                          </Typography>
+                        </Box>
+
+                        <Divider orientation="vertical" flexItem />
+
+                        {/* Trend chip */}
+                        <Chip
+                          icon={
+                            getCurrentTrendInfo().trend === "Increasing" ? (
+                              <TrendingUpIcon fontSize="small" />
+                            ) : getCurrentTrendInfo().trend === "Decreasing" ? (
+                              <TrendingDownIcon fontSize="small" />
+                            ) : (
+                              <TrendingFlatIcon fontSize="small" />
+                            )
+                          }
+                          label={getCurrentTrendInfo().trend}
+                          size="small"
+                          sx={{
+                            bgcolor:
+                              getCurrentTrendInfo().trend === "Increasing"
+                                ? "#f59e0b"
+                                : "#6b7280",
+                            color: "white",
+                            "& .MuiChip-icon": { color: "white" },
+                          }}
+                        />
+                      </>
+                    ) : (
                       <Typography
                         variant="caption"
                         sx={{
                           color: "#6b7280",
-                          fontSize: "0.7rem",
-                        }}
-                      >
-                        Slope
-                      </Typography>
-                    </Box>
-
-                    <Divider orientation="vertical" flexItem />
-
-                    {/* Statistics */}
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
-                      }}
-                    >
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#374151",
                           fontSize: "0.75rem",
+                          fontStyle: "italic",
                         }}
                       >
-                        R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
+                        No significant trend
                       </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: "#374151",
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        p{" "}
-                        {getCurrentTrendInfo().pValue < 0.001
-                          ? "< 0.001"
-                          : getCurrentTrendInfo().pValue < 0.01
-                            ? "< 0.01"
-                            : "< 0.05"}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color:
-                            getCurrentTrendInfo().slope > 0
-                              ? "#f59e0b"
-                              : "#6b7280",
-                          fontWeight: 600,
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        {getCurrentTrendInfo().slope > 0 ? "+" : ""}
-                        {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
-                      </Typography>
-                    </Box>
-
-                    <Divider orientation="vertical" flexItem />
-
-                    {/* Trend chip */}
-                    <Chip
-                      icon={
-                        getCurrentTrendInfo().trend === "Increasing" ? (
-                          <TrendingUpIcon fontSize="small" />
-                        ) : getCurrentTrendInfo().trend === "Decreasing" ? (
-                          <TrendingDownIcon fontSize="small" />
-                        ) : (
-                          <TrendingFlatIcon fontSize="small" />
-                        )
-                      }
-                      label={getCurrentTrendInfo().trend}
-                      size="small"
-                      sx={{
-                        bgcolor:
-                          getCurrentTrendInfo().trend === "Increasing"
-                            ? "#f59e0b"
-                            : "#6b7280",
-                        color: "white",
-                        "& .MuiChip-icon": { color: "white" },
-                      }}
-                    />
-                  </>
-                ) : (
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "#6b7280",
-                      fontSize: "0.75rem",
-                      fontStyle: "italic",
-                    }}
-                  >
-                    No significant trend
-                  </Typography>
+                    )}
+                  </Box>
                 )}
               </Box>
             )}
@@ -710,10 +791,64 @@ const BottomBar = ({
               selectedDronePolygon &&
               droneKelpData && (
                 <>
-                  {/* Trend info rows - one row per species with significant trend */}
-                  {!showLandsatComparison && droneTrendInfo && (
-                    <Box sx={{ mb: 1 }}>
-                      {droneTrendInfo.hasAnySignificantTrend ? (
+                  {/* Current year value and trend info row */}
+                  {!showLandsatComparison && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        mb: 1,
+                      }}
+                    >
+                      {/* Current year value display - stacked species values */}
+                      <Box sx={{ display: "flex", flexDirection: "column" }}>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "#374151",
+                            fontSize: "0.7rem",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {selectedYear}
+                        </Typography>
+                        {getCurrentYearValue()?.species ? (
+                          Object.entries(getCurrentYearValue().species).map(([species, value]) => (
+                            <Typography
+                              key={species}
+                              variant="caption"
+                              sx={{
+                                color: getSpeciesColor(species),
+                                fontSize: "0.75rem",
+                                fontWeight: 600,
+                                fontStyle: species !== "Mixed" ? "italic" : "normal",
+                                lineHeight: 1.3,
+                              }}
+                            >
+                              {getSpeciesDisplayName(species, true)}: {Math.round(value).toLocaleString()} m²
+                            </Typography>
+                          ))
+                        ) : (
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "#9ca3af",
+                              fontSize: "0.75rem",
+                              fontWeight: 600,
+                              fontStyle: "italic",
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            No data
+                          </Typography>
+                        )}
+                      </Box>
+
+                      {/* Trend info - right aligned */}
+                      {droneTrendInfo && (
+                        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                          {droneTrendInfo.hasAnySignificantTrend ? (
                         droneTrendInfo.significantTrends.map((speciesTrend) => (
                           <Box
                             key={speciesTrend.species}
@@ -859,6 +994,8 @@ const BottomBar = ({
                         </Box>
                       )}
                     </Box>
+                      )}
+                    </Box>
                   )}
 
                   <Box sx={{ position: "relative" }}>
@@ -909,10 +1046,64 @@ const BottomBar = ({
               )}
             {sidebarType === "aco" && selectedACOPolygon && acoKelpData && (
               <>
-                {/* Trend info rows - one row per species with significant trend */}
-                {!showACOLandsatComparison && acoTrendInfo && (
-                  <Box sx={{ mb: 1 }}>
-                    {acoTrendInfo.hasAnySignificantTrend ? (
+                {/* Current year value and trend info row */}
+                {!showACOLandsatComparison && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      mb: 1,
+                    }}
+                  >
+                    {/* Current year value display - stacked species values */}
+                    <Box sx={{ display: "flex", flexDirection: "column" }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "#374151",
+                          fontSize: "0.7rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        {selectedYear}
+                      </Typography>
+                      {getCurrentYearValue()?.species ? (
+                        Object.entries(getCurrentYearValue().species).map(([species, value]) => (
+                          <Typography
+                            key={species}
+                            variant="caption"
+                            sx={{
+                              color: getSpeciesColor(species),
+                              fontSize: "0.75rem",
+                              fontWeight: 600,
+                              fontStyle: species !== "Mixed" ? "italic" : "normal",
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            {getSpeciesDisplayName(species, true)}: {Math.round(value).toLocaleString()} m²
+                          </Typography>
+                        ))
+                      ) : (
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "#9ca3af",
+                            fontSize: "0.75rem",
+                            fontWeight: 600,
+                            fontStyle: "italic",
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          No data
+                        </Typography>
+                      )}
+                    </Box>
+
+                    {/* Trend info - right aligned */}
+                    {acoTrendInfo && (
+                      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                        {acoTrendInfo.hasAnySignificantTrend ? (
                       acoTrendInfo.significantTrends.map((speciesTrend) => (
                         <Box
                           key={speciesTrend.species}
@@ -1055,6 +1246,8 @@ const BottomBar = ({
                         >
                           No significant trend
                         </Typography>
+                      </Box>
+                    )}
                       </Box>
                     )}
                   </Box>

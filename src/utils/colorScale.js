@@ -345,11 +345,24 @@ export const SPECIES_DISPLAY_NAMES = {
 };
 
 /**
+ * Species short name mapping (standard scientific abbreviation: G. species)
+ */
+export const SPECIES_SHORT_NAMES = {
+  Macro: "M. pyrifera",
+  Nereo: "N. luetkeana",
+  Mixed: "Mixed",
+};
+
+/**
  * Gets the display name for a species
  * @param {string} species - Species key: 'Macro', 'Nereo', 'Mixed'
+ * @param {boolean} short - If true, returns abbreviated scientific name (e.g., "M. pyrifera")
  * @returns {string} - Scientific name for display
  */
-export function getSpeciesDisplayName(species) {
+export function getSpeciesDisplayName(species, short = false) {
+  if (short) {
+    return SPECIES_SHORT_NAMES[species] || species;
+  }
   return SPECIES_DISPLAY_NAMES[species] || species;
 }
 
