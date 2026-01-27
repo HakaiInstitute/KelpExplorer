@@ -606,7 +606,7 @@ const BottomBar = ({
                             sx={{
                               color:
                                 getCurrentTrendInfo().slope > 0
-                                  ? "#f59e0b"
+                                  ? "#6b7280"
                                   : "#6b7280",
                               fontWeight: 600,
                               fontSize: "0.75rem",
@@ -635,7 +635,7 @@ const BottomBar = ({
                           sx={{
                             bgcolor:
                               getCurrentTrendInfo().trend === "Increasing"
-                                ? "#f59e0b"
+                                ? "#6b7280"
                                 : "#6b7280",
                             color: "white",
                             "& .MuiChip-icon": { color: "white" },
@@ -937,7 +937,7 @@ const BottomBar = ({
                                 sx={{
                                   color:
                                     speciesTrend.slope > 0
-                                      ? "#f59e0b"
+                                      ? "#6b7280"
                                       : "#6b7280",
                                   fontWeight: 600,
                                   fontSize: "0.75rem",
@@ -966,7 +966,7 @@ const BottomBar = ({
                               sx={{
                                 bgcolor:
                                   speciesTrend.trend === "Increasing"
-                                    ? "#f59e0b"
+                                    ? "#6b7280"
                                     : "#6b7280",
                                 color: "white",
                                 "& .MuiChip-icon": { color: "white" },
@@ -1192,7 +1192,7 @@ const BottomBar = ({
                               sx={{
                                 color:
                                   speciesTrend.slope > 0
-                                    ? "#f59e0b"
+                                    ? "#6b7280"
                                     : "#6b7280",
                                 fontWeight: 600,
                                 fontSize: "0.75rem",
@@ -1221,7 +1221,7 @@ const BottomBar = ({
                             sx={{
                               bgcolor:
                                 speciesTrend.trend === "Increasing"
-                                  ? "#f59e0b"
+                                  ? "#6b7280"
                                   : "#6b7280",
                               color: "white",
                               "& .MuiChip-icon": { color: "white" },
