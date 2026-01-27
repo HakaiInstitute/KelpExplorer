@@ -525,7 +525,10 @@ const BottomBar = ({
                       <Typography
                         variant="caption"
                         sx={{
-                          color: "#374151",
+                          color:
+                            getCurrentTrendInfo().slope > 0
+                              ? "#f59e0b"
+                              : "#6b7280",
                           fontWeight: 600,
                           fontSize: "0.75rem",
                         }}
@@ -551,7 +554,10 @@ const BottomBar = ({
                       label={getCurrentTrendInfo().trend}
                       size="small"
                       sx={{
-                        bgcolor: "#6b7280",
+                        bgcolor:
+                          getCurrentTrendInfo().trend === "Increasing"
+                            ? "#f59e0b"
+                            : "#6b7280",
                         color: "white",
                         "& .MuiChip-icon": { color: "white" },
                       }}
@@ -794,7 +800,10 @@ const BottomBar = ({
                               <Typography
                                 variant="caption"
                                 sx={{
-                                  color: "#374151",
+                                  color:
+                                    speciesTrend.slope > 0
+                                      ? "#f59e0b"
+                                      : "#6b7280",
                                   fontWeight: 600,
                                   fontSize: "0.75rem",
                                 }}
@@ -820,7 +829,10 @@ const BottomBar = ({
                               label={speciesTrend.trend}
                               size="small"
                               sx={{
-                                bgcolor: "#6b7280",
+                                bgcolor:
+                                  speciesTrend.trend === "Increasing"
+                                    ? "#f59e0b"
+                                    : "#6b7280",
                                 color: "white",
                                 "& .MuiChip-icon": { color: "white" },
                               }}
@@ -987,7 +999,10 @@ const BottomBar = ({
                             <Typography
                               variant="caption"
                               sx={{
-                                color: "#374151",
+                                color:
+                                  speciesTrend.slope > 0
+                                    ? "#f59e0b"
+                                    : "#6b7280",
                                 fontWeight: 600,
                                 fontSize: "0.75rem",
                               }}
@@ -1013,7 +1028,10 @@ const BottomBar = ({
                             label={speciesTrend.trend}
                             size="small"
                             sx={{
-                              bgcolor: "#6b7280",
+                              bgcolor:
+                                speciesTrend.trend === "Increasing"
+                                  ? "#f59e0b"
+                                  : "#6b7280",
                               color: "white",
                               "& .MuiChip-icon": { color: "white" },
                             }}
