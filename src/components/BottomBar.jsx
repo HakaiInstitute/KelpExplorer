@@ -864,13 +864,13 @@ const BottomBar = ({
                             <Typography
                               variant="caption"
                               sx={{
-                                color: "#374151",
+                                color: getSpeciesColor(speciesTrend.species),
                                 fontSize: "0.75rem",
                                 fontWeight: 600,
                                 fontStyle: speciesTrend.species !== "Mixed" ? "italic" : "normal",
                               }}
                             >
-                              {getSpeciesDisplayName(speciesTrend.species)}:
+                              {getSpeciesDisplayName(speciesTrend.species, true)}:
                             </Typography>
 
                             {/* Dashed line legend */}
@@ -1119,13 +1119,13 @@ const BottomBar = ({
                           <Typography
                             variant="caption"
                             sx={{
-                              color: "#374151",
+                              color: getSpeciesColor(speciesTrend.species),
                               fontSize: "0.75rem",
                               fontWeight: 600,
                               fontStyle: speciesTrend.species !== "Mixed" ? "italic" : "normal",
                             }}
                           >
-                            {getSpeciesDisplayName(speciesTrend.species)}:
+                            {getSpeciesDisplayName(speciesTrend.species, true)}:
                           </Typography>
 
                           {/* Dashed line legend */}
