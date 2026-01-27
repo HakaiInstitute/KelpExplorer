@@ -352,7 +352,17 @@ const Legend = ({
                 />
               </svg>
               <Tooltip
-                title="This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
+                title={
+                  selectedDataSource === "satellite"
+                    ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
+                    : selectedDataSource === "sentinel"
+                      ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from 2020 to 2024."
+                      : selectedDataSource === "drone"
+                        ? "This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from 2015 to 2024."
+                        : selectedDataSource === "aco"
+                          ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using aircraft imagery from 2020 to 2024."
+                          : "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline."
+                }
                 arrow
                 placement="top"
               >
@@ -378,30 +388,28 @@ const Legend = ({
         />
 
         {/* Date range info - shown when available */}
-        {(selectedDataSource === "satellite" ||
-          selectedDataSource === "drone" ||
-          selectedDataSource === "aco") && (
-          <Typography
-            variant="caption"
-            sx={{
-              fontSize: "0.6875rem",
-              color: "text.secondary",
-              fontStyle: "italic",
-              display: "block",
-              letterSpacing: "0.01em",
-              ml: 4,
-              mt: -0.5,
-            }}
-          >
-            {selectedDataSource === "satellite"
-              ? "(1985 - 2023)"
+        <Typography
+          variant="caption"
+          sx={{
+            fontSize: "0.6875rem",
+            color: "text.secondary",
+            fontStyle: "italic",
+            display: "block",
+            letterSpacing: "0.01em",
+            ml: 4,
+            mt: -0.5,
+          }}
+        >
+          {selectedDataSource === "satellite"
+            ? "(1985 - 2023)"
+            : selectedDataSource === "sentinel"
+              ? "(2020 - 2024)"
               : selectedDataSource === "drone"
                 ? "(2015 - 2024)"
                 : selectedDataSource === "aco"
                   ? "(2020 - 2024)"
                   : "(1985 - 2023)"}
-          </Typography>
-        )}
+        </Typography>
       </Box>
     </Box>
   );
