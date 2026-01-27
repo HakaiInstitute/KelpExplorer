@@ -1496,7 +1496,7 @@ const Map = ({
               source: "aco-hexagons",
               paint: {
                 "line-color": "#ff69b4", // Pink highlight for ACO
-                "line-width": 3,
+                "line-width": 1,
                 "line-opacity": [
                   "case",
                   ["boolean", ["feature-state", "selected"], false],
@@ -1774,7 +1774,7 @@ const Map = ({
               source: "drone-hexagons",
               paint: {
                 "line-color": "#ff69b4", // Pink highlight for drone
-                "line-width": 3,
+                "line-width": 1,
                 "line-opacity": [
                   "case",
                   ["boolean", ["feature-state", "selected"], false],
