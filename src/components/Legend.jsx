@@ -87,7 +87,7 @@ const Legend = ({
           sx={{
             backgroundColor: "rgba(0, 0, 0, 0.05)",
             padding: "4px 12px",
-            marginBottom: "8px",
+            marginBottom: "12px",
             marginLeft: "-4px",
             marginRight: "-4px",
             height: "32px",

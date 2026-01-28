@@ -64,10 +64,10 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         sx={{
           backgroundColor: "rgba(0, 0, 0, 0.05)",
           padding: "4px 12px",
-          marginBottom: "8px",
+          marginBottom: "12px",
           marginLeft: "-4px",
           marginRight: "-4px",
-          marginTop: "-4px",
+          marginTop: "-8px",
           height: "32px",
           display: "flex",
           alignItems: "center",
@@ -95,6 +95,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           backgroundColor: "rgba(0, 0, 0, 0.06)",
           borderRadius: "20px",
           padding: "3px",
+          marginBottom: "0px",
         }}
       >
         {dataSourceOptions.map((option) => (

@@ -65,7 +65,7 @@ const LeftSidebar = ({
           },
         }}
       >
-        <Stack spacing={1} sx={{ p: 0.5 }}>
+        <Stack spacing={1.5} sx={{ px: 0.5, py: 1 }}>
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle
             ref={dataTypeToggleRef}
