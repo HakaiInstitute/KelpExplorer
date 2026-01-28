@@ -555,9 +555,6 @@ const SpeciesTimeSeriesChart = ({
 
   return (
     <Box>
-      {/* Chart */}
-      <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
-
       {/* Species Color Legend - only show for multi-species data (drone/aco) */}
       {tableData.speciesList.length > 1 && (
         <Box
@@ -566,8 +563,7 @@ const SpeciesTimeSeriesChart = ({
             justifyContent: "center",
             alignItems: "center",
             gap: 2,
-            mt: 1,
-            mb: 0.5,
+            mb: 1,
           }}
         >
           <Typography
@@ -611,6 +607,9 @@ const SpeciesTimeSeriesChart = ({
           ))}
         </Box>
       )}
+
+      {/* Chart */}
+      <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
     </Box>
   );
 };

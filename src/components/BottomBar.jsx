@@ -557,7 +557,7 @@ const BottomBar = ({
                   >
                     {getCurrentTrendInfo().isSignificant ? (
                       <>
-                        {/* Dashed line legend */}
+                        {/* Dashed line legend with slope value */}
                         <Box
                           sx={{
                             display: "flex",
@@ -579,7 +579,19 @@ const BottomBar = ({
                               fontSize: "0.7rem",
                             }}
                           >
-                            Slope
+                            slope
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "#374151",
+                              fontWeight: 600,
+                              fontSize: "0.75rem",
+                              ml: 0.5,
+                            }}
+                          >
+                            {getCurrentTrendInfo().slope > 0 ? "+" : ""}
+                            {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
                           </Typography>
                         </Box>
 
@@ -615,20 +627,6 @@ const BottomBar = ({
                               : getCurrentTrendInfo().pValue < 0.01
                                 ? "< 0.01"
                                 : "< 0.05"}
-                          </Typography>
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color:
-                                getCurrentTrendInfo().slope > 0
-                                  ? "#6b7280"
-                                  : "#6b7280",
-                              fontWeight: 600,
-                              fontSize: "0.75rem",
-                            }}
-                          >
-                            {getCurrentTrendInfo().slope > 0 ? "+" : ""}
-                            {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
                           </Typography>
                         </Box>
 
@@ -921,7 +919,7 @@ const BottomBar = ({
                                     :
                                   </Typography>
 
-                                  {/* Dashed line legend */}
+                                  {/* Dashed line legend with slope value */}
                                   <Box
                                     sx={{
                                       display: "flex",
@@ -943,7 +941,19 @@ const BottomBar = ({
                                         fontSize: "0.7rem",
                                       }}
                                     >
-                                      Slope
+                                      slope
+                                    </Typography>
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color: "#374151",
+                                        fontWeight: 600,
+                                        fontSize: "0.75rem",
+                                        ml: 0.5,
+                                      }}
+                                    >
+                                      {speciesTrend.slope > 0 ? "+" : ""}
+                                      {speciesTrend.slope.toFixed(1)} m²/yr
                                     </Typography>
                                   </Box>
 
@@ -979,20 +989,6 @@ const BottomBar = ({
                                         : speciesTrend.pValue < 0.01
                                           ? "< 0.01"
                                           : "< 0.05"}
-                                    </Typography>
-                                    <Typography
-                                      variant="caption"
-                                      sx={{
-                                        color:
-                                          speciesTrend.slope > 0
-                                            ? "#6b7280"
-                                            : "#6b7280",
-                                        fontWeight: 600,
-                                        fontSize: "0.75rem",
-                                      }}
-                                    >
-                                      {speciesTrend.slope > 0 ? "+" : ""}
-                                      {speciesTrend.slope.toFixed(1)} m²/yr
                                     </Typography>
                                   </Box>
 
@@ -1208,7 +1204,7 @@ const BottomBar = ({
                                 :
                               </Typography>
 
-                              {/* Dashed line legend */}
+                              {/* Dashed line legend with slope value */}
                               <Box
                                 sx={{
                                   display: "flex",
@@ -1230,7 +1226,19 @@ const BottomBar = ({
                                     fontSize: "0.7rem",
                                   }}
                                 >
-                                  Slope
+                                  slope
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    color: "#374151",
+                                    fontWeight: 600,
+                                    fontSize: "0.75rem",
+                                    ml: 0.5,
+                                  }}
+                                >
+                                  {speciesTrend.slope > 0 ? "+" : ""}
+                                  {speciesTrend.slope.toFixed(1)} m²/yr
                                 </Typography>
                               </Box>
 
@@ -1266,20 +1274,6 @@ const BottomBar = ({
                                     : speciesTrend.pValue < 0.01
                                       ? "< 0.01"
                                       : "< 0.05"}
-                                </Typography>
-                                <Typography
-                                  variant="caption"
-                                  sx={{
-                                    color:
-                                      speciesTrend.slope > 0
-                                        ? "#6b7280"
-                                        : "#6b7280",
-                                    fontWeight: 600,
-                                    fontSize: "0.75rem",
-                                  }}
-                                >
-                                  {speciesTrend.slope > 0 ? "+" : ""}
-                                  {speciesTrend.slope.toFixed(1)} m²/yr
                                 </Typography>
                               </Box>
 
