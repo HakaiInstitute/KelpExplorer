@@ -4,7 +4,6 @@ import {
   Box,
   Typography,
   Container,
-  Paper,
   Link,
 } from "@mui/material";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
@@ -28,6 +27,32 @@ const DataPage = () => {
   const headerSection = {
     title: "KelpExplorer Data Products",
     content: "KelpExplorer provides access to three distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
+  };
+
+  const trendAnalysisSection = {
+    id: "trend-analysis",
+    title: "Trend Analysis Methodology",
+    content: `Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.`,
+    stats: [
+      {
+        label: "Slope (m²/yr)",
+        description: "The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.",
+      },
+      {
+        label: "R²",
+        description: "The coefficient of determination, representing the proportion of variance in kelp area explained by the linear trend. Values closer to 1 indicate a stronger linear relationship.",
+      },
+      {
+        label: "p-value",
+        description: "Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.",
+      },
+    ],
+    considerations: [
+      "Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression.",
+      "A minimum of five years of data is required to display a trend line.",
+      "Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.",
+      "For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.",
+    ],
   };
 
   const datasetSections = [
@@ -408,6 +433,110 @@ const DataPage = () => {
             </Box>
           </Box>
         ))}
+
+        {/* Trend Analysis Section */}
+        <Box
+          id={trendAnalysisSection.id}
+          sx={{
+            mb: 4,
+            backgroundColor: "white",
+            borderRadius: 2,
+            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
+            overflow: "hidden",
+          }}
+        >
+          <Box sx={{ p: 4 }}>
+            <Typography
+              variant="h4"
+              sx={{
+                fontSize: "2rem",
+                fontWeight: 700,
+                color: "#134e4a",
+                mb: 3,
+              }}
+            >
+              {trendAnalysisSection.title}
+            </Typography>
+
+            <Typography
+              variant="body1"
+              sx={{
+                fontSize: "1.125rem",
+                color: "#475569",
+                lineHeight: 1.8,
+                mb: 3,
+              }}
+            >
+              {trendAnalysisSection.content}
+            </Typography>
+
+            {/* Statistical measures */}
+            <Box sx={{ mb: 3 }}>
+              <Typography
+                sx={{
+                  fontWeight: 600,
+                  color: "#1e293b",
+                  fontSize: "1.05rem",
+                  mb: 1.5,
+                }}
+              >
+                Statistical measures displayed:
+              </Typography>
+              {trendAnalysisSection.stats.map((stat, index) => (
+                <Box key={index} sx={{ mb: 1.5 }}>
+                  <Typography
+                    component="span"
+                    sx={{
+                      fontWeight: 600,
+                      color: "#1e293b",
+                      fontSize: "1rem",
+                    }}
+                  >
+                    {stat.label}:
+                  </Typography>{" "}
+                  <Typography
+                    component="span"
+                    sx={{
+                      color: "#475569",
+                      fontSize: "1rem",
+                    }}
+                  >
+                    {stat.description}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+
+            {/* Considerations */}
+            <Box>
+              <Typography
+                sx={{
+                  fontWeight: 600,
+                  color: "#1e293b",
+                  fontSize: "1.05rem",
+                  mb: 1,
+                }}
+              >
+                Important considerations:
+              </Typography>
+              <Box component="ul" sx={{ pl: 3, m: 0 }}>
+                {trendAnalysisSection.considerations.map((item, index) => (
+                  <li key={index}>
+                    <Typography
+                      sx={{
+                        color: "#475569",
+                        fontSize: "1rem",
+                        lineHeight: 1.6,
+                      }}
+                    >
+                      {item}
+                    </Typography>
+                  </li>
+                ))}
+              </Box>
+            </Box>
+          </Box>
+        </Box>
       </Container>
     </div>
   );

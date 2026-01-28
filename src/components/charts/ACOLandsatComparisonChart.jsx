@@ -92,7 +92,7 @@ const ACOLandsatComparisonChart = ({
     let slope = 0;
     let intercept = 0;
 
-    if (dataPointsForRegression.length >= 2) {
+    if (dataPointsForRegression.length >= 5) {
       const regressionYears = dataPointsForRegression.map((d) => d.year);
       const regressionValues = dataPointsForRegression.map((d) => d.value);
       const n = regressionYears.length;
@@ -121,7 +121,7 @@ const ACOLandsatComparisonChart = ({
 
     // Generate regression line points for years with data
     const regressionLine =
-      dataPointsForRegression.length >= 2
+      dataPointsForRegression.length >= 5
         ? dataPointsForRegression.map((d) => ({
             x: d.year,
             y: slope * d.year + intercept,

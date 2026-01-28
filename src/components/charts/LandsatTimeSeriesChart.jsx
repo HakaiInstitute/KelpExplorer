@@ -79,7 +79,7 @@ const LandsatTimeSeriesChart = ({
     let pValue = 1;
     let isSignificant = false;
 
-    if (dataPoints.length >= 2) {
+    if (dataPoints.length >= 5) {
       const dataYears = dataPoints.map((d) => d.year);
       const dataValues = dataPoints.map((d) => d.value);
       const n = dataPoints.length;

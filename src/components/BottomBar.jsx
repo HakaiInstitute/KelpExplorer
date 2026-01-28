@@ -18,12 +18,14 @@ import HexagonChart from "./charts/HexagonChart";
 import DroneChart from "./charts/DroneChart";
 import ACOChart from "./charts/ACOChart";
 import SubareasChart from "./charts/SubareasChart";
-import HexagonStats from "./stats/HexagonStats";
-import DroneStats from "./stats/DroneStats";
-import ACOStats from "./stats/ACOStats";
+
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
-import { getSpeciesColor, getSpeciesDisplayName, getPixelToM2 } from "../utils/colorScale";
+import {
+  getSpeciesColor,
+  getSpeciesDisplayName,
+  getPixelToM2,
+} from "../utils/colorScale";
 
 const BottomBar = ({
   showSidebar,
@@ -329,11 +331,16 @@ const BottomBar = ({
   const getCurrentYearValue = () => {
     if (!selectedYear) return null;
 
-    if ((sidebarType === "hexagon" || sidebarType === "sentinel") && selectedHexagon) {
+    if (
+      (sidebarType === "hexagon" || sidebarType === "sentinel") &&
+      selectedHexagon
+    ) {
       const key = `nKelp_Sum_${selectedYear}`;
       const pixelValue = selectedHexagon[key];
       if (pixelValue === undefined) return null;
-      const PIXEL_TO_M2 = getPixelToM2(sidebarType === "sentinel" ? "sentinel" : "satellite");
+      const PIXEL_TO_M2 = getPixelToM2(
+        sidebarType === "sentinel" ? "sentinel" : "satellite",
+      );
       return { total: pixelValue * PIXEL_TO_M2 };
     }
 
@@ -346,22 +353,30 @@ const BottomBar = ({
     }
 
     if (sidebarType === "drone" && selectedDronePolygon && droneKelpData) {
-      const siteName = selectedDronePolygon.properties?.siteName || selectedDronePolygon.siteName;
+      const siteName =
+        selectedDronePolygon.properties?.siteName ||
+        selectedDronePolygon.siteName;
       if (!siteName) return null;
-      const yearData = droneKelpData.filter(d => d.siteName === siteName && d.year === selectedYear);
+      const yearData = droneKelpData.filter(
+        (d) => d.siteName === siteName && d.year === selectedYear,
+      );
       if (yearData.length === 0) return null;
       const speciesValues = {};
-      yearData.forEach(d => {
+      yearData.forEach((d) => {
         speciesValues[d.species] = d.avg_area;
       });
       return { species: speciesValues };
     }
 
     if (sidebarType === "aco" && selectedACOPolygon && acoKelpData) {
-      const yearData = acoKelpData.filter(d => d.Regn_name === selectedACOPolygon.regionName && d.year === selectedYear);
+      const yearData = acoKelpData.filter(
+        (d) =>
+          d.Regn_name === selectedACOPolygon.regionName &&
+          d.year === selectedYear,
+      );
       if (yearData.length === 0) return null;
       const speciesValues = {};
-      yearData.forEach(d => {
+      yearData.forEach((d) => {
         speciesValues[d.species] = d.avg_area;
       });
       return { species: speciesValues };
@@ -528,7 +543,7 @@ const BottomBar = ({
                   >
                     {getCurrentYearValue()
                       ? `${Math.round(getCurrentYearValue().total).toLocaleString()} m²`
-                      : "No data"}
+                      : "Insufficient data"}
                   </Typography>
                 </Box>
 
@@ -814,186 +829,221 @@ const BottomBar = ({
                           {selectedYear}
                         </Typography>
                         {getCurrentYearValue()?.species ? (
-                          Object.entries(getCurrentYearValue().species).map(([species, value]) => (
+                          Object.entries(getCurrentYearValue().species).map(
+                            ([species, value]) => (
+                              <Typography
+                                key={species}
+                                variant="caption"
+                                sx={{
+                                  color: getSpeciesColor(species),
+                                  fontSize: "0.75rem",
+                                  fontWeight: 600,
+                                  fontStyle:
+                                    species !== "Mixed" ? "italic" : "normal",
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                {getSpeciesDisplayName(species, true)}:{" "}
+                                {Math.round(value).toLocaleString()} m²
+                              </Typography>
+                            ),
+                          )
+                        ) : (
+                          <>
                             <Typography
-                              key={species}
                               variant="caption"
                               sx={{
-                                color: getSpeciesColor(species),
+                                color: "#9ca3af",
                                 fontSize: "0.75rem",
                                 fontWeight: 600,
-                                fontStyle: species !== "Mixed" ? "italic" : "normal",
+                                fontStyle: "italic",
                                 lineHeight: 1.3,
                               }}
                             >
-                              {getSpeciesDisplayName(species, true)}: {Math.round(value).toLocaleString()} m²
+                              Insufficient data
                             </Typography>
-                          ))
-                        ) : (
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color: "#9ca3af",
-                              fontSize: "0.75rem",
-                              fontWeight: 600,
-                              fontStyle: "italic",
-                              lineHeight: 1.3,
-                            }}
-                          >
-                            No data
-                          </Typography>
+                            {/* Placeholder for second line to maintain consistent height */}
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontSize: "0.75rem",
+                                lineHeight: 1.3,
+                                visibility: "hidden",
+                              }}
+                            >
+                              &nbsp;
+                            </Typography>
+                          </>
                         )}
                       </Box>
 
                       {/* Trend info - right aligned */}
                       {droneTrendInfo && (
-                        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "flex-end",
+                          }}
+                        >
                           {droneTrendInfo.hasAnySignificantTrend ? (
-                        droneTrendInfo.significantTrends.map((speciesTrend) => (
-                          <Box
-                            key={speciesTrend.species}
-                            sx={{
-                              display: "flex",
-                              justifyContent: "flex-end",
-                              alignItems: "center",
-                              mb: 0.5,
-                              gap: 2,
-                            }}
-                          >
-                            {/* Species label */}
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                color: getSpeciesColor(speciesTrend.species),
-                                fontSize: "0.75rem",
-                                fontWeight: 600,
-                                fontStyle: speciesTrend.species !== "Mixed" ? "italic" : "normal",
-                              }}
-                            >
-                              {getSpeciesDisplayName(speciesTrend.species, true)}:
-                            </Typography>
+                            droneTrendInfo.significantTrends.map(
+                              (speciesTrend) => (
+                                <Box
+                                  key={speciesTrend.species}
+                                  sx={{
+                                    display: "flex",
+                                    justifyContent: "flex-end",
+                                    alignItems: "center",
+                                    mb: 0.5,
+                                    gap: 2,
+                                  }}
+                                >
+                                  {/* Species label */}
+                                  <Typography
+                                    variant="caption"
+                                    sx={{
+                                      color: getSpeciesColor(
+                                        speciesTrend.species,
+                                      ),
+                                      fontSize: "0.75rem",
+                                      fontWeight: 600,
+                                      fontStyle:
+                                        speciesTrend.species !== "Mixed"
+                                          ? "italic"
+                                          : "normal",
+                                    }}
+                                  >
+                                    {getSpeciesDisplayName(
+                                      speciesTrend.species,
+                                      true,
+                                    )}
+                                    :
+                                  </Typography>
 
-                            {/* Dashed line legend */}
+                                  {/* Dashed line legend */}
+                                  <Box
+                                    sx={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: 0.5,
+                                    }}
+                                  >
+                                    <Box
+                                      sx={{
+                                        width: 24,
+                                        height: 0,
+                                        borderTop: `2px dashed ${getSpeciesColor(speciesTrend.species)}`,
+                                      }}
+                                    />
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color: "#6b7280",
+                                        fontSize: "0.7rem",
+                                      }}
+                                    >
+                                      Slope
+                                    </Typography>
+                                  </Box>
+
+                                  <Divider orientation="vertical" flexItem />
+
+                                  {/* Statistics */}
+                                  <Box
+                                    sx={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: 1,
+                                    }}
+                                  >
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color: "#374151",
+                                        fontSize: "0.75rem",
+                                      }}
+                                    >
+                                      R² = {speciesTrend.rSquared.toFixed(3)}
+                                    </Typography>
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color: "#374151",
+                                        fontSize: "0.75rem",
+                                      }}
+                                    >
+                                      p{" "}
+                                      {speciesTrend.pValue < 0.001
+                                        ? "< 0.001"
+                                        : speciesTrend.pValue < 0.01
+                                          ? "< 0.01"
+                                          : "< 0.05"}
+                                    </Typography>
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color:
+                                          speciesTrend.slope > 0
+                                            ? "#6b7280"
+                                            : "#6b7280",
+                                        fontWeight: 600,
+                                        fontSize: "0.75rem",
+                                      }}
+                                    >
+                                      {speciesTrend.slope > 0 ? "+" : ""}
+                                      {speciesTrend.slope.toFixed(1)} m²/yr
+                                    </Typography>
+                                  </Box>
+
+                                  <Divider orientation="vertical" flexItem />
+
+                                  {/* Trend chip */}
+                                  <Chip
+                                    icon={
+                                      speciesTrend.trend === "Increasing" ? (
+                                        <TrendingUpIcon fontSize="small" />
+                                      ) : speciesTrend.trend ===
+                                        "Decreasing" ? (
+                                        <TrendingDownIcon fontSize="small" />
+                                      ) : (
+                                        <TrendingFlatIcon fontSize="small" />
+                                      )
+                                    }
+                                    label={speciesTrend.trend}
+                                    size="small"
+                                    sx={{
+                                      bgcolor:
+                                        speciesTrend.trend === "Increasing"
+                                          ? "#6b7280"
+                                          : "#6b7280",
+                                      color: "white",
+                                      "& .MuiChip-icon": { color: "white" },
+                                    }}
+                                  />
+                                </Box>
+                              ),
+                            )
+                          ) : (
                             <Box
                               sx={{
                                 display: "flex",
-                                alignItems: "center",
-                                gap: 0.5,
+                                justifyContent: "flex-end",
                               }}
                             >
-                              <Box
-                                sx={{
-                                  width: 24,
-                                  height: 0,
-                                  borderTop: `2px dashed ${getSpeciesColor(speciesTrend.species)}`,
-                                }}
-                              />
                               <Typography
                                 variant="caption"
                                 sx={{
                                   color: "#6b7280",
-                                  fontSize: "0.7rem",
+                                  fontSize: "0.75rem",
+                                  fontStyle: "italic",
                                 }}
                               >
-                                Slope
+                                No significant trend
                               </Typography>
                             </Box>
-
-                            <Divider orientation="vertical" flexItem />
-
-                            {/* Statistics */}
-                            <Box
-                              sx={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 1,
-                              }}
-                            >
-                              <Typography
-                                variant="caption"
-                                sx={{
-                                  color: "#374151",
-                                  fontSize: "0.75rem",
-                                }}
-                              >
-                                R² = {speciesTrend.rSquared.toFixed(3)}
-                              </Typography>
-                              <Typography
-                                variant="caption"
-                                sx={{
-                                  color: "#374151",
-                                  fontSize: "0.75rem",
-                                }}
-                              >
-                                p{" "}
-                                {speciesTrend.pValue < 0.001
-                                  ? "< 0.001"
-                                  : speciesTrend.pValue < 0.01
-                                    ? "< 0.01"
-                                    : "< 0.05"}
-                              </Typography>
-                              <Typography
-                                variant="caption"
-                                sx={{
-                                  color:
-                                    speciesTrend.slope > 0
-                                      ? "#6b7280"
-                                      : "#6b7280",
-                                  fontWeight: 600,
-                                  fontSize: "0.75rem",
-                                }}
-                              >
-                                {speciesTrend.slope > 0 ? "+" : ""}
-                                {speciesTrend.slope.toFixed(1)} m²/yr
-                              </Typography>
-                            </Box>
-
-                            <Divider orientation="vertical" flexItem />
-
-                            {/* Trend chip */}
-                            <Chip
-                              icon={
-                                speciesTrend.trend === "Increasing" ? (
-                                  <TrendingUpIcon fontSize="small" />
-                                ) : speciesTrend.trend === "Decreasing" ? (
-                                  <TrendingDownIcon fontSize="small" />
-                                ) : (
-                                  <TrendingFlatIcon fontSize="small" />
-                                )
-                              }
-                              label={speciesTrend.trend}
-                              size="small"
-                              sx={{
-                                bgcolor:
-                                  speciesTrend.trend === "Increasing"
-                                    ? "#6b7280"
-                                    : "#6b7280",
-                                color: "white",
-                                "& .MuiChip-icon": { color: "white" },
-                              }}
-                            />
-                          </Box>
-                        ))
-                      ) : (
-                        <Box
-                          sx={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                          }}
-                        >
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color: "#6b7280",
-                              fontSize: "0.75rem",
-                              fontStyle: "italic",
-                            }}
-                          >
-                            No significant trend
-                          </Typography>
+                          )}
                         </Box>
-                      )}
-                    </Box>
                       )}
                     </Box>
                   )}
@@ -1069,185 +1119,215 @@ const BottomBar = ({
                         {selectedYear}
                       </Typography>
                       {getCurrentYearValue()?.species ? (
-                        Object.entries(getCurrentYearValue().species).map(([species, value]) => (
+                        Object.entries(getCurrentYearValue().species).map(
+                          ([species, value]) => (
+                            <Typography
+                              key={species}
+                              variant="caption"
+                              sx={{
+                                color: getSpeciesColor(species),
+                                fontSize: "0.75rem",
+                                fontWeight: 600,
+                                fontStyle:
+                                  species !== "Mixed" ? "italic" : "normal",
+                                lineHeight: 1.3,
+                              }}
+                            >
+                              {getSpeciesDisplayName(species, true)}:{" "}
+                              {Math.round(value).toLocaleString()} m²
+                            </Typography>
+                          ),
+                        )
+                      ) : (
+                        <>
                           <Typography
-                            key={species}
                             variant="caption"
                             sx={{
-                              color: getSpeciesColor(species),
+                              color: "#9ca3af",
                               fontSize: "0.75rem",
                               fontWeight: 600,
-                              fontStyle: species !== "Mixed" ? "italic" : "normal",
+                              fontStyle: "italic",
                               lineHeight: 1.3,
                             }}
                           >
-                            {getSpeciesDisplayName(species, true)}: {Math.round(value).toLocaleString()} m²
+                            Insufficient data
                           </Typography>
-                        ))
-                      ) : (
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "#9ca3af",
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                            fontStyle: "italic",
-                            lineHeight: 1.3,
-                          }}
-                        >
-                          No data
-                        </Typography>
+                          {/* Placeholder for second line to maintain consistent height */}
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              fontSize: "0.75rem",
+                              lineHeight: 1.3,
+                              visibility: "hidden",
+                            }}
+                          >
+                            &nbsp;
+                          </Typography>
+                        </>
                       )}
                     </Box>
 
                     {/* Trend info - right aligned */}
                     {acoTrendInfo && (
-                      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-end",
+                        }}
+                      >
                         {acoTrendInfo.hasAnySignificantTrend ? (
-                      acoTrendInfo.significantTrends.map((speciesTrend) => (
-                        <Box
-                          key={speciesTrend.species}
-                          sx={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                            alignItems: "center",
-                            mb: 0.5,
-                            gap: 2,
-                          }}
-                        >
-                          {/* Species label */}
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              color: getSpeciesColor(speciesTrend.species),
-                              fontSize: "0.75rem",
-                              fontWeight: 600,
-                              fontStyle: speciesTrend.species !== "Mixed" ? "italic" : "normal",
-                            }}
-                          >
-                            {getSpeciesDisplayName(speciesTrend.species, true)}:
-                          </Typography>
+                          acoTrendInfo.significantTrends.map((speciesTrend) => (
+                            <Box
+                              key={speciesTrend.species}
+                              sx={{
+                                display: "flex",
+                                justifyContent: "flex-end",
+                                alignItems: "center",
+                                mb: 0.5,
+                                gap: 2,
+                              }}
+                            >
+                              {/* Species label */}
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  color: getSpeciesColor(speciesTrend.species),
+                                  fontSize: "0.75rem",
+                                  fontWeight: 600,
+                                  fontStyle:
+                                    speciesTrend.species !== "Mixed"
+                                      ? "italic"
+                                      : "normal",
+                                }}
+                              >
+                                {getSpeciesDisplayName(
+                                  speciesTrend.species,
+                                  true,
+                                )}
+                                :
+                              </Typography>
 
-                          {/* Dashed line legend */}
+                              {/* Dashed line legend */}
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 0.5,
+                                }}
+                              >
+                                <Box
+                                  sx={{
+                                    width: 24,
+                                    height: 0,
+                                    borderTop: `2px dashed ${getSpeciesColor(speciesTrend.species)}`,
+                                  }}
+                                />
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    color: "#6b7280",
+                                    fontSize: "0.7rem",
+                                  }}
+                                >
+                                  Slope
+                                </Typography>
+                              </Box>
+
+                              <Divider orientation="vertical" flexItem />
+
+                              {/* Statistics */}
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 1,
+                                }}
+                              >
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    color: "#374151",
+                                    fontSize: "0.75rem",
+                                  }}
+                                >
+                                  R² = {speciesTrend.rSquared.toFixed(3)}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    color: "#374151",
+                                    fontSize: "0.75rem",
+                                  }}
+                                >
+                                  p{" "}
+                                  {speciesTrend.pValue < 0.001
+                                    ? "< 0.001"
+                                    : speciesTrend.pValue < 0.01
+                                      ? "< 0.01"
+                                      : "< 0.05"}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    color:
+                                      speciesTrend.slope > 0
+                                        ? "#6b7280"
+                                        : "#6b7280",
+                                    fontWeight: 600,
+                                    fontSize: "0.75rem",
+                                  }}
+                                >
+                                  {speciesTrend.slope > 0 ? "+" : ""}
+                                  {speciesTrend.slope.toFixed(1)} m²/yr
+                                </Typography>
+                              </Box>
+
+                              <Divider orientation="vertical" flexItem />
+
+                              {/* Trend chip */}
+                              <Chip
+                                icon={
+                                  speciesTrend.trend === "Increasing" ? (
+                                    <TrendingUpIcon fontSize="small" />
+                                  ) : speciesTrend.trend === "Decreasing" ? (
+                                    <TrendingDownIcon fontSize="small" />
+                                  ) : (
+                                    <TrendingFlatIcon fontSize="small" />
+                                  )
+                                }
+                                label={speciesTrend.trend}
+                                size="small"
+                                sx={{
+                                  bgcolor:
+                                    speciesTrend.trend === "Increasing"
+                                      ? "#6b7280"
+                                      : "#6b7280",
+                                  color: "white",
+                                  "& .MuiChip-icon": { color: "white" },
+                                }}
+                              />
+                            </Box>
+                          ))
+                        ) : (
                           <Box
                             sx={{
                               display: "flex",
-                              alignItems: "center",
-                              gap: 0.5,
+                              justifyContent: "flex-end",
                             }}
                           >
-                            <Box
-                              sx={{
-                                width: 24,
-                                height: 0,
-                                borderTop: `2px dashed ${getSpeciesColor(speciesTrend.species)}`,
-                              }}
-                            />
                             <Typography
                               variant="caption"
                               sx={{
                                 color: "#6b7280",
-                                fontSize: "0.7rem",
+                                fontSize: "0.75rem",
+                                fontStyle: "italic",
                               }}
                             >
-                              Slope
+                              No significant trend
                             </Typography>
                           </Box>
-
-                          <Divider orientation="vertical" flexItem />
-
-                          {/* Statistics */}
-                          <Box
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 1,
-                            }}
-                          >
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                color: "#374151",
-                                fontSize: "0.75rem",
-                              }}
-                            >
-                              R² = {speciesTrend.rSquared.toFixed(3)}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                color: "#374151",
-                                fontSize: "0.75rem",
-                              }}
-                            >
-                              p{" "}
-                              {speciesTrend.pValue < 0.001
-                                ? "< 0.001"
-                                : speciesTrend.pValue < 0.01
-                                  ? "< 0.01"
-                                  : "< 0.05"}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                color:
-                                  speciesTrend.slope > 0
-                                    ? "#6b7280"
-                                    : "#6b7280",
-                                fontWeight: 600,
-                                fontSize: "0.75rem",
-                              }}
-                            >
-                              {speciesTrend.slope > 0 ? "+" : ""}
-                              {speciesTrend.slope.toFixed(1)} m²/yr
-                            </Typography>
-                          </Box>
-
-                          <Divider orientation="vertical" flexItem />
-
-                          {/* Trend chip */}
-                          <Chip
-                            icon={
-                              speciesTrend.trend === "Increasing" ? (
-                                <TrendingUpIcon fontSize="small" />
-                              ) : speciesTrend.trend === "Decreasing" ? (
-                                <TrendingDownIcon fontSize="small" />
-                              ) : (
-                                <TrendingFlatIcon fontSize="small" />
-                              )
-                            }
-                            label={speciesTrend.trend}
-                            size="small"
-                            sx={{
-                              bgcolor:
-                                speciesTrend.trend === "Increasing"
-                                  ? "#6b7280"
-                                  : "#6b7280",
-                              color: "white",
-                              "& .MuiChip-icon": { color: "white" },
-                            }}
-                          />
-                        </Box>
-                      ))
-                    ) : (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "flex-end",
-                        }}
-                      >
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "#6b7280",
-                            fontSize: "0.75rem",
-                            fontStyle: "italic",
-                          }}
-                        >
-                          No significant trend
-                        </Typography>
-                      </Box>
-                    )}
+                        )}
                       </Box>
                     )}
                   </Box>

@@ -114,7 +114,7 @@ const SpeciesTimeSeriesChart = ({
     // Helper function to calculate trend for a given set of values
     const calculateTrend = (trendYears, trendValues) => {
       const n = trendYears.length;
-      if (n < 2) {
+      if (n < 5) {
         return { slope: 0, intercept: 0, rSquared: 0, pValue: 1, isSignificant: false };
       }
 
