@@ -75,6 +75,9 @@ const Map = ({
   // Extent visibility state (tracks if checkbox is checked)
   const [extentVisible, setExtentVisible] = useState(false);
 
+  // Track previous layer visibility to detect when switching to drone
+  const prevLayerVisibilityRef = useRef(layerVisibility);
+
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
 
@@ -442,6 +445,61 @@ const Map = ({
       console.error("Error updating layer visibility:", error);
     }
   }, [layerVisibility, isDataLoaded]);
+
+  // Auto-pan to drone data when switching to drone view if no drone hexagons are in viewport
+  useEffect(() => {
+    if (!map.current || !isDataLoaded || !droneData) return;
+
+    const mapInstance = map.current;
+    const prevVisibility = prevLayerVisibilityRef.current;
+
+    // Check if we just switched TO drone (wasn't drone before, is drone now)
+    const switchedToDrone = !prevVisibility.drone && layerVisibility.drone;
+
+    if (switchedToDrone) {
+      // Calculate the drone data bounds
+      const droneBounds = new mapboxgl.LngLatBounds();
+
+      droneData.features.forEach((feature) => {
+        if (feature.geometry.type === "Polygon") {
+          feature.geometry.coordinates[0].forEach((coord) => {
+            droneBounds.extend(coord);
+          });
+        } else if (feature.geometry.type === "MultiPolygon") {
+          feature.geometry.coordinates.forEach((polygon) => {
+            polygon[0].forEach((coord) => {
+              droneBounds.extend(coord);
+            });
+          });
+        }
+      });
+
+      // Get current viewport bounds
+      const viewportBounds = mapInstance.getBounds();
+
+      // Check if viewport intersects with drone data bounds
+      // Two bounds intersect if they overlap in both lat and lng
+      const boundsIntersect = (a, b) => {
+        return (
+          a.getWest() <= b.getEast() &&
+          a.getEast() >= b.getWest() &&
+          a.getSouth() <= b.getNorth() &&
+          a.getNorth() >= b.getSouth()
+        );
+      };
+
+      // If viewport doesn't intersect drone data, pan to drone bounds
+      if (!droneBounds.isEmpty() && !boundsIntersect(viewportBounds, droneBounds)) {
+        mapInstance.fitBounds(droneBounds, {
+          padding: 50,
+          duration: 1000,
+        });
+      }
+    }
+
+    // Update the previous visibility ref
+    prevLayerVisibilityRef.current = layerVisibility;
+  }, [layerVisibility, isDataLoaded, droneData]);
 
   // Aggregation type management (hexagons vs regions)
   useEffect(() => {
