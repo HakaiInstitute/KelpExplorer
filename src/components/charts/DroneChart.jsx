@@ -7,6 +7,7 @@ const DroneChart = ({
   selectedYear,
   layerMaxKelp,
   onTrendInfoChange,
+  hasSignificantTrend,
 }) => {
   // Extract siteName with memoization
   const siteName = useMemo(() => {
@@ -44,6 +45,7 @@ const DroneChart = ({
       noDataMessage="No data available for this site"
       layerMaxKelp={layerMaxKelp}
       onTrendInfoChange={onTrendInfoChange}
+      hasSignificantTrend={hasSignificantTrend}
     />
   );
 };

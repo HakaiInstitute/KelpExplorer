@@ -7,6 +7,7 @@ const ACOChart = ({
   selectedYear,
   layerMaxKelp,
   onTrendInfoChange,
+  hasSignificantTrend,
 }) => {
   // Memoize filtered data to prevent infinite re-renders
   const regionData = useMemo(() => {
@@ -26,6 +27,7 @@ const ACOChart = ({
       noDataMessage="No data available for this region"
       layerMaxKelp={layerMaxKelp}
       onTrendInfoChange={onTrendInfoChange}
+      hasSignificantTrend={hasSignificantTrend}
     />
   );
 };

@@ -11,6 +11,7 @@ const SpeciesTimeSeriesChart = ({
   layerMaxKelp = null,
   onTrendInfoChange,
   minYearsForTrend = 5, // Minimum years of data required to show trend line
+  hasSignificantTrend = false, // Whether there's a significant trend (from parent)
 }) => {
   const svgRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -555,59 +556,6 @@ const SpeciesTimeSeriesChart = ({
 
   return (
     <Box>
-      {/* Species Color Legend - only show for multi-species data (drone/aco) */}
-      {tableData.speciesList.length > 1 && (
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: 2,
-            mb: 1,
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{
-              fontSize: "0.7rem",
-              color: "#6b7280",
-              fontWeight: 600,
-            }}
-          >
-            Species:
-          </Typography>
-          {tableData.speciesList.map((species) => (
-            <Box
-              key={species}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 0.5,
-              }}
-            >
-              <Box
-                sx={{
-                  width: 16,
-                  height: 12,
-                  bgcolor: speciesColorScale(species),
-                  borderRadius: 0.5,
-                }}
-              />
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: "0.7rem",
-                  color: "#374151",
-                  fontStyle: species !== "Mixed" ? "italic" : "normal",
-                }}
-              >
-                {getSpeciesDisplayName(species)}
-              </Typography>
-            </Box>
-          ))}
-        </Box>
-      )}
-
       {/* Chart */}
       <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
     </Box>
