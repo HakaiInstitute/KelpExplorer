@@ -93,8 +93,8 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
           display: "flex",
           flexDirection: "row",
           backgroundColor: "rgba(0, 0, 0, 0.06)",
-          borderRadius: "20px",
-          padding: "3px",
+          borderRadius: "22px",
+          padding: "4px",
           marginBottom: "0px",
         }}
       >
@@ -104,10 +104,10 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
               onClick={() => handleLayerChange(option.key)}
               sx={{
                 flex: 1,
-                py: 0.5,
+                py: 0.75,
                 px: 1.5,
                 fontWeight: selectedLayer === option.key ? 600 : 400,
-                fontSize: "0.75rem",
+                fontSize: "0.8125rem",
                 letterSpacing: "0.01em",
                 textTransform: "none",
                 backgroundColor:
@@ -117,8 +117,8 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
                     ? "primary.main"
                     : "text.secondary",
                 border: "none",
-                borderRadius: "16px",
-                minHeight: 28,
+                borderRadius: "18px",
+                minHeight: 32,
                 minWidth: 0,
                 justifyContent: "center",
                 boxShadow:
