@@ -157,7 +157,17 @@ const LeftSidebar = ({
                   color: "text.secondary",
                 }}
               >
-                About this data
+                About{" "}
+                {selectedDataSource === "satellite"
+                  ? "Landsat"
+                  : selectedDataSource === "sentinel"
+                    ? "Sentinel"
+                    : selectedDataSource === "drone"
+                      ? "Drone"
+                      : selectedDataSource === "aco"
+                        ? "Aircraft"
+                        : "this"}{" "}
+                data
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
