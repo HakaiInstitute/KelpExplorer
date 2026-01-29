@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Accordion,
   AccordionDetails,
@@ -32,6 +33,8 @@ const LeftSidebar = ({
   setShowSidebar,
   onExtentVisibilityChange,
 }) => {
+  const [aboutExpanded, setAboutExpanded] = useState(false);
+
   return (
     <>
       <Paper
@@ -126,6 +129,8 @@ const LeftSidebar = ({
 
           {/* Data Source Description - Collapsible */}
           <Accordion
+            expanded={aboutExpanded}
+            onChange={(_event, isExpanded) => setAboutExpanded(isExpanded)}
             disableGutters
             elevation={0}
             sx={{
@@ -135,6 +140,7 @@ const LeftSidebar = ({
                 minHeight: 32,
                 px: 0.5,
                 py: 0,
+                cursor: "pointer",
               },
               "& .MuiAccordionSummary-content": {
                 margin: 0,
