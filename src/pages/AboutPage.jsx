@@ -57,15 +57,16 @@ const AboutPage = () => {
       hasTable: true,
       tableData: [
         {
-          dataSource: "Drone",
-          mappingScale: "Local",
-          speciesData: true,
-          spatialResolution: "Very High",
-          resolutionDetail: "< 0.05 m",
-          resolutionNote: "Can map individual kelp plants close to shore",
-          temporalResolution: "On-demand",
+          dataSource: "Satellite",
+          mappingScale: "Regional + Coast-wide",
+          speciesData: false,
+          spatialResolution: "Coarse",
+          resolutionDetail: "30 m",
+          resolutionNote:
+            "Not ideal for mapping fringing kelp forests close to shore",
+          temporalResolution: "Regular",
           temporalNote:
-            "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
+            "Landsat collecting imagery since 1984 (40+ years). Imagery every 8-16 days. Clouds and tides impact detection.",
         },
         {
           dataSource: "Fixed-wing Aircraft",
@@ -79,16 +80,15 @@ const AboutPage = () => {
             "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
         },
         {
-          dataSource: "Satellite",
-          mappingScale: "Regional + Coast-wide",
-          speciesData: false,
-          spatialResolution: "Coarse",
-          resolutionDetail: "30 m",
-          resolutionNote:
-            "Not ideal for mapping fringing kelp forests close to shore",
-          temporalResolution: "Regular",
+          dataSource: "Drone",
+          mappingScale: "Local",
+          speciesData: true,
+          spatialResolution: "Very High",
+          resolutionDetail: "< 0.05 m",
+          resolutionNote: "Can map individual kelp plants close to shore",
+          temporalResolution: "On-demand",
           temporalNote:
-            "Landsat collecting imagery since 1984 (40+ years). Imagery every 8-16 days. Clouds and tides impact detection.",
+            "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
         },
       ],
     },

@@ -57,38 +57,36 @@ const DataPage = () => {
 
   const datasetSections = [
     {
-      id: "drone-kelp-data",
-      title: "Drone-Derived Kelp Data",
+      id: "landsat-kelp-data",
+      title: "Landsat-Derived Kelp Data",
       metadata: [
-        { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
-        { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
-        { label: "Temporal Range", value: "Annual Data 2015 - 2025" },
-        { label: "Representation", value: "Polygons of kelp extents" },
-        { label: "Data Type", value: "File Geodatabase Feature Class" },
+        { label: "Resolution", value: "Moderate (30-meter pixels)" },
+        { label: "Coverage", value: "Coastwide" },
+        { label: "Temporal Range", value: "Quarterly (1985–present)" },
+        { label: "Representation", value: "Raster of kelp detections as percentage of satellite passes" },
+        { label: "Data Type", value: "Tiff files" },
       ],
-      description: "This data package includes a geodatabase which includes: - Polygon vector features of canopy kelp - Polygon vector features of the area of interest (AOI) of each monitoring site - A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent. - Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.",
+      description: "Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.",
       bestFor: [
-        "Detailed site assessments of species-level canopy extent",
-        "Monitoring small-scale restoration projects",
-        "Research requiring fine-scale canopy metrics",
+        "Long-term trend analysis",
+        "Coastwide kelp monitoring",
+        "Climate impact studies",
+        "Seasonal and interannual variability",
       ],
-      limitations: "Limited geographic extent; data availability depends on survey campaigns.",
+      limitations: "Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.",
       links: [
         {
-          text: "Link to Metadata Record",
-          url: "https://catalogue.hakai.org/dataset/ca-cioos_291b98a4-d868-462c-852a-d6cf79ecf6ce",
-        },
-        {
-          text: "Direct download .zip",
-          url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
+          text: "Metadata Record",
+          url: "#", // Placeholder - user didn't provide URL
         },
       ],
-      imageSrc: "images/drone_data_img.jpg",
-      imagePlaceholder: "Drone kelp data visualization",
+      imageSrc: "images/landsat_data_img.jpg",
+      imagePlaceholder: "Landsat kelp data visualization",
+      imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 20 m spatial resolution (image courtesy of the USGS).",
     },
     {
       id: "aco-kelp-data",
-      title: "Airborne Coastal Observatory (ACO) Kelp Data",
+      title: "Airborne Coastal Observatory (ACO)-Derived Kelp Data",
       metadata: [
         { label: "Resolution", value: "High (10-20cm scale)" },
         { label: "Coverage", value: "Regional coastal surveys" },
@@ -122,36 +120,34 @@ const DataPage = () => {
       imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present (image courtesy of the Hakai Institute).",
     },
     {
-      id: "landsat-kelp-data",
-      title: "Landsat-Derived Kelp Data",
+      id: "drone-kelp-data",
+      title: "Drone Kelp Data",
       metadata: [
-        { label: "Resolution", value: "Moderate (30-meter pixels)" },
-        { label: "Coverage", value: "Coastwide" },
-        { label: "Temporal Range", value: "Quarterly (1985–present)" },
-        { label: "Representation", value: "Raster of kelp detections as percentage of satellite passes" },
-        { label: "Data Type", value: "Tiff files" },
+        { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
+        { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
+        { label: "Temporal Range", value: "Annual Data 2015 - 2025" },
+        { label: "Representation", value: "Polygons of kelp extents" },
+        { label: "Data Type", value: "File Geodatabase Feature Class" },
       ],
-      description: "Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.",
+      description: "This data package includes a geodatabase which includes:\n• Polygon vector features of canopy kelp\n• Polygon vector features of the area of interest (AOI) of each monitoring site\n• A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent.\n• Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.",
       bestFor: [
-        "Long-term trend analysis",
-        "Coastwide kelp monitoring",
-        "Climate impact studies",
-        "Seasonal and interannual variability",
+        "Detailed site assessments of species-level canopy extent",
+        "Monitoring small-scale restoration projects",
+        "Research requiring fine-scale canopy metrics",
       ],
-      limitations: "Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.",
+      limitations: "Limited geographic extent; data availability depends on survey campaigns.",
       links: [
         {
-          text: "Link to Metadata Record",
-          url: "#", // Placeholder - user didn't provide URL
+          text: "Metadata Record",
+          url: "https://catalogue.hakai.org/dataset/ca-cioos_291b98a4-d868-462c-852a-d6cf79ecf6ce",
         },
         {
-          text: "Direct Download Zip",
-          url: "https://mct-kelp-files-kkju04w5ml.s3.us-west-2.amazonaws.com/Landsat_CentralCoast_Kelp/BC_CentralCoast_Landsat_Kelp.zip",
+          text: "Direct download .zip (42.6mb)",
+          url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
         },
       ],
-      imageSrc: "images/landsat_data_img.jpg",
-      imagePlaceholder: "Landsat kelp data visualization",
-      imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 20 m spatial resolution (image courtesy of the USGS).",
+      imageSrc: "images/drone_data_img.jpg",
+      imagePlaceholder: "Drone kelp data visualization",
     },
   ];
 
