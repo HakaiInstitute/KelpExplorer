@@ -40,6 +40,7 @@ const AboutPage = () => {
       content:
         'Surface canopy-forming kelps (Order Laminariales) are large brown algae found across Earth\'s cool, shallow, coastal waters. In British Columbia, the two main species of kelp - giant kelp (Macrocystis pyrifera) and bull kelp (Nereocystis luetkeana) - grow in dense groups, creating underwater "forests". Kelp forests are important for a variety of reasons: they create habitat for fish, invertebrates and other organisms, play an important role in coastal carbon cycling and are indicators of healthy coastal ecosystems. They are also culturally and economically important to coastal First Nations and communities.',
       imagePlaceholder: "Kelp forest underwater scene",
+      imageSrc: "images/kelpBoat.JPG",
     },
     {
       id: "why-map-kelp-forests",
@@ -47,14 +48,19 @@ const AboutPage = () => {
       content:
         "Research has shown that kelp forests are facing threats from a suite of increasing stressors including climate change and human impacts. Mapping and monitoring changes in kelp forest canopy through space and time is essential for informing kelp monitoring, conservation, management and restoration.",
       imagePlaceholder: "Kelp forest mapping visualization",
+      imageSrc: "images/KelpExplorer_Triquetta_Labels.jpg",
     },
     {
       id: "how-we-map-kelp-forests",
       title: "How do we map kelp forests?",
       content:
-        "On KelpExplorer you will find kelp data for the Central Coast of British Columbia from various remote sensing data sources, including: Drone surveys, Fixed-wing aircraft surveys, and Earth observation satellite imagery. Each of these mapping technologies has tradeoffs when it comes to kelp mapping (learn more in the Kelp Mappers Guidebook).",
+        "On KelpExplorer you will find kelp data for British Columbia from various remote sensing data sources, including: Drone surveys, Fixed-wing aircraft surveys, and Earth observation satellite imagery. Each of these mapping technologies has tradeoffs when it comes to kelp mapping.",
       imagePlaceholder: "Different mapping technologies comparison",
       hasTable: true,
+      learnMoreLink: {
+        text: "Learn more in the Kelp Mappers Guidebook",
+        url: "https://hakai.org/kelp-mapping-guidebook/",
+      },
       tableData: [
         {
           dataSource: "Satellite",
@@ -91,6 +97,14 @@ const AboutPage = () => {
             "Data collection at specific times (low tide, peak biomass). Limited time series data available.",
         },
       ],
+    },
+    {
+      id: "hexagons-on-map",
+      title: "How and why do we use the hexagons on the map?",
+      content:
+        "When we use remote sensing to map kelp, we identify kelp by evaluating the pixel values measured by the sensor. See for example the Landsat-derived kelp (30m resolution) in the left picture, overlaid on a drone image. We break up the kelp into hexagons to allow us to look at trends in kelp over large areas through time. This way we can focus on trends rather than small changes in detections that can be influenced by tides, clouds, or other local factors. The hexagons also give us a standard area that we can use to examine trends.",
+      imagePlaceholder: "Hexagon mapping explanation",
+      imageSrc: "images/Landsat_Hex_Pixels_green_compare.jpg",
     },
   ];
 
@@ -201,11 +215,39 @@ const AboutPage = () => {
                       fontSize: "1.125rem",
                       color: "#475569",
                       lineHeight: 1.8,
-                      mb: section.hasTable ? 3 : 0,
+                      mb: section.learnMoreLink ? 1.5 : section.hasTable ? 3 : 0,
                     }}
                   >
                     {section.content}
                   </Typography>
+
+                  {section.learnMoreLink && (
+                    <Typography
+                      variant="body1"
+                      sx={{
+                        fontSize: "1.125rem",
+                        color: "#475569",
+                        lineHeight: 1.8,
+                        mb: section.hasTable ? 3 : 0,
+                      }}
+                    >
+                      <Link
+                        href={section.learnMoreLink.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        sx={{
+                          color: "#0f766e",
+                          textDecoration: "none",
+                          fontWeight: 600,
+                          "&:hover": {
+                            textDecoration: "underline",
+                          },
+                        }}
+                      >
+                        {section.learnMoreLink.text}
+                      </Link>
+                    </Typography>
+                  )}
 
                   {section.hasTable && (
                     <TableContainer component={Paper} elevation={2}>
@@ -332,7 +374,7 @@ const AboutPage = () => {
                       justifyContent: "center",
                     }}
                   >
-                    {section.id === "what-are-kelp-forests" ? (
+                    {section.imageSrc ? (
                       <Box
                         sx={{
                           borderRadius: 2,
@@ -342,39 +384,15 @@ const AboutPage = () => {
                         }}
                       >
                         <img
-                          src={`${import.meta.env.BASE_URL}images/kelpBoat.JPG`}
-                          alt="Kelp forest underwater scene"
+                          src={`${import.meta.env.BASE_URL}${section.imageSrc}`}
+                          alt={section.imagePlaceholder}
                           style={{
                             width: "100%",
                             height: "100%",
                             objectFit: "cover",
                             borderRadius: "8px",
-                            transform: "scale(2.3)", // zoom in by 30%
+                            transform: section.id === "what-are-kelp-forests" ? "scale(2.3)" : "scale(1.0)",
                             objectPosition: "center",
-                          }}
-                        />
-                      </Box>
-                    ) : section.id === "why-map-kelp-forests" ? (
-                      <Box
-                        sx={{
-                          borderRadius: 2,
-                          overflow: "hidden",
-                          width: "100%",
-                          height: 300,
-                        }}
-                      >
-                        <img
-                          src={`${
-                            import.meta.env.BASE_URL
-                          }images/KelpExplorer_Triquetta_Labels.jpg`}
-                          alt="Different mapping technologies comparison"
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            borderRadius: "8px",
-                            transform: "scale(1.0)", // zoom in by 30%
-                            objectPosition: "center", // adjust crop (e.g. "top", "bottom", "left", "right")
                           }}
                         />
                       </Box>

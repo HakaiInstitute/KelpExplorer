@@ -29,7 +29,7 @@ function HomePage() {
       {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-content">
-          <h1 className="hero-title">Mapping BC's Kelp Forests</h1>
+          <h1 className="hero-title">Mapping Kelp Forests in BC</h1>
           <p className="hero-description">
             KelpExplorer is an interactive tool that makes kelp forest science
             accessible to everyone. Explore where kelp forests grow along
@@ -48,10 +48,9 @@ function HomePage() {
             <div className="map-preview-content">
               <h2 className="map-preview-title">Explore Our Interactive Map</h2>
               <p className="map-preview-description">
-                Discover kelp forest data for the Central Coast of British
-                Columbia from satellites, aircraft, and drones. See where kelp
-                has been mapped, track changes across time, and explore patterns
-                at multiple scales.
+                Discover kelp forest data derived from satellites, aircraft, and
+                drones. See where kelp has been mapped, track changes across
+                time, and explore patterns at multiple scales.
               </p>
               <div className="map-cta">
                 <span className="cta-text">View the Map</span>
