@@ -3,6 +3,7 @@ import Map from "../components/Map";
 import LeftSidebar from "../components/LeftSidebar";
 import BottomBar from "../components/BottomBar";
 import TimeSlider from "../components/TimeSlider";
+import TimeRangeIndicator from "../components/TimeRangeIndicator";
 import Navigation from "../components/Navigation";
 import { Link } from "react-router-dom";
 
@@ -18,7 +19,7 @@ function MapPage() {
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', 'aco', or 'region'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [acoKelpData, setACOKelpData] = useState(null);
-  const [selectedYear, setSelectedYear] = useState(2024); // Default to most recent year
+  const [selectedYear, setSelectedYear] = useState(2023); // Default year within all data ranges
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const [selectedDataSource, setSelectedDataSource] = useState("satellite"); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
@@ -27,10 +28,12 @@ function MapPage() {
   const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
   const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
+  const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
   const aggregationHandlerRef = useRef(null);
+  const extentVisibilityHandlerRef = useRef(null);
 
   // Calculate appropriate stats based on selected data source and aggregation
   const getAdjustedStats = () => {
@@ -80,6 +83,11 @@ function MapPage() {
         setSelectedACOPolygon={setSelectedACOPolygon}
         setSelectedRegion={setSelectedRegion}
         setShowSidebar={setShowSidebar}
+        onExtentVisibilityChange={(visible, dataSource) => {
+          if (extentVisibilityHandlerRef.current) {
+            extentVisibilityHandlerRef.current(visible, dataSource);
+          }
+        }}
       />
 
       {/* BottomBar for time series plot */}
@@ -95,7 +103,20 @@ function MapPage() {
         setShowSidebar={setShowSidebar}
         mapRef={mapRef}
         selectedYear={selectedYear}
+        overallMaxKelp={overallMaxKelp}
+        droneMaxKelp={droneMaxKelp}
+        acoMaxKelp={acoMaxKelp}
+        regionMaxKelp={regionMaxKelp}
+        sentinelMaxKelp={sentinelMaxKelp}
       />
+
+      {/* Time Range Indicator - hidden when charts are open */}
+      {mapLoaded && (
+        <TimeRangeIndicator
+          selectedDataSource={selectedDataSource}
+          showSidebar={showSidebar}
+        />
+      )}
 
       {/* Time Slider */}
       {mapLoaded && (
@@ -106,6 +127,7 @@ function MapPage() {
           setSelectedYear={setSelectedYear}
           overallMaxKelp={overallMaxKelp}
           selectedDataSource={selectedDataSource}
+          onPlayingChange={setIsTimeSliderPlaying}
         />
       )}
 
@@ -128,12 +150,14 @@ function MapPage() {
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChange={layerVisibilityHandlerRef}
         onAggregationChange={aggregationHandlerRef}
+        onExtentVisibilityChange={extentVisibilityHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
         setRegionMaxKelp={setRegionMaxKelp}
         setSentinelMaxKelp={setSentinelMaxKelp}
         setCurrentZoom={setCurrentZoom}
         setSelectedAggregation={setSelectedAggregation}
+        isTimeSliderPlaying={isTimeSliderPlaying}
       />
 
       {/* Error display */}

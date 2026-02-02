@@ -11,7 +11,7 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
 
   // Filter data for the selected region
   const regionData = acoKelpData.filter(
-    (d) => d.Regn_name === selectedACOPolygon.regionName
+    (d) => d.Regn_name === selectedACOPolygon.regionName,
   );
 
   if (regionData.length === 0) {
@@ -27,7 +27,7 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
   const latestYearData = regionData.filter((d) => d.year === latestYear);
   const totalLatestArea = latestYearData.reduce(
     (sum, d) => sum + d.avg_area,
-    0
+    0,
   );
 
   // Calculate species breakdown for latest year
@@ -56,7 +56,7 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
   const slope =
     yearIndices.reduce(
       (sum, x, i) => sum + (x - meanX) * (yearlyTotals[i] - meanY),
-      0
+      0,
     ) / yearIndices.reduce((sum, x) => sum + Math.pow(x - meanX, 2), 0);
 
   const trend =
@@ -65,8 +65,8 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
     trend === "increasing"
       ? "success"
       : trend === "decreasing"
-      ? "error"
-      : "info";
+        ? "error"
+        : "info";
 
   return (
     <Box sx={{ p: 2 }}>
@@ -125,19 +125,19 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
             </Typography>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
               <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2">Macrocystis:</Typography>
+                <Typography variant="body2" sx={{ fontStyle: "italic" }}>Macrocystis pyrifera:</Typography>
                 <Typography variant="body2" fontWeight="medium">
                   {((speciesBreakdown.Macro / totalLatestArea) * 100).toFixed(
-                    1
+                    1,
                   )}
                   %
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2">Nereocystis:</Typography>
+                <Typography variant="body2" sx={{ fontStyle: "italic" }}>Nereocystis luetkeana:</Typography>
                 <Typography variant="body2" fontWeight="medium">
                   {((speciesBreakdown.Nereo / totalLatestArea) * 100).toFixed(
-                    1
+                    1,
                   )}
                   %
                 </Typography>
@@ -146,7 +146,7 @@ const ACOStats = ({ selectedACOPolygon, acoKelpData }) => {
                 <Typography variant="body2">Mixed:</Typography>
                 <Typography variant="body2" fontWeight="medium">
                   {((speciesBreakdown.Mixed / totalLatestArea) * 100).toFixed(
-                    1
+                    1,
                   )}
                   %
                 </Typography>

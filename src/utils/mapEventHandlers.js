@@ -1,5 +1,5 @@
 import mapboxgl from "mapbox-gl";
-import { getPixelToM2 } from "./colorScale";
+import { getPixelToM2, getSpeciesDisplayName } from "./colorScale";
 
 /**
  * Layer priority for interaction handling
@@ -25,12 +25,12 @@ export const createKelpPopupHTML = (config) => {
 
   const style = layerStyles[layerType] || layerStyles.satellite;
 
-  // If no data exists for this year, show "Not surveyed" message
+  // If no data exists for this year, show "Insufficient data" message
   if (!hasData) {
     return `
       <div style="padding: 10px; background: ${style.bg};">
         <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-        <div style="font-size: 14px; color: #666;">Not surveyed in ${currentYear}</div>
+        <div style="font-size: 14px; color: #666;">Insufficient data in ${currentYear}</div>
       </div>
     `;
   }
@@ -97,7 +97,7 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
       totalKelp += properties[key];
       if (properties[key] > 0) {
         species.push(
-          `${speciesName}: ${Math.round(properties[key]).toLocaleString()} m²`
+          `<i>${getSpeciesDisplayName(speciesName)}</i>: ${Math.round(properties[key]).toLocaleString()} m²`
         );
       }
     }
@@ -152,6 +152,7 @@ export const createLayerEventHandlers = (config) => {
     selectionState,
     callbacks,
     layerConfigs = [],
+    isTimeSliderPlayingRef, // Add ref to check if time slider is playing
   } = config;
 
   // Track internal state
@@ -196,25 +197,27 @@ export const createLayerEventHandlers = (config) => {
         );
       }
 
-      // Show popup
-      const properties = feature.properties;
-      const currentYear = selectedYearRef.current;
-      const { totalKelp, species, hasData } = calculateKelpData(
-        layerType,
-        properties,
-        currentYear
-      );
+      // Show popup only if time slider is not playing
+      if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
+        const properties = feature.properties;
+        const currentYear = selectedYearRef.current;
+        const { totalKelp, species, hasData } = calculateKelpData(
+          layerType,
+          properties,
+          currentYear
+        );
 
-      const html = createKelpPopupHTML({
-        layerType,
-        properties,
-        currentYear,
-        totalKelp,
-        species,
-        hasData,
-      });
+        const html = createKelpPopupHTML({
+          layerType,
+          properties,
+          currentYear,
+          totalKelp,
+          species,
+          hasData,
+        });
 
-      popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+      }
     }
 
     return { hoverId: currentHoverId };

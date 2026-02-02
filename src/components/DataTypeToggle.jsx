@@ -1,7 +1,6 @@
 /* eslint-disable react/prop-types */
-import { Box, Button, Typography, Paper, Tooltip } from "@mui/material";
+import { Box, Button, Typography, Tooltip } from "@mui/material";
 import { useState, useImperativeHandle, forwardRef } from "react";
-import { TbPlaneInflight, TbDrone, TbSatellite } from "react-icons/tb";
 
 const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   const [selectedLayer, setSelectedLayer] = useState("satellite");
@@ -21,7 +20,6 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         satellite: newLayer === "satellite",
         drone: newLayer === "drone",
         aco: newLayer === "aco",
-        sentinel: newLayer === "sentinel",
       };
 
       // Send the complete state in one call
@@ -34,25 +32,16 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
       key: "satellite",
       label: "Landsat",
       tooltip: "Satellite imagery",
-      icon: <TbSatellite />,
-    },
-    {
-      key: "sentinel",
-      label: "Sentinel",
-      tooltip: "Sentinel satellite imagery",
-      icon: <TbSatellite />,
     },
     {
       key: "aco",
-      label: "ACO",
+      label: "Aircraft",
       tooltip: "Aircraft imagery",
-      icon: <TbPlaneInflight />,
     },
     {
       key: "drone",
       label: "Drone",
       tooltip: "Drone imagery",
-      icon: <TbDrone />,
     },
   ];
 
@@ -68,11 +57,12 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
       <Box
         sx={{
           backgroundColor: "rgba(0, 0, 0, 0.05)",
-          padding: "8px 16px",
+          padding: "4px 12px",
           marginBottom: "12px",
-          marginLeft: 0,
-          marginRight: 0,
-          height: "42px",
+          marginLeft: "-4px",
+          marginRight: "-4px",
+          marginTop: "-8px",
+          height: "32px",
           display: "flex",
           alignItems: "center",
           borderRadius: 0,
@@ -87,72 +77,54 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
             letterSpacing: "0.02em",
           }}
         >
-          Scale
+          Data Source
         </Typography>
       </Box>
 
-      {/* Button Group - Horizontal Layout */}
+      {/* Segmented Control - Pill Style */}
       <Box
         sx={{
           display: "flex",
           flexDirection: "row",
-          gap: 0.5,
+          backgroundColor: "rgba(0, 0, 0, 0.06)",
+          borderRadius: "22px",
+          padding: "4px",
+          marginBottom: "0px",
         }}
       >
         {dataSourceOptions.map((option) => (
-          <Tooltip
-            key={option.key}
-            title={
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                {option.tooltip} {option.icon}
-              </Box>
-            }
-            arrow
-          >
+          <Tooltip key={option.key} title={option.tooltip} arrow>
             <Button
               onClick={() => handleLayerChange(option.key)}
-              variant={selectedLayer === option.key ? "contained" : "outlined"}
               sx={{
                 flex: 1,
                 py: 0.75,
-                px: 1,
+                px: 1.5,
                 fontWeight: selectedLayer === option.key ? 600 : 400,
                 fontSize: "0.8125rem",
                 letterSpacing: "0.01em",
                 textTransform: "none",
                 backgroundColor:
-                  selectedLayer === option.key ? "primary.main" : "transparent",
-                color: selectedLayer === option.key ? "white" : "text.primary",
-                border:
+                  selectedLayer === option.key ? "white" : "transparent",
+                color:
                   selectedLayer === option.key
-                    ? "1px solid transparent"
-                    : "1px solid rgba(0, 0, 0, 0.15)",
-                borderRadius: 1,
+                    ? "primary.main"
+                    : "text.secondary",
+                border: "none",
+                borderRadius: "18px",
                 minHeight: 32,
                 minWidth: 0,
                 justifyContent: "center",
                 boxShadow:
                   selectedLayer === option.key
-                    ? "0 2px 8px rgba(25, 118, 210, 0.25)"
+                    ? "0 1px 3px rgba(0, 0, 0, 0.12)"
                     : "none",
                 transition: "all 0.2s ease-in-out",
                 "&:hover": {
                   backgroundColor:
                     selectedLayer === option.key
-                      ? "primary.dark"
-                      : "rgba(25, 118, 210, 0.04)",
-                  borderColor:
-                    selectedLayer === option.key
-                      ? "transparent"
-                      : "primary.main",
-                  transform: "translateY(-1px)",
-                  boxShadow:
-                    selectedLayer === option.key
-                      ? "0 3px 12px rgba(25, 118, 210, 0.3)"
-                      : "0 2px 6px rgba(0, 0, 0, 0.08)",
-                },
-                "&:active": {
-                  transform: "translateY(0px)",
+                      ? "white"
+                      : "rgba(255, 255, 255, 0.5)",
                 },
               }}
             >

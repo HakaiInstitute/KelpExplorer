@@ -14,6 +14,8 @@ export const useKelpData = () => {
   const [sentinelData, setSentinelData] = useState(null);
   const [parsedDroneData, setParsedDroneData] = useState([]);
   const [parsedACOData, setParsedACOData] = useState([]);
+  const [droneMaxKelp, setDroneMaxKelp] = useState(0);
+  const [acoMaxKelp, setAcoMaxKelp] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -23,26 +25,31 @@ export const useKelpData = () => {
         setLoading(true);
 
         // Load all five datasets in parallel
-        const [kelpResponse, droneResponse, acoResponse, dfoResponse, sentinelResponse] =
-          await Promise.all([
-            fetch(
-              `${
-                import.meta.env.BASE_URL
-              }Landsat_kelp_extent_HexagonsV5_NC_CC.geojson`
-            ),
-            fetch(
-              `${
-                import.meta.env.BASE_URL
-              }Drone_kelp_hex_summary20251112-134934.geojson`
-            ),
-            fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
-            fetch(
-              `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`
-            ),
-            fetch(
-              `${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1.json`
-            ),
-          ]);
+        const [
+          kelpResponse,
+          droneResponse,
+          acoResponse,
+          dfoResponse,
+          sentinelResponse,
+        ] = await Promise.all([
+          fetch(
+            `${
+              import.meta.env.BASE_URL
+            }Landsat_kelp_extent_HexagonsV6_NC_CC_Scaled.json`,
+          ),
+          fetch(
+            `${
+              import.meta.env.BASE_URL
+            }Drone_kelp_hex_summary20251112-134934.geojson`,
+          ),
+          fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
+          fetch(
+            `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`,
+          ),
+          fetch(
+            `${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1_m2Scaled.geojson`,
+          ),
+        ]);
 
         if (
           !kelpResponse.ok ||
@@ -54,13 +61,14 @@ export const useKelpData = () => {
           throw new Error("Failed to fetch one or more data files");
         }
 
-        const [kelpJson, droneJson, acoJson, dfoJson, sentinelJson] = await Promise.all([
-          kelpResponse.json(),
-          droneResponse.json(),
-          acoResponse.json(),
-          dfoResponse.json(),
-          sentinelResponse.json(),
-        ]);
+        const [kelpJson, droneJson, acoJson, dfoJson, sentinelJson] =
+          await Promise.all([
+            kelpResponse.json(),
+            droneResponse.json(),
+            acoResponse.json(),
+            dfoResponse.json(),
+            sentinelResponse.json(),
+          ]);
 
         // Process kelp data - ensure features have IDs
         if (kelpJson.features) {
@@ -72,7 +80,10 @@ export const useKelpData = () => {
         }
 
         // Process drone data - extract yearly kelp data for sidebar
+        // Also calculate max kelp value across all features and years
+        // Include 0 values when property exists to distinguish "surveyed, no kelp" from "not surveyed"
         const droneDataByYearSite = [];
+        let calculatedDroneMax = 0;
         droneJson.features.forEach((feature) => {
           const props = feature.properties;
           const siteName = props.siteName || props.siteName_1;
@@ -83,38 +94,55 @@ export const useKelpData = () => {
               const nereoKey = `nKelp_Sum_${year}_Nereo`;
               const mixedKey = `nKelp_Sum_${year}_Mixed`;
 
-              if (props[macroKey] !== undefined && props[macroKey] > 0) {
+              // Calculate total for this year to track max
+              let yearTotal = 0;
+              const macroExists = props[macroKey] !== undefined && props[macroKey] !== null;
+              const nereoExists = props[nereoKey] !== undefined && props[nereoKey] !== null;
+              const mixedExists = props[mixedKey] !== undefined && props[mixedKey] !== null;
+
+              // Include entry if property exists (even if 0) - this means the area was surveyed
+              if (macroExists) {
                 droneDataByYearSite.push({
                   year: year,
                   siteName: siteName,
                   species: "Macro",
                   avg_area: props[macroKey],
                 });
+                yearTotal += props[macroKey];
               }
 
-              if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
+              if (nereoExists) {
                 droneDataByYearSite.push({
                   year: year,
                   siteName: siteName,
                   species: "Nereo",
                   avg_area: props[nereoKey],
                 });
+                yearTotal += props[nereoKey];
               }
 
-              if (props[mixedKey] !== undefined && props[mixedKey] > 0) {
+              if (mixedExists) {
                 droneDataByYearSite.push({
                   year: year,
                   siteName: siteName,
                   species: "Mixed",
                   avg_area: props[mixedKey],
                 });
+                yearTotal += props[mixedKey];
+              }
+
+              if (yearTotal > calculatedDroneMax) {
+                calculatedDroneMax = yearTotal;
               }
             }
           }
         });
 
         // Process ACO data - extract yearly kelp data for sidebar
+        // Also calculate max kelp value across all features and years
+        // Include 0 values when property exists to distinguish "surveyed, no kelp" from "not surveyed"
         const acoDataByGrid = [];
+        let calculatedAcoMax = 0;
         acoJson.features.forEach((feature) => {
           const props = feature.properties;
           const gridId = props.GRID_ID || "Unknown Grid";
@@ -123,7 +151,13 @@ export const useKelpData = () => {
             const macroKey = `nKelp_Sum_${year}_Macro`;
             const nereoKey = `nKelp_Sum_${year}_Nereo`;
 
-            if (props[macroKey] !== undefined && props[macroKey] > 0) {
+            // Calculate total for this year to track max
+            let yearTotal = 0;
+            const macroExists = props[macroKey] !== undefined && props[macroKey] !== null;
+            const nereoExists = props[nereoKey] !== undefined && props[nereoKey] !== null;
+
+            // Include entry if property exists (even if 0) - this means the area was surveyed
+            if (macroExists) {
               acoDataByGrid.push({
                 year: year,
                 Regn_name: gridId,
@@ -131,9 +165,10 @@ export const useKelpData = () => {
                 avg_area: props[macroKey],
                 low_data_flag: "",
               });
+              yearTotal += props[macroKey];
             }
 
-            if (props[nereoKey] !== undefined && props[nereoKey] > 0) {
+            if (nereoExists) {
               acoDataByGrid.push({
                 year: year,
                 Regn_name: gridId,
@@ -141,6 +176,11 @@ export const useKelpData = () => {
                 avg_area: props[nereoKey],
                 low_data_flag: "",
               });
+              yearTotal += props[nereoKey];
+            }
+
+            if (yearTotal > calculatedAcoMax) {
+              calculatedAcoMax = yearTotal;
             }
           }
         });
@@ -170,6 +210,8 @@ export const useKelpData = () => {
         setSentinelData(sentinelJson);
         setParsedDroneData(droneDataByYearSite);
         setParsedACOData(acoDataByGrid);
+        setDroneMaxKelp(calculatedDroneMax);
+        setAcoMaxKelp(calculatedAcoMax);
         setLoading(false);
       } catch (err) {
         console.error("Error loading kelp data:", err);
@@ -189,6 +231,8 @@ export const useKelpData = () => {
     sentinelData,
     parsedDroneData,
     parsedACOData,
+    droneMaxKelp,
+    acoMaxKelp,
     loading,
     error,
   };

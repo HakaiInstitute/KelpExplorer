@@ -1,12 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  Box,
-  Slider,
-  Typography,
-  IconButton,
-  Paper,
-  Tooltip,
-} from "@mui/material";
+import { Box, Slider, IconButton, Paper, Tooltip } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
@@ -20,35 +13,35 @@ const TimeSlider = ({
   setSelectedYear,
   overallMaxKelp,
   selectedDataSource, // Add this prop
+  onPlayingChange, // Add this prop to notify parent when playing state changes
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
 
-  // Define year ranges for each data source
+  // Notify parent when playing state changes
+  useEffect(() => {
+    if (onPlayingChange) {
+      onPlayingChange(isPlaying);
+    }
+  }, [isPlaying, onPlayingChange]);
+
+  // Dynamic year range based on selected data source
   const getYearRange = () => {
     switch (selectedDataSource) {
-      case "drone":
-        return { minYear: 2015, maxYear: 2025 }; // Drone data starts from 2015
-      case "aco":
-        return { minYear: 2020, maxYear: 2024 }; // ACO data starts from 2020
-      case "sentinel":
-        return { minYear: 2020, maxYear: 2024 }; // Sentinel data 2020-2024
-      case "satellite":
+      case 'drone':
+        return { minYear: 2015, maxYear: 2025 };
+      case 'aco':
+        return { minYear: 2020, maxYear: 2024 };
+      case 'sentinel':
+        return { minYear: 2020, maxYear: 2024 };
+      case 'satellite':
+      case 'region':
       default:
-        return { minYear: 1985, maxYear: 2023 }; // Satellite has full range
+        return { minYear: 1985, maxYear: 2023 };
     }
   };
 
   const { minYear, maxYear } = getYearRange();
-
-  // Adjust selected year when data source changes
-  useEffect(() => {
-    if (selectedYear < minYear) {
-      setSelectedYear(minYear);
-    } else if (selectedYear > maxYear) {
-      setSelectedYear(maxYear);
-    }
-  }, [selectedDataSource, minYear, maxYear]); // Remove selectedYear from dependencies to prevent infinite loop
 
   // Extract years that have drone data
   useEffect(() => {
@@ -89,7 +82,7 @@ const TimeSlider = ({
           const droneData = source._data;
 
           // Calculate total kelp for each feature for the selected year
-          let droneMaxKelpPixels = 0;
+          let droneMaxKelp = 0;
           droneData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
@@ -113,33 +106,27 @@ const TimeSlider = ({
               hasData = true;
             }
 
-            // Convert to pixels for color scale and store
+            // Store total in m² (drone data is already in m²)
             // If no data exists, set to null; otherwise use total (even if 0)
-            const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
-            props[`totalKelp_${selectedYear}`] = totalKelpPixels;
+            props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
 
-            if (
-              totalKelpPixels !== null &&
-              totalKelpPixels > droneMaxKelpPixels
-            ) {
-              droneMaxKelpPixels = totalKelpPixels;
+            if (hasData && totalKelpM2 > droneMaxKelp) {
+              droneMaxKelp = totalKelpM2;
             }
           });
 
           // Update the source with modified data
           source.setData(droneData);
 
-          // Create new color scale for drone data using pixel counts
-          if (droneMaxKelpPixels > 0) {
-            const droneColorSteps = createColorSteps(
-              droneMaxKelpPixels,
-              "drone"
-            );
+          // Create new color scale for drone data (values in m²)
+          if (droneMaxKelp > 0) {
+            const droneColorSteps = createColorSteps(droneMaxKelp, "drone");
 
             // Update the drone layer color based on the selected year's total
+            // Use coalesce to handle null values (features without data for this year)
             map.setPaintProperty("drone-hexagons-fill", "fill-color", [
               "step",
-              ["get", `totalKelp_${selectedYear}`],
+              ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
               ...droneColorSteps,
             ]);
           }
@@ -154,7 +141,7 @@ const TimeSlider = ({
           const acoData = acoSource._data;
 
           // Calculate total kelp for each feature for the selected year
-          let acoMaxKelpPixels = 0;
+          let acoMaxKelp = 0;
           acoData.features.forEach((feature) => {
             const props = feature.properties;
             let totalKelpM2 = 0;
@@ -173,30 +160,27 @@ const TimeSlider = ({
               hasData = true;
             }
 
-            // Convert to pixels for color scale and store
+            // Store total in m² (ACO data is already in m²)
             // If no data exists, set to null; otherwise use total (even if 0)
-            const totalKelpPixels = hasData ? totalKelpM2 / 900 : null;
-            props[`totalKelp_${selectedYear}`] = totalKelpPixels;
+            props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
 
-            if (
-              totalKelpPixels !== null &&
-              totalKelpPixels > acoMaxKelpPixels
-            ) {
-              acoMaxKelpPixels = totalKelpPixels;
+            if (hasData && totalKelpM2 > acoMaxKelp) {
+              acoMaxKelp = totalKelpM2;
             }
           });
 
           // Update the source with modified data
           acoSource.setData(acoData);
 
-          // Create new color scale for ACO data using pixel counts
-          if (acoMaxKelpPixels > 0) {
-            const acoColorSteps = createColorSteps(acoMaxKelpPixels, "aco");
+          // Create new color scale for ACO data (values in m²)
+          if (acoMaxKelp > 0) {
+            const acoColorSteps = createColorSteps(acoMaxKelp, "aco");
 
             // Update the ACO layer color based on the selected year's total
+            // Use coalesce to handle null values (features without data for this year)
             map.setPaintProperty("aco-hexagons-fill", "fill-color", [
               "step",
-              ["get", `totalKelp_${selectedYear}`],
+              ["coalesce", ["get", `totalKelp_${selectedYear}`], -1],
               ...acoColorSteps,
             ]);
           }
@@ -207,6 +191,14 @@ const TimeSlider = ({
     // Update map layers
     updateMapLayers();
   }, [selectedYear, mapRef, droneKelpData, overallMaxKelp, selectedDataSource]);
+
+  // Constrain selected year when data source changes
+  useEffect(() => {
+    if (selectedYear < minYear || selectedYear > maxYear) {
+      // Smoothly transition to a valid year
+      setSelectedYear(Math.max(minYear, Math.min(maxYear, selectedYear)));
+    }
+  }, [selectedDataSource, minYear, maxYear, selectedYear, setSelectedYear]);
 
   // Auto-play functionality
   useEffect(() => {
@@ -246,40 +238,41 @@ const TimeSlider = ({
     setIsPlaying(false);
   };
 
-  // Custom marks for the slider - dynamically adjust based on data source
+  // Dynamic marks based on selected data source
   const getMarks = () => {
-    if (selectedDataSource === "aco" || selectedDataSource === "sentinel") {
-      // ACO and Sentinel both have 5 years of data (2020-2024)
-      return [
-        { value: 2020, label: "2020" },
-        { value: 2021, label: "2021" },
-        { value: 2022, label: "2022" },
-        { value: 2023, label: "2023" },
-        { value: 2024, label: "2024" },
-      ];
-    } else if (selectedDataSource === "drone") {
-      // Drone data from 2015-2025
-      return [
-        { value: 2015, label: "2015" },
-        { value: 2017, label: "2017" },
-        { value: 2019, label: "2019" },
-        { value: 2021, label: "2021" },
-        { value: 2023, label: "2023" },
-        { value: 2025, label: "2025" },
-      ];
-    } else {
-      // Satellite has full range
-      return [
-        { value: 1985, label: "1985" },
-        { value: 1990, label: "1990" },
-        { value: 1995, label: "1995" },
-        { value: 2000, label: "2000" },
-        { value: 2005, label: "2005" },
-        { value: 2010, label: "2010" },
-        { value: 2015, label: "2015" },
-        { value: 2020, label: "2020" },
-        { value: 2023, label: "2023" },
-      ];
+    switch (selectedDataSource) {
+      case 'drone':
+        return [
+          { value: 2015, label: "2015" },
+          { value: 2017, label: "2017" },
+          { value: 2019, label: "2019" },
+          { value: 2021, label: "2021" },
+          { value: 2023, label: "2023" },
+          { value: 2025, label: "2025" },
+        ];
+      case 'aco':
+      case 'sentinel':
+        return [
+          { value: 2020, label: "2020" },
+          { value: 2021, label: "2021" },
+          { value: 2022, label: "2022" },
+          { value: 2023, label: "2023" },
+          { value: 2024, label: "2024" },
+        ];
+      case 'satellite':
+      case 'region':
+      default:
+        return [
+          { value: 1985, label: "1985" },
+          { value: 1990, label: "1990" },
+          { value: 1995, label: "1995" },
+          { value: 2000, label: "2000" },
+          { value: 2005, label: "2005" },
+          { value: 2010, label: "2010" },
+          { value: 2015, label: "2015" },
+          { value: 2020, label: "2020" },
+          { value: 2023, label: "2023" },
+        ];
     }
   };
 
@@ -305,22 +298,6 @@ const TimeSlider = ({
         zIndex: 1000,
       }}
     >
-      {/* Data source indicator - inside the container */}
-      <Box sx={{ textAlign: "center", mb: 1.0 }}>
-        {/* <Typography
-          variant="caption"
-          sx={{
-            fontSize: "0.75rem",
-            color: "text.secondary",
-            fontStyle: "italic",
-          }}
-        >
-          {selectedDataSource === "drone" && "Drone data: 2015-2025"}
-          {selectedDataSource === "aco" && "Aircraft data: 2020-2024"}
-          {selectedDataSource === "satellite" && "Satellite data: 1985-2023"}
-        </Typography> */}
-      </Box>
-
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         {/* Play controls and Year display stacked vertically */}
         <Box
@@ -364,6 +341,7 @@ const TimeSlider = ({
               const paddingPercent = (100 / (2 * (n + 0.2)));
               return `calc(16px + ${paddingPercent}%)`;
             })(),
+            transition: 'padding-left 0.3s ease-in-out, padding-right 0.3s ease-in-out',
           }}
         >
           <Slider
@@ -377,6 +355,7 @@ const TimeSlider = ({
             marks={marks}
             valueLabelDisplay="auto"
             sx={{
+              transition: 'all 0.3s ease-in-out',
               "& .MuiSlider-track": {
                 display: "none", // Hide the filled track
               },
@@ -393,6 +372,7 @@ const TimeSlider = ({
               "& .MuiSlider-markLabel": {
                 fontSize: "0.7rem",
                 color: "text.secondary", // Consistent color for all labels
+                transition: 'opacity 0.3s ease-in-out',
                 "&.MuiSlider-markLabelActive": {
                   color: "text.secondary", // Keep same color when active
                 },

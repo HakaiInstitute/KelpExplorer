@@ -1,4 +1,14 @@
-import { Box, Paper, Stack, Typography } from "@mui/material";
+import { useState } from "react";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DataTypeToggle from "./DataTypeToggle";
 import DataAggregationToggle from "./DataAggregationToggle";
 import Legend from "./Legend";
@@ -21,18 +31,20 @@ const LeftSidebar = ({
   setSelectedACOPolygon,
   setSelectedRegion,
   setShowSidebar,
+  onExtentVisibilityChange,
 }) => {
+  const [aboutExpanded, setAboutExpanded] = useState(false);
+
   return (
     <>
       <Paper
         elevation={3}
         sx={{
           position: "absolute",
-          top: 70,
+          top: 50,
           left: 10,
           zIndex: 1000,
           width: 260,
-          maxHeight: "calc(100vh - 140px)",
           borderRadius: 3,
           backgroundColor: "rgba(255, 255, 255, 0.95)",
           backdropFilter: "blur(8px)",
@@ -40,7 +52,7 @@ const LeftSidebar = ({
           flexDirection: "column",
         }}
       >
-        <Stack spacing={2} sx={{ p: 1 }}>
+        <Stack spacing={1.5} sx={{ px: 0.5, py: 1 }}>
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle
             ref={dataTypeToggleRef}
@@ -50,16 +62,12 @@ const LeftSidebar = ({
               }
 
               if (visibilityState.satellite) setSelectedDataSource("satellite");
-              else if (visibilityState.sentinel) setSelectedDataSource("sentinel");
               else if (visibilityState.drone) setSelectedDataSource("drone");
               else if (visibilityState.aco) setSelectedDataSource("aco");
 
               if (!visibilityState.satellite) {
                 setSelectedHexagon(null);
                 setSelectedRegion(null);
-              }
-              if (!visibilityState.sentinel) {
-                setSelectedHexagon(null);
               }
               if (!visibilityState.drone) {
                 setSelectedDronePolygon(null);
@@ -73,7 +81,7 @@ const LeftSidebar = ({
           />
 
           {/* Data Aggregation Toggle */}
-          <DataAggregationToggle
+          {/* <DataAggregationToggle
             selectedDataSource={selectedDataSource}
             onAggregationChange={(aggregationType) => {
               if (aggregationHandlerRef.current) {
@@ -86,7 +94,7 @@ const LeftSidebar = ({
               setSelectedRegion(null);
               setShowSidebar(false);
             }}
-          />
+          /> */}
 
           {/* Legend */}
           <Legend
@@ -95,10 +103,103 @@ const LeftSidebar = ({
             selectedAggregation={selectedAggregation}
             selectedYear={selectedYear}
             currentZoom={currentZoom}
+            onExtentVisibilityChange={onExtentVisibilityChange}
           />
 
+          {/* Data Source Description - Collapsible */}
+          <Accordion
+            expanded={aboutExpanded}
+            onChange={(_event, isExpanded) => setAboutExpanded(isExpanded)}
+            disableGutters
+            elevation={0}
+            sx={{
+              backgroundColor: "transparent",
+              "&:before": { display: "none" },
+              "& .MuiAccordionSummary-root": {
+                minHeight: 32,
+                px: 0.5,
+                py: 0,
+                cursor: "pointer",
+              },
+              "& .MuiAccordionSummary-content": {
+                margin: 0,
+              },
+              "& .MuiAccordionDetails-root": {
+                px: 0.5,
+                pt: 0,
+                pb: 0.5,
+              },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<ExpandMoreIcon sx={{ fontSize: "1rem" }} />}
+            >
+              <Typography
+                variant="body2"
+                sx={{
+                  fontSize: "0.75rem",
+                  fontWeight: 500,
+                  color: "text.secondary",
+                }}
+              >
+                About{" "}
+                {selectedDataSource === "satellite"
+                  ? "Landsat"
+                  : selectedDataSource === "drone"
+                    ? "Drone"
+                    : selectedDataSource === "aco"
+                      ? "Aircraft"
+                      : "this"}{" "}
+                data
+              </Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontSize: "0.75rem",
+                  color: "text.secondary",
+                  lineHeight: 1.4,
+                }}
+              >
+                {selectedDataSource === "satellite" && (
+                  <>
+                    Landsat kelp canopy data derived from 30 m resolution
+                    satellite imagery are summarized in 10 km² hexagons. These
+                    data inform long-term, regional trends in kelp forest canopy
+                    dynamics. Small, sparse and fringing kelp beds may not be
+                    detected with these data.
+                  </>
+                )}
+                {selectedDataSource === "aco" && (
+                  <>
+                    Aircraft kelp canopy extent data derived from 0.1 m
+                    resolution fixed-wing imagery are summarized within 1 km²
+                    hexagons. The data show species-level (Macrocystis sp. and
+                    Nereocystis sp.) kelp forest distribution between 2020-2024.
+                    <br />
+                    <em>Not all regions were surveyed each year.</em>
+                  </>
+                )}
+                {selectedDataSource === "drone" && (
+                  <>
+                    Drone kelp canopy extent data derived from &lt;0.05 m
+                    resolution imagery summarized at the site level. The data
+                    show annual species-level kelp forest distribution from
+                    2015-present.
+                    <br />
+                    <em>
+                      Annual surveys at monitoring sites started in different
+                      years.
+                    </em>
+                  </>
+                )}
+              </Typography>
+            </AccordionDetails>
+          </Accordion>
+
           {/* Search Bar */}
-          <SearchBar mapRef={mapRef} />
+          {/* <SearchBar mapRef={mapRef} /> */}
         </Stack>
       </Paper>
 
