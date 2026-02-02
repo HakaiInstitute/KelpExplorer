@@ -62,17 +62,12 @@ const LeftSidebar = ({
               }
 
               if (visibilityState.satellite) setSelectedDataSource("satellite");
-              else if (visibilityState.sentinel)
-                setSelectedDataSource("sentinel");
               else if (visibilityState.drone) setSelectedDataSource("drone");
               else if (visibilityState.aco) setSelectedDataSource("aco");
 
               if (!visibilityState.satellite) {
                 setSelectedHexagon(null);
                 setSelectedRegion(null);
-              }
-              if (!visibilityState.sentinel) {
-                setSelectedHexagon(null);
               }
               if (!visibilityState.drone) {
                 setSelectedDronePolygon(null);
@@ -150,13 +145,11 @@ const LeftSidebar = ({
                 About{" "}
                 {selectedDataSource === "satellite"
                   ? "Landsat"
-                  : selectedDataSource === "sentinel"
-                    ? "Sentinel"
-                    : selectedDataSource === "drone"
-                      ? "Drone"
-                      : selectedDataSource === "aco"
-                        ? "Aircraft"
-                        : "this"}{" "}
+                  : selectedDataSource === "drone"
+                    ? "Drone"
+                    : selectedDataSource === "aco"
+                      ? "Aircraft"
+                      : "this"}{" "}
                 data
               </Typography>
             </AccordionSummary>
@@ -176,15 +169,6 @@ const LeftSidebar = ({
                     data inform long-term, regional trends in kelp forest canopy
                     dynamics. Small, sparse and fringing kelp beds may not be
                     detected with these data.
-                  </>
-                )}
-                {selectedDataSource === "sentinel" && (
-                  <>
-                    Sentinel-2 kelp canopy extent data derived from 10 m
-                    resolution satellite imagery are summarized within 4 km²
-                    hexagons. These data inform recent trends (2015-onwards) in
-                    kelp forest canopy extent. Small, sparse and fringing kelp
-                    beds may not be detected with these data.
                   </>
                 )}
                 {selectedDataSource === "aco" && (

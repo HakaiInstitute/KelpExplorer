@@ -20,7 +20,6 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         satellite: newLayer === "satellite",
         drone: newLayer === "drone",
         aco: newLayer === "aco",
-        sentinel: newLayer === "sentinel",
       };
 
       // Send the complete state in one call
@@ -33,11 +32,6 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
       key: "satellite",
       label: "Landsat",
       tooltip: "Satellite imagery",
-    },
-    {
-      key: "sentinel",
-      label: "Sentinel",
-      tooltip: "Sentinel satellite imagery",
     },
     {
       key: "aco",
