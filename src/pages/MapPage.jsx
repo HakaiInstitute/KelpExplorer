@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Map from "../components/Map";
 import LeftSidebar from "../components/LeftSidebar";
 import BottomBar from "../components/BottomBar";
@@ -6,6 +6,7 @@ import TimeSlider from "../components/TimeSlider";
 import TimeRangeIndicator from "../components/TimeRangeIndicator";
 import Navigation from "../components/Navigation";
 import { Link } from "react-router-dom";
+import { analyzeAOI } from "../utils/aoiAnalysis";
 
 function MapPage() {
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -29,11 +30,31 @@ function MapPage() {
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
   const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
+  const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
+  const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
+  const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
+  const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
   const mapRef = useRef(null);
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
   const aggregationHandlerRef = useRef(null);
   const extentVisibilityHandlerRef = useRef(null);
+
+  // Run AOI analysis when aoiGeojson changes
+  useEffect(() => {
+    if (!aoiGeojson || !rawDataRef.current) {
+      setAoiAnalysis(null);
+      return;
+    }
+    setAoiLoading(true);
+    // Use setTimeout to avoid blocking the UI during spatial computation
+    const timer = setTimeout(() => {
+      const result = analyzeAOI(aoiGeojson, rawDataRef.current);
+      setAoiAnalysis(result);
+      setAoiLoading(false);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [aoiGeojson]);
 
   // Calculate appropriate stats based on selected data source and aggregation
   const getAdjustedStats = () => {
@@ -88,6 +109,8 @@ function MapPage() {
             extentVisibilityHandlerRef.current(visible, dataSource);
           }
         }}
+        aoiGeojson={aoiGeojson}
+        setAoiGeojson={setAoiGeojson}
       />
 
       {/* BottomBar for time series plot */}
@@ -108,6 +131,8 @@ function MapPage() {
         acoMaxKelp={acoMaxKelp}
         regionMaxKelp={regionMaxKelp}
         sentinelMaxKelp={sentinelMaxKelp}
+        aoiAnalysis={aoiAnalysis}
+        aoiLoading={aoiLoading}
       />
 
       {/* Time Range Indicator - hidden when charts are open */}
@@ -158,6 +183,19 @@ function MapPage() {
         setCurrentZoom={setCurrentZoom}
         setSelectedAggregation={setSelectedAggregation}
         isTimeSliderPlaying={isTimeSliderPlaying}
+        aoiGeojson={aoiGeojson}
+        onRawDataLoaded={(data) => {
+          rawDataRef.current = data;
+          // Re-trigger AOI analysis if AOI was uploaded before data loaded
+          if (aoiGeojson && !aoiAnalysis) {
+            setAoiLoading(true);
+            setTimeout(() => {
+              const result = analyzeAOI(aoiGeojson, data);
+              setAoiAnalysis(result);
+              setAoiLoading(false);
+            }, 0);
+          }
+        }}
       />
 
       {/* Error display */}

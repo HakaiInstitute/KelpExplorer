@@ -5,6 +5,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { createColorSteps, getPixelToM2 } from "../utils/colorScale";
 import { useKelpData } from "../hooks/useKelpData";
 import { createLayerEventHandlers } from "../utils/mapEventHandlers";
+import bbox from "@turf/bbox";
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -41,6 +42,8 @@ const Map = ({
   setCurrentZoom, // Add this prop
   setSelectedAggregation, // Add this prop
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
+  aoiGeojson = null, // Uploaded AOI polygon GeoJSON
+  onRawDataLoaded, // Callback to pass raw GeoJSON data to parent
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -106,6 +109,13 @@ const Map = ({
       setACOKelpData(parsedACOData);
     }
   }, [parsedACOData, setACOKelpData]);
+
+  // Pass raw GeoJSON data to parent for AOI analysis
+  useEffect(() => {
+    if (kelpData && sentinelData && droneData && acoData && onRawDataLoaded) {
+      onRawDataLoaded({ kelpData, sentinelData, droneData, acoData });
+    }
+  }, [kelpData, sentinelData, droneData, acoData, onRawDataLoaded]);
 
   // Handle data loading errors
   useEffect(() => {
@@ -1308,6 +1318,10 @@ const Map = ({
               "aco-hexagons-fill",
               "drone-hexagons-fill",
             ];
+            // Also check AOI layer if it exists
+            if (map.current.getLayer("aoi-polygon-fill")) {
+              layers.push("aoi-polygon-fill");
+            }
             const features = map.current.queryRenderedFeatures(e.point, {
               layers,
             });
@@ -2248,6 +2262,70 @@ const Map = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
+
+  // AOI polygon layer management
+  useEffect(() => {
+    if (!map.current || !map.current.isStyleLoaded()) return;
+
+    const AOI_SOURCE = "aoi-polygon";
+    const AOI_FILL = "aoi-polygon-fill";
+    const AOI_OUTLINE = "aoi-polygon-outline";
+
+    // Clean up existing AOI layers/source
+    if (map.current.getLayer(AOI_FILL)) map.current.removeLayer(AOI_FILL);
+    if (map.current.getLayer(AOI_OUTLINE)) map.current.removeLayer(AOI_OUTLINE);
+    if (map.current.getSource(AOI_SOURCE)) map.current.removeSource(AOI_SOURCE);
+
+    if (!aoiGeojson) return;
+
+    // Add source and layers
+    map.current.addSource(AOI_SOURCE, {
+      type: "geojson",
+      data: aoiGeojson,
+    });
+
+    map.current.addLayer({
+      id: AOI_FILL,
+      type: "fill",
+      source: AOI_SOURCE,
+      paint: {
+        "fill-color": "#3b82f6",
+        "fill-opacity": 0.1,
+      },
+    });
+
+    map.current.addLayer({
+      id: AOI_OUTLINE,
+      type: "line",
+      source: AOI_SOURCE,
+      paint: {
+        "line-color": "#3b82f6",
+        "line-width": 2,
+        "line-dasharray": [2, 2],
+      },
+    });
+
+    // Fly to AOI bounds
+    const aoiBbox = bbox(aoiGeojson);
+    map.current.fitBounds(
+      [[aoiBbox[0], aoiBbox[1]], [aoiBbox[2], aoiBbox[3]]],
+      { padding: 60, duration: 1500 }
+    );
+
+    // Click handler
+    map.current.on("click", AOI_FILL, () => {
+      setSidebarType("aoi");
+      setShowSidebar(true);
+    });
+
+    // Cursor handlers
+    map.current.on("mouseenter", AOI_FILL, () => {
+      map.current.getCanvas().style.cursor = "pointer";
+    });
+    map.current.on("mouseleave", AOI_FILL, () => {
+      map.current.getCanvas().style.cursor = "";
+    });
+  }, [aoiGeojson, setSidebarType, setShowSidebar]);
 
   return (
     <>

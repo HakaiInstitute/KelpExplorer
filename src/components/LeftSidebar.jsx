@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
   Box,
+  Button,
+  IconButton,
   Paper,
   Stack,
   Typography,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import CloseIcon from "@mui/icons-material/Close";
 import DataTypeToggle from "./DataTypeToggle";
 import DataAggregationToggle from "./DataAggregationToggle";
 import Legend from "./Legend";
@@ -32,8 +36,57 @@ const LeftSidebar = ({
   setSelectedRegion,
   setShowSidebar,
   onExtentVisibilityChange,
+  aoiGeojson,
+  setAoiGeojson,
 }) => {
   const [aboutExpanded, setAboutExpanded] = useState(false);
+  const [aoiError, setAoiError] = useState(null);
+  const [aoiFileName, setAoiFileName] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const handleAoiUpload = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    setAoiError(null);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const geojson = JSON.parse(e.target.result);
+
+        // Validate: must be a FeatureCollection or Feature with Polygon/MultiPolygon
+        let featureCollection;
+        if (geojson.type === "FeatureCollection" && geojson.features?.length > 0) {
+          featureCollection = geojson;
+        } else if (geojson.type === "Feature" && geojson.geometry) {
+          featureCollection = { type: "FeatureCollection", features: [geojson] };
+        } else {
+          setAoiError("File must contain a GeoJSON Polygon or FeatureCollection");
+          return;
+        }
+
+        const geomType = featureCollection.features[0]?.geometry?.type;
+        if (geomType !== "Polygon" && geomType !== "MultiPolygon") {
+          setAoiError("Geometry must be a Polygon or MultiPolygon");
+          return;
+        }
+
+        setAoiFileName(file.name);
+        setAoiGeojson(featureCollection);
+      } catch {
+        setAoiError("Invalid JSON file");
+      }
+    };
+    reader.readAsText(file);
+    // Reset input so the same file can be re-uploaded
+    event.target.value = "";
+  };
+
+  const handleAoiClear = () => {
+    setAoiGeojson(null);
+    setAoiFileName(null);
+    setAoiError(null);
+  };
 
   return (
     <>
@@ -213,6 +266,91 @@ const LeftSidebar = ({
               </Typography>
             </AccordionDetails>
           </Accordion>
+
+          {/* Upload Area of Interest */}
+          <Box sx={{ px: 0.5 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: "0.75rem",
+                fontWeight: 500,
+                color: "text.secondary",
+                mb: 0.5,
+              }}
+            >
+              Area of Interest
+            </Typography>
+            <input
+              type="file"
+              accept=".geojson,.json"
+              ref={fileInputRef}
+              onChange={handleAoiUpload}
+              style={{ display: "none" }}
+            />
+            {aoiFileName ? (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  backgroundColor: "rgba(59, 130, 246, 0.08)",
+                  borderRadius: 1,
+                  px: 1,
+                  py: 0.5,
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: "0.7rem",
+                    color: "#3b82f6",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    maxWidth: 180,
+                  }}
+                >
+                  {aoiFileName}
+                </Typography>
+                <IconButton
+                  size="small"
+                  onClick={handleAoiClear}
+                  sx={{ p: 0.25 }}
+                >
+                  <CloseIcon sx={{ fontSize: "0.9rem", color: "#6b7280" }} />
+                </IconButton>
+              </Box>
+            ) : (
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<FileUploadOutlinedIcon sx={{ fontSize: "1rem" }} />}
+                onClick={() => fileInputRef.current?.click()}
+                sx={{
+                  fontSize: "0.7rem",
+                  textTransform: "none",
+                  borderColor: "#d1d5db",
+                  color: "#374151",
+                  py: 0.5,
+                  width: "100%",
+                  "&:hover": {
+                    borderColor: "#3b82f6",
+                    backgroundColor: "rgba(59, 130, 246, 0.04)",
+                  },
+                }}
+              >
+                Upload GeoJSON
+              </Button>
+            )}
+            {aoiError && (
+              <Typography
+                variant="caption"
+                sx={{ fontSize: "0.65rem", color: "#ef4444", mt: 0.5, display: "block" }}
+              >
+                {aoiError}
+              </Typography>
+            )}
+          </Box>
 
           {/* Search Bar */}
           {/* <SearchBar mapRef={mapRef} /> */}

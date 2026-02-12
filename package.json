@@ -16,6 +16,8 @@
     "@emotion/styled": "^11.11.0",
     "@mui/icons-material": "^5.15.0",
     "@mui/material": "^5.15.0",
+    "@turf/bbox": "^7.3.4",
+    "@turf/boolean-intersects": "^7.3.4",
     "d3": "^7.9.0",
     "d3-scale-chromatic": "^3.1.0",
     "mapbox-gl": "^3.15.0",

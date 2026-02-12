@@ -8,6 +8,7 @@ import {
   Button,
   useTheme,
   Chip,
+  CircularProgress,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
@@ -21,11 +22,149 @@ import SubareasChart from "./charts/SubareasChart";
 
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
+import AOISummaryChart from "./charts/AOISummaryChart";
 import {
   getSpeciesColor,
   getSpeciesDisplayName,
   getPixelToM2,
 } from "../utils/colorScale";
+
+/**
+ * Reusable section for AOI dashboard - shows one data source's chart + trend info
+ */
+const AOIDataSection = ({
+  title,
+  yearRange,
+  data,
+  dataType,
+  selectedYear,
+  onTrendInfoChange,
+  trendInfo,
+}) => {
+  if (!data || data.hexCount === 0) {
+    return (
+      <Box sx={{ py: 1 }}>
+        <Typography
+          variant="subtitle2"
+          sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+        >
+          {title} ({yearRange})
+        </Typography>
+        <Typography
+          variant="body2"
+          sx={{ color: "#9ca3af", fontSize: "0.75rem", fontStyle: "italic", mt: 0.5 }}
+        >
+          No {title.toLowerCase()} data in this area
+        </Typography>
+      </Box>
+    );
+  }
+
+  const isSpecies = dataType === "drone" || dataType === "aco";
+
+  // For simple trend display
+  const simpleTrend = !isSpecies ? trendInfo : null;
+  const speciesTrends = isSpecies ? trendInfo?.speciesTrends : null;
+
+  return (
+    <Box sx={{ py: 0.5 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 0.5,
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <Typography
+            variant="subtitle2"
+            sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+          >
+            {title} ({yearRange})
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: "0.65rem",
+              color: "#6b7280",
+              backgroundColor: "rgba(0,0,0,0.04)",
+              px: 0.75,
+              py: 0.25,
+              borderRadius: 1,
+            }}
+          >
+            {data.hexCount} hexagon{data.hexCount !== 1 ? "s" : ""}
+          </Typography>
+        </Box>
+
+        {/* Simple trend info (Landsat/Sentinel) */}
+        {simpleTrend && simpleTrend.isSignificant && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: "0.65rem",
+                color: simpleTrend.slope > 0 ? "#3b82f6" : "#ef4444",
+                fontWeight: 600,
+              }}
+            >
+              {simpleTrend.slope > 0 ? "+" : ""}
+              {Math.round(simpleTrend.slope).toLocaleString()} m²/yr
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{ fontSize: "0.6rem", color: "#9ca3af" }}
+            >
+              R²={simpleTrend.rSquared.toFixed(2)}
+            </Typography>
+          </Box>
+        )}
+      </Box>
+
+      <AOISummaryChart
+        data={data}
+        selectedYear={selectedYear}
+        onTrendInfoChange={onTrendInfoChange}
+        dataType={dataType}
+      />
+
+      {/* Species trend info (Drone/ACO) */}
+      {speciesTrends && (
+        <Box sx={{ display: "flex", gap: 2, mt: 0.5, flexWrap: "wrap" }}>
+          {Object.entries(speciesTrends).map(
+            ([species, trend]) =>
+              trend.isSignificant && (
+                <Box
+                  key={species}
+                  sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+                >
+                  <Box
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      backgroundColor: getSpeciesColor(species),
+                    }}
+                  />
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontSize: "0.6rem",
+                      color: trend.slope > 0 ? "#3b82f6" : "#ef4444",
+                    }}
+                  >
+                    {species}: {trend.slope > 0 ? "+" : ""}
+                    {Math.round(trend.slope).toLocaleString()} m²/yr
+                  </Typography>
+                </Box>
+              )
+          )}
+        </Box>
+      )}
+    </Box>
+  );
+};
 
 const BottomBar = ({
   showSidebar,
@@ -44,6 +183,8 @@ const BottomBar = ({
   acoMaxKelp,
   regionMaxKelp,
   sentinelMaxKelp,
+  aoiAnalysis,
+  aoiLoading,
 }) => {
   const chartRef = useRef(null);
   const theme = useTheme();
@@ -58,6 +199,10 @@ const BottomBar = ({
   const [regionTrendInfo, setRegionTrendInfo] = useState(null);
   const [droneTrendInfo, setDroneTrendInfo] = useState(null);
   const [acoTrendInfo, setAcoTrendInfo] = useState(null);
+  const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
+  const [aoiSentinelTrendInfo, setAoiSentinelTrendInfo] = useState(null);
+  const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
+  const [aoiAcoTrendInfo, setAoiAcoTrendInfo] = useState(null);
 
   // Find the hexagon that overlaps with the selected drone hexagon
   useEffect(() => {
@@ -426,7 +571,7 @@ const BottomBar = ({
         elevation={8}
         sx={{
           height: "fit-content",
-          maxHeight: "45vh",
+          maxHeight: sidebarType === "aoi" ? "80vh" : "45vh",
           display: "flex",
           flexDirection: "column",
           borderRadius: 2,
@@ -458,7 +603,9 @@ const BottomBar = ({
                   ? "Airplane Survey Data"
                   : sidebarType === "region"
                     ? "Landsat satellite data"
-                    : "Drone Survey Data"}
+                    : sidebarType === "aoi"
+                      ? "Area of Interest"
+                      : "Drone Survey Data"}
           </Typography>
           <IconButton
             onClick={() => setShowSidebar(false)}
@@ -478,6 +625,8 @@ const BottomBar = ({
         <Box
           sx={{
             padding: 1.5,
+            overflowY: sidebarType === "aoi" ? "auto" : "visible",
+            maxHeight: sidebarType === "aoi" ? "calc(80vh - 50px)" : "none",
           }}
         >
           {/* Compare with Landsat button - only show for drone data */}
@@ -1553,6 +1702,89 @@ const BottomBar = ({
               </>
             )}
           </Box>
+
+          {/* AOI Dashboard */}
+            {sidebarType === "aoi" && (
+              <Box>
+                {aoiLoading ? (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      py: 4,
+                    }}
+                  >
+                    <CircularProgress size={32} />
+                    <Typography
+                      variant="body2"
+                      sx={{ ml: 2, color: "text.secondary" }}
+                    >
+                      Analyzing hexagons...
+                    </Typography>
+                  </Box>
+                ) : aoiAnalysis ? (
+                  <>
+                    {/* Landsat Section */}
+                    <AOIDataSection
+                      title="Landsat Satellite"
+                      yearRange="1985–2023"
+                      data={aoiAnalysis.landsat}
+                      dataType="landsat"
+                      selectedYear={selectedYear}
+                      onTrendInfoChange={setAoiLandsatTrendInfo}
+                      trendInfo={aoiLandsatTrendInfo}
+                    />
+
+                    <Divider sx={{ my: 1.5 }} />
+
+                    {/* Sentinel Section */}
+                    <AOIDataSection
+                      title="Sentinel-2 Satellite"
+                      yearRange="2020–2024"
+                      data={aoiAnalysis.sentinel}
+                      dataType="sentinel"
+                      selectedYear={selectedYear}
+                      onTrendInfoChange={setAoiSentinelTrendInfo}
+                      trendInfo={aoiSentinelTrendInfo}
+                    />
+
+                    <Divider sx={{ my: 1.5 }} />
+
+                    {/* Drone Section */}
+                    <AOIDataSection
+                      title="Drone Survey"
+                      yearRange="2015–2025"
+                      data={aoiAnalysis.drone}
+                      dataType="drone"
+                      selectedYear={selectedYear}
+                      onTrendInfoChange={setAoiDroneTrendInfo}
+                      trendInfo={aoiDroneTrendInfo}
+                    />
+
+                    <Divider sx={{ my: 1.5 }} />
+
+                    {/* ACO Section */}
+                    <AOIDataSection
+                      title="Aircraft Survey"
+                      yearRange="2020–2024"
+                      data={aoiAnalysis.aco}
+                      dataType="aco"
+                      selectedYear={selectedYear}
+                      onTrendInfoChange={setAoiAcoTrendInfo}
+                      trendInfo={aoiAcoTrendInfo}
+                    />
+                  </>
+                ) : (
+                  <Typography
+                    variant="body2"
+                    sx={{ color: "text.secondary", textAlign: "center", py: 3 }}
+                  >
+                    Upload a GeoJSON polygon to analyze kelp data in the area.
+                  </Typography>
+                )}
+              </Box>
+            )}
 
           {/* Landsat Comparison Section for Drone */}
           {showLandsatComparison && overlappingHexagon && (
