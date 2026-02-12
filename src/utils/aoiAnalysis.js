@@ -122,22 +122,30 @@ export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, droneData, acoD
   const droneFeatures = findIntersectingFeatures(aoiFeature, droneData);
   const acoFeatures = findIntersectingFeatures(aoiFeature, acoData);
 
+  // Extract just geometries for mini-map rendering (avoids storing full properties)
+  const extractGeometries = (features) =>
+    features.map((f) => f.geometry);
+
   return {
     landsat: {
       years: aggregateSimpleData(landsatFeatures, 1985, 2023),
       hexCount: landsatFeatures.length,
+      geometries: extractGeometries(landsatFeatures),
     },
     sentinel: {
       years: aggregateSimpleData(sentinelFeatures, 2020, 2024),
       hexCount: sentinelFeatures.length,
+      geometries: extractGeometries(sentinelFeatures),
     },
     drone: {
       years: aggregateSpeciesData(droneFeatures, 2015, 2025, ["Macro", "Nereo", "Mixed"]),
       hexCount: droneFeatures.length,
+      geometries: extractGeometries(droneFeatures),
     },
     aco: {
       years: aggregateSpeciesData(acoFeatures, 2020, 2024, ["Macro", "Nereo"]),
       hexCount: acoFeatures.length,
+      geometries: extractGeometries(acoFeatures),
     },
   };
 }

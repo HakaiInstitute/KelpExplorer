@@ -1,0 +1,137 @@
+import { useEffect, useRef } from "react";
+import * as d3 from "d3";
+import bbox from "@turf/bbox";
+
+const MAPBOX_TOKEN =
+  "pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg";
+
+/**
+ * SVG mini-map with a Mapbox basemap background, hexagon outlines, and AOI polygon.
+ * Uses Mapbox Static Images API for the basemap and a manual Web Mercator
+ * projection (via d3.geoTransform) for vector overlays so they align exactly.
+ */
+const AOIMiniMap = ({
+  aoiGeojson,
+  geometries = [],
+  hexColor = "#6b7280",
+  width = 180,
+  height = 120,
+}) => {
+  const svgRef = useRef(null);
+
+  useEffect(() => {
+    if (!aoiGeojson || !svgRef.current) return;
+
+    const svg = d3.select(svgRef.current);
+    svg.selectAll("*").remove();
+
+    const aoiFeature = aoiGeojson.features[0];
+    if (!aoiFeature) return;
+
+    // Combine AOI + hexagons for bbox calculation
+    const allFeatures = [aoiFeature];
+    geometries.forEach((g) => {
+      allFeatures.push({ type: "Feature", geometry: g, properties: {} });
+    });
+    const combined = { type: "FeatureCollection", features: allFeatures };
+    const [w, s, e, n] = bbox(combined);
+
+    // 15% padding so features don't touch the edge
+    const padLng = (e - w) * 0.15 || 0.01;
+    const padLat = (n - s) * 0.15 || 0.01;
+    const pW = w - padLng;
+    const pS = s - padLat;
+    const pE = e + padLng;
+    const pN = n + padLat;
+
+    // --- Manual Web Mercator projection matching Mapbox static image ---
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + toRad(lat) / 2));
+
+    // Padded bbox in Mercator coordinates
+    const mx0 = toRad(pW);
+    const mx1 = toRad(pE);
+    const my0 = mercY(pS);
+    const my1 = mercY(pN);
+
+    // Scale to fit bbox in pixel dimensions, maintaining aspect ratio
+    const scaleX = width / (mx1 - mx0);
+    const scaleY = height / (my1 - my0);
+    const sc = Math.min(scaleX, scaleY);
+
+    // Center offsets (handles aspect ratio mismatch)
+    const dx = (width - (mx1 - mx0) * sc) / 2;
+    const dy = (height - (my1 - my0) * sc) / 2;
+
+    // Custom projection via geoTransform — exact Web Mercator, no D3 clipping
+    const projection = d3.geoTransform({
+      point: function (lng, lat) {
+        const x = (toRad(lng) - mx0) * sc + dx;
+        const y = (my1 - mercY(lat)) * sc + dy;
+        this.stream.point(x, y);
+      },
+    });
+    const pathGen = d3.geoPath().projection(projection);
+
+    // Mapbox Static Images API URL with the same padded bbox
+    const staticUrl = `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}`;
+
+    // Basemap image — loads async, SVG shows it when ready
+    svg
+      .append("image")
+      .attr("href", staticUrl)
+      .attr("width", width)
+      .attr("height", height)
+      .attr("preserveAspectRatio", "xMidYMid slice");
+
+    // Hexagon outlines — no fill, just strokes
+    geometries.forEach((geom) => {
+      const feature = { type: "Feature", geometry: geom, properties: {} };
+      svg
+        .append("path")
+        .datum(feature)
+        .attr("d", pathGen)
+        .attr("fill", "none")
+        .attr("stroke", hexColor)
+        .attr("stroke-width", 1.5)
+        .attr("stroke-opacity", 0.85);
+    });
+
+    // AOI polygon — light fill with dashed blue outline
+    svg
+      .append("path")
+      .datum(aoiFeature)
+      .attr("d", pathGen)
+      .attr("fill", "rgba(59, 130, 246, 0.08)")
+      .attr("stroke", "#3b82f6")
+      .attr("stroke-width", 2)
+      .attr("stroke-dasharray", "6,3");
+
+    // Outer border
+    svg
+      .append("rect")
+      .attr("width", width)
+      .attr("height", height)
+      .attr("rx", 4)
+      .attr("fill", "none")
+      .attr("stroke", "#94a3b8")
+      .attr("stroke-width", 1);
+  }, [aoiGeojson, geometries, hexColor, width, height]);
+
+  return (
+    <svg
+      ref={svgRef}
+      width={width}
+      height={height}
+      style={{
+        display: "block",
+        flexShrink: 0,
+        borderRadius: 4,
+        overflow: "hidden",
+        backgroundColor: "#e2e8f0",
+      }}
+    />
+  );
+};
+
+export default AOIMiniMap;

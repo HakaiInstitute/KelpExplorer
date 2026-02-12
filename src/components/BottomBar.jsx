@@ -23,6 +23,7 @@ import SubareasChart from "./charts/SubareasChart";
 import LandsatComparisonChart from "./charts/LandsatComparisonChart";
 import ACOLandsatComparisonChart from "./charts/ACOLandsatComparisonChart";
 import AOISummaryChart from "./charts/AOISummaryChart";
+import AOIMiniMap from "./charts/AOIMiniMap";
 import {
   getSpeciesColor,
   getSpeciesDisplayName,
@@ -32,6 +33,13 @@ import {
 /**
  * Reusable section for AOI dashboard - shows one data source's chart + trend info
  */
+const DATA_SOURCE_COLORS = {
+  landsat: "#7c3aed",   // purple (viridis-ish)
+  sentinel: "#2563eb",  // blue
+  drone: "#059669",     // green
+  aco: "#d97706",       // amber
+};
+
 const AOIDataSection = ({
   title,
   yearRange,
@@ -40,22 +48,36 @@ const AOIDataSection = ({
   selectedYear,
   onTrendInfoChange,
   trendInfo,
+  aoiGeojson,
 }) => {
   if (!data || data.hexCount === 0) {
     return (
       <Box sx={{ py: 1 }}>
-        <Typography
-          variant="subtitle2"
-          sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
-        >
-          {title} ({yearRange})
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{ color: "#9ca3af", fontSize: "0.75rem", fontStyle: "italic", mt: 0.5 }}
-        >
-          No {title.toLowerCase()} data in this area
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          {aoiGeojson && (
+            <AOIMiniMap
+              aoiGeojson={aoiGeojson}
+              geometries={[]}
+              hexColor={DATA_SOURCE_COLORS[dataType] || "#6b7280"}
+              width={120}
+              height={80}
+            />
+          )}
+          <Box>
+            <Typography
+              variant="subtitle2"
+              sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+            >
+              {title} ({yearRange})
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ color: "#9ca3af", fontSize: "0.75rem", fontStyle: "italic", mt: 0.5 }}
+            >
+              No {title.toLowerCase()} data in this area
+            </Typography>
+          </Box>
+        </Box>
       </Box>
     );
   }
@@ -71,55 +93,103 @@ const AOIDataSection = ({
       <Box
         sx={{
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          alignItems: "flex-start",
+          gap: 1.5,
           mb: 0.5,
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Typography
-            variant="subtitle2"
-            sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
-          >
-            {title} ({yearRange})
-          </Typography>
-          <Typography
-            variant="caption"
-            sx={{
-              fontSize: "0.65rem",
-              color: "#6b7280",
-              backgroundColor: "rgba(0,0,0,0.04)",
-              px: 0.75,
-              py: 0.25,
-              borderRadius: 1,
-            }}
-          >
-            {data.hexCount} hexagon{data.hexCount !== 1 ? "s" : ""}
-          </Typography>
-        </Box>
+        {/* Mini-map */}
+        {aoiGeojson && data.geometries && (
+          <AOIMiniMap
+            aoiGeojson={aoiGeojson}
+            geometries={data.geometries}
+            hexColor={DATA_SOURCE_COLORS[dataType] || "#6b7280"}
+            width={180}
+            height={120}
+          />
+        )}
 
-        {/* Simple trend info (Landsat/Sentinel) */}
-        {simpleTrend && simpleTrend.isSignificant && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+        {/* Header + trend info */}
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+            <Typography
+              variant="subtitle2"
+              sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+            >
+              {title} ({yearRange})
+            </Typography>
             <Typography
               variant="caption"
               sx={{
                 fontSize: "0.65rem",
-                color: simpleTrend.slope > 0 ? "#3b82f6" : "#ef4444",
-                fontWeight: 600,
+                color: "#6b7280",
+                backgroundColor: "rgba(0,0,0,0.04)",
+                px: 0.75,
+                py: 0.25,
+                borderRadius: 1,
               }}
             >
-              {simpleTrend.slope > 0 ? "+" : ""}
-              {Math.round(simpleTrend.slope).toLocaleString()} m²/yr
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{ fontSize: "0.6rem", color: "#9ca3af" }}
-            >
-              R²={simpleTrend.rSquared.toFixed(2)}
+              {data.hexCount} hexagon{data.hexCount !== 1 ? "s" : ""}
             </Typography>
           </Box>
-        )}
+
+          {/* Simple trend info (Landsat/Sentinel) */}
+          {simpleTrend && simpleTrend.isSignificant && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.25 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: "0.65rem",
+                  color: simpleTrend.slope > 0 ? "#3b82f6" : "#ef4444",
+                  fontWeight: 600,
+                }}
+              >
+                {simpleTrend.slope > 0 ? "+" : ""}
+                {Math.round(simpleTrend.slope).toLocaleString()} m²/yr
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{ fontSize: "0.6rem", color: "#9ca3af" }}
+              >
+                R²={simpleTrend.rSquared.toFixed(2)}
+              </Typography>
+            </Box>
+          )}
+
+          {/* Species trend info (Drone/ACO) */}
+          {speciesTrends && (
+            <Box sx={{ display: "flex", gap: 2, mt: 0.25, flexWrap: "wrap" }}>
+              {Object.entries(speciesTrends).map(
+                ([species, trend]) =>
+                  trend.isSignificant && (
+                    <Box
+                      key={species}
+                      sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+                    >
+                      <Box
+                        sx={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: "50%",
+                          backgroundColor: getSpeciesColor(species),
+                        }}
+                      />
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontSize: "0.6rem",
+                          color: trend.slope > 0 ? "#3b82f6" : "#ef4444",
+                        }}
+                      >
+                        {species}: {trend.slope > 0 ? "+" : ""}
+                        {Math.round(trend.slope).toLocaleString()} m²/yr
+                      </Typography>
+                    </Box>
+                  )
+              )}
+            </Box>
+          )}
+        </Box>
       </Box>
 
       <AOISummaryChart
@@ -128,40 +198,6 @@ const AOIDataSection = ({
         onTrendInfoChange={onTrendInfoChange}
         dataType={dataType}
       />
-
-      {/* Species trend info (Drone/ACO) */}
-      {speciesTrends && (
-        <Box sx={{ display: "flex", gap: 2, mt: 0.5, flexWrap: "wrap" }}>
-          {Object.entries(speciesTrends).map(
-            ([species, trend]) =>
-              trend.isSignificant && (
-                <Box
-                  key={species}
-                  sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
-                >
-                  <Box
-                    sx={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      backgroundColor: getSpeciesColor(species),
-                    }}
-                  />
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontSize: "0.6rem",
-                      color: trend.slope > 0 ? "#3b82f6" : "#ef4444",
-                    }}
-                  >
-                    {species}: {trend.slope > 0 ? "+" : ""}
-                    {Math.round(trend.slope).toLocaleString()} m²/yr
-                  </Typography>
-                </Box>
-              )
-          )}
-        </Box>
-      )}
     </Box>
   );
 };
@@ -185,6 +221,7 @@ const BottomBar = ({
   sentinelMaxKelp,
   aoiAnalysis,
   aoiLoading,
+  aoiGeojson,
 }) => {
   const chartRef = useRef(null);
   const theme = useTheme();
@@ -1734,6 +1771,7 @@ const BottomBar = ({
                       selectedYear={selectedYear}
                       onTrendInfoChange={setAoiLandsatTrendInfo}
                       trendInfo={aoiLandsatTrendInfo}
+                      aoiGeojson={aoiGeojson}
                     />
 
                     <Divider sx={{ my: 1.5 }} />
@@ -1747,6 +1785,7 @@ const BottomBar = ({
                       selectedYear={selectedYear}
                       onTrendInfoChange={setAoiSentinelTrendInfo}
                       trendInfo={aoiSentinelTrendInfo}
+                      aoiGeojson={aoiGeojson}
                     />
 
                     <Divider sx={{ my: 1.5 }} />
@@ -1760,6 +1799,7 @@ const BottomBar = ({
                       selectedYear={selectedYear}
                       onTrendInfoChange={setAoiDroneTrendInfo}
                       trendInfo={aoiDroneTrendInfo}
+                      aoiGeojson={aoiGeojson}
                     />
 
                     <Divider sx={{ my: 1.5 }} />
@@ -1773,6 +1813,7 @@ const BottomBar = ({
                       selectedYear={selectedYear}
                       onTrendInfoChange={setAoiAcoTrendInfo}
                       trendInfo={aoiAcoTrendInfo}
+                      aoiGeojson={aoiGeojson}
                     />
                   </>
                 ) : (

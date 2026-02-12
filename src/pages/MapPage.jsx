@@ -133,6 +133,7 @@ function MapPage() {
         sentinelMaxKelp={sentinelMaxKelp}
         aoiAnalysis={aoiAnalysis}
         aoiLoading={aoiLoading}
+        aoiGeojson={aoiGeojson}
       />
 
       {/* Time Range Indicator - hidden when charts are open */}
