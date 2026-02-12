@@ -74,7 +74,7 @@ const AOIMiniMap = ({
     const pathGen = d3.geoPath().projection(projection);
 
     // Mapbox Static Images API URL with the same padded bbox
-    const staticUrl = `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}`;
+    const staticUrl = `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}&logo=false&attribution=false`;
 
     // Basemap image — loads async, SVG shows it when ready
     svg
