@@ -13,6 +13,7 @@ import {
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import PolylineIcon from "@mui/icons-material/Polyline";
 import DataTypeToggle from "./DataTypeToggle";
 import DataAggregationToggle from "./DataAggregationToggle";
 import Legend from "./Legend";
@@ -38,6 +39,7 @@ const LeftSidebar = ({
   onExtentVisibilityChange,
   aoiGeojson,
   setAoiGeojson,
+  onStartDraw,
 }) => {
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [aoiError, setAoiError] = useState(null);
@@ -287,7 +289,7 @@ const LeftSidebar = ({
               onChange={handleAoiUpload}
               style={{ display: "none" }}
             />
-            {aoiFileName ? (
+            {aoiFileName || aoiGeojson ? (
               <Box
                 sx={{
                   display: "flex",
@@ -310,7 +312,7 @@ const LeftSidebar = ({
                     maxWidth: 180,
                   }}
                 >
-                  {aoiFileName}
+                  {aoiFileName || "Drawn polygon"}
                 </Typography>
                 <IconButton
                   size="small"
@@ -340,6 +342,29 @@ const LeftSidebar = ({
                 }}
               >
                 Upload GeoJSON
+              </Button>
+            )}
+            {!aoiFileName && (
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<PolylineIcon sx={{ fontSize: "1rem" }} />}
+                onClick={onStartDraw}
+                sx={{
+                  fontSize: "0.7rem",
+                  textTransform: "none",
+                  borderColor: "#d1d5db",
+                  color: "#374151",
+                  py: 0.5,
+                  mt: 0.5,
+                  width: "100%",
+                  "&:hover": {
+                    borderColor: "#3b82f6",
+                    backgroundColor: "rgba(59, 130, 246, 0.04)",
+                  },
+                }}
+              >
+                Draw on Map
               </Button>
             )}
             {aoiError && (

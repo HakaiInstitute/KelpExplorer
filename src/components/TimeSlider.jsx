@@ -14,6 +14,7 @@ const TimeSlider = ({
   overallMaxKelp,
   selectedDataSource, // Add this prop
   onPlayingChange, // Add this prop to notify parent when playing state changes
+  dimmed = false,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
@@ -296,6 +297,9 @@ const TimeSlider = ({
         width: "90%",
         maxWidth: 700,
         zIndex: 1000,
+        opacity: dimmed ? 0.35 : 1,
+        pointerEvents: dimmed ? "none" : "auto",
+        transition: "opacity 0.3s ease-in-out",
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
