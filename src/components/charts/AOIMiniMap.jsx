@@ -76,13 +76,24 @@ const AOIMiniMap = ({
     // Mapbox Static Images API URL with the same padded bbox
     const staticUrl = `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}&logo=false&attribution=false`;
 
-    // Basemap image — loads async, SVG shows it when ready
-    svg
+    // Basemap image — fetched as data URL so html2canvas can capture it for PDF export
+    const imageEl = svg
       .append("image")
-      .attr("href", staticUrl)
       .attr("width", width)
       .attr("height", height)
       .attr("preserveAspectRatio", "xMidYMid slice");
+
+    fetch(staticUrl, { mode: "cors" })
+      .then((res) => res.blob())
+      .then((blob) => {
+        const reader = new FileReader();
+        reader.onload = () => imageEl.attr("href", reader.result);
+        reader.readAsDataURL(blob);
+      })
+      .catch(() => {
+        // Fallback: external URL works for display but not PDF
+        imageEl.attr("href", staticUrl);
+      });
 
     // Hexagon outlines — no fill, just strokes
     geometries.forEach((geom) => {

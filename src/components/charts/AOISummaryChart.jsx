@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import * as d3 from "d3";
 import { Box } from "@mui/material";
-import { getKelpColor, getSpeciesColor } from "../../utils/colorScale";
+import { getSpeciesColor } from "../../utils/colorScale";
+
+const SOURCE_COLORS = {
+  landsat: "#7c3aed",
+  sentinel: "#2563eb",
+  drone: "#059669",
+  aco: "#d97706",
+};
 
 /**
- * AOI Summary Chart - shows aggregated kelp data with mean bars and min/max whiskers.
+ * AOI Summary Chart
  *
- * For Landsat/Sentinel (dataType="landsat"|"sentinel"):
- *   data.years = [{ year, mean, min, max, sum, count }]
- *
- * For Drone/ACO (dataType="drone"|"aco"):
- *   data.years = [{ year, species, mean, min, max, sum, count }]
+ * Satellite (landsat/sentinel): Area chart showing total kelp coverage (sum) over time.
+ * Drone/ACO: Stacked area chart showing total coverage by species over time.
  */
 const AOISummaryChart = ({
   data,
-  selectedYear,
   onTrendInfoChange,
   dataType = "landsat",
 }) => {
@@ -33,25 +36,31 @@ const AOISummaryChart = ({
     const isSpeciesData = dataType === "drone" || dataType === "aco";
 
     if (isSpeciesData) {
-      renderSpeciesChart(data, dataType);
+      renderStackedAreaChart(data, dataType);
     } else {
-      renderSimpleChart(data, dataType);
+      renderAreaChart(data, dataType);
     }
-  }, [data, selectedYear, dataType]);
+  }, [data, dataType]);
 
-  function renderSimpleChart(data, dataType) {
+  function renderAreaChart(data, dataType) {
     const yearRange =
       dataType === "sentinel"
         ? { start: 2020, end: 2024 }
         : { start: 1985, end: 2023 };
 
-    // Build complete year array
-    const allYears = [];
-    for (let y = yearRange.start; y <= yearRange.end; y++) allYears.push(y);
-
-    // Map data by year for quick lookup
+    // Build data from valid years
     const byYear = new Map();
     data.years.forEach((d) => byYear.set(d.year, d));
+
+    const chartData = [];
+    for (let y = yearRange.start; y <= yearRange.end; y++) {
+      const d = byYear.get(y);
+      if (d && d.sum !== null && d.sum > 0) {
+        chartData.push(d);
+      }
+    }
+
+    if (chartData.length === 0) return;
 
     const margin = { top: 20, right: 16, bottom: 25, left: 84 };
     const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
@@ -65,13 +74,19 @@ const AOISummaryChart = ({
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    const xScale = d3.scaleBand().domain(allYears).range([0, width]).padding(0.1);
+    const xScale = d3
+      .scaleLinear()
+      .domain([yearRange.start, yearRange.end])
+      .range([0, width]);
 
-    // Y-axis max from the highest max value (or mean if max not available)
-    const maxVal = d3.max(data.years, (d) => d.max ?? d.mean) || 1;
-    const yScale = d3.scaleLinear().domain([0, maxVal * 1.1]).nice().range([height, 0]);
+    const maxSum = d3.max(chartData, (d) => d.sum);
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, maxSum * 1.1])
+      .nice()
+      .range([height, 0]);
 
-    // X axis ticks
+    // Axes
     const tickValues =
       dataType === "sentinel"
         ? [2020, 2021, 2022, 2023, 2024]
@@ -80,35 +95,11 @@ const AOISummaryChart = ({
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale).tickValues(tickValues))
-      .selectAll("text")
-      .style("text-anchor", "middle");
+      .call(
+        d3.axisBottom(xScale).tickValues(tickValues).tickFormat(d3.format("d"))
+      );
 
     svg.append("g").call(d3.axisLeft(yScale));
-
-    // Selected year line
-    if (selectedYear >= yearRange.start && selectedYear <= yearRange.end) {
-      svg
-        .append("line")
-        .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("y1", 0)
-        .attr("y2", height)
-        .attr("stroke", "#000000")
-        .attr("stroke-width", 1)
-        .attr("stroke-dasharray", "5,5")
-        .attr("opacity", 0.7);
-
-      svg
-        .append("text")
-        .attr("x", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("y", -5)
-        .attr("text-anchor", "middle")
-        .attr("font-size", "11px")
-        .attr("font-weight", "400")
-        .attr("fill", "#000000")
-        .text(selectedYear);
-    }
 
     // Y axis label
     svg
@@ -119,134 +110,181 @@ const AOISummaryChart = ({
       .attr("dy", "1em")
       .style("text-anchor", "middle")
       .style("font-size", "12px")
-      .text("Kelp Coverage (m²)");
+      .text("Total Kelp Coverage (m²)");
 
-    // Color type mapping
-    const colorDataType =
-      dataType === "sentinel" ? "sentinel" : dataType === "regions" ? "regions" : "satellite";
+    const color = SOURCE_COLORS[dataType] || "#6b7280";
 
-    // Bars for mean values
-    allYears.forEach((year) => {
-      const d = byYear.get(year);
-      const hasMeanData = d && d.mean !== null && d.mean > 0;
+    // Area fill
+    const areaGen = d3
+      .area()
+      .x((d) => xScale(d.year))
+      .y0(height)
+      .y1((d) => yScale(d.sum))
+      .curve(d3.curveMonotoneX);
 
-      if (hasMeanData) {
-        // Mean bar
-        svg
-          .append("rect")
-          .attr("x", xScale(year))
-          .attr("y", yScale(d.mean))
-          .attr("width", xScale.bandwidth())
-          .attr("height", height - yScale(d.mean))
-          .attr("fill", getKelpColor(d.mean, maxVal, colorDataType))
-          .attr("opacity", 0.8)
-          .on("mouseover", function (event) {
-            d3.select(this).attr("opacity", 1);
-            showTooltip(event, year, d);
-          })
-          .on("mouseout", function () {
-            d3.select(this).attr("opacity", 0.8);
-            d3.selectAll(".d3-tooltip").remove();
-          });
+    svg
+      .append("path")
+      .datum(chartData)
+      .attr("fill", color)
+      .attr("fill-opacity", 0.15)
+      .attr("d", areaGen);
 
-        // Min-max whisker
-        if (d.min !== null && d.max !== null && d.max > d.min) {
-          const cx = xScale(year) + xScale.bandwidth() / 2;
-          const capWidth = xScale.bandwidth() * 0.4;
+    // Line on top
+    const lineGen = d3
+      .line()
+      .x((d) => xScale(d.year))
+      .y((d) => yScale(d.sum))
+      .curve(d3.curveMonotoneX);
 
-          // Vertical line
-          svg
-            .append("line")
-            .attr("x1", cx)
-            .attr("x2", cx)
-            .attr("y1", yScale(d.max))
-            .attr("y2", yScale(d.min))
-            .attr("stroke", "#374151")
-            .attr("stroke-width", 1)
-            .attr("opacity", 0.6);
+    svg
+      .append("path")
+      .datum(chartData)
+      .attr("fill", "none")
+      .attr("stroke", color)
+      .attr("stroke-width", 1.5)
+      .attr("d", lineGen);
 
-          // Top cap
-          svg
-            .append("line")
-            .attr("x1", cx - capWidth / 2)
-            .attr("x2", cx + capWidth / 2)
-            .attr("y1", yScale(d.max))
-            .attr("y2", yScale(d.max))
-            .attr("stroke", "#374151")
-            .attr("stroke-width", 1)
-            .attr("opacity", 0.6);
+    // Small dots at data points
+    svg
+      .selectAll(".data-dot")
+      .data(chartData)
+      .enter()
+      .append("circle")
+      .attr("cx", (d) => xScale(d.year))
+      .attr("cy", (d) => yScale(d.sum))
+      .attr("r", 2)
+      .attr("fill", color)
+      .attr("opacity", 0.6);
 
-          // Bottom cap
-          svg
-            .append("line")
-            .attr("x1", cx - capWidth / 2)
-            .attr("x2", cx + capWidth / 2)
-            .attr("y1", yScale(d.min))
-            .attr("y2", yScale(d.min))
-            .attr("stroke", "#374151")
-            .attr("stroke-width", 1)
-            .attr("opacity", 0.6);
-        }
-      } else {
-        // No data - outlined bar
-        svg
-          .append("rect")
-          .attr("x", xScale(year))
-          .attr("y", 0)
-          .attr("width", xScale.bandwidth())
-          .attr("height", height)
-          .attr("fill", "none")
-          .attr("stroke", "black")
-          .attr("stroke-width", 1)
-          .attr("opacity", 0.1);
-      }
-    });
-
-    // Linear regression on mean values
-    const dataPoints = data.years
-      .filter((d) => d.mean !== null && d.mean > 0)
-      .map((d) => ({ year: d.year, value: d.mean }));
-
+    // Regression on sum values
+    const dataPoints = chartData.map((d) => ({ year: d.year, value: d.sum }));
     const trendInfo = computeRegression(dataPoints);
 
     if (trendInfo.isSignificant && trendInfo.regressionLine.length > 1) {
-      const lineGenerator = d3
+      const trendLine = d3
         .line()
-        .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
+        .x((d) => xScale(d.x))
         .y((d) => yScale(d.y));
 
       svg
         .append("path")
         .datum(trendInfo.regressionLine)
         .attr("fill", "none")
-        .attr("stroke", "#ef4444")
+        .attr("stroke", trendInfo.slope > 0 ? "#3b82f6" : "#ef4444")
         .attr("stroke-width", 2)
         .attr("stroke-dasharray", "5,5")
-        .attr("d", lineGenerator)
+        .attr("d", trendLine)
         .attr("opacity", 0.7);
     }
+
+    // Interactive tooltip overlay
+    const bisector = d3.bisector((d) => d.year).left;
+
+    const focusLine = svg
+      .append("line")
+      .attr("y1", 0)
+      .attr("y2", height)
+      .attr("stroke", "#9ca3af")
+      .attr("stroke-width", 1)
+      .attr("stroke-dasharray", "3,3")
+      .style("display", "none");
+
+    const focusDot = svg
+      .append("circle")
+      .attr("r", 4)
+      .attr("fill", color)
+      .attr("stroke", "white")
+      .attr("stroke-width", 2)
+      .style("display", "none");
+
+    svg
+      .append("rect")
+      .attr("width", width)
+      .attr("height", height)
+      .attr("fill", "none")
+      .attr("pointer-events", "all")
+      .on("mousemove", function (event) {
+        const [mx] = d3.pointer(event);
+        const x0 = xScale.invert(mx);
+        const idx = bisector(chartData, x0, 1);
+        const d0 = chartData[idx - 1];
+        const d1 = chartData[idx];
+        if (!d0 && !d1) return;
+        const d =
+          !d1 || (d0 && Math.abs(x0 - d0.year) <= Math.abs(d1.year - x0))
+            ? d0
+            : d1;
+        if (!d) return;
+
+        focusLine
+          .attr("x1", xScale(d.year))
+          .attr("x2", xScale(d.year))
+          .style("display", null);
+
+        focusDot
+          .attr("cx", xScale(d.year))
+          .attr("cy", yScale(d.sum))
+          .style("display", null);
+
+        d3.selectAll(".d3-tooltip").remove();
+        d3.select("body")
+          .append("div")
+          .attr("class", "d3-tooltip")
+          .style("position", "absolute")
+          .style("background", "rgba(0, 0, 0, 0.85)")
+          .style("color", "white")
+          .style("padding", "8px 10px")
+          .style("border-radius", "4px")
+          .style("font-size", "12px")
+          .style("pointer-events", "none")
+          .style("z-index", "9999")
+          .html(
+            `<strong>${d.year}</strong><br/>` +
+              `Total: ${Math.round(d.sum).toLocaleString()} m²<br/>` +
+              `Mean/hex: ${Math.round(d.mean).toLocaleString()} m²<br/>` +
+              `Hexagons: ${d.count}`
+          )
+          .style("left", event.pageX + 12 + "px")
+          .style("top", event.pageY - 28 + "px");
+      })
+      .on("mouseout", function () {
+        focusLine.style("display", "none");
+        focusDot.style("display", "none");
+        d3.selectAll(".d3-tooltip").remove();
+      });
 
     if (onTrendInfoChangeRef.current) {
       onTrendInfoChangeRef.current(trendInfo);
     }
   }
 
-  function renderSpeciesChart(data, dataType) {
+  function renderStackedAreaChart(data, dataType) {
     const yearRange =
       dataType === "aco"
         ? { start: 2020, end: 2024 }
         : { start: 2015, end: 2025 };
 
-    const allYears = [];
-    for (let y = yearRange.start; y <= yearRange.end; y++) allYears.push(y);
-
     const speciesList = [...new Set(data.years.map((d) => d.species))].sort();
 
-    // Index data by year+species
-    const lookup = new Map();
+    // Reshape for d3.stack: { year, Macro: sum, Nereo: sum, ... }
+    const byYear = new Map();
     data.years.forEach((d) => {
-      lookup.set(`${d.year}_${d.species}`, d);
+      if (!byYear.has(d.year)) {
+        const entry = { year: d.year };
+        speciesList.forEach((s) => (entry[s] = 0));
+        byYear.set(d.year, entry);
+      }
+      if (d.sum !== null && d.sum > 0) {
+        byYear.get(d.year)[d.species] = d.sum;
+      }
     });
+
+    // Only keep years where at least one species has data
+    const chartData = Array.from(byYear.values())
+      .filter((d) => speciesList.some((s) => d[s] > 0))
+      .sort((a, b) => a.year - b.year);
+
+    if (chartData.length === 0) return;
 
     const margin = { top: 20, right: 16, bottom: 40, left: 84 };
     const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
@@ -260,40 +298,38 @@ const AOISummaryChart = ({
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    const xScale = d3.scaleBand().domain(allYears).range([0, width]).padding(0.1);
-    const xSub = d3
-      .scaleBand()
-      .domain(speciesList)
-      .range([0, xScale.bandwidth()])
-      .padding(0.05);
+    const xScale = d3
+      .scaleLinear()
+      .domain([yearRange.start, yearRange.end])
+      .range([0, width]);
 
-    const maxVal = d3.max(data.years, (d) => d.max ?? d.mean) || 1;
-    const yScale = d3.scaleLinear().domain([0, maxVal * 1.1]).nice().range([height, 0]);
+    // Stack
+    const stackGen = d3.stack().keys(speciesList).order(d3.stackOrderNone);
+    const stackedData = stackGen(chartData);
 
-    // X axis
+    const maxStacked =
+      d3.max(stackedData, (layer) => d3.max(layer, (d) => d[1])) || 1;
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, maxStacked * 1.1])
+      .nice()
+      .range([height, 0]);
+
+    // Axes
     svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale).tickValues(allYears))
+      .call(
+        d3
+          .axisBottom(xScale)
+          .tickValues(chartData.map((d) => d.year))
+          .tickFormat(d3.format("d"))
+      )
       .selectAll("text")
       .style("text-anchor", "middle")
       .style("font-size", "10px");
 
     svg.append("g").call(d3.axisLeft(yScale));
-
-    // Selected year line
-    if (selectedYear >= yearRange.start && selectedYear <= yearRange.end) {
-      svg
-        .append("line")
-        .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("y1", 0)
-        .attr("y2", height)
-        .attr("stroke", "#000000")
-        .attr("stroke-width", 1)
-        .attr("stroke-dasharray", "5,5")
-        .attr("opacity", 0.7);
-    }
 
     // Y axis label
     svg
@@ -304,80 +340,124 @@ const AOISummaryChart = ({
       .attr("dy", "1em")
       .style("text-anchor", "middle")
       .style("font-size", "12px")
-      .text("Kelp Coverage (m²)");
+      .text("Total Kelp Coverage (m²)");
 
-    // Grouped bars
-    allYears.forEach((year) => {
-      speciesList.forEach((species) => {
-        const d = lookup.get(`${year}_${species}`);
-        const hasMeanData = d && d.mean !== null && d.mean > 0;
-        const barX = xScale(year) + xSub(species);
-        const barW = xSub.bandwidth();
+    // Stacked area layers
+    const areaGen = d3
+      .area()
+      .x((d) => xScale(d.data.year))
+      .y0((d) => yScale(d[0]))
+      .y1((d) => yScale(d[1]))
+      .curve(d3.curveMonotoneX);
 
-        if (hasMeanData) {
-          svg
-            .append("rect")
-            .attr("x", barX)
-            .attr("y", yScale(d.mean))
-            .attr("width", barW)
-            .attr("height", height - yScale(d.mean))
-            .attr("fill", getSpeciesColor(species))
-            .attr("opacity", 0.8)
-            .on("mouseover", function (event) {
-              d3.select(this).attr("opacity", 1);
-              showSpeciesTooltip(event, year, species, d);
-            })
-            .on("mouseout", function () {
-              d3.select(this).attr("opacity", 0.8);
-              d3.selectAll(".d3-tooltip").remove();
-            });
+    stackedData.forEach((layer, i) => {
+      svg
+        .append("path")
+        .datum(layer)
+        .attr("fill", getSpeciesColor(speciesList[i]))
+        .attr("fill-opacity", 0.6)
+        .attr("d", areaGen);
 
-          // Whisker
-          if (d.min !== null && d.max !== null && d.max > d.min) {
-            const cx = barX + barW / 2;
-            const capW = barW * 0.5;
+      // Thin stroke along top edge for definition
+      const topLine = d3
+        .line()
+        .x((d) => xScale(d.data.year))
+        .y((d) => yScale(d[1]))
+        .curve(d3.curveMonotoneX);
 
-            svg
-              .append("line")
-              .attr("x1", cx).attr("x2", cx)
-              .attr("y1", yScale(d.max)).attr("y2", yScale(d.min))
-              .attr("stroke", "#374151").attr("stroke-width", 1).attr("opacity", 0.5);
-
-            svg
-              .append("line")
-              .attr("x1", cx - capW / 2).attr("x2", cx + capW / 2)
-              .attr("y1", yScale(d.max)).attr("y2", yScale(d.max))
-              .attr("stroke", "#374151").attr("stroke-width", 1).attr("opacity", 0.5);
-
-            svg
-              .append("line")
-              .attr("x1", cx - capW / 2).attr("x2", cx + capW / 2)
-              .attr("y1", yScale(d.min)).attr("y2", yScale(d.min))
-              .attr("stroke", "#374151").attr("stroke-width", 1).attr("opacity", 0.5);
-          }
-        } else if (d && d.count === 0) {
-          // No data bar
-          svg
-            .append("rect")
-            .attr("x", barX)
-            .attr("y", 0)
-            .attr("width", barW)
-            .attr("height", height)
-            .attr("fill", "none")
-            .attr("stroke", getSpeciesColor(species))
-            .attr("stroke-width", 1)
-            .attr("opacity", 0.1);
-        }
-      });
+      svg
+        .append("path")
+        .datum(layer)
+        .attr("fill", "none")
+        .attr("stroke", getSpeciesColor(speciesList[i]))
+        .attr("stroke-width", 1)
+        .attr("stroke-opacity", 0.8)
+        .attr("d", topLine);
     });
+
+    // Interactive tooltip overlay
+    const bisector = d3.bisector((d) => d.year).left;
+
+    const focusLine = svg
+      .append("line")
+      .attr("y1", 0)
+      .attr("y2", height)
+      .attr("stroke", "#9ca3af")
+      .attr("stroke-width", 1)
+      .attr("stroke-dasharray", "3,3")
+      .style("display", "none");
+
+    svg
+      .append("rect")
+      .attr("width", width)
+      .attr("height", height)
+      .attr("fill", "none")
+      .attr("pointer-events", "all")
+      .on("mousemove", function (event) {
+        const [mx] = d3.pointer(event);
+        const x0 = xScale.invert(mx);
+        const idx = bisector(chartData, x0, 1);
+        const d0 = chartData[idx - 1];
+        const d1 = chartData[idx];
+        if (!d0 && !d1) return;
+        const d =
+          !d1 || (d0 && Math.abs(x0 - d0.year) <= Math.abs(d1.year - x0))
+            ? d0
+            : d1;
+        if (!d) return;
+
+        focusLine
+          .attr("x1", xScale(d.year))
+          .attr("x2", xScale(d.year))
+          .style("display", null);
+
+        d3.selectAll(".d3-tooltip").remove();
+
+        const total = speciesList.reduce((acc, s) => acc + (d[s] || 0), 0);
+        const speciesHtml = speciesList
+          .filter((s) => d[s] > 0)
+          .map(
+            (s) =>
+              `<span style="color:${getSpeciesColor(s)}">●</span> ${s}: ${Math.round(d[s]).toLocaleString()} m²`
+          )
+          .join("<br/>");
+
+        d3.select("body")
+          .append("div")
+          .attr("class", "d3-tooltip")
+          .style("position", "absolute")
+          .style("background", "rgba(0, 0, 0, 0.85)")
+          .style("color", "white")
+          .style("padding", "8px 10px")
+          .style("border-radius", "4px")
+          .style("font-size", "12px")
+          .style("pointer-events", "none")
+          .style("z-index", "9999")
+          .html(
+            `<strong>${d.year}</strong><br/>` +
+              `Total: ${Math.round(total).toLocaleString()} m²<br/>` +
+              speciesHtml
+          )
+          .style("left", event.pageX + 12 + "px")
+          .style("top", event.pageY - 28 + "px");
+      })
+      .on("mouseout", function () {
+        focusLine.style("display", "none");
+        d3.selectAll(".d3-tooltip").remove();
+      });
 
     // Species legend below chart
     const legendG = svg
       .append("g")
-      .attr("transform", `translate(${width / 2 - speciesList.length * 40}, ${height + 22})`);
+      .attr(
+        "transform",
+        `translate(${width / 2 - (speciesList.length * 80) / 2}, ${height + 22})`
+      );
 
     speciesList.forEach((species, i) => {
-      const g = legendG.append("g").attr("transform", `translate(${i * 80}, 0)`);
+      const g = legendG
+        .append("g")
+        .attr("transform", `translate(${i * 80}, 0)`);
       g.append("rect")
         .attr("width", 10)
         .attr("height", 10)
@@ -391,24 +471,24 @@ const AOISummaryChart = ({
         .text(species);
     });
 
-    // Compute per-species trends and aggregate
+    // Per-species trends on sum values, with regression lines
     const speciesTrends = {};
     let hasAnySignificant = false;
 
     speciesList.forEach((species) => {
       const points = data.years
-        .filter((d) => d.species === species && d.mean !== null && d.mean > 0)
-        .map((d) => ({ year: d.year, value: d.mean }));
+        .filter((d) => d.species === species && d.sum !== null && d.sum > 0)
+        .map((d) => ({ year: d.year, value: d.sum }));
 
       const trend = computeRegression(points);
       speciesTrends[species] = trend;
       if (trend.isSignificant) hasAnySignificant = true;
 
-      // Draw regression line
+      // Draw regression line in the species color
       if (trend.isSignificant && trend.regressionLine.length > 1) {
-        const lineGenerator = d3
+        const trendLine = d3
           .line()
-          .x((d) => xScale(d.x) + xSub(species) + xSub.bandwidth() / 2)
+          .x((d) => xScale(d.x))
           .y((d) => yScale(d.y));
 
         svg
@@ -418,7 +498,7 @@ const AOISummaryChart = ({
           .attr("stroke", getSpeciesColor(species))
           .attr("stroke-width", 2)
           .attr("stroke-dasharray", "5,5")
-          .attr("d", lineGenerator)
+          .attr("d", trendLine)
           .attr("opacity", 0.7);
       }
     });
@@ -438,64 +518,8 @@ const AOISummaryChart = ({
   );
 };
 
-function showTooltip(event, year, d) {
-  const tooltip = d3
-    .select("body")
-    .append("div")
-    .attr("class", "d3-tooltip")
-    .style("position", "absolute")
-    .style("background", "rgba(0, 0, 0, 0.8)")
-    .style("color", "white")
-    .style("padding", "8px")
-    .style("border-radius", "4px")
-    .style("font-size", "12px")
-    .style("pointer-events", "none")
-    .style("z-index", "9999")
-    .style("opacity", 0);
-
-  tooltip.transition().duration(200).style("opacity", 0.9);
-
-  tooltip
-    .html(
-      `Year: ${year}<br/>` +
-        `Mean: ${Math.round(d.mean).toLocaleString()} m²<br/>` +
-        `Range: ${Math.round(d.min).toLocaleString()} – ${Math.round(d.max).toLocaleString()} m²<br/>` +
-        `Hexagons: ${d.count}`
-    )
-    .style("left", event.pageX + 10 + "px")
-    .style("top", event.pageY - 28 + "px");
-}
-
-function showSpeciesTooltip(event, year, species, d) {
-  const tooltip = d3
-    .select("body")
-    .append("div")
-    .attr("class", "d3-tooltip")
-    .style("position", "absolute")
-    .style("background", "rgba(0, 0, 0, 0.8)")
-    .style("color", "white")
-    .style("padding", "8px")
-    .style("border-radius", "4px")
-    .style("font-size", "12px")
-    .style("pointer-events", "none")
-    .style("z-index", "9999")
-    .style("opacity", 0);
-
-  tooltip.transition().duration(200).style("opacity", 0.9);
-
-  tooltip
-    .html(
-      `Year: ${year} · ${species}<br/>` +
-        `Mean: ${Math.round(d.mean).toLocaleString()} m²<br/>` +
-        `Range: ${Math.round(d.min).toLocaleString()} – ${Math.round(d.max).toLocaleString()} m²<br/>` +
-        `Hexagons: ${d.count}`
-    )
-    .style("left", event.pageX + 10 + "px")
-    .style("top", event.pageY - 28 + "px");
-}
-
 /**
- * Compute linear regression - same logic as LandsatTimeSeriesChart
+ * Compute linear regression
  */
 function computeRegression(dataPoints) {
   if (dataPoints.length < 5) {
@@ -530,7 +554,9 @@ function computeRegression(dataPoints) {
   }, 0);
   const rSquared = ssTotal > 0 ? 1 - ssResidual / ssTotal : 0;
 
-  const se = Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
+  const se =
+    Math.sqrt(ssResidual / (n - 2)) /
+    Math.sqrt(sumX2 - (sumX * sumX) / n);
   const tStat = Math.abs(slope / se);
   const df = n - 2;
 
