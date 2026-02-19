@@ -190,11 +190,15 @@ const LandsatComparisonChart = ({ hexagonData, droneYears, showInfoPanel = false
 
         tooltip.transition().duration(200).style("opacity", 0.9);
 
-        tooltip
-          .html(
+        tooltip.html(
             `Year: ${d.year}<br/>Landsat Area: ${d.value.toLocaleString()} m²`
-          )
-          .style("left", event.pageX + 10 + "px")
+          );
+
+        const tooltipNode = tooltip.node();
+        const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+        tooltip
+          .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
           .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function () {

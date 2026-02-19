@@ -223,8 +223,13 @@ const AOIComparisonChart = ({ aoiAnalysis }) => {
           .style("font-size", "12px")
           .style("pointer-events", "none")
           .style("z-index", "9999")
-          .html(`<strong>${year}</strong><br/>` + lines)
-          .style("left", event.pageX + 12 + "px")
+          .html(`<strong>${year}</strong><br/>` + lines);
+
+        const tooltipNode = d3.select(".d3-tooltip").node();
+        const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+        d3.select(".d3-tooltip")
+          .style("left", (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + "px")
           .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function () {

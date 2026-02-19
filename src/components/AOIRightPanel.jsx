@@ -14,6 +14,7 @@ import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import AOIDataSection from "./AOIDataSection";
 import AOIComparisonChart from "./charts/AOIComparisonChart";
+import AOIPercentCoverChart from "./charts/AOIPercentCoverChart";
 
 /* eslint-disable react/prop-types */
 const AOIRightPanel = ({
@@ -243,6 +244,35 @@ const AOIRightPanel = ({
                   All Sources Comparison
                 </Typography>
                 <AOIComparisonChart aoiAnalysis={aoiAnalysis} />
+              </Box>
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <Box sx={{ py: 0.5 }}>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.8rem",
+                    color: "#374151",
+                    mb: 0.5,
+                  }}
+                >
+                  Normalized % Cover
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "#6b7280",
+                    fontSize: "0.65rem",
+                    display: "block",
+                    mb: 0.5,
+                  }}
+                >
+                  Kelp area as % of surveyed hex footprint — comparable across
+                  sensors
+                </Typography>
+                <AOIPercentCoverChart aoiAnalysis={aoiAnalysis} />
               </Box>
             </>
           ) : (

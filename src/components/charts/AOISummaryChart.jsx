@@ -243,8 +243,13 @@ const AOISummaryChart = ({
               `Total: ${Math.round(d.sum).toLocaleString()} m²<br/>` +
               `Mean/hex: ${Math.round(d.mean).toLocaleString()} m²<br/>` +
               `Hexagons: ${d.count}`
-          )
-          .style("left", event.pageX + 12 + "px")
+          );
+
+        const tooltipNode = d3.select(".d3-tooltip").node();
+        const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+        d3.select(".d3-tooltip")
+          .style("left", (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + "px")
           .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function () {
@@ -437,8 +442,13 @@ const AOISummaryChart = ({
             `<strong>${d.year}</strong><br/>` +
               `Total: ${Math.round(total).toLocaleString()} m²<br/>` +
               speciesHtml
-          )
-          .style("left", event.pageX + 12 + "px")
+          );
+
+        const tooltipNode = d3.select(".d3-tooltip").node();
+        const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+        d3.select(".d3-tooltip")
+          .style("left", (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + "px")
           .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function () {
