@@ -155,15 +155,6 @@ export default function WelcomeModal() {
           letter-spacing: -0.02em;
         }
 
-        .welcome-subtitle {
-          font-family: 'Roboto', sans-serif;
-          font-size: 0.8rem;
-          color: #94a3b8;
-          letter-spacing: 0.04em;
-          margin: 0;
-          font-weight: 400;
-        }
-
         .welcome-divider {
           height: 1px;
           background: linear-gradient(90deg, #e2e8f0 0%, transparent 100%);
@@ -283,9 +274,6 @@ export default function WelcomeModal() {
             </button>
             <p className="welcome-eyebrow">Welcome</p>
             <h1 className="welcome-title">KelpExplorer</h1>
-            <p className="welcome-subtitle">
-              British Columbia Coast &nbsp;·&nbsp; 1985–2024
-            </p>
           </div>
 
           <div className="welcome-divider" />
