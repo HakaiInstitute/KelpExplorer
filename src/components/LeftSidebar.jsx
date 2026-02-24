@@ -8,11 +8,13 @@ import {
   IconButton,
   Paper,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import DownloadIcon from "@mui/icons-material/Download";
 import PolylineIcon from "@mui/icons-material/Polyline";
 import DataTypeToggle from "./DataTypeToggle";
 import DataAggregationToggle from "./DataAggregationToggle";
@@ -59,6 +61,10 @@ const LeftSidebar = ({
         // Validate: must be a FeatureCollection or Feature with Polygon/MultiPolygon
         let featureCollection;
         if (geojson.type === "FeatureCollection" && geojson.features?.length > 0) {
+          if (geojson.features.length > 1) {
+            setAoiError("File must contain a single feature only");
+            return;
+          }
           featureCollection = geojson;
         } else if (geojson.type === "Feature" && geojson.geometry) {
           featureCollection = { type: "FeatureCollection", features: [geojson] };
@@ -88,6 +94,17 @@ const LeftSidebar = ({
     setAoiGeojson(null);
     setAoiFileName(null);
     setAoiError(null);
+  };
+
+  const handleDownloadAoi = () => {
+    const dataStr = JSON.stringify(aoiGeojson, null, 2);
+    const blob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "aoi-polygon.geojson";
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -314,13 +331,26 @@ const LeftSidebar = ({
                 >
                   {aoiFileName || "Drawn polygon"}
                 </Typography>
-                <IconButton
-                  size="small"
-                  onClick={handleAoiClear}
-                  sx={{ p: 0.25 }}
-                >
-                  <CloseIcon sx={{ fontSize: "0.9rem", color: "#6b7280" }} />
-                </IconButton>
+                <Box sx={{ display: "flex", alignItems: "center" }}>
+                  {!aoiFileName && (
+                    <Tooltip title="Download GeoJSON" placement="top">
+                      <IconButton
+                        size="small"
+                        onClick={handleDownloadAoi}
+                        sx={{ p: 0.25 }}
+                      >
+                        <DownloadIcon sx={{ fontSize: "0.9rem", color: "#6b7280" }} />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                  <IconButton
+                    size="small"
+                    onClick={handleAoiClear}
+                    sx={{ p: 0.25 }}
+                  >
+                    <CloseIcon sx={{ fontSize: "0.9rem", color: "#6b7280" }} />
+                  </IconButton>
+                </Box>
               </Box>
             ) : (
               <Button
@@ -344,7 +374,7 @@ const LeftSidebar = ({
                 Upload GeoJSON
               </Button>
             )}
-            {!aoiFileName && (
+            {!aoiGeojson && (
               <Button
                 variant="outlined"
                 size="small"
