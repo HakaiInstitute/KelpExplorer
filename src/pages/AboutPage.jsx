@@ -59,7 +59,7 @@ const AboutPage = () => {
       hasTable: true,
       learnMoreLink: {
         text: "Learn more in the Kelp Mappers Guidebook",
-        url: "https://hakai.org/kelp-mapping-guidebook/",
+        url: "https://catalogue.hakai.org/dataset/ca-cioos_c074bff6-408b-443a-bdaf-4713f0eadb95",
       },
       tableData: [
         {
@@ -231,21 +231,18 @@ const AboutPage = () => {
                         mb: section.hasTable ? 3 : 0,
                       }}
                     >
-                      <Link
+                      <a
                         href={section.learnMoreLink.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        sx={{
+                        style={{
                           color: "#0f766e",
                           textDecoration: "none",
                           fontWeight: 600,
-                          "&:hover": {
-                            textDecoration: "underline",
-                          },
                         }}
                       >
                         {section.learnMoreLink.text}
-                      </Link>
+                      </a>
                     </Typography>
                   )}
 
