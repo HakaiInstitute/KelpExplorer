@@ -5,6 +5,7 @@ import BottomBar from "../components/BottomBar";
 import TimeSlider from "../components/TimeSlider";
 import TimeRangeIndicator from "../components/TimeRangeIndicator";
 import Navigation from "../components/Navigation";
+import WelcomeModal from "../components/WelcomeModal";
 import { Link } from "react-router-dom";
 
 function MapPage() {
@@ -56,6 +57,9 @@ function MapPage() {
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
+      {/* Welcome Modal */}
+      <WelcomeModal />
+
       {/* Header with Navigation */}
       <header className="map-header">
         <div className="header-content">
