@@ -136,7 +136,6 @@ function MapPage() {
 
       {/* Left Sidebar */}
       <LeftSidebar
-        mapRef={mapRef}
         selectedYear={selectedYear}
         kelpStats={getAdjustedStats()}
         selectedDataSource={selectedDataSource}
@@ -144,7 +143,6 @@ function MapPage() {
         currentZoom={currentZoom}
         dataTypeToggleRef={dataTypeToggleRef}
         layerVisibilityHandlerRef={layerVisibilityHandlerRef}
-        aggregationHandlerRef={aggregationHandlerRef}
         setSelectedDataSource={setSelectedDataSource}
         setSelectedHexagon={setSelectedHexagon}
         setSelectedDronePolygon={setSelectedDronePolygon}

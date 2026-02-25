@@ -21,7 +21,6 @@ import Legend from "./Legend";
 
 /* eslint-disable react/prop-types */
 const LeftSidebar = ({
-  mapRef,
   selectedYear,
   kelpStats,
   selectedDataSource,
@@ -29,7 +28,6 @@ const LeftSidebar = ({
   currentZoom,
   dataTypeToggleRef,
   layerVisibilityHandlerRef,
-  aggregationHandlerRef,
   setSelectedDataSource,
   setSelectedHexagon,
   setSelectedDronePolygon,

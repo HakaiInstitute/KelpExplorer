@@ -20,25 +20,14 @@ import { interpolateViridis } from "d3-scale-chromatic";
  */
 
 /**
- * Pixel to m² conversion factors for different satellite/sensor types
- * Note: Landsat hexagon data is now pre-scaled to m² in the JSON
- */
-export const PIXEL_TO_M2 = {
-  satellite: 1,    // Landsat hexagons: data is pre-scaled to m² in JSON
-  landsat: 1,      // Alias for satellite
-  sentinel: 1,     // Sentinel-2: data is pre-scaled to m² in JSON
-  drone: 1,        // Drone data already in m²
-  aco: 1,          // ACO data already in m²
-  regions: 900,    // DFO regions: still in pixels, need conversion (30m × 30m)
-};
-
-/**
- * Get the pixel to m² conversion factor for a data type
+ * Get the pixel to m² conversion factor for a data type.
+ * All sources are pre-scaled to m² in their JSON except DFO regions,
+ * which remain in Landsat pixels (30m × 30m = 900 m²/pixel).
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {number} - Conversion factor (m²/pixel)
  */
 export function getPixelToM2(dataType) {
-  return PIXEL_TO_M2[dataType] || PIXEL_TO_M2.satellite;
+  return dataType === "regions" ? 900 : 1;
 }
 
 // Step percentages for creating color thresholds
