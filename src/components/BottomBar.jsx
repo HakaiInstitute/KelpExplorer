@@ -38,14 +38,14 @@ const BottomBar = ({
   regionMaxKelp,
   sentinelMaxKelp,
 }) => {
-  // AOI data is now shown in AOIRightPanel — skip rendering for AOI
-  if (!showSidebar || sidebarType === "aoi") return null;
-
   const chartRef = useRef(null);
   const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
   const [regionTrendInfo, setRegionTrendInfo] = useState(null);
   const [droneTrendInfo, setDroneTrendInfo] = useState(null);
   const [acoTrendInfo, setAcoTrendInfo] = useState(null);
+
+  // AOI data is now shown in AOIRightPanel — skip rendering for AOI
+  if (!showSidebar || sidebarType === "aoi") return null;
 
   // Helper function to get current trend info based on sidebar type
   const getCurrentTrendInfo = () => {
