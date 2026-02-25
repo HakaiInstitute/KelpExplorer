@@ -6,8 +6,10 @@ Interactive map visualization of kelp forest data across different scales (coast
 ## Tech Stack
 - React + Vite
 - Mapbox GL JS for mapping
+- @mapbox/mapbox-gl-draw for AOI polygon drawing/editing
 - Material-UI (MUI) for components
 - D3 for color scales and charts (Viridis for map, species colors for charts)
+- @turf/bbox and @turf/boolean-intersects for spatial analysis
 
 ## Key Components
 
@@ -16,6 +18,8 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Handles three data types: satellite (coastal), drone (local), ACO (local)
 - Supports two aggregation types: hexagons and DFO regions
 - Color scales applied via `createColorSteps()` with dataType parameter
+- Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
+- AOI static layer skipped when `drawMode === "draw" || drawMode === "edit"` to avoid conflict with MapboxDraw layers
 
 ### Color Scale (`src/utils/colorScale.js`)
 - Uses reversed Viridis scale (yellow = low, purple = high)
@@ -32,11 +36,17 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Checkbox control to show/hide kelp extent boundary layers (default: unchecked/hidden)
 - Displays extent date ranges: satellite (1985-2023), drone (2015-2024), ACO (2020-2024)
 
-### Sidebars
-- **LeftSidebar**: Data type toggle, aggregation toggle, legend with extent boundary control
-- **BottomBar**: Timeline slider, detail panels for selected features, trend analysis with linear regression
+### Sidebars & Panels
+- **LeftSidebar**: Data type toggle, aggregation toggle, legend with extent boundary control, AOI upload/draw buttons
+- **BottomBar**: Detail panels for selected hexagons/regions, trend analysis with linear regression
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
+  - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
+- **AOIRightPanel** (`src/components/AOIRightPanel.jsx`): Right-side slide-in panel (600px wide) for AOI analysis
+  - Shows 4 AOIDataSection components (Landsat, Sentinel, Drone, ACO) with mini-maps and charts
+  - Fixed position, z-index 1001, slides in/out with CSS transition
+- **AOIDrawToolbar** (`src/components/AOIDrawToolbar.jsx`): Floating toolbar (top-right) for draw/edit/delete/done
+- **AOIDataSection** (`src/components/AOIDataSection.jsx`): Reusable section showing one data source's mini-map + chart + trend info
 
 ### Charts (`src/components/charts/`)
 - **SpeciesTimeSeriesChart**: Shared chart component for drone/ACO data with grouped bars by species
@@ -61,11 +71,15 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Show max extent boundaries across all years
   - Controlled by Legend checkbox (default: hidden)
   - Independent of data source visibility
+- **AOI layer**: `aoi-polygon-fill`, `aoi-polygon-outline` — static display of uploaded/drawn AOI polygon
+  - Removed when MapboxDraw is active (draw/edit mode) to avoid duplication
 
 ## State Management Patterns
 - **Layer visibility**: Callback refs pattern via `onLayerVisibilityChange`, `onAggregationChange`, `onExtentVisibilityChange`
 - **Feature selection**: Feature state API for hover/selection highlighting
 - **Year changes**: Update paint properties dynamically without recreating layers
+- **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
+- **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 
 ## Common Development Tasks
 
@@ -94,7 +108,12 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Legend: `src/components/Legend.jsx`
 - Left sidebar: `src/components/LeftSidebar.jsx`
 - Bottom bar: `src/components/BottomBar.jsx`
-- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, DroneChart, ACOChart, etc.)
+- AOI right panel: `src/components/AOIRightPanel.jsx`
+- AOI data section: `src/components/AOIDataSection.jsx`
+- AOI draw toolbar: `src/components/AOIDrawToolbar.jsx`
+- AOI mini-maps: `src/components/charts/AOIMiniMap.jsx`
+- AOI spatial analysis: `src/utils/aoiAnalysis.js`
+- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, DroneChart, ACOChart, AOISummaryChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
 
@@ -111,11 +130,19 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Satellite (Landsat/Sentinel): Single bars colored by viridis scale matching hex colors on map
   - Drone/ACO: Grouped bars with species-specific colors (red, blue, green, orange) - intentionally breaks viridis pattern to show species breakdown
 
+## Z-Index Layering
+- Map: 0 (base)
+- Dimmed overlay: 998 (when AOI panel open)
+- BottomBar: 999
+- LeftSidebar / AOIDrawToolbar / TimeSlider: 1000
+- AOIRightPanel: 1001
+- Error display: 1002
+
 ## Data Flow
 ```
 MapPage (state container)
   ↓
-Map.jsx (Mapbox initialization, layer setup)
+Map.jsx (Mapbox initialization, layer setup, MapboxDraw)
   ↓
 useKelpData hook (data loading)
   ↓
@@ -126,4 +153,13 @@ MapPage (callback refs)
 LeftSidebar → Legend → onExtentVisibilityChange
   ↓
 Map.jsx (layer visibility control)
+
+AOI Flow:
+LeftSidebar (upload/draw) → MapPage (aoiGeojson state)
+  ↓                              ↓
+Map.jsx (AOI layer / MapboxDraw)  aoiAnalysis.js (spatial analysis)
+                                   ↓
+                              AOIRightPanel → AOIDataSection × 4
+                                               ↓
+                                         AOIMiniMap + AOISummaryChart
 ```

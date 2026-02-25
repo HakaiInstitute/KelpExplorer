@@ -45,6 +45,9 @@ const BottomBar = ({
   regionMaxKelp,
   sentinelMaxKelp,
 }) => {
+  // AOI data is now shown in AOIRightPanel — skip rendering for AOI
+  if (!showSidebar || sidebarType === "aoi") return null;
+
   const chartRef = useRef(null);
   const theme = useTheme();
   const [showLandsatComparison, setShowLandsatComparison] = useState(false);
@@ -478,6 +481,8 @@ const BottomBar = ({
         <Box
           sx={{
             padding: 1.5,
+            overflowY: "visible",
+            maxHeight: "none",
           }}
         >
           {/* Compare with Landsat button - only show for drone data */}

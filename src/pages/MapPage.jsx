@@ -1,12 +1,16 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { Box } from "@mui/material";
 import Map from "../components/Map";
 import LeftSidebar from "../components/LeftSidebar";
 import BottomBar from "../components/BottomBar";
 import TimeSlider from "../components/TimeSlider";
 import TimeRangeIndicator from "../components/TimeRangeIndicator";
 import Navigation from "../components/Navigation";
+import AOIRightPanel from "../components/AOIRightPanel";
+import AOIDrawToolbar from "../components/AOIDrawToolbar";
 import WelcomeModal from "../components/WelcomeModal";
 import { Link } from "react-router-dom";
+import { analyzeAOI } from "../utils/aoiAnalysis";
 
 function MapPage() {
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -30,11 +34,71 @@ function MapPage() {
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
   const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
+  const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
+  const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
+  const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
+  const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
+  const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
   const mapRef = useRef(null);
+  const drawRef = useRef(null); // MapboxDraw instance
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
   const aggregationHandlerRef = useRef(null);
   const extentVisibilityHandlerRef = useRef(null);
+
+  // Derived state
+  const isAoiPanelOpen = showSidebar && sidebarType === "aoi";
+
+  // Run AOI analysis when aoiGeojson changes
+  useEffect(() => {
+    if (!aoiGeojson || !rawDataRef.current) {
+      setAoiAnalysis(null);
+      return;
+    }
+    setAoiLoading(true);
+    // Use setTimeout to avoid blocking the UI during spatial computation
+    const timer = setTimeout(() => {
+      const result = analyzeAOI(aoiGeojson, rawDataRef.current);
+      setAoiAnalysis(result);
+      setAoiLoading(false);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [aoiGeojson]);
+
+  // Draw callbacks
+  const handleDrawComplete = (geojson) => {
+    setAoiGeojson(geojson);
+    setDrawMode(null);
+    setSidebarType("aoi");
+    setShowSidebar(true);
+  };
+
+  const handleDrawUpdate = (geojson) => {
+    setAoiGeojson(geojson);
+  };
+
+  const handleDrawDelete = () => {
+    setAoiGeojson(null);
+    setAoiAnalysis(null);
+    setDrawMode(null);
+    if (sidebarType === "aoi") {
+      setShowSidebar(false);
+      setSidebarType(null);
+    }
+  };
+
+  const handleStartDraw = () => {
+    setDrawMode("draw");
+    // Close any open sidebar while drawing
+    if (showSidebar) {
+      setShowSidebar(false);
+    }
+  };
+
+  const handleAoiPanelClose = () => {
+    setShowSidebar(false);
+    setSidebarType(null);
+  };
 
   // Calculate appropriate stats based on selected data source and aggregation
   const getAdjustedStats = () => {
@@ -92,9 +156,12 @@ function MapPage() {
             extentVisibilityHandlerRef.current(visible, dataSource);
           }
         }}
+        aoiGeojson={aoiGeojson}
+        setAoiGeojson={setAoiGeojson}
+        onStartDraw={handleStartDraw}
       />
 
-      {/* BottomBar for time series plot */}
+      {/* BottomBar for time series plot (non-AOI panels) */}
       <BottomBar
         showSidebar={showSidebar}
         sidebarType={sidebarType}
@@ -114,6 +181,48 @@ function MapPage() {
         sentinelMaxKelp={sentinelMaxKelp}
       />
 
+      {/* Dimmed overlay when AOI panel is open */}
+      <Box
+        sx={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          backgroundColor: "rgba(0, 0, 0, 0.3)",
+          zIndex: 998,
+          opacity: isAoiPanelOpen ? 1 : 0,
+          pointerEvents: isAoiPanelOpen ? "auto" : "none",
+          transition: "opacity 0.3s ease-in-out",
+        }}
+        onClick={handleAoiPanelClose}
+      />
+
+      {/* AOI Right Panel */}
+      <AOIRightPanel
+        isOpen={isAoiPanelOpen}
+        onClose={handleAoiPanelClose}
+        aoiAnalysis={aoiAnalysis}
+        aoiLoading={aoiLoading}
+        aoiGeojson={aoiGeojson}
+        selectedYear={selectedYear}
+      />
+
+      {/* AOI Draw Toolbar */}
+      <AOIDrawToolbar
+        drawMode={drawMode}
+        setDrawMode={setDrawMode}
+        aoiGeojson={aoiGeojson}
+        onDelete={handleDrawDelete}
+        onDone={() => {
+          setDrawMode(null);
+          if (aoiGeojson) {
+            setSidebarType("aoi");
+            setShowSidebar(true);
+          }
+        }}
+      />
+
       {/* Time Range Indicator - hidden when charts are open */}
       {mapLoaded && (
         <TimeRangeIndicator
@@ -122,7 +231,7 @@ function MapPage() {
         />
       )}
 
-      {/* Time Slider */}
+      {/* Time Slider — dimmed when AOI panel is open */}
       {mapLoaded && (
         <TimeSlider
           mapRef={mapRef}
@@ -132,6 +241,7 @@ function MapPage() {
           overallMaxKelp={overallMaxKelp}
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
+          dimmed={isAoiPanelOpen}
         />
       )}
 
@@ -162,6 +272,25 @@ function MapPage() {
         setCurrentZoom={setCurrentZoom}
         setSelectedAggregation={setSelectedAggregation}
         isTimeSliderPlaying={isTimeSliderPlaying}
+        aoiGeojson={aoiGeojson}
+        drawMode={drawMode}
+        setDrawMode={setDrawMode}
+        drawRef={drawRef}
+        onDrawComplete={handleDrawComplete}
+        onDrawUpdate={handleDrawUpdate}
+        onDrawDelete={handleDrawDelete}
+        onRawDataLoaded={(data) => {
+          rawDataRef.current = data;
+          // Re-trigger AOI analysis if AOI was uploaded before data loaded
+          if (aoiGeojson && !aoiAnalysis) {
+            setAoiLoading(true);
+            setTimeout(() => {
+              const result = analyzeAOI(aoiGeojson, data);
+              setAoiAnalysis(result);
+              setAoiLoading(false);
+            }, 0);
+          }
+        }}
       />
 
       {/* Error display */}

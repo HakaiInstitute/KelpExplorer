@@ -1,0 +1,296 @@
+import { useState, useRef, useCallback } from "react";
+import {
+  Box,
+  Paper,
+  Typography,
+  IconButton,
+  CircularProgress,
+  Divider,
+  Tooltip,
+} from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
+import DownloadIcon from "@mui/icons-material/Download";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
+import AOIDataSection from "./AOIDataSection";
+import AOIComparisonChart from "./charts/AOIComparisonChart";
+import AOIPercentCoverChart from "./charts/AOIPercentCoverChart";
+
+/* eslint-disable react/prop-types */
+const AOIRightPanel = ({
+  isOpen,
+  onClose,
+  aoiAnalysis,
+  aoiLoading,
+  aoiGeojson,
+  selectedYear,
+}) => {
+  const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
+  const [aoiSentinelTrendInfo, setAoiSentinelTrendInfo] = useState(null);
+  const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
+  const [aoiAcoTrendInfo, setAoiAcoTrendInfo] = useState(null);
+  const [downloading, setDownloading] = useState(false);
+  const contentRef = useRef(null);
+
+  const handleDownloadPdf = useCallback(async () => {
+    if (!contentRef.current || downloading) return;
+    setDownloading(true);
+
+    const el = contentRef.current;
+    const prevOverflow = el.style.overflow;
+    const prevHeight = el.style.height;
+    const prevMaxHeight = el.style.maxHeight;
+
+    try {
+      // Expand to full content height so html2canvas captures everything
+      el.style.overflow = "visible";
+      el.style.height = "auto";
+      el.style.maxHeight = "none";
+
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const imgWidth = canvas.width;
+      const imgHeight = canvas.height;
+
+      // A4 width in points, scale image to fit
+      const pdfWidth = 210;
+      const pdfHeight = (imgHeight * pdfWidth) / imgWidth;
+
+      const pdf = new jsPDF({
+        orientation: pdfHeight > 297 ? "portrait" : "portrait",
+        unit: "mm",
+        format: [pdfWidth, Math.max(pdfHeight + 10, 297)],
+      });
+
+      pdf.addImage(imgData, "PNG", 0, 5, pdfWidth, pdfHeight);
+      pdf.save("aoi-analysis.pdf");
+    } finally {
+      // Restore scroll
+      el.style.overflow = prevOverflow;
+      el.style.height = prevHeight;
+      el.style.maxHeight = prevMaxHeight;
+      setDownloading(false);
+    }
+  }, [downloading]);
+
+  return (
+    <Box
+      sx={{
+        position: "fixed",
+        top: 50,
+        right: isOpen ? 0 : -620,
+        width: 600,
+        height: "calc(100vh - 50px)",
+        zIndex: 1001,
+        transition: "right 0.3s ease-in-out",
+        pointerEvents: isOpen ? "auto" : "none",
+      }}
+    >
+      <Paper
+        elevation={8}
+        sx={{
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          borderRadius: 0,
+          borderTopLeftRadius: 8,
+          borderBottomLeftRadius: 8,
+          overflow: "hidden",
+          background: "linear-gradient(to bottom, #ffffff, #fafafa)",
+        }}
+      >
+        {/* Header */}
+        <Box
+          sx={{
+            padding: "12px 16px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            borderBottom: "1px solid rgba(0, 0, 0, 0.08)",
+            flexShrink: 0,
+          }}
+        >
+          <Typography
+            variant="h6"
+            sx={{ fontWeight: 600, fontSize: "0.95rem", color: "#1f2937" }}
+          >
+            Area of Interest
+          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+            {aoiAnalysis && (
+              <Box
+                onClick={!downloading ? handleDownloadPdf : undefined}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  cursor: downloading ? "default" : "pointer",
+                  opacity: downloading ? 0.5 : 0.7,
+                  transition: "opacity 0.15s",
+                  "&:hover": { opacity: downloading ? 0.5 : 1 },
+                  px: 1,
+                  py: 0.5,
+                  borderRadius: 1,
+                  border: "1px solid rgba(0,0,0,0.12)",
+                }}
+              >
+                {downloading ? (
+                  <CircularProgress size={14} />
+                ) : (
+                  <DownloadIcon sx={{ fontSize: 14 }} />
+                )}
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: "0.7rem", fontWeight: 500, color: "#374151" }}
+                >
+                  {downloading ? "Generating..." : "Download PDF"}
+                </Typography>
+              </Box>
+            )}
+            <IconButton size="small" onClick={onClose}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Box>
+        </Box>
+
+        {/* Scrollable content */}
+        <Box ref={contentRef} sx={{ flex: 1, overflowY: "auto", padding: 1.5 }}>
+          {aoiLoading ? (
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                py: 4,
+              }}
+            >
+              <CircularProgress size={32} />
+              <Typography
+                variant="body2"
+                sx={{ ml: 2, color: "text.secondary" }}
+              >
+                Analyzing hexagons...
+              </Typography>
+            </Box>
+          ) : aoiAnalysis ? (
+            <>
+              <AOIDataSection
+                title="Landsat Satellite"
+                yearRange="1985–2023"
+                data={aoiAnalysis.landsat}
+                dataType="landsat"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiLandsatTrendInfo}
+                trendInfo={aoiLandsatTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Sentinel-2 Satellite"
+                yearRange="2020–2024"
+                data={aoiAnalysis.sentinel}
+                dataType="sentinel"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiSentinelTrendInfo}
+                trendInfo={aoiSentinelTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Drone Survey"
+                yearRange="2015–2025"
+                data={aoiAnalysis.drone}
+                dataType="drone"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiDroneTrendInfo}
+                trendInfo={aoiDroneTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Aircraft Survey"
+                yearRange="2020–2024"
+                data={aoiAnalysis.aco}
+                dataType="aco"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiAcoTrendInfo}
+                trendInfo={aoiAcoTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <Box sx={{ py: 0.5 }}>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.8rem",
+                    color: "#374151",
+                    mb: 0.5,
+                  }}
+                >
+                  All Sources Comparison
+                </Typography>
+                <AOIComparisonChart aoiAnalysis={aoiAnalysis} />
+              </Box>
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <Box sx={{ py: 0.5 }}>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.8rem",
+                    color: "#374151",
+                    mb: 0.5,
+                  }}
+                >
+                  Normalized % Cover
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "#6b7280",
+                    fontSize: "0.65rem",
+                    display: "block",
+                    mb: 0.5,
+                  }}
+                >
+                  Kelp area as % of surveyed hex footprint — comparable across
+                  sensors
+                </Typography>
+                <AOIPercentCoverChart aoiAnalysis={aoiAnalysis} />
+              </Box>
+            </>
+          ) : (
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                textAlign: "center",
+                py: 3,
+              }}
+            >
+              Upload or draw a polygon to analyze kelp data in the area.
+            </Typography>
+          )}
+        </Box>
+      </Paper>
+    </Box>
+  );
+};
+
+export default AOIRightPanel;

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
+import MapboxDraw from "@mapbox/mapbox-gl-draw";
 import * as d3 from "d3";
 import "mapbox-gl/dist/mapbox-gl.css";
+import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css";
 import { createColorSteps, getPixelToM2 } from "../utils/colorScale";
 import { useKelpData } from "../hooks/useKelpData";
 import { createLayerEventHandlers } from "../utils/mapEventHandlers";
+import bbox from "@turf/bbox";
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -41,6 +44,14 @@ const Map = ({
   setCurrentZoom, // Add this prop
   setSelectedAggregation, // Add this prop
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
+  aoiGeojson = null, // Uploaded AOI polygon GeoJSON
+  onRawDataLoaded, // Callback to pass raw GeoJSON data to parent
+  drawMode = null, // null | 'draw' | 'edit'
+  setDrawMode, // Callback to change draw mode
+  drawRef, // Ref to store MapboxDraw instance
+  onDrawComplete, // Callback when polygon drawing finishes
+  onDrawUpdate, // Callback when polygon is edited
+  onDrawDelete, // Callback when polygon is deleted
 }) => {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -106,6 +117,13 @@ const Map = ({
       setACOKelpData(parsedACOData);
     }
   }, [parsedACOData, setACOKelpData]);
+
+  // Pass raw GeoJSON data to parent for AOI analysis
+  useEffect(() => {
+    if (kelpData && sentinelData && droneData && acoData && onRawDataLoaded) {
+      onRawDataLoaded({ kelpData, sentinelData, droneData, acoData });
+    }
+  }, [kelpData, sentinelData, droneData, acoData, onRawDataLoaded]);
 
   // Handle data loading errors
   useEffect(() => {
@@ -1110,6 +1128,74 @@ const Map = ({
         if (setCurrentZoom) {
           setCurrentZoom(map.current.getZoom());
         }
+
+        // Initialize MapboxDraw for polygon drawing/editing
+        const draw = new MapboxDraw({
+          displayControlsDefault: false,
+          controls: {},
+          defaultMode: "simple_select",
+          styles: [
+            {
+              id: "gl-draw-polygon-fill",
+              type: "fill",
+              filter: ["all", ["==", "$type", "Polygon"]],
+              paint: { "fill-color": "#3b82f6", "fill-opacity": 0.15 },
+            },
+            {
+              id: "gl-draw-polygon-stroke-active",
+              type: "line",
+              filter: ["all", ["==", "$type", "Polygon"]],
+              paint: {
+                "line-color": "#3b82f6",
+                "line-width": 2,
+                "line-dasharray": [2, 2],
+              },
+            },
+            {
+              id: "gl-draw-polygon-and-line-vertex-active",
+              type: "circle",
+              filter: ["all", ["==", "$type", "Point"], ["==", "meta", "vertex"]],
+              paint: {
+                "circle-radius": 6,
+                "circle-color": "#3b82f6",
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 2,
+              },
+            },
+            {
+              id: "gl-draw-polygon-midpoint",
+              type: "circle",
+              filter: ["all", ["==", "$type", "Point"], ["==", "meta", "midpoint"]],
+              paint: {
+                "circle-radius": 4,
+                "circle-color": "#93c5fd",
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 1,
+              },
+            },
+          ],
+        });
+        map.current.addControl(draw);
+        if (drawRef) drawRef.current = draw;
+
+        // Wire draw events
+        map.current.on("draw.create", () => {
+          const all = draw.getAll();
+          if (all.features.length > 0 && onDrawComplete) {
+            const fc = { type: "FeatureCollection", features: [all.features[0]] };
+            onDrawComplete(fc);
+          }
+        });
+        map.current.on("draw.update", () => {
+          const all = draw.getAll();
+          if (all.features.length > 0 && onDrawUpdate) {
+            const fc = { type: "FeatureCollection", features: [all.features[0]] };
+            onDrawUpdate(fc);
+          }
+        });
+        map.current.on("draw.delete", () => {
+          if (onDrawDelete) onDrawDelete();
+        });
       });
 
       // Listen for zoom changes
@@ -1308,6 +1394,10 @@ const Map = ({
               "aco-hexagons-fill",
               "drone-hexagons-fill",
             ];
+            // Also check AOI layer if it exists
+            if (map.current.getLayer("aoi-polygon-fill")) {
+              layers.push("aoi-polygon-fill");
+            }
             const features = map.current.queryRenderedFeatures(e.point, {
               layers,
             });
@@ -2248,6 +2338,98 @@ const Map = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
+
+  // AOI polygon layer management — skip when draw/edit mode is active (MapboxDraw manages its own layers)
+  useEffect(() => {
+    if (!map.current || !map.current.isStyleLoaded()) return;
+
+    const AOI_SOURCE = "aoi-polygon";
+    const AOI_FILL = "aoi-polygon-fill";
+    const AOI_OUTLINE = "aoi-polygon-outline";
+
+    // Clean up existing AOI layers/source
+    if (map.current.getLayer(AOI_FILL)) map.current.removeLayer(AOI_FILL);
+    if (map.current.getLayer(AOI_OUTLINE)) map.current.removeLayer(AOI_OUTLINE);
+    if (map.current.getSource(AOI_SOURCE)) map.current.removeSource(AOI_SOURCE);
+
+    // Don't add static layers when draw mode is active
+    if (!aoiGeojson || drawMode === "draw" || drawMode === "edit") return;
+
+    // Add source and layers
+    map.current.addSource(AOI_SOURCE, {
+      type: "geojson",
+      data: aoiGeojson,
+    });
+
+    map.current.addLayer({
+      id: AOI_FILL,
+      type: "fill",
+      source: AOI_SOURCE,
+      paint: {
+        "fill-color": "#3b82f6",
+        "fill-opacity": 0.1,
+      },
+    });
+
+    map.current.addLayer({
+      id: AOI_OUTLINE,
+      type: "line",
+      source: AOI_SOURCE,
+      paint: {
+        "line-color": "#3b82f6",
+        "line-width": 2,
+        "line-dasharray": [2, 2],
+      },
+    });
+
+    // Fly to AOI bounds
+    const aoiBbox = bbox(aoiGeojson);
+    map.current.fitBounds(
+      [[aoiBbox[0], aoiBbox[1]], [aoiBbox[2], aoiBbox[3]]],
+      { padding: 60, duration: 1500 }
+    );
+
+    // Click handler
+    map.current.on("click", AOI_FILL, () => {
+      setSidebarType("aoi");
+      setShowSidebar(true);
+    });
+
+    // Cursor handlers
+    map.current.on("mouseenter", AOI_FILL, () => {
+      map.current.getCanvas().style.cursor = "pointer";
+    });
+    map.current.on("mouseleave", AOI_FILL, () => {
+      map.current.getCanvas().style.cursor = "";
+    });
+  }, [aoiGeojson, setSidebarType, setShowSidebar, drawMode]);
+
+  // Handle draw mode changes
+  useEffect(() => {
+    if (!drawRef?.current || !map.current) return;
+    const draw = drawRef.current;
+
+    if (drawMode === "draw") {
+      draw.deleteAll();
+      draw.changeMode("draw_polygon");
+    } else if (drawMode === "edit") {
+      if (aoiGeojson && aoiGeojson.features.length > 0) {
+        draw.deleteAll();
+        const ids = draw.add(aoiGeojson);
+        if (ids.length > 0) {
+          draw.changeMode("direct_select", { featureId: ids[0] });
+        }
+      }
+    } else {
+      // null — exit to simple_select, clear draw features
+      try {
+        draw.changeMode("simple_select");
+        draw.deleteAll();
+      } catch {
+        // Draw control may not be ready yet
+      }
+    }
+  }, [drawMode, aoiGeojson, drawRef]);
 
   return (
     <>
