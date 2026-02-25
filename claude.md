@@ -42,7 +42,6 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
-  - Note: dead comparison-feature code still present (disabled useEffects, functions, state, JSX) — pending cleanup
 - **AOIRightPanel** (`src/components/AOIRightPanel.jsx`): Right-side slide-in panel (600px wide) for AOI analysis
   - Shows 4 AOIDataSection components (Landsat, Sentinel, Drone, ACO) with mini-maps and charts
   - Fixed position, z-index 1001, slides in/out with CSS transition
@@ -57,7 +56,6 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **HexagonChart/SubareasChart**: Satellite data charts with single bars colored by viridis scale (matches hex colors on map)
 - **DroneChart/ACOChart**: Wrapper components that use SpeciesTimeSeriesChart
 - **AOIComparisonChart**: Used in AOIRightPanel for side-by-side data source comparison
-- **LandsatComparisonChart / ACOLandsatComparisonChart**: Comparison charts for overlapping hexagons — **currently unused**, comparison feature was disabled and dead code remains in BottomBar.jsx
 
 ## Data Structure
 - **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pixels, 1985-2024)

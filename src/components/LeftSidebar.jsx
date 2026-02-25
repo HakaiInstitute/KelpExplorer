@@ -17,9 +17,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import DownloadIcon from "@mui/icons-material/Download";
 import PolylineIcon from "@mui/icons-material/Polyline";
 import DataTypeToggle from "./DataTypeToggle";
-import DataAggregationToggle from "./DataAggregationToggle";
 import Legend from "./Legend";
-import SearchBar from "./SearchBar";
 
 /* eslint-disable react/prop-types */
 const LeftSidebar = ({
@@ -156,22 +154,6 @@ const LeftSidebar = ({
               setShowSidebar(false);
             }}
           />
-
-          {/* Data Aggregation Toggle */}
-          {/* <DataAggregationToggle
-            selectedDataSource={selectedDataSource}
-            onAggregationChange={(aggregationType) => {
-              if (aggregationHandlerRef.current) {
-                aggregationHandlerRef.current(aggregationType);
-              }
-
-              setSelectedHexagon(null);
-              setSelectedDronePolygon(null);
-              setSelectedACOPolygon(null);
-              setSelectedRegion(null);
-              setShowSidebar(false);
-            }}
-          /> */}
 
           {/* Legend */}
           <Legend
@@ -407,79 +389,9 @@ const LeftSidebar = ({
             )}
           </Box>
 
-          {/* Search Bar */}
-          {/* <SearchBar mapRef={mapRef} /> */}
         </Stack>
       </Paper>
 
-      {/* Additional Legend Items - Below sidebar with no background */}
-      <Box
-        sx={{
-          position: "absolute",
-          top: "calc(70px + 500px)",
-          left: 10,
-          zIndex: 1000,
-          width: 260,
-        }}
-      >
-        <Box sx={{ display: "flex", gap: 3, justifyContent: "center" }}>
-          {/* No kelp detected - white hexagon */}
-          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              style={{ flexShrink: 0 }}
-            >
-              <polygon
-                points="6,12 9,6 15,6 18,12 15,18 9,18"
-                fill="#ffffff"
-                stroke="#000"
-                strokeWidth="1"
-                opacity="1"
-              />
-            </svg>
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "0.75rem",
-                color: "text.secondary",
-                letterSpacing: "0.01em",
-              }}
-            >
-              No kelp
-            </Typography>
-          </Box> */}
-
-          {/* Not measured - clear hexagon */}
-          {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              style={{ flexShrink: 0 }}
-            >
-              <polygon
-                points="6,12 9,6 15,6 18,12 15,18 9,18"
-                fill="none"
-                stroke="#666"
-                strokeWidth="1"
-                opacity="0.5"
-              />
-            </svg>
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "0.75rem",
-                color: "text.secondary",
-                letterSpacing: "0.01em",
-              }}
-            >
-              Not surveyed in {selectedYear}
-            </Typography>
-          </Box> */}
-        </Box>
-      </Box>
     </>
   );
 };

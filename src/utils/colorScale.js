@@ -43,7 +43,7 @@ export function getPixelToM2(dataType) {
 
 // Step percentages for creating color thresholds
 // More granular at the low end to distinguish sparse kelp
-export const STEP_PERCENTAGES = [
+const STEP_PERCENTAGES = [
   0.005, // 0.5%
   0.01, // 1%
   0.02, // 2%
@@ -239,17 +239,6 @@ function createFallbackColorSteps(dataType = "satellite") {
 }
 
 /**
- * Formats kelp area for display
- * @param {number} pixels - Number of kelp pixels
- * @returns {number} - Area in square kilometers
- */
-export function pixelsToArea(pixels) {
-  const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-  const M2_TO_KM2 = 1000000; // 1 km² = 1,000,000 m²
-  return (pixels * PIXEL_TO_M2) / M2_TO_KM2;
-}
-
-/**
  * Gets the color for a specific kelp density value using the same bucketing as the map
  *
  * USE THIS FOR: Chart bars, legends, or any individual value coloring
@@ -319,13 +308,6 @@ export function getKelpColor(value, maxValue, dataType = "satellite") {
 }
 
 /**
- * Validates that getKelpColor produces colors matching createColorSteps thresholds
- * Use this in development to verify chart/map color consistency
- * @param {number} maxValue - Maximum kelp value to test
- * @param {string} dataType - Data type to test
- * @returns {boolean} - True if validation passes
- */
-/**
  * Species color mapping for drone/ACO data
  * Consistent colors used across charts and trend displays
  */
@@ -375,31 +357,3 @@ export function getSpeciesColor(species) {
   return SPECIES_COLORS[species] || "#f59e0b"; // orange fallback
 }
 
-export function validateColorConsistency(maxValue, dataType = "aco") {
-  const colorSteps = createColorSteps(maxValue, dataType);
-
-  // Extract thresholds from the color steps array
-  // Format: [baseColor, threshold1, color1, threshold2, color2, ...]
-  const thresholds = [];
-  for (let i = 1; i < colorSteps.length; i += 2) {
-    thresholds.push({ threshold: colorSteps[i], expectedColor: colorSteps[i + 1] });
-  }
-
-  // Test each threshold
-  let allMatch = true;
-  thresholds.forEach(({ threshold, expectedColor }) => {
-    const actualColor = getKelpColor(threshold, maxValue, dataType);
-    if (actualColor !== expectedColor) {
-      console.warn(
-        `Color mismatch at threshold ${threshold}: expected ${expectedColor}, got ${actualColor}`
-      );
-      allMatch = false;
-    }
-  });
-
-  if (allMatch) {
-    console.log(`✓ Color consistency validated for ${dataType} with max ${maxValue}`);
-  }
-
-  return allMatch;
-}
