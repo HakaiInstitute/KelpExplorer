@@ -99,12 +99,16 @@ const AboutPage = () => {
       ],
     },
     {
-      id: "hexagons-on-map",
-      title: "How and why do we use the hexagons on the map?",
+      id: "why-hexagons",
+      title: "Why Hexagons?",
       content:
-        "When we use remote sensing to map kelp, we identify kelp by evaluating the pixel values measured by the sensor. See for example the Landsat-derived kelp (30m resolution) in the left picture, overlaid on a drone image. We break up the kelp into hexagons to allow us to look at trends in kelp over large areas through time. This way we can focus on trends rather than small changes in detections that can be influenced by tides, clouds, or other local factors. The hexagons also give us a standard area that we can use to examine trends.",
-      imagePlaceholder: "Hexagon mapping explanation",
-      imageSrc: "images/Landsat_Hex_Pixels_green_compare.jpg",
+        "The kelp canopy data displayed in KelpExplorer is derived from remote sensing imagery, including satellite, drone, and airborne platforms. Rather than displaying raw pixel-level data, we aggregate kelp observations into hexagonal units following the methods of Bell et al., 2023. This aggregation reduces noise inherent in remotely sensed data—such as variability from atmospheric conditions, sun glint, and mixed pixels at kelp bed edges—and allows us to focus on meaningful regional trends rather than pixel-by-pixel fluctuations. By summarizing data at this scale, KelpExplorer provides a clearer picture of how kelp forests are changing across the coast over time.",
+    },
+    {
+      id: "why-excluded",
+      title: "Why Are Some Areas Excluded?",
+      content:
+        "Certain coastal areas are excluded from KelpExplorer because they don't meet a minimum threshold of kelp canopy based on the full time series. Specifically, hexagons are only included if they exceed a minimum amount of maximum kelp ever observed in that area. This means regions where kelp is super ephemeral or consistently sparse are excluded, as these areas don't provide reliable data for tracking meaningful trends over time. By focusing on areas with sufficient and consistent kelp presence, we ensure that the patterns and trends shown in KelpExplorer are ecologically meaningful and statistically reliable.",
     },
   ];
 
@@ -204,7 +208,7 @@ const AboutPage = () => {
               <Box
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: section.hasTable ? "1fr" : "2fr 1fr",
+                  gridTemplateColumns: section.hasTable || !section.imageSrc ? "1fr" : "2fr 1fr",
                   gap: 4,
                 }}
               >
@@ -363,7 +367,7 @@ const AboutPage = () => {
                   )}
                 </Box>
 
-                {!section.hasTable && (
+                {!section.hasTable && section.imageSrc && (
                   <Box
                     sx={{
                       display: "flex",
