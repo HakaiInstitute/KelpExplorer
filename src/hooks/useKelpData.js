@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
 
-const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-
 /**
  * Custom hook to load and process kelp data from GeoJSON files
  * @returns {Object} { kelpData, droneData, acoData, dfoRegionsData, sentinelData, parsedDroneData, parsedACOData, loading, error }

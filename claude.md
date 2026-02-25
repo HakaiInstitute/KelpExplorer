@@ -37,11 +37,13 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Displays extent date ranges: satellite (1985-2023), drone (2015-2024), ACO (2020-2024)
 
 ### Sidebars & Panels
-- **LeftSidebar**: Data type toggle, aggregation toggle, legend with extent boundary control, AOI upload/draw buttons
+- **LeftSidebar**: Data type toggle, legend with extent boundary control, AOI upload/draw buttons
 - **BottomBar**: Detail panels for selected hexagons/regions, trend analysis with linear regression
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
+  - Uses extracted `SpeciesSummaryHeader` component for shared drone/ACO species trend display
+  - Uses extracted `InsufficientDataLabel` component for missing data indicators
 - **AOIRightPanel** (`src/components/AOIRightPanel.jsx`): Right-side slide-in panel (600px wide) for AOI analysis
   - Shows 4 AOIDataSection components (Landsat, Sentinel, Drone, ACO) with mini-maps and charts
   - Fixed position, z-index 1001, slides in/out with CSS transition
@@ -121,6 +123,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 ## Important Conventions
 - **Always pass correct `dataType`** parameter to color scale functions
 - **Color scales**: Work with normalized values (0-1) internally, then convert to pixel thresholds
+- **Pixel-to-m² conversion**: Use `getPixelToM2(dataType)` from colorScale.js — returns 900 for regions, 1 for all others (pre-scaled to m²)
 - **Data values**: Mapbox uses pixel values for thresholds, UI displays m²
 - **Feature states**: Used for hover/selection highlighting (`hover: true/false`, `selected: true/false`)
 - **Year changes**: Update paint properties dynamically, don't recreate layers

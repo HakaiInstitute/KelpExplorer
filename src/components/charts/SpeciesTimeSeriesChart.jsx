@@ -77,18 +77,6 @@ const SpeciesTimeSeriesChart = ({
       return yearData;
     });
 
-    // Debug: log dataByYear for ACO to check hasData flag
-    if (dataSource === "aco") {
-      console.log(
-        "ACO dataByYear:",
-        dataByYear.map((d) => ({
-          year: d.year,
-          total: d.total,
-          hasData: d.hasData,
-        })),
-      );
-    }
-
     // Update table data state
     setTableData({ years, dataByYear, speciesList });
 

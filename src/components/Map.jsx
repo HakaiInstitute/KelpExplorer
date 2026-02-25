@@ -680,7 +680,6 @@ const Map = ({
 
     // Wait for map to be fully loaded
     if (!isMapReady) {
-      console.log("Map not ready yet, waiting...");
       return;
     }
 
@@ -1121,7 +1120,6 @@ const Map = ({
       });
 
       map.current.on("load", async () => {
-        console.log("Map loaded!");
         setMapLoaded(true);
         setIsMapReady(true); // Trigger layer setup effect
         // Set initial zoom level

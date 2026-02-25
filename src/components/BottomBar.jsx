@@ -541,7 +541,6 @@ const BottomBar = ({
                   <DroneChart
                     selectedDronePolygon={selectedDronePolygon}
                     droneKelpData={droneKelpData}
-                    hideTitle={true}
                     selectedYear={selectedYear}
                     layerMaxKelp={droneMaxKelp}
                     onTrendInfoChange={setDroneTrendInfo}
@@ -563,7 +562,6 @@ const BottomBar = ({
                   <ACOChart
                     selectedACOPolygon={selectedACOPolygon}
                     acoKelpData={acoKelpData}
-                    hideTitle={true}
                     selectedYear={selectedYear}
                     layerMaxKelp={acoMaxKelp}
                     onTrendInfoChange={setAcoTrendInfo}
