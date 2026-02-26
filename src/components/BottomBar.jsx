@@ -329,7 +329,7 @@ const BottomBar = ({
     <Box
       sx={{
         position: "fixed",
-        bottom: showSidebar ? 68 : -500, // Position above TimeSlider (which is at bottom: 6)
+        bottom: showSidebar ? 82 : -500, // Position above TimeSlider (which is at bottom: 6)
         left: "50%",
         transform: "translateX(-50%)",
         width: "90%",

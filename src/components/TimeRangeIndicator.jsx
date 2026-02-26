@@ -26,7 +26,7 @@ const TimeRangeIndicator = ({ selectedDataSource, showSidebar }) => {
     <Box
       sx={{
         position: "absolute",
-        bottom: 68,
+        bottom: 82,
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 1000,
