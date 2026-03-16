@@ -224,6 +224,7 @@ const BottomBar = ({
   acoMaxKelp,
   regionMaxKelp,
   sentinelMaxKelp,
+  planetMaxKelp,
 }) => {
   const chartRef = useRef(null);
   const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
@@ -236,7 +237,7 @@ const BottomBar = ({
 
   // Helper function to get current trend info based on sidebar type
   const getCurrentTrendInfo = () => {
-    if (sidebarType === "hexagon" || sidebarType === "sentinel")
+    if (sidebarType === "hexagon" || sidebarType === "sentinel" || sidebarType === "planet")
       return hexagonTrendInfo;
     if (sidebarType === "region") return regionTrendInfo;
     if (sidebarType === "drone") return droneTrendInfo;
@@ -272,14 +273,14 @@ const BottomBar = ({
     if (!selectedYear) return null;
 
     if (
-      (sidebarType === "hexagon" || sidebarType === "sentinel") &&
+      (sidebarType === "hexagon" || sidebarType === "sentinel" || sidebarType === "planet") &&
       selectedHexagon
     ) {
       const key = `nKelp_Sum_${selectedYear}`;
       const pixelValue = selectedHexagon[key];
       if (pixelValue === undefined) return null;
       const PIXEL_TO_M2 = getPixelToM2(
-        sidebarType === "sentinel" ? "sentinel" : "satellite",
+        sidebarType === "sentinel" ? "sentinel" : sidebarType === "planet" ? "planet" : "satellite",
       );
       return { total: pixelValue * PIXEL_TO_M2 };
     }
@@ -371,11 +372,13 @@ const BottomBar = ({
               ? "Landsat satellite data"
               : sidebarType === "sentinel"
                 ? "Sentinel-2 satellite data"
-                : sidebarType === "aco"
-                  ? "Airplane Survey Data"
-                  : sidebarType === "region"
-                    ? "Landsat satellite data"
-                    : "Drone Survey Data"}
+                : sidebarType === "planet"
+                  ? "Planet satellite data"
+                  : sidebarType === "aco"
+                    ? "Airplane Survey Data"
+                    : sidebarType === "region"
+                      ? "Landsat satellite data"
+                      : "Drone Survey Data"}
           </Typography>
           <IconButton
             onClick={() => setShowSidebar(false)}
@@ -393,6 +396,7 @@ const BottomBar = ({
         <Box sx={{ padding: 1.5, overflowY: "visible", maxHeight: "none" }}>
           {(sidebarType === "hexagon" ||
             sidebarType === "sentinel" ||
+            sidebarType === "planet" ||
             sidebarType === "region") && (
             <Box
               sx={{
@@ -514,6 +518,18 @@ const BottomBar = ({
                   onTrendInfoChange={setHexagonTrendInfo}
                   dataType="sentinel"
                   layerMaxKelp={sentinelMaxKelp}
+                />
+                {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
+              </Box>
+            )}
+            {sidebarType === "planet" && selectedHexagon && (
+              <Box sx={{ position: "relative" }}>
+                <HexagonChart
+                  selectedHexagon={selectedHexagon}
+                  selectedYear={selectedYear}
+                  onTrendInfoChange={setHexagonTrendInfo}
+                  dataType="planet"
+                  layerMaxKelp={planetMaxKelp}
                 />
                 {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>

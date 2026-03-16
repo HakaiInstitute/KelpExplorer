@@ -66,7 +66,8 @@ export function kelpColorScale(normalizedValue, dataType = "satellite") {
   let tNew;
   switch (dataType) {
     case "sentinel":
-      // Sentinel: use square root for balanced color distribution
+    case "planet":
+      // Sentinel/Planet: use square root for balanced color distribution
       // This expands the yellow/green range for better visual differentiation
       tNew = Math.pow(reversed, 0.5);
       break;
@@ -119,7 +120,7 @@ export function createColorSteps(maxKelpValue, dataType = "satellite") {
   const stepPercentages =
     dataType === "drone" || dataType === "aco" || dataType === "regions"
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES;
+      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
   // Collect all thresholds with their colors
   const thresholds = new Map();
@@ -199,7 +200,7 @@ function createFallbackColorSteps(dataType = "satellite") {
   const stepPercentages =
     dataType === "drone" || dataType === "aco" || dataType === "regions"
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES;
+      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
   // Collect all thresholds with their colors
   const thresholds = new Map();
@@ -251,7 +252,7 @@ export function getKelpColor(value, maxValue, dataType = "satellite") {
   const stepPercentages =
     dataType === "drone" || dataType === "aco" || dataType === "regions"
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES;
+      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
   const thresholds = new Map();
 

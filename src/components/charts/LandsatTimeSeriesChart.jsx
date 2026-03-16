@@ -37,7 +37,9 @@ const LandsatTimeSeriesChart = ({
     const yearRange =
       dataType === "sentinel"
         ? { start: 2020, end: 2024 }
-        : { start: 1985, end: 2023 };
+        : dataType === "planet"
+          ? { start: 2021, end: 2025 }
+          : { start: 1985, end: 2023 };
 
     // Create complete year range, tracking missing data
     for (let year = yearRange.start; year <= yearRange.end; year++) {
@@ -195,7 +197,9 @@ const LandsatTimeSeriesChart = ({
     const tickValues =
       dataType === "sentinel"
         ? [2020, 2021, 2022, 2023, 2024]
-        : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
+        : dataType === "planet"
+          ? [2021, 2022, 2023, 2024, 2025]
+          : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
 
     svg
       .append("g")
@@ -251,9 +255,11 @@ const LandsatTimeSeriesChart = ({
     const colorDataType =
       dataType === "sentinel"
         ? "sentinel"
-        : dataType === "regions"
-          ? "regions"
-          : "satellite"; // landsat or default
+        : dataType === "planet"
+          ? "planet"
+          : dataType === "regions"
+            ? "regions"
+            : "satellite"; // landsat or default
 
     // Use the layer-wide max kelp value for color scaling
     // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)

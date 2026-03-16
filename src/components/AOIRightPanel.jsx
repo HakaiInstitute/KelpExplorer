@@ -27,6 +27,7 @@ const AOIRightPanel = ({
 }) => {
   const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
   const [aoiSentinelTrendInfo, setAoiSentinelTrendInfo] = useState(null);
+  const [aoiPlanetTrendInfo, setAoiPlanetTrendInfo] = useState(null);
   const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
   const [aoiAcoTrendInfo, setAoiAcoTrendInfo] = useState(null);
   const [downloading, setDownloading] = useState(false);
@@ -200,6 +201,19 @@ const AOIRightPanel = ({
                 selectedYear={selectedYear}
                 onTrendInfoChange={setAoiSentinelTrendInfo}
                 trendInfo={aoiSentinelTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Planet Satellite"
+                yearRange="2021–2025"
+                data={aoiAnalysis.planet}
+                dataType="planet"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiPlanetTrendInfo}
+                trendInfo={aoiPlanetTrendInfo}
                 aoiGeojson={aoiGeojson}
               />
 

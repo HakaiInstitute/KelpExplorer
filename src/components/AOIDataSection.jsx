@@ -6,6 +6,7 @@ import { getSpeciesColor } from "../utils/colorScale";
 export const DATA_SOURCE_COLORS = {
   landsat: "#7c3aed",
   sentinel: "#2563eb",
+  planet: "#0891b2",
   drone: "#059669",
   aco: "#d97706",
 };

@@ -106,19 +106,20 @@ function aggregateSpeciesData(features, yearStart, yearEnd, speciesList) {
  * Analyze all data sources within an AOI polygon.
  *
  * @param {Object} aoiGeojson - GeoJSON FeatureCollection with polygon(s)
- * @param {Object} datasets - { kelpData, sentinelData, droneData, acoData } raw GeoJSON
+ * @param {Object} datasets - { kelpData, sentinelData, planetData, droneData, acoData } raw GeoJSON
  * @returns {Object} Analysis results per data source
  */
-export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, droneData, acoData }) {
+export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, planetData, droneData, acoData }) {
   // Use the first feature as the AOI polygon
   const aoiFeature = aoiGeojson.features[0];
   if (!aoiFeature) {
-    return { landsat: null, sentinel: null, drone: null, aco: null };
+    return { landsat: null, sentinel: null, planet: null, drone: null, aco: null };
   }
 
   // Find intersecting features for each dataset
   const landsatFeatures = findIntersectingFeatures(aoiFeature, kelpData);
   const sentinelFeatures = findIntersectingFeatures(aoiFeature, sentinelData);
+  const planetFeatures = findIntersectingFeatures(aoiFeature, planetData);
   const droneFeatures = findIntersectingFeatures(aoiFeature, droneData);
   const acoFeatures = findIntersectingFeatures(aoiFeature, acoData);
 
@@ -136,6 +137,11 @@ export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, droneData, acoD
       years: aggregateSimpleData(sentinelFeatures, 2020, 2024),
       hexCount: sentinelFeatures.length,
       geometries: extractGeometries(sentinelFeatures),
+    },
+    planet: {
+      years: aggregateSimpleData(planetFeatures, 2021, 2025),
+      hexCount: planetFeatures.length,
+      geometries: extractGeometries(planetFeatures),
     },
     drone: {
       years: aggregateSpeciesData(droneFeatures, 2015, 2025, ["Macro", "Nereo", "Mixed"]),

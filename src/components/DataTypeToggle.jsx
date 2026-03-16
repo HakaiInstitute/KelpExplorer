@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { Box, Button, Typography, Tooltip } from "@mui/material";
+import { Box, Typography, Select, MenuItem } from "@mui/material";
 import { useState, useImperativeHandle, forwardRef } from "react";
 
 const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
@@ -21,6 +21,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         drone: newLayer === "drone",
         aco: newLayer === "aco",
         sentinel: newLayer === "sentinel",
+        planet: newLayer === "planet",
       };
 
       // Send the complete state in one call
@@ -28,38 +29,17 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
     }, 100);
   };
 
-  const dataSourceOptions = [
-    {
-      key: "satellite",
-      label: "Landsat",
-      tooltip: "Satellite imagery",
-    },
-    {
-      key: "sentinel",
-      label: "Sentinel",
-      tooltip: "Sentinel satellite imagery",
-    },
-    {
-      key: "aco",
-      label: "Aircraft",
-      tooltip: "Aircraft imagery",
-    },
-    {
-      key: "drone",
-      label: "Drone",
-      tooltip: "Drone imagery",
-    },
+  const options = [
+    { key: "satellite", label: "Landsat" },
+    { key: "sentinel",  label: "Sentinel" },
+    { key: "planet",    label: "Planet" },
+    { key: "aco",       label: "Aircraft" },
+    { key: "drone",     label: "Drone" },
   ];
 
   return (
-    <Box
-      sx={{
-        padding: 0,
-        width: "100%",
-        margin: 0,
-      }}
-    >
-      {/* Title - Grey box style from elviz */}
+    <Box sx={{ padding: 0, width: "100%", margin: 0 }}>
+      {/* Title */}
       <Box
         sx={{
           backgroundColor: "rgba(0, 0, 0, 0.05)",
@@ -87,58 +67,22 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         </Typography>
       </Box>
 
-      {/* Segmented Control - Pill Style */}
-      <Box
+      <Select
+        value={selectedLayer}
+        onChange={(e) => handleLayerChange(e.target.value)}
+        size="small"
+        fullWidth
         sx={{
-          display: "flex",
-          flexDirection: "row",
-          backgroundColor: "rgba(0, 0, 0, 0.06)",
-          borderRadius: "22px",
-          padding: "4px",
-          marginBottom: "0px",
+          fontSize: "0.8125rem",
+          "& .MuiSelect-select": { py: 0.75 },
         }}
       >
-        {dataSourceOptions.map((option) => (
-          <Tooltip key={option.key} title={option.tooltip} arrow>
-            <Button
-              onClick={() => handleLayerChange(option.key)}
-              sx={{
-                flex: 1,
-                py: 0.75,
-                px: 1.5,
-                fontWeight: selectedLayer === option.key ? 600 : 400,
-                fontSize: "0.8125rem",
-                letterSpacing: "0.01em",
-                textTransform: "none",
-                backgroundColor:
-                  selectedLayer === option.key ? "white" : "transparent",
-                color:
-                  selectedLayer === option.key
-                    ? "primary.main"
-                    : "text.secondary",
-                border: "none",
-                borderRadius: "18px",
-                minHeight: 32,
-                minWidth: 0,
-                justifyContent: "center",
-                boxShadow:
-                  selectedLayer === option.key
-                    ? "0 1px 3px rgba(0, 0, 0, 0.12)"
-                    : "none",
-                transition: "all 0.2s ease-in-out",
-                "&:hover": {
-                  backgroundColor:
-                    selectedLayer === option.key
-                      ? "white"
-                      : "rgba(255, 255, 255, 0.5)",
-                },
-              }}
-            >
-              {option.label}
-            </Button>
-          </Tooltip>
+        {options.map((o) => (
+          <MenuItem key={o.key} value={o.key} sx={{ fontSize: "0.8125rem" }}>
+            {o.label}
+          </MenuItem>
         ))}
-      </Box>
+      </Select>
     </Box>
   );
 });
