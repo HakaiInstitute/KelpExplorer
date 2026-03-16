@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState, useMemo } from "react";
+
+const CLIP_ID = "clip-aoi-percent";
+
+/** Returns ~8 evenly-spaced integer tick values for the current x scale domain. */
+function getXTicks(scale) {
+  const [min, max] = scale.domain();
+  const span = max - min;
+  const step = span <= 8 ? 1 : span <= 16 ? 2 : span <= 40 ? 5 : 10;
+  const first = Math.ceil(min / step) * step;
+  return d3.range(first, Math.ceil(max), step);
+}
 import * as d3 from "d3";
 import { Box, Typography } from "@mui/material";
 import area from "@turf/area";
@@ -48,8 +59,13 @@ function extractPercentSeries(sourceData, totalHexArea) {
 }
 
 /* eslint-disable react/prop-types */
-const AOIPercentCoverChart = ({ aoiAnalysis }) => {
+const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   const svgRef = useRef(null);
+  const zoomStateRef = useRef(d3.zoomIdentity);
+  const zoomBehaviorRef = useRef(null);
+  const overlayRectRef = useRef(null);
+  const suppressZoomSync = useRef(false);
+  const [isZoomed, setIsZoomed] = useState(false);
 
   // Pre-compute hex areas per source (expensive, memoize)
   const hexAreas = useMemo(() => {
@@ -80,6 +96,12 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
     setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const handleResetZoom = () => {
+    if (zoomBehaviorRef.current && overlayRectRef.current) {
+      overlayRectRef.current.call(zoomBehaviorRef.current.transform, d3.zoomIdentity);
+    }
+  };
+
   useEffect(() => {
     if (!aoiAnalysis) return;
 
@@ -88,10 +110,7 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
     const seriesMap = {};
     availableSources.forEach((s) => {
       if (visible[s.key]) {
-        seriesMap[s.key] = extractPercentSeries(
-          aoiAnalysis[s.key],
-          hexAreas[s.key]
-        );
+        seriesMap[s.key] = extractPercentSeries(aoiAnalysis[s.key], hexAreas[s.key]);
       }
     });
 
@@ -110,7 +129,15 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
+    // Clip path
+    svg.append("defs").append("clipPath")
+      .attr("id", CLIP_ID)
+      .append("rect")
+      .attr("width", width)
+      .attr("height", height);
+
     const xScale = d3.scaleLinear().domain([1985, 2025]).range([0, width]);
+    let currentXScale = xScale;
 
     const maxPct = d3.max(allPoints, (d) => d.pct) || 1;
     const yScale = d3
@@ -120,17 +147,12 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
       .range([height, 0]);
 
     // Axes
-    const xTicks = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025];
-    svg
+    const xAxisGroup = svg
       .append("g")
       .attr("transform", `translate(0,${height})`)
-      .call(
-        d3.axisBottom(xScale).tickValues(xTicks).tickFormat(d3.format("d"))
-      );
+      .call(d3.axisBottom(xScale).tickValues(getXTicks(xScale)).tickFormat(d3.format("d")));
 
-    svg.append("g").call(
-      d3.axisLeft(yScale).tickFormat((d) => `${d}%`)
-    );
+    svg.append("g").call(d3.axisLeft(yScale).tickFormat((d) => `${d}%`));
 
     // Y axis label
     svg
@@ -143,31 +165,35 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
       .style("font-size", "12px")
       .text("Kelp Cover (% of surveyed area)");
 
-    // Draw lines
-    const lineGen = d3
-      .line()
-      .x((d) => xScale(d.year))
-      .y((d) => yScale(d.pct))
-      .curve(d3.curveMonotoneX);
+    // Clipped group for lines and dots
+    const chartArea = svg.append("g").attr("clip-path", `url(#${CLIP_ID})`);
 
     availableSources.forEach((source) => {
       if (!visible[source.key]) return;
       const points = seriesMap[source.key];
       if (!points || points.length === 0) return;
 
-      svg
+      const lineGen = d3
+        .line()
+        .x((d) => xScale(d.year))
+        .y((d) => yScale(d.pct))
+        .curve(d3.curveMonotoneX);
+
+      chartArea
         .append("path")
         .datum(points)
+        .attr("class", `line-${source.key}`)
         .attr("fill", "none")
         .attr("stroke", source.color)
         .attr("stroke-width", 1.5)
         .attr("d", lineGen);
 
-      svg
+      chartArea
         .selectAll(`.dot-${source.key}`)
         .data(points)
         .enter()
         .append("circle")
+        .attr("class", `dot-${source.key}`)
         .attr("cx", (d) => xScale(d.year))
         .attr("cy", (d) => yScale(d.pct))
         .attr("r", 3)
@@ -199,15 +225,16 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
     const allYears = Array.from(allByYear.keys()).sort((a, b) => a - b);
     const bisector = d3.bisector((d) => d).left;
 
-    svg
+    const overlayRect = svg
       .append("rect")
       .attr("width", width)
       .attr("height", height)
       .attr("fill", "none")
       .attr("pointer-events", "all")
+      .style("cursor", "crosshair")
       .on("mousemove", function (event) {
         const [mx] = d3.pointer(event);
-        const x0 = xScale.invert(mx);
+        const x0 = currentXScale.invert(mx);
         const idx = bisector(allYears, x0, 1);
         const y0 = allYears[idx - 1];
         const y1 = allYears[idx];
@@ -219,8 +246,8 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
             : y1;
 
         focusLine
-          .attr("x1", xScale(year))
-          .attr("x2", xScale(year))
+          .attr("x1", currentXScale(year))
+          .attr("x2", currentXScale(year))
           .style("display", null);
 
         d3.selectAll(".d3-tooltip-pct").remove();
@@ -260,86 +287,152 @@ const AOIPercentCoverChart = ({ aoiAnalysis }) => {
         focusLine.style("display", "none");
         d3.selectAll(".d3-tooltip-pct").remove();
       });
+
+    // Zoom behavior (x-axis only)
+    const zoom = d3.zoom()
+      .scaleExtent([1, 20])
+      .translateExtent([[0, 0], [width, height]])
+      .extent([[0, 0], [width, height]])
+      .on("zoom", (event) => {
+        const t = event.transform;
+        zoomStateRef.current = t;
+        currentXScale = t.rescaleX(xScale);
+        setIsZoomed(t.k !== 1 || t.x !== 0);
+
+        if (!suppressZoomSync.current && onZoomChange) onZoomChange(t);
+
+        xAxisGroup.call(d3.axisBottom(currentXScale).tickValues(getXTicks(currentXScale)).tickFormat(d3.format("d")));
+
+        availableSources.forEach((source) => {
+          if (!visible[source.key]) return;
+          const points = seriesMap[source.key];
+          if (!points || points.length === 0) return;
+
+          const newLineGen = d3
+            .line()
+            .x((d) => currentXScale(d.year))
+            .y((d) => yScale(d.pct))
+            .curve(d3.curveMonotoneX);
+
+          chartArea.select(`.line-${source.key}`).attr("d", newLineGen);
+          chartArea.selectAll(`.dot-${source.key}`).attr("cx", (d) => currentXScale(d.year));
+        });
+      });
+
+    overlayRect.call(zoom);
+    overlayRect.call(zoom.transform, zoomStateRef.current);
+    zoomBehaviorRef.current = zoom;
+    overlayRectRef.current = overlayRect;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aoiAnalysis, visible, hexAreas]);
+
+  // Apply externally-driven zoom (from the sibling chart) without echoing back
+  useEffect(() => {
+    if (!zoomTransform || !zoomBehaviorRef.current || !overlayRectRef.current) return;
+    const cur = zoomStateRef.current;
+    if (cur.k === zoomTransform.k && cur.x === zoomTransform.x && cur.y === zoomTransform.y) return;
+    suppressZoomSync.current = true;
+    overlayRectRef.current.call(zoomBehaviorRef.current.transform, zoomTransform);
+    suppressZoomSync.current = false;
+  }, [zoomTransform]);
 
   if (!aoiAnalysis) return null;
 
   return (
     <Box>
-      {/* Toggleable legend */}
+      {/* Legend row + zoom reset */}
       <Box
         sx={{
           display: "flex",
-          gap: 1.5,
+          alignItems: "center",
+          justifyContent: "space-between",
           flexWrap: "wrap",
           mb: 0.5,
           px: 0.5,
+          gap: 0.5,
         }}
       >
-        {SOURCES.map((source) => {
-          const hasData =
-            aoiAnalysis[source.key] &&
-            aoiAnalysis[source.key].hexCount > 0 &&
-            hexAreas[source.key] > 0;
-          if (!hasData) return null;
+        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+          {SOURCES.map((source) => {
+            const hasData =
+              aoiAnalysis[source.key] &&
+              aoiAnalysis[source.key].hexCount > 0 &&
+              hexAreas[source.key] > 0;
+            if (!hasData) return null;
 
-          const isActive = visible[source.key];
+            const isActive = visible[source.key];
 
-          return (
-            <Box
-              key={source.key}
-              onClick={() => toggleSource(source.key)}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 0.5,
-                cursor: "pointer",
-                userSelect: "none",
-                opacity: isActive ? 1 : 0.5,
-                transition: "opacity 0.15s",
-                "&:hover": { opacity: isActive ? 0.85 : 0.65 },
-              }}
-            >
+            return (
               <Box
+                key={source.key}
+                onClick={() => toggleSource(source.key)}
                 sx={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: "2px",
-                  border: `1.5px solid ${source.color}`,
-                  backgroundColor: isActive ? source.color : "transparent",
-                  transition: "background-color 0.15s",
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
+                  gap: 0.5,
+                  cursor: "pointer",
+                  userSelect: "none",
+                  opacity: isActive ? 1 : 0.5,
+                  transition: "opacity 0.15s",
+                  "&:hover": { opacity: isActive ? 0.85 : 0.65 },
                 }}
               >
-                {isActive && (
-                  <svg width="8" height="8" viewBox="0 0 8 8">
-                    <path
-                      d="M1.5 4L3.2 5.8L6.5 2.2"
-                      stroke="white"
-                      strokeWidth="1.3"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
+                <Box
+                  sx={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: "2px",
+                    border: `1.5px solid ${source.color}`,
+                    backgroundColor: isActive ? source.color : "transparent",
+                    transition: "background-color 0.15s",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  {isActive && (
+                    <svg width="8" height="8" viewBox="0 0 8 8">
+                      <path
+                        d="M1.5 4L3.2 5.8L6.5 2.2"
+                        stroke="white"
+                        strokeWidth="1.3"
+                        fill="none"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                </Box>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: "0.7rem",
+                    color: isActive ? "#374151" : "#9ca3af",
+                    fontWeight: isActive ? 600 : 400,
+                  }}
+                >
+                  {source.label}
+                </Typography>
               </Box>
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: "0.7rem",
-                  color: isActive ? "#374151" : "#9ca3af",
-                  fontWeight: isActive ? 600 : 400,
-                }}
-              >
-                {source.label}
-              </Typography>
-            </Box>
-          );
-        })}
+            );
+          })}
+        </Box>
+        {isZoomed && (
+          <Typography
+            onClick={handleResetZoom}
+            variant="caption"
+            sx={{
+              fontSize: "0.65rem",
+              color: "#6b7280",
+              cursor: "pointer",
+              userSelect: "none",
+              "&:hover": { color: "#374151" },
+            }}
+          >
+            Reset zoom
+          </Typography>
+        )}
       </Box>
 
       <svg ref={svgRef} style={{ width: "100%", display: "block" }} />

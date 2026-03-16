@@ -31,6 +31,8 @@ const AOIRightPanel = ({
   const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
   const [aoiAcoTrendInfo, setAoiAcoTrendInfo] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  // Shared zoom transform synced between the two comparison charts
+  const [syncedZoom, setSyncedZoom] = useState(null);
   const contentRef = useRef(null);
 
   const handleDownloadPdf = useCallback(async () => {
@@ -246,34 +248,56 @@ const AOIRightPanel = ({
               <Divider sx={{ my: 1.5 }} />
 
               <Box sx={{ py: 0.5 }}>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: "0.8rem",
-                    color: "#374151",
-                    mb: 0.5,
-                  }}
-                >
-                  All Sources Comparison
-                </Typography>
-                <AOIComparisonChart aoiAnalysis={aoiAnalysis} />
+                <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", mb: 0.5 }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+                  >
+                    All Sources Comparison
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: "0.62rem", color: "#9ca3af", display: "flex", alignItems: "center", gap: 0.4 }}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink: 0 }}>
+                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1"/>
+                      <line x1="6.2" y1="6.2" x2="9" y2="9" stroke="#9ca3af" strokeWidth="1.1" strokeLinecap="round"/>
+                      <line x1="4" y1="2.5" x2="4" y2="5.5" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
+                      <line x1="2.5" y1="4" x2="5.5" y2="4" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
+                    </svg>
+                    scroll to zoom · drag to pan · charts linked
+                  </Typography>
+                </Box>
+                <AOIComparisonChart
+                  aoiAnalysis={aoiAnalysis}
+                  zoomTransform={syncedZoom}
+                  onZoomChange={setSyncedZoom}
+                />
               </Box>
 
               <Divider sx={{ my: 1.5 }} />
 
               <Box sx={{ py: 0.5 }}>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: "0.8rem",
-                    color: "#374151",
-                    mb: 0.5,
-                  }}
-                >
-                  Normalized % Cover
-                </Typography>
+                <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", mb: 0.5 }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+                  >
+                    Normalized % Cover
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontSize: "0.62rem", color: "#9ca3af", display: "flex", alignItems: "center", gap: 0.4 }}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink: 0 }}>
+                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1"/>
+                      <line x1="6.2" y1="6.2" x2="9" y2="9" stroke="#9ca3af" strokeWidth="1.1" strokeLinecap="round"/>
+                      <line x1="4" y1="2.5" x2="4" y2="5.5" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
+                      <line x1="2.5" y1="4" x2="5.5" y2="4" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
+                    </svg>
+                    scroll to zoom · drag to pan · charts linked
+                  </Typography>
+                </Box>
                 <Typography
                   variant="caption"
                   sx={{
@@ -286,7 +310,11 @@ const AOIRightPanel = ({
                   Kelp area as % of surveyed hex footprint — comparable across
                   sensors
                 </Typography>
-                <AOIPercentCoverChart aoiAnalysis={aoiAnalysis} />
+                <AOIPercentCoverChart
+                  aoiAnalysis={aoiAnalysis}
+                  zoomTransform={syncedZoom}
+                  onZoomChange={setSyncedZoom}
+                />
               </Box>
             </>
           ) : (
