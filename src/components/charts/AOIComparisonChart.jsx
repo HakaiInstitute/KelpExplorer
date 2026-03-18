@@ -260,9 +260,8 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
 
         const tooltipNode = d3.select(".d3-tooltip").node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         d3.select(".d3-tooltip")
-          .style("left", (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + "px")
+          .style("left", (event.pageX - tooltipWidth - 12) + "px")
           .style("top", event.pageY - 28 + "px");
       })
       .on("mouseout", function () {
