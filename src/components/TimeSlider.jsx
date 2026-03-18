@@ -35,6 +35,8 @@ const TimeSlider = ({
         return { minYear: 2020, maxYear: 2024 };
       case 'sentinel':
         return { minYear: 2020, maxYear: 2024 };
+      case 'planet':
+        return { minYear: 2021, maxYear: 2025 };
       case 'satellite':
       case 'region':
       default:
@@ -259,6 +261,14 @@ const TimeSlider = ({
           { value: 2022, label: "2022" },
           { value: 2023, label: "2023" },
           { value: 2024, label: "2024" },
+        ];
+      case 'planet':
+        return [
+          { value: 2021, label: "2021" },
+          { value: 2022, label: "2022" },
+          { value: 2023, label: "2023" },
+          { value: 2024, label: "2024" },
+          { value: 2025, label: "2025" },
         ];
       case 'satellite':
       case 'region':

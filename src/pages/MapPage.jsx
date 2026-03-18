@@ -31,6 +31,7 @@ function MapPage() {
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const [regionMaxKelp, setRegionMaxKelp] = useState(0); // Add region max
   const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
+  const [planetMaxKelp, setPlanetMaxKelp] = useState(0); // Add planet max
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
   const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
@@ -109,6 +110,8 @@ function MapPage() {
         return { min: 0, max: acoMaxKelp };
       case "sentinel":
         return { min: 0, max: sentinelMaxKelp };
+      case "planet":
+        return { min: 0, max: planetMaxKelp };
       case "satellite":
       default:
         // For satellite, use region max if regions aggregation is selected
@@ -177,6 +180,7 @@ function MapPage() {
         acoMaxKelp={acoMaxKelp}
         regionMaxKelp={regionMaxKelp}
         sentinelMaxKelp={sentinelMaxKelp}
+        planetMaxKelp={planetMaxKelp}
       />
 
       {/* Dimmed overlay when AOI panel is open */}
@@ -267,6 +271,7 @@ function MapPage() {
         setACOMaxKelp={setACOMaxKelp}
         setRegionMaxKelp={setRegionMaxKelp}
         setSentinelMaxKelp={setSentinelMaxKelp}
+        setPlanetMaxKelp={setPlanetMaxKelp}
         setCurrentZoom={setCurrentZoom}
         setSelectedAggregation={setSelectedAggregation}
         isTimeSliderPlaying={isTimeSliderPlaying}

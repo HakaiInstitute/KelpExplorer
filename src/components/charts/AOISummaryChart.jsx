@@ -6,6 +6,7 @@ import { getSpeciesColor } from "../../utils/colorScale";
 const SOURCE_COLORS = {
   landsat: "#7c3aed",
   sentinel: "#2563eb",
+  planet: "#0891b2",
   drone: "#059669",
   aco: "#d97706",
 };
@@ -46,6 +47,8 @@ const AOISummaryChart = ({
     const yearRange =
       dataType === "sentinel"
         ? { start: 2020, end: 2024 }
+        : dataType === "planet"
+        ? { start: 2021, end: 2025 }
         : { start: 1985, end: 2023 };
 
     // Build data from valid years
@@ -90,6 +93,8 @@ const AOISummaryChart = ({
     const tickValues =
       dataType === "sentinel"
         ? [2020, 2021, 2022, 2023, 2024]
+        : dataType === "planet"
+        ? [2021, 2022, 2023, 2024, 2025]
         : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
 
     svg

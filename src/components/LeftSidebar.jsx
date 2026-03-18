@@ -132,6 +132,8 @@ const LeftSidebar = ({
               if (visibilityState.satellite) setSelectedDataSource("satellite");
               else if (visibilityState.sentinel)
                 setSelectedDataSource("sentinel");
+              else if (visibilityState.planet)
+                setSelectedDataSource("planet");
               else if (visibilityState.drone) setSelectedDataSource("drone");
               else if (visibilityState.aco) setSelectedDataSource("aco");
 
@@ -140,6 +142,9 @@ const LeftSidebar = ({
                 setSelectedRegion(null);
               }
               if (!visibilityState.sentinel) {
+                setSelectedHexagon(null);
+              }
+              if (!visibilityState.planet) {
                 setSelectedHexagon(null);
               }
               if (!visibilityState.drone) {
@@ -204,11 +209,13 @@ const LeftSidebar = ({
                   ? "Landsat"
                   : selectedDataSource === "sentinel"
                     ? "Sentinel"
-                    : selectedDataSource === "drone"
-                      ? "Drone"
-                      : selectedDataSource === "aco"
-                        ? "Aircraft"
-                        : "this"}{" "}
+                    : selectedDataSource === "planet"
+                      ? "Planet"
+                      : selectedDataSource === "drone"
+                        ? "Drone"
+                        : selectedDataSource === "aco"
+                          ? "Aircraft"
+                          : "this"}{" "}
                 data
               </Typography>
             </AccordionSummary>
@@ -237,6 +244,15 @@ const LeftSidebar = ({
                     hexagons. These data inform recent trends (2015-onwards) in
                     kelp forest canopy extent. Small, sparse and fringing kelp
                     beds may not be detected with these data.
+                  </>
+                )}
+                {selectedDataSource === "planet" && (
+                  <>
+                    Planet kelp canopy extent data derived from 3 m resolution
+                    satellite imagery are summarized within 1 km² hexagons.
+                    These data cover the Central Coast of British Columbia from
+                    2021 onwards. Small, sparse and fringing kelp beds may not
+                    be detected with these data.
                   </>
                 )}
                 {selectedDataSource === "aco" && (

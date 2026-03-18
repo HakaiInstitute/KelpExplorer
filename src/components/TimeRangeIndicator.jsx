@@ -10,6 +10,8 @@ const TimeRangeIndicator = ({ selectedDataSource, showSidebar }) => {
         return { minYear: 2020, maxYear: 2024 };
       case "sentinel":
         return { minYear: 2020, maxYear: 2024 };
+      case "planet":
+        return { minYear: 2021, maxYear: 2025 };
       case "satellite":
       case "region":
       default:

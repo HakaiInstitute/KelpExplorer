@@ -41,6 +41,7 @@ const Map = ({
   setACOMaxKelp, // Add this prop
   setRegionMaxKelp, // Add this prop
   setSentinelMaxKelp, // Add this prop
+  setPlanetMaxKelp, // Add this prop
   setCurrentZoom, // Add this prop
   setSelectedAggregation, // Add this prop
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
@@ -66,6 +67,7 @@ const Map = ({
     acoData,
     dfoRegionsData,
     sentinelData,
+    planetData,
     parsedDroneData,
     parsedACOData,
     loading: dataLoading,
@@ -78,6 +80,7 @@ const Map = ({
     drone: false,
     aco: false,
     sentinel: false,
+    planet: false,
   });
 
   // Aggregation state
@@ -120,10 +123,10 @@ const Map = ({
 
   // Pass raw GeoJSON data to parent for AOI analysis
   useEffect(() => {
-    if (kelpData && sentinelData && droneData && acoData && onRawDataLoaded) {
-      onRawDataLoaded({ kelpData, sentinelData, droneData, acoData });
+    if (kelpData && sentinelData && planetData && droneData && acoData && onRawDataLoaded) {
+      onRawDataLoaded({ kelpData, sentinelData, planetData, droneData, acoData });
     }
-  }, [kelpData, sentinelData, droneData, acoData, onRawDataLoaded]);
+  }, [kelpData, sentinelData, planetData, droneData, acoData, onRawDataLoaded]);
 
   // Handle data loading errors
   useEffect(() => {
@@ -153,6 +156,7 @@ const Map = ({
         const layerSources = [
           { layer: "kelp-hexagons-fill", source: "kelp-hexagons" },
           { layer: "sentinel-hexagons-fill", source: "sentinel-hexagons" },
+          { layer: "planet-hexagons-fill", source: "planet-hexagons" },
           { layer: "aco-hexagons-fill", source: "aco-hexagons" },
           { layer: "drone-hexagons-fill", source: "drone-hexagons" },
         ];
@@ -236,6 +240,30 @@ const Map = ({
       ]);
 
       map.current.setPaintProperty("sentinel-hexagons-fill", "fill-opacity", [
+        "case",
+        ["<", ["coalesce", ["get", yearKey], -1], 0],
+        0, // Transparent for null
+        ["boolean", ["feature-state", "hover"], false],
+        0.7, // Hover
+        0.6, // Normal
+      ]);
+    }
+
+    // Update Planet layer if it exists (years 2021-2025)
+    if (
+      map.current.getLayer("planet-hexagons-fill") &&
+      map.current._planetMaxKelpValue
+    ) {
+      const planetMaxKelp = map.current._planetMaxKelpValue;
+      const planetColorSteps = createColorSteps(planetMaxKelp, "planet");
+
+      map.current.setPaintProperty("planet-hexagons-fill", "fill-color", [
+        "step",
+        ["coalesce", ["get", yearKey], -1],
+        ...planetColorSteps,
+      ]);
+
+      map.current.setPaintProperty("planet-hexagons-fill", "fill-opacity", [
         "case",
         ["<", ["coalesce", ["get", yearKey], -1], 0],
         0, // Transparent for null
@@ -459,6 +487,30 @@ const Map = ({
           sentinelVisible,
         );
       }
+
+      // Toggle planet layers
+      const planetVisible = layerVisibility.planet ? "visible" : "none";
+      if (mapInstance.getLayer("planet-hexagons-fill")) {
+        mapInstance.setLayoutProperty(
+          "planet-hexagons-fill",
+          "visibility",
+          planetVisible,
+        );
+      }
+      if (mapInstance.getLayer("planet-hexagons-outline")) {
+        mapInstance.setLayoutProperty(
+          "planet-hexagons-outline",
+          "visibility",
+          planetVisible,
+        );
+      }
+      if (mapInstance.getLayer("planet-hexagons-selected")) {
+        mapInstance.setLayoutProperty(
+          "planet-hexagons-selected",
+          "visibility",
+          planetVisible,
+        );
+      }
     } catch (error) {
       console.error("Error updating layer visibility:", error);
     }
@@ -637,6 +689,7 @@ const Map = ({
     if (layerVisibility.drone) activeSource = "drone";
     else if (layerVisibility.aco) activeSource = "aco";
     else if (layerVisibility.sentinel) activeSource = "sentinel";
+    else if (layerVisibility.planet) activeSource = "planet";
 
     // Show only the extent layer matching the active data source (if extent is visible)
     if (map.current.getLayer("kelp-extent-outline")) {
@@ -673,6 +726,7 @@ const Map = ({
       !droneData ||
       !acoData ||
       !sentinelData ||
+      !planetData ||
       dataLoading
     ) {
       return;
@@ -774,6 +828,7 @@ const Map = ({
         map.current._droneData = droneData;
         map.current._acoData = acoData;
         map.current._sentinelData = sentinelData;
+        map.current._planetData = planetData;
         map.current._selectedYear = selectedYear;
 
         map.current.fire("dataready");
@@ -789,6 +844,7 @@ const Map = ({
     droneData,
     acoData,
     sentinelData,
+    planetData,
     dataLoading,
     selectedYear,
     setOverallMaxKelp,
@@ -1210,11 +1266,12 @@ const Map = ({
         const droneData = map.current._droneData;
         const acoData = map.current._acoData;
         const sentinelData = map.current._sentinelData;
+        const planetData = map.current._planetData;
         // Use selectedYearRef.current to get the CURRENT year, not the stale stored value
         const selectedYear = selectedYearRef.current;
         const overallMaxKelpValue = map.current._overallMaxKelpValue;
 
-        if (!kelpData || !droneData || !acoData || !sentinelData) {
+        if (!kelpData || !droneData || !acoData || !sentinelData || !planetData) {
           console.error("Data not available in dataready handler");
           return;
         }
@@ -1389,9 +1446,10 @@ const Map = ({
             const layers = [
               "kelp-hexagons-fill",
               "sentinel-hexagons-fill",
+              "planet-hexagons-fill",
               "aco-hexagons-fill",
               "drone-hexagons-fill",
-            ];
+            ].filter((l) => map.current.getLayer(l));
             // Also check AOI layer if it exists
             if (map.current.getLayer("aoi-polygon-fill")) {
               layers.push("aoi-polygon-fill");
@@ -1422,6 +1480,20 @@ const Map = ({
                   { selected: false },
                 );
                 map.current._selectedSentinelId = null;
+              }
+
+              if (
+                map.current._selectedPlanetId !== null &&
+                map.current._selectedPlanetId !== undefined
+              ) {
+                map.current.setFeatureState(
+                  {
+                    source: "planet-hexagons",
+                    id: map.current._selectedPlanetId,
+                  },
+                  { selected: false },
+                );
+                map.current._selectedPlanetId = null;
               }
 
               if (selectedDroneId !== null) {
@@ -2303,6 +2375,228 @@ const Map = ({
             console.error("Error loading Sentinel data:", error);
             console.error(
               "Sentinel error details:",
+              error.message,
+              error.stack,
+            );
+            // Don't set error state as this is optional data
+          }
+
+          // Load and add Planet hexagon data
+          try {
+            if (!planetData) {
+              throw new Error("Planet data was not loaded properly");
+            }
+
+            // Add source for Planet data
+            map.current.addSource("planet-hexagons", {
+              type: "geojson",
+              data: planetData,
+            });
+
+            // Calculate min/max for Planet data color scale (years 2021-2025)
+            let planetMinKelp = Infinity;
+            let planetMaxKelpValue = -Infinity;
+
+            for (let year = 2021; year <= 2025; year++) {
+              const yearKey = `nKelp_Sum_${year}`;
+              planetData.features.forEach((feature) => {
+                if (feature.properties[yearKey] != null) {
+                  const kelpCount = feature.properties[yearKey] || 0;
+                  if (kelpCount < planetMinKelp) planetMinKelp = kelpCount;
+                  if (kelpCount > planetMaxKelpValue)
+                    planetMaxKelpValue = kelpCount;
+                }
+              });
+            }
+
+            // Handle edge cases
+            if (planetMinKelp === Infinity) planetMinKelp = 0;
+            if (planetMaxKelpValue === -Infinity) planetMaxKelpValue = 1;
+
+            // Store on map object for year changes
+            map.current._planetMaxKelpValue = planetMaxKelpValue;
+
+            // Pass planet max to parent for legend adjustment (convert to m²)
+            if (setPlanetMaxKelp) {
+              setPlanetMaxKelp(
+                planetMaxKelpValue * getPixelToM2("planet"),
+              );
+            }
+
+            // Create color steps for Planet
+            const planetColorSteps = createColorSteps(
+              planetMaxKelpValue,
+              "planet",
+            );
+
+            const displayYearKey = `nKelp_Sum_${selectedYear}`;
+
+            // Add fill layer for Planet hexagons
+            map.current.addLayer({
+              id: "planet-hexagons-fill",
+              type: "fill",
+              source: "planet-hexagons",
+              paint: {
+                "fill-color": [
+                  "step",
+                  ["coalesce", ["get", displayYearKey], -1],
+                  ...planetColorSteps,
+                ],
+                "fill-opacity": [
+                  "case",
+                  ["<", ["coalesce", ["get", displayYearKey], -1], 0],
+                  0, // Transparent for null
+                  ["boolean", ["feature-state", "hover"], false],
+                  0.7, // Hover
+                  0.6, // Normal
+                ],
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            // Add an outline layer for Planet hexagons
+            map.current.addLayer({
+              id: "planet-hexagons-outline",
+              type: "line",
+              source: "planet-hexagons",
+              paint: {
+                "line-color": "#666666",
+                "line-width": 0.5,
+                "line-opacity": 0.3,
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            // Add selected highlight layer
+            map.current.addLayer({
+              id: "planet-hexagons-selected",
+              type: "line",
+              source: "planet-hexagons",
+              paint: {
+                "line-color": "#ff69b4",
+                "line-width": 1,
+                "line-opacity": [
+                  "case",
+                  ["boolean", ["feature-state", "selected"], false],
+                  1.5,
+                  0.0,
+                ],
+              },
+              layout: {
+                visibility: "none", // Start hidden
+              },
+            });
+
+            // Create a popup for Planet
+            const planetPopup = new mapboxgl.Popup({
+              closeButton: false,
+              closeOnClick: false,
+            });
+
+            let hoveredPlanetId = null;
+
+            // Mouse move handler for hover effect
+            map.current.on("mousemove", "planet-hexagons-fill", (e) => {
+              if (e.features.length > 0) {
+                const feature = e.features[0];
+                map.current.getCanvas().style.cursor = "pointer";
+
+                // Clear previous hover state
+                if (hoveredPlanetId !== null) {
+                  map.current.setFeatureState(
+                    { source: "planet-hexagons", id: hoveredPlanetId },
+                    { hover: false },
+                  );
+                }
+
+                hoveredPlanetId = feature.id;
+
+                // Set new hover state
+                map.current.setFeatureState(
+                  { source: "planet-hexagons", id: hoveredPlanetId },
+                  { hover: true },
+                );
+
+                // Show popup with hexagon info only if time slider is not playing
+                if (!isTimeSliderPlayingRef.current) {
+                  const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
+                  const kelpPixels = feature.properties[yearKey] || 0;
+                  const kelpValueM2 = Math.round(
+                    kelpPixels * getPixelToM2("planet"),
+                  );
+
+                  const popupContent = `
+                    <div style="font-family: Arial, sans-serif; padding: 4px;">
+                      <strong>Planet Hexagon</strong><br/>
+                      <strong>Year:</strong> ${selectedYearRef.current}<br/>
+                      <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}
+                    </div>
+                  `;
+
+                  planetPopup
+                    .setLngLat(e.lngLat)
+                    .setHTML(popupContent)
+                    .addTo(map.current);
+                }
+              }
+            });
+
+            // Mouse leave handler
+            map.current.on("mouseleave", "planet-hexagons-fill", () => {
+              map.current.getCanvas().style.cursor = "";
+
+              if (hoveredPlanetId !== null) {
+                map.current.setFeatureState(
+                  { source: "planet-hexagons", id: hoveredPlanetId },
+                  { hover: false },
+                );
+                hoveredPlanetId = null;
+              }
+
+              planetPopup.remove();
+            });
+
+            // Click handler for Planet hexagons
+            map.current.on("click", "planet-hexagons-fill", (e) => {
+              if (e.features.length > 0) {
+                const feature = e.features[0];
+
+                // Set the selected hexagon and show the bottom panel
+                setSelectedHexagon(feature.properties);
+                setSidebarType("planet");
+                setShowSidebar(true);
+
+                // Clear other selections
+                setSelectedDronePolygon(null);
+                setSelectedACOPolygon(null);
+                setSelectedRegion(null);
+
+                // Update the selected state for highlighting
+                if (map.current._selectedPlanetId !== undefined) {
+                  map.current.setFeatureState(
+                    {
+                      source: "planet-hexagons",
+                      id: map.current._selectedPlanetId,
+                    },
+                    { selected: false },
+                  );
+                }
+
+                map.current._selectedPlanetId = feature.id;
+                map.current.setFeatureState(
+                  { source: "planet-hexagons", id: feature.id },
+                  { selected: true },
+                );
+              }
+            });
+          } catch (error) {
+            console.error("Error loading Planet data:", error);
+            console.error(
+              "Planet error details:",
               error.message,
               error.stack,
             );
