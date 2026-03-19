@@ -15,7 +15,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Map Component (`src/components/Map.jsx`)
 - Main map initialization and layer management
-- Handles three data types: satellite (coastal), drone (local), ACO (local)
+- Handles five data types: satellite/Landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Supports two aggregation types: hexagons and DFO regions
 - Color scales applied via `createColorSteps()` with dataType parameter
 - Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
@@ -25,6 +25,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Uses reversed Viridis scale (yellow = low, purple = high)
 - Different transformations by data type:
   - Satellite/coastal: `Math.pow(reversed, 10)` - aggressive compression for huge value range
+  - Sentinel/Planet: `Math.pow(reversed, 0.5)` - square root for balanced color distribution
   - Drone/ACO/Regions: `Math.pow(reversed, 0.5)` - square root for even distribution
 - White = 0 m², yellow starts at fractional pixel values
 - Values in pixels internally, converted to m² for display (1 pixel = 900m²)
@@ -37,7 +38,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Displays extent date ranges: satellite (1985-2023), drone (2015-2024), ACO (2020-2024)
 
 ### Sidebars & Panels
-- **LeftSidebar**: Data type toggle, legend with extent boundary control, AOI upload/draw buttons
+- **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), legend with extent boundary control, AOI upload/draw buttons
 - **BottomBar**: Detail panels for selected hexagons/regions, trend analysis with linear regression
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
@@ -45,7 +46,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Uses extracted `SpeciesSummaryHeader` component for shared drone/ACO species trend display
   - Uses extracted `InsufficientDataLabel` component for missing data indicators
 - **AOIRightPanel** (`src/components/AOIRightPanel.jsx`): Right-side slide-in panel (600px wide) for AOI analysis
-  - Shows 4 AOIDataSection components (Landsat, Sentinel, Drone, ACO) with mini-maps and charts
+  - Shows 5 AOIDataSection components (Landsat, Sentinel, Planet, Drone, ACO) with mini-maps and charts
   - Fixed position, z-index 1001, slides in/out with CSS transition
 - **AOIDrawToolbar** (`src/components/AOIDrawToolbar.jsx`): Floating toolbar (top-right) for draw/edit/delete/done
 - **AOIDataSection** (`src/components/AOIDataSection.jsx`): Reusable section showing one data source's mini-map + chart + trend info
@@ -57,18 +58,20 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Pattern intentionally differs from satellite charts to show species breakdown
 - **HexagonChart/SubareasChart**: Satellite data charts with single bars colored by viridis scale (matches hex colors on map)
 - **DroneChart/ACOChart**: Wrapper components that use SpeciesTimeSeriesChart
-- **AOIComparisonChart**: Used in AOIRightPanel for side-by-side data source comparison
+- **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
+- **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
 
 ## Data Structure
-- **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pixels, 1985-2024)
-- **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pixels, 2020-2024)
+- **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 1985-2024)
+- **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2020-2024)
+- **Planet**: 1km hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2021-2025), file: `Planet_Kelp_1kmHex_CentralCoast_20260310.json`
 - **Drone**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m², 2015-2025)
 - **ACO (Airplane)**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo` properties (m², 2020-2024)
-- **DFO Regions**: Polygons with `nKelp_Sum_YYYY` properties (pixels)
-- **Conversion**: 1 pixel = 900 m² (30m x 30m Landsat resolution)
+- **DFO Regions**: Polygons with `nKelp_Sum_YYYY` properties (pixels, need 900× conversion)
+- **Conversion**: All hexagon sources are pre-scaled to m² in JSON. Only DFO regions remain in pixels (1 pixel = 900 m²)
 
 ## Map Layers
-- **Hexagon layers**: `kelp-hexagons-fill`, `sentinel-hexagons-fill`, `drone-hexagons-fill`, `aco-hexagons-fill`
+- **Hexagon layers**: `kelp-hexagons-fill`, `sentinel-hexagons-fill`, `planet-hexagons-fill`, `drone-hexagons-fill`, `aco-hexagons-fill`
 - **Region layers**: `dfo-regions-fill` (DFO management areas, alternative to satellite hexagons)
 - **Extent layers**: `kelp-extent-outline`, `drone-extent-outline`, `aco-extent-outline`
   - Show max extent boundaries across all years
@@ -83,6 +86,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **Year changes**: Update paint properties dynamically without recreating layers
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
+- **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
 
 ## Common Development Tasks
 
@@ -90,7 +94,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 1. Edit `src/utils/colorScale.js`:
    - Modify power transformation in `kelpColorScale()` function
    - Update threshold values in `createColorSteps()`
-   - dataTypes: 'satellite', 'drone', 'aco', 'regions', 'sentinel'
+   - dataTypes: 'satellite', 'drone', 'aco', 'regions', 'sentinel', 'planet'
 2. Update Legend gradient if needed (`src/components/Legend.jsx`)
 
 ### Adding New Layers
@@ -116,20 +120,28 @@ Interactive map visualization of kelp forest data across different scales (coast
 - AOI draw toolbar: `src/components/AOIDrawToolbar.jsx`
 - AOI mini-maps: `src/components/charts/AOIMiniMap.jsx`
 - AOI spatial analysis: `src/utils/aoiAnalysis.js`
-- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, DroneChart, ACOChart, AOISummaryChart, etc.)
+- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, DroneChart, ACOChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
+
+## Removed Components (no longer in codebase)
+- `DataAggregationToggle.jsx` — replaced by DataTypeToggle Select dropdown
+- `SearchBar.jsx` — removed
+- `charts/LandsatComparisonChart.jsx`, `charts/ACOLandsatComparisonChart.jsx` — replaced by AOIComparisonChart
+- `stats/HexagonStats.jsx`, `stats/DroneStats.jsx`, `stats/ACOStats.jsx` — logic consolidated into BottomBar.jsx
+- `colorScale.js` exports removed: `PIXEL_TO_M2` object, `pixelsToArea()`, `validateColorConsistency()`, `STEP_PERCENTAGES` (now private)
 
 ## Important Conventions
 - **Always pass correct `dataType`** parameter to color scale functions
 - **Color scales**: Work with normalized values (0-1) internally, then convert to pixel thresholds
-- **Pixel-to-m² conversion**: Use `getPixelToM2(dataType)` from colorScale.js — returns 900 for regions, 1 for all others (pre-scaled to m²)
+- **Pixel-to-m² conversion**: Use `getPixelToM2(dataType)` from colorScale.js — returns 900 for regions, 1 for all others (pre-scaled to m²). `PIXEL_TO_M2` object removed; use `getPixelToM2()` function instead
 - **Data values**: Mapbox uses pixel values for thresholds, UI displays m²
 - **Feature states**: Used for hover/selection highlighting (`hover: true/false`, `selected: true/false`)
 - **Year changes**: Update paint properties dynamically, don't recreate layers
 - **Extent layers**: All default to `visibility: "none"`, controlled only by Legend checkbox
 - **Trend colors**: Blue (#3b82f6) for positive/increasing, red (#ef4444) for negative/decreasing
   - Avoids confusion with viridis scale (yellow-green-cyan-blue-purple)
+- **Chart tooltips**: AOI comparison/percent-cover chart tooltips always position to the left of the cursor to prevent overflow in the constrained 600px AOI panel
 - **Chart color patterns**:
   - Satellite (Landsat/Sentinel): Single bars colored by viridis scale matching hex colors on map
   - Drone/ACO: Grouped bars with species-specific colors (red, blue, green, orange) - intentionally breaks viridis pattern to show species breakdown
@@ -163,7 +175,7 @@ LeftSidebar (upload/draw) → MapPage (aoiGeojson state)
   ↓                              ↓
 Map.jsx (AOI layer / MapboxDraw)  aoiAnalysis.js (spatial analysis)
                                    ↓
-                              AOIRightPanel → AOIDataSection × 4
+                              AOIRightPanel → AOIDataSection × 5
                                                ↓
                                          AOIMiniMap + AOISummaryChart
 ```
