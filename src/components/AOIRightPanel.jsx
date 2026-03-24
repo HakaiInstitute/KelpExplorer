@@ -182,71 +182,6 @@ const AOIRightPanel = ({
             </Box>
           ) : aoiAnalysis ? (
             <>
-              <AOIDataSection
-                title="Landsat Satellite"
-                yearRange="1985–2023"
-                data={aoiAnalysis.landsat}
-                dataType="landsat"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiLandsatTrendInfo}
-                trendInfo={aoiLandsatTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Sentinel-2 Satellite"
-                yearRange="2020–2024"
-                data={aoiAnalysis.sentinel}
-                dataType="sentinel"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiSentinelTrendInfo}
-                trendInfo={aoiSentinelTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Planet Satellite"
-                yearRange="2021–2025"
-                data={aoiAnalysis.planet}
-                dataType="planet"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiPlanetTrendInfo}
-                trendInfo={aoiPlanetTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Drone Survey"
-                yearRange="2015–2025"
-                data={aoiAnalysis.drone}
-                dataType="drone"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiDroneTrendInfo}
-                trendInfo={aoiDroneTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Aircraft Survey"
-                yearRange="2020–2024"
-                data={aoiAnalysis.aco}
-                dataType="aco"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiAcoTrendInfo}
-                trendInfo={aoiAcoTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
               <Box sx={{ py: 0.5 }}>
                 <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", mb: 0.5 }}>
                   <Typography
@@ -316,6 +251,71 @@ const AOIRightPanel = ({
                   onZoomChange={setSyncedZoom}
                 />
               </Box>
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Landsat Satellite"
+                yearRange="1985–2023"
+                data={aoiAnalysis.landsat}
+                dataType="landsat"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiLandsatTrendInfo}
+                trendInfo={aoiLandsatTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Sentinel-2 Satellite"
+                yearRange="2020–2024"
+                data={aoiAnalysis.sentinel}
+                dataType="sentinel"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiSentinelTrendInfo}
+                trendInfo={aoiSentinelTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Planet Satellite"
+                yearRange="2021–2025"
+                data={aoiAnalysis.planet}
+                dataType="planet"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiPlanetTrendInfo}
+                trendInfo={aoiPlanetTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Drone Survey"
+                yearRange="2015–2025"
+                data={aoiAnalysis.drone}
+                dataType="drone"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiDroneTrendInfo}
+                trendInfo={aoiDroneTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <AOIDataSection
+                title="Aircraft Survey"
+                yearRange="2020–2024"
+                data={aoiAnalysis.aco}
+                dataType="aco"
+                selectedYear={selectedYear}
+                onTrendInfoChange={setAoiAcoTrendInfo}
+                trendInfo={aoiAcoTrendInfo}
+                aoiGeojson={aoiGeojson}
+              />
             </>
           ) : (
             <Typography

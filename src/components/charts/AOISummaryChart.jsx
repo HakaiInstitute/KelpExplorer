@@ -14,7 +14,7 @@ const SOURCE_COLORS = {
 /**
  * AOI Summary Chart
  *
- * Satellite (landsat/sentinel): Area chart showing total kelp coverage (sum) over time.
+ * Satellite (landsat/sentinel/planet): Area chart showing total kelp coverage (sum) over time.
  * Drone/ACO: Stacked area chart showing total coverage by species over time.
  */
 const AOISummaryChart = ({

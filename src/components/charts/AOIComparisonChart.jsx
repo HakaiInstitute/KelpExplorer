@@ -55,6 +55,7 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   const zoomStateRef = useRef(d3.zoomIdentity);
   const zoomBehaviorRef = useRef(null);
   const overlayRectRef = useRef(null);
+  const initialTransformRef = useRef(null);
   const suppressZoomSync = useRef(false);
   const [isZoomed, setIsZoomed] = useState(false);
 
@@ -74,8 +75,8 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   };
 
   const handleResetZoom = () => {
-    if (zoomBehaviorRef.current && overlayRectRef.current) {
-      overlayRectRef.current.call(zoomBehaviorRef.current.transform, d3.zoomIdentity);
+    if (zoomBehaviorRef.current && overlayRectRef.current && initialTransformRef.current) {
+      overlayRectRef.current.call(zoomBehaviorRef.current.transform, initialTransformRef.current);
     }
   };
 
@@ -114,8 +115,11 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
       .attr("width", width)
       .attr("height", height);
 
-    // X: full Landsat range
+    // X: full range; initial view shows [2015, 2025] via zoom transform
     const xScale = d3.scaleLinear().domain([1985, 2025]).range([0, width]);
+    // k=4 zooms 40-year domain to show the 10-year [2015,2025] window
+    const initialTransform = d3.zoomIdentity.scale(4).translate(-0.75 * width, 0);
+    initialTransformRef.current = initialTransform;
     // Mutable reference to current (possibly zoomed) x scale for tooltip
     let currentXScale = xScale;
 
@@ -278,7 +282,8 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
         const t = event.transform;
         zoomStateRef.current = t;
         currentXScale = t.rescaleX(xScale);
-        setIsZoomed(t.k !== 1 || t.x !== 0);
+        const init = initialTransformRef.current;
+        setIsZoomed(!init || Math.abs(t.k - init.k) > 0.01 || Math.abs(t.x - init.x) > 1);
 
         if (!suppressZoomSync.current && onZoomChange) onZoomChange(t);
 
@@ -302,8 +307,11 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
       });
 
     overlayRect.call(zoom);
-    // Restore zoom state across re-renders (e.g. toggling series visibility)
-    overlayRect.call(zoom.transform, zoomStateRef.current);
+    // First render: apply initial transform; subsequent renders: restore current zoom
+    const transformToApply = zoomStateRef.current === d3.zoomIdentity
+      ? initialTransform
+      : zoomStateRef.current;
+    overlayRect.call(zoom.transform, transformToApply);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
   // eslint-disable-next-line react-hooks/exhaustive-deps
