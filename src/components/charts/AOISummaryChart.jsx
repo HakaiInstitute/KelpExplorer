@@ -37,7 +37,7 @@ const AOISummaryChart = ({
     const isSpeciesData = dataType === "drone" || dataType === "aco";
 
     if (isSpeciesData) {
-      renderStackedAreaChart(data, dataType);
+      renderStackedAreaChart(data);
     } else {
       renderAreaChart(data, dataType);
     }
@@ -45,11 +45,9 @@ const AOISummaryChart = ({
 
   function renderAreaChart(data, dataType) {
     const yearRange =
-      dataType === "sentinel"
-        ? { start: 2020, end: 2024 }
-        : dataType === "planet"
-        ? { start: 2021, end: 2025 }
-        : { start: 1985, end: 2023 };
+      dataType === "landsat"
+        ? { start: 1985, end: 2023 }
+        : { start: 2015, end: 2025 };
 
     // Build data from valid years
     const byYear = new Map();
@@ -91,11 +89,9 @@ const AOISummaryChart = ({
 
     // Axes
     const tickValues =
-      dataType === "sentinel"
-        ? [2020, 2021, 2022, 2023, 2024]
-        : dataType === "planet"
-        ? [2021, 2022, 2023, 2024, 2025]
-        : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
+      dataType === "landsat"
+        ? [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023]
+        : [2015, 2017, 2019, 2021, 2023, 2025];
 
     svg
       .append("g")
@@ -268,11 +264,8 @@ const AOISummaryChart = ({
     }
   }
 
-  function renderStackedAreaChart(data, dataType) {
-    const yearRange =
-      dataType === "aco"
-        ? { start: 2020, end: 2024 }
-        : { start: 2015, end: 2025 };
+  function renderStackedAreaChart(data) {
+    const yearRange = { start: 2015, end: 2025 };
 
     const speciesList = [...new Set(data.years.map((d) => d.species))].sort();
 
@@ -332,7 +325,7 @@ const AOISummaryChart = ({
       .call(
         d3
           .axisBottom(xScale)
-          .tickValues(chartData.map((d) => d.year))
+          .tickValues([2015, 2017, 2019, 2021, 2023, 2025])
           .tickFormat(d3.format("d"))
       )
       .selectAll("text")
