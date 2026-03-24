@@ -50,6 +50,15 @@ function MapPage() {
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === "aoi";
 
+  // Close AOI panel when the polygon is cleared
+  useEffect(() => {
+    if (!aoiGeojson && sidebarType === "aoi") {
+      setShowSidebar(false);
+      setSidebarType(null);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aoiGeojson]);
+
   // Run AOI analysis when aoiGeojson changes
   useEffect(() => {
     if (!aoiGeojson || !rawDataRef.current) {
@@ -199,6 +208,42 @@ function MapPage() {
         }}
         onClick={handleAoiPanelClose}
       />
+
+      {/* AOI click-to-open hint */}
+      {aoiGeojson && !isAoiPanelOpen && !drawMode && (
+        <Box
+          sx={{
+            position: "fixed",
+            top: 62,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 1000,
+            backgroundColor: "rgba(15, 23, 42, 0.82)",
+            backdropFilter: "blur(6px)",
+            color: "white",
+            borderRadius: "20px",
+            px: 2,
+            py: 0.75,
+            display: "flex",
+            alignItems: "center",
+            gap: 0.75,
+            pointerEvents: "none",
+            animation: "fadeInDown 0.3s ease",
+            "@keyframes fadeInDown": {
+              from: { opacity: 0, transform: "translateX(-50%) translateY(-6px)" },
+              to:   { opacity: 1, transform: "translateX(-50%) translateY(0)" },
+            },
+          }}
+        >
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style={{ flexShrink: 0, opacity: 0.7 }}>
+            <path d="M6.5 1.5C3.74 1.5 1.5 3.74 1.5 6.5S3.74 11.5 6.5 11.5 11.5 9.26 11.5 6.5 9.26 1.5 6.5 1.5z" stroke="white" strokeWidth="1.1"/>
+            <path d="M6.5 4.5v4M4.5 6.5h4" stroke="white" strokeWidth="1.1" strokeLinecap="round"/>
+          </svg>
+          <span style={{ fontSize: "0.72rem", fontWeight: 500, letterSpacing: "0.01em", whiteSpace: "nowrap" }}>
+            Click the polygon to open the analysis report
+          </span>
+        </Box>
+      )}
 
       {/* AOI Right Panel */}
       <AOIRightPanel
