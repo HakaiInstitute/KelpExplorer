@@ -182,71 +182,6 @@ const AOIRightPanel = ({
             </Box>
           ) : aoiAnalysis ? (
             <>
-              <AOIDataSection
-                title="Landsat Satellite"
-                yearRange="1985–2023"
-                data={aoiAnalysis.landsat}
-                dataType="landsat"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiLandsatTrendInfo}
-                trendInfo={aoiLandsatTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Sentinel-2 Satellite"
-                yearRange="2020–2024"
-                data={aoiAnalysis.sentinel}
-                dataType="sentinel"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiSentinelTrendInfo}
-                trendInfo={aoiSentinelTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Planet Satellite"
-                yearRange="2021–2025"
-                data={aoiAnalysis.planet}
-                dataType="planet"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiPlanetTrendInfo}
-                trendInfo={aoiPlanetTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Drone Survey"
-                yearRange="2015–2025"
-                data={aoiAnalysis.drone}
-                dataType="drone"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiDroneTrendInfo}
-                trendInfo={aoiDroneTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
-              <AOIDataSection
-                title="Aircraft Survey"
-                yearRange="2020–2024"
-                data={aoiAnalysis.aco}
-                dataType="aco"
-                selectedYear={selectedYear}
-                onTrendInfoChange={setAoiAcoTrendInfo}
-                trendInfo={aoiAcoTrendInfo}
-                aoiGeojson={aoiGeojson}
-              />
-
-              <Divider sx={{ my: 1.5 }} />
-
               <Box sx={{ py: 0.5 }}>
                 <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", mb: 0.5 }}>
                   <Typography
@@ -316,6 +251,57 @@ const AOIRightPanel = ({
                   onZoomChange={setSyncedZoom}
                 />
               </Box>
+
+              {/* Section break */}
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 2.5, mb: 2 }}>
+                <Box sx={{ flex: 1, height: "1px", backgroundColor: "rgba(0,0,0,0.1)" }} />
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: "0.6rem",
+                    fontWeight: 700,
+                    color: "#9ca3af",
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Individual Sources
+                </Typography>
+                <Box sx={{ flex: 1, height: "1px", backgroundColor: "rgba(0,0,0,0.1)" }} />
+              </Box>
+
+              {[
+                { title: "Landsat Satellite", yearRange: "1985–2023", data: aoiAnalysis.landsat, dataType: "landsat", onTrendInfoChange: setAoiLandsatTrendInfo, trendInfo: aoiLandsatTrendInfo, color: "#7c3aed" },
+                { title: "Sentinel-2 Satellite", yearRange: "2020–2024", data: aoiAnalysis.sentinel, dataType: "sentinel", onTrendInfoChange: setAoiSentinelTrendInfo, trendInfo: aoiSentinelTrendInfo, color: "#2563eb" },
+                { title: "Planet Satellite", yearRange: "2021–2025", data: aoiAnalysis.planet, dataType: "planet", onTrendInfoChange: setAoiPlanetTrendInfo, trendInfo: aoiPlanetTrendInfo, color: "#0891b2" },
+                { title: "Drone Survey", yearRange: "2015–2025", data: aoiAnalysis.drone, dataType: "drone", onTrendInfoChange: setAoiDroneTrendInfo, trendInfo: aoiDroneTrendInfo, color: "#059669" },
+                { title: "Aircraft Survey", yearRange: "2020–2024", data: aoiAnalysis.aco, dataType: "aco", onTrendInfoChange: setAoiAcoTrendInfo, trendInfo: aoiAcoTrendInfo, color: "#d97706" },
+              ].map(({ title, yearRange, data, dataType, onTrendInfoChange, trendInfo, color }) => (
+                <Box
+                  key={dataType}
+                  sx={{
+                    borderLeft: `3px solid ${color}`,
+                    backgroundColor: `${color}0a`,
+                    borderRadius: "0 6px 6px 0",
+                    px: 1.5,
+                    pt: 1,
+                    pb: 0.5,
+                    mb: 1.5,
+                  }}
+                >
+                  <AOIDataSection
+                    title={title}
+                    yearRange={yearRange}
+                    data={data}
+                    dataType={dataType}
+                    selectedYear={selectedYear}
+                    onTrendInfoChange={onTrendInfoChange}
+                    trendInfo={trendInfo}
+                    aoiGeojson={aoiGeojson}
+                  />
+                </Box>
+              ))}
             </>
           ) : (
             <Typography

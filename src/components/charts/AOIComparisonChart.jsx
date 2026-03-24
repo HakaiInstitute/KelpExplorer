@@ -55,7 +55,7 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   const zoomStateRef = useRef(d3.zoomIdentity);
   const zoomBehaviorRef = useRef(null);
   const overlayRectRef = useRef(null);
-  const suppressZoomSync = useRef(false);
+const suppressZoomSync = useRef(false);
   const [isZoomed, setIsZoomed] = useState(false);
 
   // Determine which sources have data
