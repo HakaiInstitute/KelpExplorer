@@ -76,13 +76,7 @@ Discover kelp forest data derived from satellites, aircraft, and drones. See whe
         <div className="indigenous-content">
           <h2 className="indigenous-title">Indigenous Stewardship</h2>
           <p className="indigenous-body">
-            These kelp forests grow in territories where First Nations have been stewards for millennia, maintaining relationships with kelp forests that are cultural, ecological, and reciprocal.
-          </p>
-          <p className="indigenous-body">
-            If your work involves kelp in a specific territory, we encourage you to engage respectfully with the Nations who hold governance authority over these waters—their knowledge, values, and decision-making processes are essential to meaningful and equitable stewardship.
-          </p>
-          <p className="indigenous-body">
-            We hope KelpExplorer supports collaborative efforts that honor diverse ways of knowing and sustaining thriving kelp forests for generations to come.
+            Kelp forests grow in territories where First Nations have been stewards of these important ecosystems for millennia. We built KelpExplorer to contribute to collaborative efforts that honor diverse ways of knowing and sustain thriving kelp forests for generations to come. If your work involves kelp in a specific territory, we encourage you to engage respectfully with local Nations —their knowledge, values, and decision-making are essential to meaningful and equitable stewardship.
           </p>
         </div>
       </section>
