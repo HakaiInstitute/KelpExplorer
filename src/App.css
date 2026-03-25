@@ -126,7 +126,7 @@ body {
 }
 
 .hero-description {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   color: #475569;
   line-height: 1.8;
   margin-bottom: 3rem;
@@ -180,8 +180,8 @@ body {
 
 .map-preview-description {
   font-size: 1.125rem;
-  color: #64748b;
-  line-height: 1.7;
+  color: #475569;
+  line-height: 1.8;
   margin-bottom: 2rem;
 }
 
@@ -267,7 +267,7 @@ body {
 }
 
 .indigenous-body {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   color: #475569;
   line-height: 1.8;
   margin-bottom: 1rem;
