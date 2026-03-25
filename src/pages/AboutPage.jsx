@@ -178,6 +178,17 @@ const AboutPage = () => {
           >
             About KelpExplorer
           </Typography>
+          <Typography variant="body1" sx={{ fontSize: "1.125rem", color: "#475569", lineHeight: 1.8 }}>
+            KelpExplorer was created by the{" "}
+            <a href="https://hakai.org/" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>
+              Hakai Institute
+            </a>{" "}
+            and is part of the{" "}
+            <a href="https://coastconnect.ca" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>
+              CoastConnect
+            </a>{" "}
+            project.
+          </Typography>
         </Box>
 
         {sections.map((section) => (
