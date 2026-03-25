@@ -8,7 +8,6 @@ import TimeRangeIndicator from "../components/TimeRangeIndicator";
 import Navigation from "../components/Navigation";
 import AOIRightPanel from "../components/AOIRightPanel";
 import AOIDrawToolbar from "../components/AOIDrawToolbar";
-import WelcomeModal from "../components/WelcomeModal";
 import { Link } from "react-router-dom";
 import { analyzeAOI } from "../utils/aoiAnalysis";
 
@@ -134,7 +133,6 @@ function MapPage() {
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
       {/* Welcome Modal */}
-      <WelcomeModal />
 
       {/* Header with Navigation */}
       <header className="map-header">
