@@ -104,7 +104,7 @@ body {
 
 /* Hero Section */
 .hero-section {
-  padding: 4rem 2rem 4rem;
+  padding: 4rem 2rem 3rem;
   text-align: center;
 }
 
@@ -134,7 +134,7 @@ body {
 
 /* Map Preview Section */
 .map-preview-section {
-  padding: 2rem 2rem 4rem;
+  padding: 2rem;
   max-width: 1200px;
   margin: 0 auto;
 }
@@ -155,8 +155,7 @@ body {
   overflow: hidden;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 400px;
+  grid-template-columns: 1fr 1.5fr;
   transition: box-shadow 0.3s ease;
 }
 
@@ -165,7 +164,7 @@ body {
 }
 
 .map-preview-content {
-  padding: 3rem;
+  padding: 2.5rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -206,10 +205,19 @@ body {
 .map-preview-visual {
   background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   position: relative;
   overflow: hidden;
+  min-height: 320px;
+}
+
+.map-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
 }
 
 .map-placeholder {
@@ -238,6 +246,35 @@ body {
     transform: scale(1.05);
     opacity: 0.5;
   }
+}
+
+/* Indigenous Stewardship Section */
+.indigenous-section {
+  padding: 3rem 2rem 4rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.indigenous-content {
+  padding: 0 0.5rem;
+}
+
+.indigenous-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #134e4a;
+  margin-bottom: 1.25rem;
+}
+
+.indigenous-body {
+  font-size: 1.0625rem;
+  color: #475569;
+  line-height: 1.8;
+  margin-bottom: 1rem;
+}
+
+.indigenous-body:last-child {
+  margin-bottom: 0;
 }
 
 /* About Page Styles */
@@ -309,7 +346,7 @@ body {
   }
 
   .map-preview-visual {
-    min-height: 250px;
+    min-height: 220px;
   }
 
   .map-preview-content {
