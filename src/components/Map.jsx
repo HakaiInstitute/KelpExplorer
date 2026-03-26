@@ -123,7 +123,7 @@ const Map = ({
 
   // Pass raw GeoJSON data to parent for AOI analysis
   useEffect(() => {
-    if (kelpData && sentinelData && planetData && droneData && acoData && onRawDataLoaded) {
+    if (kelpData && droneData && acoData && onRawDataLoaded) {
       onRawDataLoaded({ kelpData, sentinelData, planetData, droneData, acoData });
     }
   }, [kelpData, sentinelData, planetData, droneData, acoData, onRawDataLoaded]);
@@ -725,8 +725,6 @@ const Map = ({
       !kelpData ||
       !droneData ||
       !acoData ||
-      !sentinelData ||
-      !planetData ||
       dataLoading
     ) {
       return;
@@ -1271,7 +1269,7 @@ const Map = ({
         const selectedYear = selectedYearRef.current;
         const overallMaxKelpValue = map.current._overallMaxKelpValue;
 
-        if (!kelpData || !droneData || !acoData || !sentinelData || !planetData) {
+        if (!kelpData || !droneData || !acoData) {
           console.error("Data not available in dataready handler");
           return;
         }
