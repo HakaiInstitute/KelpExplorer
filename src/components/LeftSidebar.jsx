@@ -259,8 +259,8 @@ const LeftSidebar = ({
                   <>
                     Aircraft kelp canopy extent data derived from 0.1 m
                     resolution fixed-wing imagery are summarized within 1 km²
-                    hexagons. The data show species-level (Macrocystis sp. and
-                    Nereocystis sp.) kelp forest distribution between 2020-2024.
+                    hexagons. The data show species-level kelp forest
+                    distribution between 2020-2024.
                     <br />
                     <em>Not all regions were surveyed each year.</em>
                   </>

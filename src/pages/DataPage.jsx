@@ -64,7 +64,7 @@ const DataPage = () => {
         { label: "Coverage", value: "Coastwide" },
         { label: "Temporal Range", value: "Quarterly (1985–present)" },
         { label: "Representation", value: "Raster of kelp detections as percentage of satellite passes" },
-        { label: "Data Type", value: "Tiff files" },
+        { label: "Data Type", value: "Tiff files (available upon request)" },
       ],
       description: "Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.",
       bestFor: [
@@ -77,7 +77,7 @@ const DataPage = () => {
       links: [
         {
           text: "Metadata Record",
-          url: "#", // Placeholder - user didn't provide URL
+          url: "https://doi.org/10.21966/xc7x-9207"
         },
       ],
       imageSrc: "images/landsat_data_img.jpg",
@@ -104,15 +104,15 @@ const DataPage = () => {
       links: [
         {
           text: "Metadata Record 2020-2022",
-          url: "https://catalogue.hakai.org/dataset/ca-cioos_e8343aa0-dbea-4267-9f78-662bec08d4bc",
+          url: "https://doi.org/10.21966/kqzp-f639",
         },
         {
           text: "Metadata Record 2023",
-          url: "https://catalogue.hakai.org/dataset/ca-cioos_f7a867ce-0f18-43f6-8148-775235d800b6",
+          url: "https://doi.org/10.21966/qs1b-g693",
         },
         {
           text: "Metadata Record 2024",
-          url: "https://catalogue.hakai.org/dataset/ca-cioos_34a20547-cb60-4ecf-901b-f4ca52eae451",
+          url: "https://doi.org/10.21966/w08z-zk15",
         },
       ],
       imageSrc: "images/aco_data_img.jpg",
@@ -139,7 +139,7 @@ const DataPage = () => {
       links: [
         {
           text: "Metadata Record",
-          url: "https://catalogue.hakai.org/dataset/ca-cioos_291b98a4-d868-462c-852a-d6cf79ecf6ce",
+          url: "https://doi.org/10.21966/9cbv-ra30",
         },
         {
           text: "Direct download .zip (42.6mb)",
@@ -148,6 +148,7 @@ const DataPage = () => {
       ],
       imageSrc: "images/drone_data_img.jpg",
       imagePlaceholder: "Drone kelp data visualization",
+      imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site (image courtesy of the Hakai Institute).",
     },
   ];
 
