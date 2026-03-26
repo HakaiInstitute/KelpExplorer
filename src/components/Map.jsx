@@ -159,7 +159,7 @@ const Map = ({
           { layer: "planet-hexagons-fill", source: "planet-hexagons" },
           { layer: "aco-hexagons-fill", source: "aco-hexagons" },
           { layer: "drone-hexagons-fill", source: "drone-hexagons" },
-        ];
+        ].filter(({ layer }) => map.current.getLayer(layer));
 
         layerSources.forEach(({ layer, source }) => {
           try {

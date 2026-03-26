@@ -15,8 +15,6 @@ function getXTicks(scale) {
 
 const SOURCES = [
   { key: "landsat", label: "Landsat", color: "#7c3aed" },
-  { key: "sentinel", label: "Sentinel", color: "#2563eb" },
-  { key: "planet", label: "Planet", color: "#0891b2" },
   { key: "drone", label: "Drone", color: "#059669" },
   { key: "aco", label: "Aircraft", color: "#d97706" },
 ];
