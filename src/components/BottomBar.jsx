@@ -122,12 +122,14 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
             ))
           ) : (
             <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Typography
-                variant="caption"
-                sx={{ color: "#6b7280", fontSize: "0.75rem", fontStyle: "italic" }}
-              >
-                No significant trend
-              </Typography>
+              {!trendInfo.insufficientData && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: "#6b7280", fontSize: "0.75rem", fontStyle: "italic" }}
+                >
+                  No significant trend
+                </Typography>
+              )}
             </Box>
           )}
         </Box>

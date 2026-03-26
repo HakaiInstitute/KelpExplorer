@@ -191,11 +191,19 @@ const SpeciesTimeSeriesChart = ({
       (t) => t.isSignificant && t.yearsWithData >= minYearsForTrend
     );
 
+    // Check if any species has enough years to even assess a trend
+    const maxYearsWithData = Math.max(
+      ...Object.values(speciesTrends).map((t) => t.yearsWithData),
+      0
+    );
+    const insufficientData = maxYearsWithData < minYearsForTrend;
+
     const newTrendInfo = {
       speciesTrends,
       significantTrends,
       hasMissingData,
       hasAnySignificantTrend: significantTrends.length > 0,
+      insufficientData,
     };
     setTrendInfo(newTrendInfo);
 
