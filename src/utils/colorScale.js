@@ -20,30 +20,19 @@ import { interpolateViridis } from "d3-scale-chromatic";
  */
 
 /**
- * Pixel to m² conversion factors for different satellite/sensor types
- * Note: Landsat hexagon data is now pre-scaled to m² in the JSON
- */
-export const PIXEL_TO_M2 = {
-  satellite: 1,    // Landsat hexagons: data is pre-scaled to m² in JSON
-  landsat: 1,      // Alias for satellite
-  sentinel: 1,     // Sentinel-2: data is pre-scaled to m² in JSON
-  drone: 1,        // Drone data already in m²
-  aco: 1,          // ACO data already in m²
-  regions: 900,    // DFO regions: still in pixels, need conversion (30m × 30m)
-};
-
-/**
- * Get the pixel to m² conversion factor for a data type
+ * Get the pixel to m² conversion factor for a data type.
+ * All sources are pre-scaled to m² in their JSON except DFO regions,
+ * which remain in Landsat pixels (30m × 30m = 900 m²/pixel).
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {number} - Conversion factor (m²/pixel)
  */
 export function getPixelToM2(dataType) {
-  return PIXEL_TO_M2[dataType] || PIXEL_TO_M2.satellite;
+  return dataType === "regions" ? 900 : 1;
 }
 
 // Step percentages for creating color thresholds
 // More granular at the low end to distinguish sparse kelp
-export const STEP_PERCENTAGES = [
+const STEP_PERCENTAGES = [
   0.005, // 0.5%
   0.01, // 1%
   0.02, // 2%
@@ -77,7 +66,8 @@ export function kelpColorScale(normalizedValue, dataType = "satellite") {
   let tNew;
   switch (dataType) {
     case "sentinel":
-      // Sentinel: use square root for balanced color distribution
+    case "planet":
+      // Sentinel/Planet: use square root for balanced color distribution
       // This expands the yellow/green range for better visual differentiation
       tNew = Math.pow(reversed, 0.5);
       break;
@@ -130,7 +120,7 @@ export function createColorSteps(maxKelpValue, dataType = "satellite") {
   const stepPercentages =
     dataType === "drone" || dataType === "aco" || dataType === "regions"
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES;
+      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
   // Collect all thresholds with their colors
   const thresholds = new Map();
@@ -210,7 +200,7 @@ function createFallbackColorSteps(dataType = "satellite") {
   const stepPercentages =
     dataType === "drone" || dataType === "aco" || dataType === "regions"
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES;
+      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
   // Collect all thresholds with their colors
   const thresholds = new Map();
@@ -239,17 +229,6 @@ function createFallbackColorSteps(dataType = "satellite") {
 }
 
 /**
- * Formats kelp area for display
- * @param {number} pixels - Number of kelp pixels
- * @returns {number} - Area in square kilometers
- */
-export function pixelsToArea(pixels) {
-  const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-  const M2_TO_KM2 = 1000000; // 1 km² = 1,000,000 m²
-  return (pixels * PIXEL_TO_M2) / M2_TO_KM2;
-}
-
-/**
  * Gets the color for a specific kelp density value using the same bucketing as the map
  *
  * USE THIS FOR: Chart bars, legends, or any individual value coloring
@@ -273,7 +252,7 @@ export function getKelpColor(value, maxValue, dataType = "satellite") {
   const stepPercentages =
     dataType === "drone" || dataType === "aco" || dataType === "regions"
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES;
+      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
   const thresholds = new Map();
 
@@ -318,13 +297,6 @@ export function getKelpColor(value, maxValue, dataType = "satellite") {
   return kelpColorScale(bucketPercentage, dataType);
 }
 
-/**
- * Validates that getKelpColor produces colors matching createColorSteps thresholds
- * Use this in development to verify chart/map color consistency
- * @param {number} maxValue - Maximum kelp value to test
- * @param {string} dataType - Data type to test
- * @returns {boolean} - True if validation passes
- */
 /**
  * Species color mapping for drone/ACO data
  * Consistent colors used across charts and trend displays
@@ -375,31 +347,3 @@ export function getSpeciesColor(species) {
   return SPECIES_COLORS[species] || "#f59e0b"; // orange fallback
 }
 
-export function validateColorConsistency(maxValue, dataType = "aco") {
-  const colorSteps = createColorSteps(maxValue, dataType);
-
-  // Extract thresholds from the color steps array
-  // Format: [baseColor, threshold1, color1, threshold2, color2, ...]
-  const thresholds = [];
-  for (let i = 1; i < colorSteps.length; i += 2) {
-    thresholds.push({ threshold: colorSteps[i], expectedColor: colorSteps[i + 1] });
-  }
-
-  // Test each threshold
-  let allMatch = true;
-  thresholds.forEach(({ threshold, expectedColor }) => {
-    const actualColor = getKelpColor(threshold, maxValue, dataType);
-    if (actualColor !== expectedColor) {
-      console.warn(
-        `Color mismatch at threshold ${threshold}: expected ${expectedColor}, got ${actualColor}`
-      );
-      allMatch = false;
-    }
-  });
-
-  if (allMatch) {
-    console.log(`✓ Color consistency validated for ${dataType} with max ${maxValue}`);
-  }
-
-  return allMatch;
-}

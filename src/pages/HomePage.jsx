@@ -31,12 +31,7 @@ function HomePage() {
         <div className="hero-content">
           <h1 className="hero-title">Mapping Kelp Forests in BC</h1>
           <p className="hero-description">
-            KelpExplorer is an interactive tool that makes kelp forest science
-            accessible to everyone. Explore where kelp forests grow along
-            British Columbia's coast and how they have changed over time. By
-            transforming complex data into clear visuals, KelpExplorer helps
-            communities, researchers, and decision-makers support the future of
-            these vital marine habitats.
+          KelpExplorer invites you to discover where and how kelp forests grow along the British Columbia coast, bringing together multiple data sources to explore these vital marine ecosystems.
           </p>
         </div>
       </section>
@@ -48,9 +43,7 @@ function HomePage() {
             <div className="map-preview-content">
               <h2 className="map-preview-title">Explore Our Interactive Map</h2>
               <p className="map-preview-description">
-                Discover kelp forest data derived from satellites, aircraft, and
-                drones. See where kelp has been mapped, track changes across
-                time, and explore patterns at multiple scales.
+Discover kelp forest data derived from satellites, aircraft, and drones. See where kelp has been mapped, track changes across time, and explore patterns at multiple scales.
               </p>
               <div className="map-cta">
                 <span className="cta-text">View the Map</span>
@@ -76,6 +69,16 @@ function HomePage() {
             </div>
           </div>
         </Link>
+      </section>
+
+      {/* Indigenous Stewardship Section */}
+      <section className="indigenous-section">
+        <div className="indigenous-content">
+          <h2 className="indigenous-title">Indigenous Stewardship</h2>
+          <p className="indigenous-body">
+            Kelp forests grow in territories where First Nations have been stewards of these important ecosystems for millennia. We built KelpExplorer to contribute to collaborative efforts that honor diverse ways of knowing and sustain thriving kelp forests for generations to come. If your work involves kelp in a specific territory, we encourage you to engage respectfully with local Nations —their knowledge, values, and decision-making are essential to meaningful and equitable stewardship.
+          </p>
+        </div>
       </section>
     </div>
   );

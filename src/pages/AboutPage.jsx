@@ -59,7 +59,7 @@ const AboutPage = () => {
       hasTable: true,
       learnMoreLink: {
         text: "Learn more in the Kelp Mappers Guidebook",
-        url: "https://hakai.org/kelp-mapping-guidebook/",
+        url: "https://catalogue.hakai.org/dataset/ca-cioos_c074bff6-408b-443a-bdaf-4713f0eadb95",
       },
       tableData: [
         {
@@ -99,12 +99,16 @@ const AboutPage = () => {
       ],
     },
     {
-      id: "hexagons-on-map",
-      title: "How and why do we use the hexagons on the map?",
+      id: "why-hexagons",
+      title: "Why Hexagons?",
       content:
-        "When we use remote sensing to map kelp, we identify kelp by evaluating the pixel values measured by the sensor. See for example the Landsat-derived kelp (30m resolution) in the left picture, overlaid on a drone image. We break up the kelp into hexagons to allow us to look at trends in kelp over large areas through time. This way we can focus on trends rather than small changes in detections that can be influenced by tides, clouds, or other local factors. The hexagons also give us a standard area that we can use to examine trends.",
-      imagePlaceholder: "Hexagon mapping explanation",
-      imageSrc: "images/Landsat_Hex_Pixels_green_compare.jpg",
+        "The kelp canopy data displayed in KelpExplorer is derived from remote sensing imagery, including satellite, drone, and airborne platforms. Rather than displaying raw pixel-level data, we aggregate kelp observations into hexagonal units following the methods of Bell et al., 2023. This aggregation reduces noise inherent in remotely sensed data—such as variability from atmospheric conditions, sun glint, and mixed pixels at kelp bed edges—and allows us to focus on meaningful regional trends rather than pixel-by-pixel fluctuations. By summarizing data at this scale, KelpExplorer provides a clearer picture of how kelp forests are changing across the coast over time.",
+    },
+    {
+      id: "why-excluded",
+      title: "Why Are Some Areas Excluded?",
+      content:
+        "Certain coastal areas are excluded from KelpExplorer because they don't meet a minimum threshold of kelp canopy based on the full time series. Specifically, hexagons are only included if they exceed a minimum amount of maximum kelp ever observed in that area. This means regions where kelp is super ephemeral or consistently sparse are excluded, as these areas don't provide reliable data for tracking meaningful trends over time. By focusing on areas with sufficient and consistent kelp presence, we ensure that the patterns and trends shown in KelpExplorer are ecologically meaningful and statistically reliable.",
     },
   ];
 
@@ -174,6 +178,17 @@ const AboutPage = () => {
           >
             About KelpExplorer
           </Typography>
+          <Typography variant="body1" sx={{ fontSize: "1.125rem", color: "#475569", lineHeight: 1.8 }}>
+            KelpExplorer was created by the{" "}
+            <a href="https://hakai.org/" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>
+              Hakai Institute
+            </a>{" "}
+            and is part of the{" "}
+            <a href="https://coastconnect.ca" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>
+              CoastConnect
+            </a>{" "}
+            project.
+          </Typography>
         </Box>
 
         {sections.map((section) => (
@@ -204,7 +219,7 @@ const AboutPage = () => {
               <Box
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: section.hasTable ? "1fr" : "2fr 1fr",
+                  gridTemplateColumns: section.hasTable || !section.imageSrc ? "1fr" : "2fr 1fr",
                   gap: 4,
                 }}
               >
@@ -231,21 +246,18 @@ const AboutPage = () => {
                         mb: section.hasTable ? 3 : 0,
                       }}
                     >
-                      <Link
+                      <a
                         href={section.learnMoreLink.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        sx={{
+                        style={{
                           color: "#0f766e",
                           textDecoration: "none",
                           fontWeight: 600,
-                          "&:hover": {
-                            textDecoration: "underline",
-                          },
                         }}
                       >
                         {section.learnMoreLink.text}
-                      </Link>
+                      </a>
                     </Typography>
                   )}
 
@@ -366,7 +378,7 @@ const AboutPage = () => {
                   )}
                 </Box>
 
-                {!section.hasTable && (
+                {!section.hasTable && section.imageSrc && (
                   <Box
                     sx={{
                       display: "flex",

@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
 
-const PIXEL_TO_M2 = 900; // 1 pixel = 30x30m = 900m²
-
 /**
  * Custom hook to load and process kelp data from GeoJSON files
  * @returns {Object} { kelpData, droneData, acoData, dfoRegionsData, sentinelData, parsedDroneData, parsedACOData, loading, error }
@@ -11,7 +9,8 @@ export const useKelpData = () => {
   const [droneData, setDroneData] = useState(null);
   const [acoData, setAcoData] = useState(null);
   const [dfoRegionsData, setDfoRegionsData] = useState(null);
-  const [sentinelData, setSentinelData] = useState(null);
+  const sentinelData = null;
+  const planetData = null;
   const [parsedDroneData, setParsedDroneData] = useState([]);
   const [parsedACOData, setParsedACOData] = useState([]);
   const [droneMaxKelp, setDroneMaxKelp] = useState(0);
@@ -24,13 +23,12 @@ export const useKelpData = () => {
       try {
         setLoading(true);
 
-        // Load all five datasets in parallel
+        // Load datasets in parallel (sentinel and planet removed for prod)
         const [
           kelpResponse,
           droneResponse,
           acoResponse,
           dfoResponse,
-          sentinelResponse,
         ] = await Promise.all([
           fetch(
             `${
@@ -46,28 +44,23 @@ export const useKelpData = () => {
           fetch(
             `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`,
           ),
-          fetch(
-            `${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1_m2Scaled.geojson`,
-          ),
         ]);
 
         if (
           !kelpResponse.ok ||
           !droneResponse.ok ||
           !acoResponse.ok ||
-          !dfoResponse.ok ||
-          !sentinelResponse.ok
+          !dfoResponse.ok
         ) {
           throw new Error("Failed to fetch one or more data files");
         }
 
-        const [kelpJson, droneJson, acoJson, dfoJson, sentinelJson] =
+        const [kelpJson, droneJson, acoJson, dfoJson] =
           await Promise.all([
             kelpResponse.json(),
             droneResponse.json(),
             acoResponse.json(),
             dfoResponse.json(),
-            sentinelResponse.json(),
           ]);
 
         // Process kelp data - ensure features have IDs
@@ -194,20 +187,10 @@ export const useKelpData = () => {
           });
         }
 
-        // Process Sentinel data - ensure features have IDs
-        if (sentinelJson.features) {
-          sentinelJson.features.forEach((feature, index) => {
-            if (!feature.id) {
-              feature.id = index + 6000; // Offset to avoid conflicts
-            }
-          });
-        }
-
         setKelpData(kelpJson);
         setDroneData(droneJson);
         setAcoData(acoJson);
         setDfoRegionsData(dfoJson);
-        setSentinelData(sentinelJson);
         setParsedDroneData(droneDataByYearSite);
         setParsedACOData(acoDataByGrid);
         setDroneMaxKelp(calculatedDroneMax);
@@ -229,6 +212,7 @@ export const useKelpData = () => {
     acoData,
     dfoRegionsData,
     sentinelData,
+    planetData,
     parsedDroneData,
     parsedACOData,
     droneMaxKelp,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Box, Slider, IconButton, Paper, Tooltip } from "@mui/material";
+import { Box, Slider, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
@@ -14,6 +14,7 @@ const TimeSlider = ({
   overallMaxKelp,
   selectedDataSource, // Add this prop
   onPlayingChange, // Add this prop to notify parent when playing state changes
+  dimmed = false,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
@@ -34,6 +35,8 @@ const TimeSlider = ({
         return { minYear: 2020, maxYear: 2024 };
       case 'sentinel':
         return { minYear: 2020, maxYear: 2024 };
+      case 'planet':
+        return { minYear: 2021, maxYear: 2025 };
       case 'satellite':
       case 'region':
       default:
@@ -259,6 +262,14 @@ const TimeSlider = ({
           { value: 2023, label: "2023" },
           { value: 2024, label: "2024" },
         ];
+      case 'planet':
+        return [
+          { value: 2021, label: "2021" },
+          { value: 2022, label: "2022" },
+          { value: 2023, label: "2023" },
+          { value: 2024, label: "2024" },
+          { value: 2025, label: "2025" },
+        ];
       case 'satellite':
       case 'region':
       default:
@@ -290,12 +301,15 @@ const TimeSlider = ({
         bottom: 6,
         left: "50%",
         transform: "translateX(-50%)",
-        padding: "1px 6px",
+        padding: "4px 6px",
         borderRadius: 2,
         background: "linear-gradient(to bottom, #ffffff, #fafafa)",
         width: "90%",
         maxWidth: 700,
         zIndex: 1000,
+        opacity: dimmed ? 0.35 : 1,
+        pointerEvents: dimmed ? "none" : "auto",
+        transition: "opacity 0.3s ease-in-out",
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -306,7 +320,6 @@ const TimeSlider = ({
             flexDirection: "column",
             alignItems: "center",
             minWidth: 60,
-            mb: 1,
           }}
         >
           <Tooltip title={isPlaying ? "Pause" : "Play animation"}>
@@ -314,7 +327,7 @@ const TimeSlider = ({
               size="small"
               onClick={handlePlayPause}
               color="primary"
-              sx={{ mb: 0.1, ml: 2 }}
+              sx={{ ml: 2 }}
             >
               {isPlaying ? (
                 <PauseIcon fontSize="large" />
@@ -323,6 +336,18 @@ const TimeSlider = ({
               )}
             </IconButton>
           </Tooltip>
+          <Typography
+            sx={{
+              fontWeight: 700,
+              fontSize: "0.85rem",
+              color: "primary.main",
+              lineHeight: 1,
+              ml: 2,
+              mb: 1,
+            }}
+          >
+            {selectedYear}
+          </Typography>
         </Box>
 
         {/* Slider */}

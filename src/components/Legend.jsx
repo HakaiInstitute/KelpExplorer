@@ -23,7 +23,8 @@ const Legend = ({
       case "drone":
       case "aco":
       case "sentinel":
-        // For drone/ACO/sentinel, show the actual max value (rounded to nice number)
+      case "planet":
+        // For drone/ACO/sentinel/planet, show the actual max value (rounded to nice number)
         if (max > 100000) {
           return Math.ceil(max / 10000) * 10000; // Round up to nearest 10,000
         } else if (max > 10000) {
@@ -63,9 +64,10 @@ const Legend = ({
       selectedDataSource === "drone" ||
       selectedDataSource === "aco" ||
       selectedDataSource === "sentinel" ||
+      selectedDataSource === "planet" ||
       selectedAggregation === "regions"
     ) {
-      // For drone/ACO/sentinel/regions, show value at 50% of the range
+      // For drone/ACO/sentinel/planet/regions, show value at 50% of the range
       return Math.round(maxValue * 0.5);
     } else {
       // For satellite hexagons, use original calculation
@@ -357,11 +359,13 @@ const Legend = ({
                     ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
                     : selectedDataSource === "sentinel"
                       ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from 2020 to 2024."
-                      : selectedDataSource === "drone"
-                        ? "This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from 2015 to 2025."
-                        : selectedDataSource === "aco"
-                          ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using aircraft imagery from 2020 to 2024."
-                          : "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline."
+                      : selectedDataSource === "planet"
+                        ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's Central Coast using Planet satellite imagery from 2021 to 2025."
+                        : selectedDataSource === "drone"
+                          ? "This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from 2015 to 2025."
+                          : selectedDataSource === "aco"
+                            ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using aircraft imagery from 2020 to 2024."
+                            : "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline."
                 }
                 arrow
                 placement="top"
@@ -404,11 +408,13 @@ const Legend = ({
             ? "(1985 - 2023)"
             : selectedDataSource === "sentinel"
               ? "(2020 - 2024)"
-              : selectedDataSource === "drone"
-                ? "(2015 - 2025)"
-                : selectedDataSource === "aco"
-                  ? "(2020 - 2024)"
-                  : "(1985 - 2023)"}
+              : selectedDataSource === "planet"
+                ? "(2021 - 2025)"
+                : selectedDataSource === "drone"
+                  ? "(2015 - 2025)"
+                  : selectedDataSource === "aco"
+                    ? "(2020 - 2024)"
+                    : "(1985 - 2023)"}
         </Typography>
       </Box>
     </Box>

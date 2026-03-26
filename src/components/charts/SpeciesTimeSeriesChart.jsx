@@ -77,18 +77,6 @@ const SpeciesTimeSeriesChart = ({
       return yearData;
     });
 
-    // Debug: log dataByYear for ACO to check hasData flag
-    if (dataSource === "aco") {
-      console.log(
-        "ACO dataByYear:",
-        dataByYear.map((d) => ({
-          year: d.year,
-          total: d.total,
-          hasData: d.hasData,
-        })),
-      );
-    }
-
     // Update table data state
     setTableData({ years, dataByYear, speciesList });
 
@@ -203,11 +191,19 @@ const SpeciesTimeSeriesChart = ({
       (t) => t.isSignificant && t.yearsWithData >= minYearsForTrend
     );
 
+    // Check if any species has enough years to even assess a trend
+    const maxYearsWithData = Math.max(
+      ...Object.values(speciesTrends).map((t) => t.yearsWithData),
+      0
+    );
+    const insufficientData = maxYearsWithData < minYearsForTrend;
+
     const newTrendInfo = {
       speciesTrends,
       significantTrends,
       hasMissingData,
       hasAnySignificantTrend: significantTrends.length > 0,
+      insufficientData,
     };
     setTrendInfo(newTrendInfo);
 
@@ -331,9 +327,13 @@ const SpeciesTimeSeriesChart = ({
             .style("opacity", 0);
 
           tooltip.transition().duration(200).style("opacity", 0.9);
+          tooltip.html(`Year: ${d.year}<br/>No data available`);
+
+          const tooltipNode = tooltip.node();
+          const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+          const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
           tooltip
-            .html(`Year: ${d.year}<br/>No data available`)
-            .style("left", event.pageX + 10 + "px")
+            .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
             .style("top", event.pageY - 28 + "px");
         })
         .on("mouseout", function () {
@@ -388,11 +388,15 @@ const SpeciesTimeSeriesChart = ({
                   ? `<i>${getSpeciesDisplayName(species)}</i>: ${Math.round(value).toLocaleString()} m²`
                   : `${getSpeciesDisplayName(species)}: ${Math.round(value).toLocaleString()} m²`;
 
-                tooltip
-                  .html(
+                tooltip.html(
                     `Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`,
-                  )
-                  .style("left", event.pageX + 10 + "px")
+                  );
+
+                const tooltipNode = tooltip.node();
+                const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+                const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+                tooltip
+                  .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
                   .style("top", event.pageY - 28 + "px");
               })
               .on("mouseout", function () {
@@ -465,18 +469,21 @@ const SpeciesTimeSeriesChart = ({
                 : `${getSpeciesDisplayName(sp)}: ${Math.round(d[sp]).toLocaleString()} m²`)
               .join("<br/>");
 
-            tooltip
-              .html(
+            tooltip.html(
                 `Year: ${d.year}<br/>Total: ${Math.round(
                   d.total,
                 ).toLocaleString()} m²${speciesBreakdown ? "<br/>" + speciesBreakdown : ""}`,
-              )
-              .style("left", event.pageX + 10 + "px")
-              .style("top", event.pageY - 28 + "px");
+              );
           } else {
+            tooltip.html(`Year: ${d.year}<br/>No data available`);
+          }
+
+          {
+            const tooltipNode = tooltip.node();
+            const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+            const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
             tooltip
-              .html(`Year: ${d.year}<br/>No data available`)
-              .style("left", event.pageX + 10 + "px")
+              .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
               .style("top", event.pageY - 28 + "px");
           }
         })

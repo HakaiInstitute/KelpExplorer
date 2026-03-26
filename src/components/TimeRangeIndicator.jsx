@@ -10,6 +10,8 @@ const TimeRangeIndicator = ({ selectedDataSource, showSidebar }) => {
         return { minYear: 2020, maxYear: 2024 };
       case "sentinel":
         return { minYear: 2020, maxYear: 2024 };
+      case "planet":
+        return { minYear: 2021, maxYear: 2025 };
       case "satellite":
       case "region":
       default:
@@ -26,7 +28,7 @@ const TimeRangeIndicator = ({ selectedDataSource, showSidebar }) => {
     <Box
       sx={{
         position: "absolute",
-        bottom: 68,
+        bottom: 82,
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 1000,
