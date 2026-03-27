@@ -9,11 +9,13 @@ body {
   font-family: Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  height: 100%;
+  overflow: hidden;
 }
 
 #root {
-  width: 100vw;
-  height: 100vh;
+  height: 100%;
+  overflow: hidden;
 }
 
 /* Header Styles */
@@ -83,6 +85,8 @@ body {
 
 /* Homepage Container */
 .homepage-container {
+  height: 100%;
+  overflow-y: auto;
   min-height: 100vh;
   background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
 }
@@ -279,6 +283,8 @@ body {
 
 /* About Page Styles */
 .about-container {
+  height: 100%;
+  overflow-y: auto;
   min-height: 100vh;
   background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
 }

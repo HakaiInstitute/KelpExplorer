@@ -1,5 +1,7 @@
 /* Data Page Styles */
 .data-page {
+  height: 100%;
+  overflow-y: auto;
   min-height: 100vh;
   background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
 }
