@@ -164,7 +164,7 @@ const DataPage = () => {
         </div>
       </header>
 
-      <Container maxWidth="xl" sx={{ mt: "70px", pb: 6 }}>
+      <Container maxWidth="xl" sx={{ mt: "50px", pb: 6 }}>
         {/* Header Section */}
         <Box sx={{ textAlign: "center", py: 6 }}>
           <Typography
