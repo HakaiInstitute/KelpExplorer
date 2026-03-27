@@ -309,6 +309,13 @@ body {
   line-height: 1.7;
 }
 
+/* Reset global button padding/border that override Mapbox GL control buttons */
+.mapboxgl-ctrl button {
+  padding: 0;
+  border: none;
+  transition: none;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
   .header-content {
