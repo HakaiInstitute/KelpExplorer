@@ -30,7 +30,7 @@ body {
 }
 
 .map-header {
-  position: absolute;
+  position: fixed;
 }
 
 .header-content {
