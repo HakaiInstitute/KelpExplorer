@@ -162,7 +162,7 @@ const AboutPage = () => {
         </div>
       </header>
 
-      <Container maxWidth="xl" sx={{ mt: "70px", pb: 6 }}>
+      <Container maxWidth="xl" sx={{ mt: "20px", pb: 6 }}>
         <Box sx={{ textAlign: "center", py: 6 }}>
           <Typography
             variant="h2"

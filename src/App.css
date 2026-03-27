@@ -1,3 +1,7 @@
+:root {
+  --header-height: 50px;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -24,6 +28,7 @@ body {
   top: 0;
   left: 0;
   right: 0;
+  min-height: var(--header-height);
   background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(10px);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
@@ -83,9 +88,11 @@ body {
   background: rgba(15, 118, 110, 0.1);
 }
 
-/* Scrollable page wrapper — applied to all non-map page containers */
+/* Scrollable page wrapper — applied to all non-map page containers.
+   Starts below the fixed header so the scrollbar track doesn't overlap it. */
 .scrollable-container {
-  height: 100%;
+  margin-top: var(--header-height);
+  height: calc(100% - var(--header-height));
   overflow-y: auto;
 }
 
@@ -100,7 +107,7 @@ body {
   width: 100%;
   height: 530px;
   overflow: hidden;
-  margin-top: 50px; /* Account for fixed header height */
+  margin-top: 0;
 }
 
 .kelp-banner-image {
@@ -334,7 +341,7 @@ body {
 
   .kelp-banner {
     height: 250px; /* Smaller height on mobile */
-    margin-top: 50px; /* Adjust for smaller mobile header */
+    margin-top: 0;
   }
 
   .hero-section {
