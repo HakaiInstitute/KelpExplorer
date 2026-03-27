@@ -153,7 +153,7 @@ const DataPage = () => {
   ];
 
   return (
-    <div className="data-page">
+    <div className="data-page scrollable-container">
       {/* Header with Navigation */}
       <header className="header">
         <div className="header-content">

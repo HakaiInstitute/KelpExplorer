@@ -151,7 +151,7 @@ const AboutPage = () => {
   };
 
   return (
-    <div className="about-page">
+    <div className="about-page scrollable-container">
       {/* Header with Navigation */}
       <header className="header">
         <div className="header-content">

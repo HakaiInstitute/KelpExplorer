@@ -83,10 +83,14 @@ body {
   background: rgba(15, 118, 110, 0.1);
 }
 
-/* Homepage Container */
-.homepage-container {
+/* Scrollable page wrapper — applied to all non-map page containers */
+.scrollable-container {
   height: 100%;
   overflow-y: auto;
+}
+
+/* Homepage Container */
+.homepage-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
 }
@@ -283,8 +287,6 @@ body {
 
 /* About Page Styles */
 .about-container {
-  height: 100%;
-  overflow-y: auto;
   min-height: 100vh;
   background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
 }

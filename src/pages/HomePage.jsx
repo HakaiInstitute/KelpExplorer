@@ -4,7 +4,7 @@ import Navigation from "../components/Navigation";
 
 function HomePage() {
   return (
-    <div className="homepage-container">
+    <div className="homepage-container scrollable-container">
       {/* Header with Navigation */}
       <header className="header">
         <div className="header-content">
