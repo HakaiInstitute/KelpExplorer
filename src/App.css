@@ -94,6 +94,7 @@ body {
   margin-top: var(--header-height);
   height: calc(100% - var(--header-height));
   overflow-y: auto;
+  padding-bottom: 1rem;
 }
 
 /* Homepage Container */
@@ -102,49 +103,59 @@ body {
   background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
 }
 
-/* Kelp Banner */
-.kelp-banner {
+/* Parallax Hero */
+.kelp-hero {
+  position: relative;
   width: 100%;
   height: 530px;
   overflow: hidden;
-  margin-top: 0;
 }
 
-.kelp-banner-image {
+.kelp-hero-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 100%;
+  height: 130%; /* extra height so translateY has room without gaps */
   object-fit: cover;
-  object-position: center;
+  object-position: center calc(50% - 60px);
+  will-change: transform;
 }
 
-/* Hero Section */
-.hero-section {
-  padding: 4rem 2rem 3rem;
+.kelp-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.3) 100%);
+  pointer-events: none;
+}
+
+.kelp-hero-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+  padding: 2rem;
+  will-change: transform;
 }
 
-.hero-content {
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.hero-title {
+.kelp-hero-title {
   font-size: 3rem;
   font-weight: 800;
-  color: #134e4a;
-  margin-bottom: 1.5rem;
   line-height: 1.2;
-  background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  max-width: 700px;
+  margin: 0 auto 1rem;
+  color: white;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 
-.hero-description {
+.kelp-hero-description {
   font-size: 1.125rem;
-  color: #475569;
   line-height: 1.8;
-  margin-bottom: 3rem;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  max-width: 600px;
 }
 
 /* Map Preview Section */
@@ -346,20 +357,15 @@ body {
     font-size: 0.9rem;
   }
 
-  .kelp-banner {
-    height: 250px; /* Smaller height on mobile */
-    margin-top: 0;
+  .kelp-hero {
+    height: 350px;
   }
 
-  .hero-section {
-    padding: 3rem 1.5rem 3rem;
-  }
-
-  .hero-title {
+  .kelp-hero-title {
     font-size: 2rem;
   }
 
-  .hero-description {
+  .kelp-hero-description {
     font-size: 1.1rem;
   }
 

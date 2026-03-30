@@ -1,10 +1,48 @@
-import React from "react";
+import React, { useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
+import { getParallaxValues } from "../utils/parallax";
 
 function HomePage() {
+  const containerRef = useRef(null);
+  const imageRef = useRef(null);
+  const overlayRef = useRef(null);
+  const textRef = useRef(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let rafId = null;
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const { imageTranslateY, textTranslateY } =
+          getParallaxValues(container.scrollTop);
+
+        if (imageRef.current) {
+          imageRef.current.style.transform = `translateY(${imageTranslateY}px)`;
+        }
+        if (textRef.current) {
+          textRef.current.style.transform = `translateY(${textTranslateY}px)`;
+        }
+      });
+    };
+
+    container.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
-    <div className="homepage-container scrollable-container">
+    <div ref={containerRef} className="homepage-container scrollable-container">
       {/* Header with Navigation */}
       <header className="header">
         <div className="header-content">
@@ -15,23 +53,19 @@ function HomePage() {
         </div>
       </header>
 
-      {/* Kelp Image Banner */}
-      <section className="kelp-banner">
+      {/* Parallax Hero */}
+      <section className="kelp-hero">
         <img
-          src={`${
-            import.meta.env.BASE_URL
-          }images/20210809_Kelp-Mapping_Owen-Bay-2.jpg`}
+          ref={imageRef}
+          src={`${import.meta.env.BASE_URL}images/20210809_Kelp-Mapping_Owen-Bay-2.jpg`}
           alt="Kelp forest mapping at Owen Bay"
-          className="kelp-banner-image"
+          className="kelp-hero-image"
         />
-      </section>
-
-      {/* Hero Section */}
-      <section className="hero-section">
-        <div className="hero-content">
-          <h1 className="hero-title">Mapping Kelp Forests in BC</h1>
-          <p className="hero-description">
-          KelpExplorer invites you to discover where and how kelp forests grow along the British Columbia coast, bringing together multiple data sources to explore these vital marine ecosystems.
+        <div ref={overlayRef} className="kelp-hero-overlay" />
+        <div ref={textRef} className="kelp-hero-text">
+          <h1 className="kelp-hero-title">Mapping Kelp Forests in BC</h1>
+          <p className="kelp-hero-description">
+            KelpExplorer invites you to discover where and how kelp forests grow along the British Columbia coast, bringing together multiple data sources to explore these vital marine ecosystems.
           </p>
         </div>
       </section>
