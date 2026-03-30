@@ -183,11 +183,10 @@ const AboutPage = () => {
             <a href="https://hakai.org/" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>
               Hakai Institute
             </a>{" "}
-            and is part of the{" "}
+            and is part of {" "}
             <a href="https://coastconnect.ca" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>
               CoastConnect
             </a>{" "}
-            project.
           </Typography>
         </Box>
 
