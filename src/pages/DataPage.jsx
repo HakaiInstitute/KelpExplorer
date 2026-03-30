@@ -153,7 +153,7 @@ const DataPage = () => {
   ];
 
   return (
-    <div className="data-page">
+    <div className="data-page scrollable-container">
       {/* Header with Navigation */}
       <header className="header">
         <div className="header-content">
@@ -164,7 +164,7 @@ const DataPage = () => {
         </div>
       </header>
 
-      <Container maxWidth="xl" sx={{ mt: "70px", pb: 6 }}>
+      <Container maxWidth="xl" sx={{ mt: "20px", pb: 6 }}>
         {/* Header Section */}
         <Box sx={{ textAlign: "center", py: 6 }}>
           <Typography
