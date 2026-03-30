@@ -13,20 +13,32 @@ function HomePage() {
     const container = containerRef.current;
     if (!container) return;
 
-    const onScroll = () => {
-      const { imageTranslateY, textTranslateY } =
-        getParallaxValues(container.scrollTop);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      if (imageRef.current) {
-        imageRef.current.style.transform = `translateY(${imageTranslateY}px)`;
-      }
-      if (textRef.current) {
-        textRef.current.style.transform = `translateY(${textTranslateY}px)`;
-      }
+    let rafId = null;
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const { imageTranslateY, textTranslateY } =
+          getParallaxValues(container.scrollTop);
+
+        if (imageRef.current) {
+          imageRef.current.style.transform = `translateY(${imageTranslateY}px)`;
+        }
+        if (textRef.current) {
+          textRef.current.style.transform = `translateY(${textTranslateY}px)`;
+        }
+      });
     };
 
     container.addEventListener("scroll", onScroll, { passive: true });
-    return () => container.removeEventListener("scroll", onScroll);
+    onScroll();
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (

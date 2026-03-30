@@ -118,7 +118,7 @@ body {
   height: 130%; /* extra height so translateY has room without gaps */
   object-fit: cover;
   object-position: center calc(50% - 60px);
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .kelp-hero-overlay {
