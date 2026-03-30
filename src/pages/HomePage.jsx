@@ -14,15 +14,11 @@ function HomePage() {
     if (!container) return;
 
     const onScroll = () => {
-      const { imageTranslateY, imageOpacity, textTranslateY } =
+      const { imageTranslateY, textTranslateY } =
         getParallaxValues(container.scrollTop);
 
       if (imageRef.current) {
         imageRef.current.style.transform = `translateY(${imageTranslateY}px)`;
-        imageRef.current.style.opacity = String(imageOpacity);
-      }
-      if (overlayRef.current) {
-        overlayRef.current.style.opacity = String(imageOpacity);
       }
       if (textRef.current) {
         textRef.current.style.transform = `translateY(${textTranslateY}px)`;
