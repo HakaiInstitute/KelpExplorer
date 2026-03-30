@@ -26,6 +26,7 @@ const AOIRightPanel = ({
   selectedYear,
 }) => {
   const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
+  const [aoiPlanetTrendInfo, setAoiPlanetTrendInfo] = useState(null);
   const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
   const [aoiAcoTrendInfo, setAoiAcoTrendInfo] = useState(null);
   const [downloading, setDownloading] = useState(false);
@@ -271,6 +272,7 @@ const AOIRightPanel = ({
 
               {[
                 { title: "Landsat Satellite", yearRange: "1985–2023", data: aoiAnalysis.landsat, dataType: "landsat", onTrendInfoChange: setAoiLandsatTrendInfo, trendInfo: aoiLandsatTrendInfo, color: "#7c3aed" },
+                { title: "Planet Satellite", yearRange: "2021–2025", data: aoiAnalysis.planet, dataType: "planet", onTrendInfoChange: setAoiPlanetTrendInfo, trendInfo: aoiPlanetTrendInfo, color: "#0891b2" },
                 { title: "Drone Survey", yearRange: "2015–2025", data: aoiAnalysis.drone, dataType: "drone", onTrendInfoChange: setAoiDroneTrendInfo, trendInfo: aoiDroneTrendInfo, color: "#059669" },
                 { title: "Aircraft Survey", yearRange: "2020–2024", data: aoiAnalysis.aco, dataType: "aco", onTrendInfoChange: setAoiAcoTrendInfo, trendInfo: aoiAcoTrendInfo, color: "#d97706" },
               ].map(({ title, yearRange, data, dataType, onTrendInfoChange, trendInfo, color }) => (
