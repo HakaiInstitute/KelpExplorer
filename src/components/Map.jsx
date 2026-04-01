@@ -527,6 +527,13 @@ const Map = ({
     const switchedToDrone = !prevVisibility.drone && layerVisibility.drone;
 
     if (switchedToDrone) {
+      const TRIGGER_ZOOM_THRESHOLD = 8;
+      const currentZoom = mapInstance.getZoom();
+
+      // Only auto-zoom when quite zoomed out — at zoom > threshold the user can
+      // already see the drone hexagons and we shouldn't disturb their view.
+      if (currentZoom >= TRIGGER_ZOOM_THRESHOLD) return;
+
       // Calculate the drone data bounds
       const droneBounds = new mapboxgl.LngLatBounds();
 
@@ -565,38 +572,35 @@ const Map = ({
           duration: 1000,
         });
       } else if (!droneBounds.isEmpty()) {
-        // Drone hexes are in view but may be too small to see at regional zoom levels.
-        // Zoom in to a level where drone hexagons are visible if current zoom is too low.
+        // Drone hexes are in view but too small to see at this zoom level.
+        // Zoom in to a level where drone hexagons are visible.
         const DRONE_MIN_ZOOM = 11;
-        const currentZoom = mapInstance.getZoom();
 
-        if (currentZoom < DRONE_MIN_ZOOM) {
-          // Find the center of drone features that are within the current viewport
-          const visibleBounds = new mapboxgl.LngLatBounds();
-          droneData.features.forEach((feature) => {
-            const rings =
-              feature.geometry.type === "Polygon"
-                ? [feature.geometry.coordinates[0]]
-                : feature.geometry.coordinates.map((p) => p[0]);
+        // Find the center of drone features that are within the current viewport
+        const visibleBounds = new mapboxgl.LngLatBounds();
+        droneData.features.forEach((feature) => {
+          const rings =
+            feature.geometry.type === "Polygon"
+              ? [feature.geometry.coordinates[0]]
+              : feature.geometry.coordinates.map((p) => p[0]);
 
-            const featureBounds = new mapboxgl.LngLatBounds();
-            rings.forEach((ring) => ring.forEach((c) => featureBounds.extend(c)));
+          const featureBounds = new mapboxgl.LngLatBounds();
+          rings.forEach((ring) => ring.forEach((c) => featureBounds.extend(c)));
 
-            if (boundsIntersect(viewportBounds, featureBounds)) {
-              rings.forEach((ring) => ring.forEach((c) => visibleBounds.extend(c)));
-            }
-          });
+          if (boundsIntersect(viewportBounds, featureBounds)) {
+            rings.forEach((ring) => ring.forEach((c) => visibleBounds.extend(c)));
+          }
+        });
 
-          const center = visibleBounds.isEmpty()
-            ? droneBounds.getCenter()
-            : visibleBounds.getCenter();
+        const center = visibleBounds.isEmpty()
+          ? droneBounds.getCenter()
+          : visibleBounds.getCenter();
 
-          mapInstance.flyTo({
-            center: [center.lng, center.lat],
-            zoom: DRONE_MIN_ZOOM,
-            duration: 2000,
-          });
-        }
+        mapInstance.flyTo({
+          center: [center.lng, center.lat],
+          zoom: DRONE_MIN_ZOOM,
+          duration: 2000,
+        });
       }
     }
 
