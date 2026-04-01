@@ -530,7 +530,7 @@ const Map = ({
       const TRIGGER_ZOOM_THRESHOLD = 8;
       const currentZoom = mapInstance.getZoom();
 
-      // Only auto-zoom when quite zoomed out — at zoom > threshold the user can
+      // Only auto-zoom when quite zoomed out — at zoom >= threshold the user can
       // already see the drone hexagons and we shouldn't disturb their view.
       if (currentZoom >= TRIGGER_ZOOM_THRESHOLD) return;
 
