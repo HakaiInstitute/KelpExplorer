@@ -85,6 +85,30 @@ const DataPage = () => {
       imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 20 m spatial resolution (image courtesy of the USGS).",
     },
     {
+      id: "planet-kelp-data",
+      title: "Planet-Derived Kelp Data (BETA)",
+      isBeta: true,
+      betaNote: "These data are currently being validated and are provided here to inform future decisions about data types and representation within KelpExplorer.",
+      metadata: [
+        { label: "Resolution", value: "High (3 m)" },
+        { label: "Coverage", value: "Central Coast (coast-wide coming soon)" },
+        { label: "Temporal Range", value: "2021–2025" },
+        { label: "Representation", value: "Annual maximum surface canopy extent (rasters)" },
+      ],
+      description: "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery.",
+      bestFor: [
+        "Fine-scale kelp mapping",
+        "Detecting small and nearshore kelp beds",
+        "Monitoring short-term and seasonal change",
+        "Validating and complementing other satellite-derived products (e.g. Landsat)",
+      ],
+      limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
+      links: [],
+      imageSrc: "images/Planet.png",
+      imagePlaceholder: "Planet kelp data visualization",
+      imageCaption: null,
+    },
+    {
       id: "aco-kelp-data",
       title: "Airborne Coastal Observatory (ACO)-Derived Kelp Data",
       metadata: [
@@ -230,6 +254,25 @@ const DataPage = () => {
                 }}
               >
                 <Box>
+                  {/* Beta note */}
+                  {section.betaNote && (
+                    <Box
+                      sx={{
+                        mb: 3,
+                        p: 2,
+                        backgroundColor: "#fef9c3",
+                        border: "1px solid #fde047",
+                        borderRadius: 1.5,
+                      }}
+                    >
+                      <Typography
+                        sx={{ fontSize: "0.95rem", color: "#713f12", lineHeight: 1.6 }}
+                      >
+                        <strong>Note about Beta products:</strong> {section.betaNote}
+                      </Typography>
+                    </Box>
+                  )}
+
                   {/* Links at top */}
                   {section.links.length > 0 && (
                     <Box sx={{ mb: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
