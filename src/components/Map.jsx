@@ -551,55 +551,12 @@ const Map = ({
         }
       });
 
-      // Get current viewport bounds
-      const viewportBounds = mapInstance.getBounds();
 
-      // Check if viewport intersects with drone data bounds
-      // Two bounds intersect if they overlap in both lat and lng
-      const boundsIntersect = (a, b) => {
-        return (
-          a.getWest() <= b.getEast() &&
-          a.getEast() >= b.getWest() &&
-          a.getSouth() <= b.getNorth() &&
-          a.getNorth() >= b.getSouth()
-        );
-      };
-
-      // If viewport doesn't intersect drone data, pan to drone bounds
-      if (!droneBounds.isEmpty() && !boundsIntersect(viewportBounds, droneBounds)) {
+      // Zoom to full drone data extent
+      if (!droneBounds.isEmpty()) {
         mapInstance.fitBounds(droneBounds, {
           padding: 50,
-          duration: 1000,
-        });
-      } else if (!droneBounds.isEmpty()) {
-        // Drone hexes are in view but too small to see at this zoom level.
-        // Zoom in to a level where drone hexagons are visible.
-        const DRONE_MIN_ZOOM = 11;
-
-        // Find the center of drone features that are within the current viewport
-        const visibleBounds = new mapboxgl.LngLatBounds();
-        droneData.features.forEach((feature) => {
-          const rings =
-            feature.geometry.type === "Polygon"
-              ? [feature.geometry.coordinates[0]]
-              : feature.geometry.coordinates.map((p) => p[0]);
-
-          const featureBounds = new mapboxgl.LngLatBounds();
-          rings.forEach((ring) => ring.forEach((c) => featureBounds.extend(c)));
-
-          if (boundsIntersect(viewportBounds, featureBounds)) {
-            rings.forEach((ring) => ring.forEach((c) => visibleBounds.extend(c)));
-          }
-        });
-
-        const center = visibleBounds.isEmpty()
-          ? droneBounds.getCenter()
-          : visibleBounds.getCenter();
-
-        mapInstance.flyTo({
-          center: [center.lng, center.lat],
-          zoom: DRONE_MIN_ZOOM,
-          duration: 2000,
+          duration: 3000,
         });
       }
     }
