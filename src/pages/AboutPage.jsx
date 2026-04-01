@@ -46,7 +46,7 @@ const AboutPage = () => {
       id: "why-map-kelp-forests",
       title: "Why do we map kelp forests?",
       content:
-        "Research has shown that kelp forests are facing threats from a suite of increasing stressors including climate change and human impacts. Mapping and monitoring changes in kelp forest canopy through space and time is essential for informing kelp monitoring, conservation, management and restoration.",
+        "Globally, research has shown that kelp forests are facing threats from many stressors including climate change and human impacts (Smale et al., 2013; Krumhansl et al., 2016; Filbee-Dexter & Wernberg, 2018). Mapping and monitoring changes in kelp forest canopy through space and time is essential for informing kelp monitoring, conservation, management and restoration. Because kelp forests are inherently dynamic ecosystems that fluctuate naturally with seasons, storms, and oceanographic conditions, long-term data are essential for distinguishing short-term variability from more persistent, human-driven change. Spatial data on kelp distribution and extent provides a critical baseline against which future change can be measured. These data help identify where to focus conservation efforts and feed into broader marine spatial planning processes. For Indigenous and coastal communities with deep ties to these ecosystems, this information contributes to stewardship decisions grounded in both local knowledge and long-term data.\n\nOver the last several years, research interest in British Columbia's kelp forests has grown considerably, with studies documenting highly variable patterns of change across the province — from declines linked to the 2014–2016 marine heatwave and urchin overgrazing, to areas of long-term persistence identified through century-scale baselines derived from historical British Admiralty charts (Costa et al., 2020; Starko et al., 2024; Mora-Soto et al., 2024). Yet despite this growing body of work, up-to-date kelp maps remain patchy across much of the Province, meaning we still have an incomplete picture of where kelp is thriving, where it is declining, and why. KelpExplorer aims to fill this gap by providing continuous coverage maps and time series of kelp forests for British Columbia — supporting conservation prioritization, evaluation of management effectiveness, marine spatial planning, and stewardship decisions grounded in both scientific data and local knowledge.",
       imagePlaceholder: "Kelp forest mapping visualization",
       imageSrc: "images/KelpExplorer_Triquetta_Labels.jpg",
     },
@@ -230,6 +230,7 @@ const AboutPage = () => {
                       color: "#475569",
                       lineHeight: 1.8,
                       mb: section.learnMoreLink ? 1.5 : section.hasTable ? 3 : 0,
+                      whiteSpace: "pre-line",
                     }}
                   >
                     {section.content}
