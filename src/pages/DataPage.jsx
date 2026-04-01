@@ -61,8 +61,8 @@ const DataPage = () => {
       title: "Landsat-Derived Kelp Data",
       metadata: [
         { label: "Resolution", value: "Moderate (30-meter pixels)" },
-        { label: "Coverage", value: "Coastwide" },
-        { label: "Temporal Range", value: "Quarterly (1985–present)" },
+        { label: "Coverage", value: "Central and North Coast (Coastwide coming soon)" },
+        { label: "Temporal Range", value: "Annual (1985–2023)" },
         { label: "Representation", value: "Raster of kelp detections as percentage of satellite passes" },
         { label: "Data Type", value: "Tiff files (available upon request)" },
       ],
