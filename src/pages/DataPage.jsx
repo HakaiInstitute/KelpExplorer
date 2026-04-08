@@ -82,7 +82,7 @@ const DataPage = () => {
       ],
       imageSrc: "images/landsat_data_img.jpg",
       imagePlaceholder: "Landsat kelp data visualization",
-      imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 20 m spatial resolution (image courtesy of the USGS).",
+      imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 30 m spatial resolution (image courtesy of the USGS).",
     },
     {
       id: "planet-kelp-data",
