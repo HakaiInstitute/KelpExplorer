@@ -41,6 +41,8 @@ const AboutPage = () => {
         'Surface canopy-forming kelps (Order Laminariales) are large brown algae found across Earth\'s cool, shallow, coastal waters. In British Columbia, the two main species of kelp - giant kelp (Macrocystis pyrifera) and bull kelp (Nereocystis luetkeana) - grow in dense groups, creating underwater "forests". Kelp forests are important for a variety of reasons: they create habitat for fish, invertebrates and other organisms, play an important role in coastal carbon cycling and are indicators of healthy coastal ecosystems. They are also culturally and economically important to coastal First Nations and communities.',
       imagePlaceholder: "Kelp forest underwater scene",
       imageSrc: "images/kelpBoat.JPG",
+      imageScale: 2.4,
+      imagePosition: "50% 100%",
     },
     {
       id: "why-map-kelp-forests",
@@ -403,8 +405,8 @@ const AboutPage = () => {
                             height: "100%",
                             objectFit: "cover",
                             borderRadius: "8px",
-                            transform: section.id === "what-are-kelp-forests" ? "scale(2.3)" : "scale(1.0)",
-                            objectPosition: "center",
+                            transform: `scale(${section.imageScale ?? 1.0})`,
+                            objectPosition: section.imagePosition ?? "center center",
                           }}
                         />
                       </Box>
