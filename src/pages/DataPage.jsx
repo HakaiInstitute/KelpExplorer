@@ -84,7 +84,7 @@ const DataPage = () => {
       imagePlaceholder: "Landsat kelp data visualization",
       imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 30 m spatial resolution (image courtesy of the USGS).",
       attribution: {
-        text: "This dataset was co-produced by the Woods Hole Oceanographic Institution and the Hakai Institute. These data are also a part of KelpWatch. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation.",
+        text: "This dataset was co-produced by the Woods Hole Oceanographic Institution and the Hakai Institute. These data are also part of KelpWatch. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation.",
         logos: [
           { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
           { src: "images/whoi_logo.png", alt: "Woods Hole Oceanographic Institution", darkBg: false },
