@@ -509,7 +509,7 @@ const DataPage = () => {
                     flexWrap: "wrap",
                   }}
                 >
-                  {section.attribution.logos.map((logo, i) => (
+                  {(section.attribution.logos ?? []).map((logo, i) => (
                     <Box
                       key={i}
                       sx={{
