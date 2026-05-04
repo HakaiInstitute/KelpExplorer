@@ -2,6 +2,39 @@
 
 :root {
   --header-height: 56px;
+
+  /* "Field Journal" design tokens */
+  --paper:        oklch(0.975 0.006 85);
+  --paper-2:      oklch(0.955 0.008 85);
+  --paper-3:      oklch(0.930 0.010 85);
+  --rule:         oklch(0.88  0.012 85);
+  --rule-strong:  oklch(0.75  0.015 85);
+
+  --ink:          oklch(0.20  0.012 240);
+  --ink-2:        oklch(0.36  0.010 240);
+  --ink-3:        oklch(0.52  0.008 240);
+  --ink-4:        oklch(0.68  0.008 240);
+
+  --kelp:         oklch(0.38  0.06  200);
+  --kelp-soft:    oklch(0.38  0.06  200 / 0.08);
+  --kelp-ink:     oklch(0.30  0.05  200);
+
+  --ochre:        oklch(0.68  0.11  75);
+  --ochre-soft:   oklch(0.68  0.11  75 / 0.18);
+
+  --font-serif:   'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --font-sans:    'Instrument Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --page-max:     1280px;
+  --page-gutter:  clamp(1.25rem, 4vw, 3rem);
+  --section-gap:  clamp(3rem, 7vw, 6rem);
+
+  --ease:         cubic-bezier(.22,1,.36,1);
+  --t-fast:       160ms;
+  --t-med:        280ms;
+
+  --shadow-card:  0 1px 0 rgba(20,20,30,0.04), 0 12px 32px -18px rgba(20,20,30,0.25);
 }
 
 * {
@@ -147,7 +180,9 @@ body {
 /* Homepage Container */
 .homepage-container {
   min-height: 100%;
-  background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
 }
 
 /* Parallax Hero */
