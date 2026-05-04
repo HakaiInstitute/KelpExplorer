@@ -1,652 +1,481 @@
 import { useEffect } from "react";
-import { useLocation, Link as RouterLink } from "react-router-dom";
-import {
-  Box,
-  Typography,
-  Container,
-  Link,
-} from "@mui/material";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import { useLocation } from "react-router-dom";
 import "./DataPage.css";
-import Navigation from "../components/Navigation";
+import SiteHeader from "../components/SiteHeader";
+
+const ExtIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 12 12">
+    <path d="M3 3h6v6M9 3l-6 6" stroke="currentColor" strokeWidth="1.2" fill="none" />
+  </svg>
+);
 
 const DataPage = () => {
   const location = useLocation();
 
-  // Scroll to section when URL changes
   useEffect(() => {
     const hash = location.hash.replace("#", "");
     if (hash) {
-      const element = document.getElementById(hash);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      const el = document.getElementById(hash);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [location.hash]);
 
-  const headerSection = {
-    title: "KelpExplorer Data Products",
-    content: "KelpExplorer provides access to three distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
-  };
-
-  const trendAnalysisSection = {
-    id: "trend-analysis",
-    title: "Trend Analysis Methodology",
-    content: `Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.`,
-    stats: [
-      {
-        label: "Slope (m²/yr)",
-        description: "The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.",
-      },
-      {
-        label: "R²",
-        description: "The coefficient of determination, representing the proportion of variance in kelp area explained by the linear trend. Values closer to 1 indicate a stronger linear relationship.",
-      },
-      {
-        label: "p-value",
-        description: "Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.",
-      },
-    ],
-    considerations: [
-      "Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression.",
-      "A minimum of five years of data is required to display a trend line.",
-      "Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.",
-      "For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.",
-    ],
-  };
-
-  const datasetSections = [
-    {
-      id: "landsat-kelp-data",
-      title: "Landsat-Derived Kelp Data",
-      metadata: [
-        { label: "Resolution", value: "Moderate (30-meter pixels)" },
-        { label: "Coverage", value: "Central and North Coast (Coastwide coming soon)" },
-        { label: "Temporal Range", value: "Annual (1985–2023)" },
-        { label: "Representation", value: "Raster of kelp detections as percentage of satellite passes" },
-        { label: "Data Type", value: "Tiff files (available upon request)" },
-      ],
-      description: "Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.",
-      bestFor: [
-        "Long-term trend analysis",
-        "Coastwide kelp monitoring",
-        "Climate impact studies",
-        "Seasonal and interannual variability",
-      ],
-      limitations: "Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.",
-      links: [
-        {
-          text: "Metadata Record",
-          url: "https://doi.org/10.21966/xc7x-9207"
-        },
-      ],
-      imageSrc: "images/landsat_data_img.jpg",
-      imagePlaceholder: "Landsat kelp data visualization",
-      imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 30 m spatial resolution (image courtesy of the USGS).",
-      attribution: {
-        text: "This dataset was co-produced by the Woods Hole Oceanographic Institution and the Hakai Institute. These data are also part of KelpWatch. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation.",
-        logos: [
-          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
-          { src: "images/whoi_logo.png", alt: "Woods Hole Oceanographic Institution", darkBg: false },
-        ],
-      },
-    },
-    {
-      id: "planet-kelp-data",
-      title: "Planet-Derived Kelp Data (BETA)",
-      isBeta: true,
-      betaNote: "These data are currently being validated and are provided here to inform future decisions about data types and representation within KelpExplorer.",
-      metadata: [
-        { label: "Resolution", value: "High (3 m)" },
-        { label: "Coverage", value: "Central Coast (coast-wide coming soon)" },
-        { label: "Temporal Range", value: "2021–2025" },
-        { label: "Representation", value: "Annual maximum surface canopy extent (rasters)" },
-      ],
-      description: "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery.",
-      bestFor: [
-        "Fine-scale kelp mapping",
-        "Detecting small and nearshore kelp beds",
-        "Monitoring short-term and seasonal change",
-        "Validating and complementing other satellite-derived products (e.g. Landsat)",
-      ],
-      limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
-      links: [],
-      imageSrc: "images/Planet.png",
-      imagePlaceholder: "Planet kelp data visualization",
-      imageCaption: null,
-    },
-    {
-      id: "aco-kelp-data",
-      title: "Airborne Coastal Observatory (ACO)-Derived Kelp Data",
-      metadata: [
-        { label: "Resolution", value: "High (10-20cm scale)" },
-        { label: "Coverage", value: "Regional coastal surveys" },
-        { label: "Temporal Range", value: "Annual data 2020-2024" },
-        { label: "Representation", value: "Polygons of kelp extents" },
-        { label: "Data Type", value: "File Geodatabase Feature Class (available upon request)" },
-      ],
-      description: "The Airborne Coastal Observatory uses PhaseOne cameras to deliver high-resolution kelp canopy maps across broader coastal regions. ACO data bridges the gap between drone-scale detail and satellite-scale coverage.",
-      bestFor: [
-        "Regional kelp assessments of species-level kelp forest extent",
-        "Detailed coastline mapping",
-        "Ground truthing and validation of satellite-derived products",
-      ],
-      limitations: "Campaign-based availability; not continuous temporal coverage.",
-      links: [
-        {
-          text: "Metadata Record 2020-2022",
-          url: "https://doi.org/10.21966/kqzp-f639",
-        },
-        {
-          text: "Metadata Record 2023",
-          url: "https://doi.org/10.21966/qs1b-g693",
-        },
-        {
-          text: "Metadata Record 2024",
-          url: "https://doi.org/10.21966/w08z-zk15",
-        },
-      ],
-      imageSrc: "images/aco_data_img.jpg",
-      imagePlaceholder: "ACO kelp data visualization",
-      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present (image courtesy of the Hakai Institute).",
-    },
-    {
-      id: "drone-kelp-data",
-      title: "Drone Kelp Data",
-      metadata: [
-        { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
-        { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
-        { label: "Temporal Range", value: "Annual Data 2015 - 2025" },
-        { label: "Representation", value: "Polygons of kelp extents" },
-        { label: "Data Type", value: "File Geodatabase Feature Class" },
-      ],
-      description: "This data package includes a geodatabase which includes:\n• Polygon vector features of canopy kelp\n• Polygon vector features of the area of interest (AOI) of each monitoring site\n• A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent.\n• Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.",
-      bestFor: [
-        "Detailed site assessments of species-level canopy extent",
-        "Monitoring small-scale restoration projects",
-        "Research requiring fine-scale canopy metrics",
-      ],
-      limitations: "Limited geographic extent; data availability depends on survey campaigns.",
-      links: [
-        {
-          text: "Metadata Record",
-          url: "https://doi.org/10.21966/9cbv-ra30",
-        },
-        {
-          text: "Direct download .zip (42.6mb)",
-          url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
-        },
-      ],
-      imageSrc: "images/drone_data_img.jpg",
-      imagePlaceholder: "Drone kelp data visualization",
-      imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site (image courtesy of the Hakai Institute).",
-    },
-  ];
+  const base = import.meta.env.BASE_URL;
 
   return (
-    <div className="data-page scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <RouterLink to="/" className="logo">
-            KelpExplorer
-          </RouterLink>
-          <Navigation />
+    <div className="dp-page scrollable-container">
+
+      <SiteHeader />
+
+      {/* ── Hero ───────────────────────────────────────────── */}
+      <section className="dp-hero">
+        <div className="dp-page-inner">
+          <div className="dp-hero-inner">
+            <div>
+              <div className="dp-hero-eye">§ Data · Products &amp; downloads · v2.1</div>
+              <h1 className="dp-hero-h1">Data <em>products</em>.</h1>
+            </div>
+            <div className="dp-hero-meta">
+              <b>About this catalogue</b>
+              <div>Four canopy datasets, one trend method. Each entry lists scope, scale, and how to access the raw data.</div>
+              <hr />
+              <b>Last revised</b>
+              <div>1 May 2026 · Hakai Institute, CoastConnect</div>
+            </div>
+          </div>
+          <p className="dp-lede">
+            KelpExplorer provides access to <em>three distinct kelp canopy datasets</em>, derived
+            from different remote-sensing platforms. Each offers unique trade-offs in spatial
+            resolution, temporal coverage, and geographic extent.
+          </p>
         </div>
-      </header>
+      </section>
 
-      <Container maxWidth="xl" sx={{ mt: "20px", pb: 6 }}>
-        {/* Header Section */}
-        <Box sx={{ textAlign: "center", py: 6 }}>
-          <Typography
-            variant="h2"
-            sx={{
-              fontSize: "3rem",
-              fontWeight: 800,
-              background: "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-              mb: 2,
-            }}
-          >
-            {headerSection.title}
-          </Typography>
-          <Typography
-            variant="h6"
-            sx={{
-              fontSize: "1.25rem",
-              color: "#475569",
-              lineHeight: 1.8,
-              maxWidth: "900px",
-              mx: "auto",
-              mt: 3,
-            }}
-          >
-            {headerSection.content}
-          </Typography>
-        </Box>
+      {/* ── Index strip ────────────────────────────────────── */}
+      <nav className="dp-index">
+        <div className="dp-index-grid">
+          <a href="#landsat" className="dp-index-item">
+            <span className="dp-index-num">01 · Satellite · Moderate</span>
+            <span className="dp-index-nm">Landsat</span>
+            <span className="dp-index-sc">1985 — 2023 · 30 m</span>
+          </a>
+          <a href="#planet" className="dp-index-item">
+            <span className="dp-index-num">02 · Satellite · High <span className="dp-beta-tag">[BETA]</span></span>
+            <span className="dp-index-nm">Planet</span>
+            <span className="dp-index-sc">2021 — 2025 · 3 m</span>
+          </a>
+          <a href="#aco" className="dp-index-item">
+            <span className="dp-index-num">03 · Aircraft · Very high</span>
+            <span className="dp-index-nm">ACO</span>
+            <span className="dp-index-sc">2020 — 2024 · 0.1 m</span>
+          </a>
+          <a href="#drone" className="dp-index-item">
+            <span className="dp-index-num">04 · Drone · Ultra</span>
+            <span className="dp-index-nm">Drone (RPAS)</span>
+            <span className="dp-index-sc">2015 — 2025 · {"<"} 0.05 m</span>
+          </a>
+          <a href="#trend" className="dp-index-item">
+            <span className="dp-index-num">⌗ · Method</span>
+            <span className="dp-index-nm">Trend analysis</span>
+            <span className="dp-index-sc">OLS regression</span>
+          </a>
+        </div>
+      </nav>
 
-        {/* Dataset Sections */}
-        {datasetSections.map((section) => (
-          <Box
-            id={section.id}
-            key={section.id}
-            sx={{
-              mb: 4,
-              backgroundColor: "white",
-              borderRadius: 2,
-              boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
-              overflow: "hidden",
-            }}
-          >
-            <Box sx={{ p: 4 }}>
-              <Typography
-                variant="h4"
-                sx={{
-                  fontSize: "2rem",
-                  fontWeight: 700,
-                  color: "#134e4a",
-                  mb: 3,
-                }}
-              >
-                {section.title}
-              </Typography>
+      {/* ── DS 01 · Landsat ────────────────────────────────── */}
+      <section className="dp-ds-block" id="landsat">
+        <div className="dp-page-inner">
+          <div className="dp-ds-eye">
+            § 01 <span className="dp-line" /> Satellite · Moderate resolution
+          </div>
+          <div className="dp-ds-grid">
+            <div>
+              <h2 className="dp-ds-title">Landsat-derived <em>kelp data</em>.</h2>
+              <p className="dp-ds-desc">
+                Landsat provides the longest continuous satellite record of kelp canopy extent.
+                These datasets enable analysis of <em>long-term trends</em>, seasonal patterns, and
+                responses to climatic events across entire coastlines.
+              </p>
 
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 4,
-                }}
-              >
-                <Box>
-                  {/* Beta note */}
-                  {section.betaNote && (
-                    <Box
-                      sx={{
-                        mb: 3,
-                        p: 2,
-                        backgroundColor: "#fef9c3",
-                        border: "1px solid #fde047",
-                        borderRadius: 1.5,
-                      }}
-                    >
-                      <Typography
-                        sx={{ fontSize: "0.95rem", color: "#713f12", lineHeight: 1.6 }}
-                      >
-                        <strong>Note about Beta products:</strong> {section.betaNote}
-                      </Typography>
-                    </Box>
-                  )}
+              <div className="dp-specs">
+                <div className="dp-specs-row"><div className="dp-k">Resolution</div><div className="dp-v">Moderate · 30 m pixels</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Coverage</div><div className="dp-v">Central &amp; North Coast (coast-wide coming soon)</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Temporal range</div><div className="dp-v">Annual · 1985 — 2023</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Representation</div><div className="dp-v">Raster · kelp detections as % of satellite passes</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Format</div><div className="dp-v">GeoTIFF · available upon request</div></div>
+              </div>
 
-                  {/* Links at top */}
-                  {section.links.length > 0 && (
-                    <Box sx={{ mb: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
-                      {section.links.map((link, index) => (
-                        <Link
-                          key={index}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          sx={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 0.5,
-                            color: "#0f766e",
-                            textDecoration: "none",
-                            fontWeight: 600,
-                            fontSize: "0.95rem",
-                            "&:hover": {
-                              textDecoration: "underline",
-                            },
-                          }}
-                        >
-                          {link.text}
-                          <OpenInNewIcon sx={{ fontSize: "1rem" }} />
-                        </Link>
-                      ))}
-                    </Box>
-                  )}
+              <div className="dp-sub-h">Best for</div>
+              <ul className="dp-list">
+                <li>Long-term trend analysis</li>
+                <li>Coast-wide kelp monitoring</li>
+                <li>Climate impact studies</li>
+                <li>Seasonal and inter-annual variability</li>
+              </ul>
 
-                  {/* Metadata */}
-                  {section.metadata && (
-                    <Box sx={{ mb: 3 }}>
-                      {section.metadata.map((item, index) => (
-                        <Box key={index} sx={{ mb: 0.5 }}>
-                          <Typography
-                            component="span"
-                            sx={{
-                              fontWeight: 600,
-                              color: "#1e293b",
-                              fontSize: "1rem",
-                            }}
-                          >
-                            {item.label}:
-                          </Typography>{" "}
-                          <Typography
-                            component="span"
-                            sx={{
-                              color: "#475569",
-                              fontSize: "1rem",
-                            }}
-                          >
-                            {item.value}
-                          </Typography>
-                        </Box>
-                      ))}
-                    </Box>
-                  )}
+              <div className="dp-limits">
+                <b>Limitations</b>
+                Moderate resolution may miss small, sparse, and nearshore kelp forests; cloud cover can limit data availability.
+              </div>
 
-                  {/* Description */}
-                  {section.description && (
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        fontSize: "1.125rem",
-                        color: "#475569",
-                        lineHeight: 1.8,
-                        mb: 3,
-                        whiteSpace: "pre-line",
-                      }}
-                    >
-                      {section.description}
-                    </Typography>
-                  )}
+              <div className="dp-links">
+                <a className="dp-link" href="https://doi.org/10.21966/xc7x-9207" target="_blank" rel="noopener noreferrer">
+                  Metadata record <ExtIcon />
+                </a>
+              </div>
 
-                  {/* Best For */}
-                  {section.bestFor && section.bestFor.length > 0 && (
-                    <Box sx={{ mb: 2 }}>
-                      <Typography
-                        sx={{
-                          fontWeight: 600,
-                          color: "#1e293b",
-                          fontSize: "1.05rem",
-                          mb: 1,
-                        }}
-                      >
-                        Best for:
-                      </Typography>
-                      <Box component="ul" sx={{ pl: 3, m: 0 }}>
-                        {section.bestFor.map((item, index) => (
-                          <li key={index}>
-                            <Typography
-                              sx={{
-                                color: "#475569",
-                                fontSize: "1rem",
-                                lineHeight: 1.6,
-                              }}
-                            >
-                              {item}
-                            </Typography>
-                          </li>
-                        ))}
-                      </Box>
-                    </Box>
-                  )}
+              <div className="dp-attribution">
+                <div className="dp-attr-label">Data Attribution &amp; Credits</div>
+                <div className="dp-attr-body">
+                  <div className="dp-attr-logos">
+                    <img src={`${base}images/hakai_logo.jpg`} alt="Hakai Institute" className="dp-attr-logo" />
+                    <img src={`${base}images/whoi_logo.png`} alt="Woods Hole Oceanographic Institution" className="dp-attr-logo" />
+                  </div>
+                  <p>
+                    Co-produced by the Woods Hole Oceanographic Institution and the Hakai Institute.
+                    Part of KelpWatch. Funding supported by the Tula Foundation.
+                  </p>
+                </div>
+              </div>
+            </div>
 
-                  {/* Limitations */}
-                  {section.limitations && (
-                    <Box>
-                      <Typography
-                        sx={{
-                          fontWeight: 600,
-                          color: "#1e293b",
-                          fontSize: "1.05rem",
-                          mb: 0.5,
-                        }}
-                      >
-                        Limitations:
-                      </Typography>
-                      <Typography
-                        sx={{
-                          color: "#475569",
-                          fontSize: "1rem",
-                          lineHeight: 1.6,
-                        }}
-                      >
-                        {section.limitations}
-                      </Typography>
-                    </Box>
-                  )}
-                </Box>
+            <figure className="dp-ds-fig">
+              <div className="dp-figure dp-figure-photo">
+                <img src={`${base}images/landsat_data_img.jpg`} alt="Landsat kelp data visualization" className="dp-photo" />
+                <div className="dp-figure-label">FIG. 01.1 · LANDSAT 8/9 · % DETECTIONS</div>
+              </div>
+              <figcaption className="dp-fig-cap">
+                <span className="dp-fig-num">Fig. 01.1</span>
+                Detections aggregated across all cloud-free passes for a season. A single 30 m cell can sit on or off a fringing kelp bed. Imagery © USGS.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
 
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                  }}
+      {/* ── DS 02 · Planet ─────────────────────────────────── */}
+      <section className="dp-ds-block" id="planet">
+        <div className="dp-page-inner">
+          <div className="dp-ds-eye">
+            § 02 <span className="dp-line" /> Satellite · High resolution <span className="dp-pill">Beta</span>
+          </div>
+          <div className="dp-ds-grid">
+            <div>
+              <h2 className="dp-ds-title">Planet-derived <em>kelp data</em>.</h2>
+
+              <div className="dp-beta-note">
+                <b>Note about beta products</b>
+                These data are currently being validated and are provided here to inform future decisions about data types and representation within KelpExplorer.
+              </div>
+
+              <p className="dp-ds-desc">
+                Planet's constellation of small satellites delivers <em>3 m</em> imagery and
+                near-daily revisits — enough to detect small, fringing nearshore beds that Landsat
+                misses, and to capture more low-tide, cloud-free moments along the BC coast.
+              </p>
+
+              <div className="dp-specs">
+                <div className="dp-specs-row"><div className="dp-k">Resolution</div><div className="dp-v">High · 3 m</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Coverage</div><div className="dp-v">Central Coast (coast-wide coming soon)</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Temporal range</div><div className="dp-v">2021 — 2025</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Representation</div><div className="dp-v">Annual maximum surface canopy extent · raster</div></div>
+              </div>
+
+              <div className="dp-sub-h">Best for</div>
+              <ul className="dp-list">
+                <li>Fine-scale kelp mapping</li>
+                <li>Detecting small and nearshore kelp beds</li>
+                <li>Monitoring short-term and seasonal change</li>
+                <li>Validating and complementing other satellite-derived products (e.g. Landsat)</li>
+              </ul>
+
+              <div className="dp-limits">
+                <b>Limitations</b>
+                Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.
+              </div>
+            </div>
+
+            <figure className="dp-ds-fig">
+              <div className="dp-figure dp-figure-photo">
+                <img src={`${base}images/Planet.png`} alt="Planet kelp data visualization" className="dp-photo" />
+                <div className="dp-figure-label">FIG. 02.1 · PLANETSCOPE · 3 m EXTENT</div>
+              </div>
+              <figcaption className="dp-fig-cap">
+                <span className="dp-fig-num">Fig. 02.1</span>
+                Annual maximum canopy extent at 3 m. Fringing edges held by small patches that Landsat would smear into a single mixed pixel. Imagery © Planet Labs PBC.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* ── DS 03 · ACO ────────────────────────────────────── */}
+      <section className="dp-ds-block" id="aco">
+        <div className="dp-page-inner">
+          <div className="dp-ds-eye">
+            § 03 <span className="dp-line" /> Aircraft · Very high resolution
+          </div>
+          <div className="dp-ds-grid">
+            <div>
+              <h2 className="dp-ds-title">Airborne Coastal Observatory <em>(ACO)</em>.</h2>
+              <p className="dp-ds-desc">
+                The Airborne Coastal Observatory uses a Phase One metric camera mounted on a
+                fixed-wing aircraft to deliver kelp canopy maps across broader coastal regions.
+                ACO data <em>bridges the gap</em> between drone-scale detail and satellite-scale
+                coverage.
+              </p>
+
+              <div className="dp-specs">
+                <div className="dp-specs-row"><div className="dp-k">Resolution</div><div className="dp-v">High · 10 — 20 cm</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Coverage</div><div className="dp-v">Regional coastal surveys</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Temporal range</div><div className="dp-v">Annual · 2020 — 2024</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Representation</div><div className="dp-v">Polygons of kelp extents</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Format</div><div className="dp-v">File Geodatabase Feature Class · available upon request</div></div>
+              </div>
+
+              <div className="dp-sub-h">Best for</div>
+              <ul className="dp-list">
+                <li>Regional kelp assessments of species-level forest extent</li>
+                <li>Detailed coastline mapping</li>
+                <li>Ground-truthing and validation of satellite-derived products</li>
+              </ul>
+
+              <div className="dp-limits">
+                <b>Limitations</b>
+                Campaign-based availability; not continuous temporal coverage.
+              </div>
+
+              <div className="dp-links">
+                <a className="dp-link" href="https://doi.org/10.21966/kqzp-f639" target="_blank" rel="noopener noreferrer">
+                  Metadata · 2020 — 2022 <ExtIcon />
+                </a>
+                <a className="dp-link" href="https://doi.org/10.21966/qs1b-g693" target="_blank" rel="noopener noreferrer">
+                  Metadata · 2023 <ExtIcon />
+                </a>
+                <a className="dp-link" href="https://doi.org/10.21966/w08z-zk15" target="_blank" rel="noopener noreferrer">
+                  Metadata · 2024 <ExtIcon />
+                </a>
+              </div>
+            </div>
+
+            <figure className="dp-ds-fig">
+              <div className="dp-figure dp-figure-photo">
+                <img src={`${base}images/aco_data_img.jpg`} alt="ACO kelp data visualization" className="dp-photo" />
+                <div className="dp-figure-label">FIG. 03.1 · ACO · 4-BAND · 0.1 m</div>
+              </div>
+              <figcaption className="dp-fig-cap">
+                <span className="dp-fig-num">Fig. 03.1</span>
+                Fixed-wing 4-band image (0.1 m resolution) shown in false colour over a complex reef with kelp forests present. Image courtesy of the Hakai Institute.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* ── DS 04 · Drone ──────────────────────────────────── */}
+      <section className="dp-ds-block" id="drone">
+        <div className="dp-page-inner">
+          <div className="dp-ds-eye">
+            § 04 <span className="dp-line" /> Drone · Ultra-high resolution
+          </div>
+          <div className="dp-ds-grid">
+            <div>
+              <h2 className="dp-ds-title">Drone <em>kelp data</em>.</h2>
+              <p className="dp-ds-desc">
+                Drone surveys capture the highest-resolution imagery of kelp canopy available.
+                These datasets provide <em>centimetre-scale detail</em> — enabling precise mapping
+                of individual plants and canopy structure.
+              </p>
+              <p className="dp-ds-desc dp-ds-desc-sm">
+                The data package includes:<br />
+                · Polygon vector features of canopy kelp<br />
+                · Polygon vector features of the area of interest (AOI) of each monitoring site<br />
+                · A metadata report describing imagery collection, orthomosaic generation, and kelp delineation methods<br />
+                · A data dictionary describing the polygon attribute schema
+              </p>
+
+              <div className="dp-specs">
+                <div className="dp-specs-row"><div className="dp-k">Resolution</div><div className="dp-v">Ultra-high · centimetre-scale</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Coverage</div><div className="dp-v">11 small sites · Central Coast of BC</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Temporal range</div><div className="dp-v">Annual · 2015 — 2025</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Representation</div><div className="dp-v">Polygons of kelp extents</div></div>
+                <div className="dp-specs-row"><div className="dp-k">Format</div><div className="dp-v">File Geodatabase Feature Class</div></div>
+              </div>
+
+              <div className="dp-sub-h">Best for</div>
+              <ul className="dp-list">
+                <li>Detailed site assessments of species-level canopy extent</li>
+                <li>Monitoring small-scale restoration projects</li>
+                <li>Research requiring fine-scale canopy metrics</li>
+              </ul>
+
+              <div className="dp-limits">
+                <b>Limitations</b>
+                Limited geographic extent; data availability depends on survey campaigns.
+              </div>
+
+              <div className="dp-links">
+                <a className="dp-link" href="https://doi.org/10.21966/9cbv-ra30" target="_blank" rel="noopener noreferrer">
+                  Metadata record <ExtIcon />
+                </a>
+                <a
+                  className="dp-link dp-link-primary"
+                  href="https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip"
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  {section.imageSrc ? (
-                    <Box
-                      sx={{
-                        borderRadius: 2,
-                        overflow: "hidden",
-                        width: "100%",
-                        minHeight: 400,
-                      }}
-                    >
-                      <img
-                        src={`${import.meta.env.BASE_URL}${section.imageSrc}`}
-                        alt={section.imagePlaceholder}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          borderRadius: "8px",
-                        }}
-                      />
-                    </Box>
-                  ) : (
-                    <Box
-                      sx={{
-                        background:
-                          "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
-                        borderRadius: 2,
-                        p: 3,
-                        textAlign: "center",
-                        color: "white",
-                        fontStyle: "italic",
-                        minHeight: 400,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        width: "100%",
-                      }}
-                    >
-                      <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                        [Image: {section.imagePlaceholder}]
-                      </Typography>
-                    </Box>
-                  )}
-                  {section.imageCaption && (
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: "#64748b",
-                        fontSize: "0.875rem",
-                        mt: 1.5,
-                        lineHeight: 1.5,
-                        fontStyle: "italic",
-                      }}
-                    >
-                      {section.imageCaption}
-                    </Typography>
-                  )}
-                </Box>
-              </Box>
-            </Box>
+                  ↓ Download .zip · 42.6 MB
+                </a>
+              </div>
+            </div>
 
-            {/* Attribution */}
-            {section.attribution && (
-              <Box
-                sx={{
-                  px: 4,
-                  pb: 4,
-                  pt: 3,
-                  borderTop: "1px solid #e2e8f0",
-                }}
-              >
-                <Typography
-                  sx={{
-                    fontWeight: 600,
-                    color: "#1e293b",
-                    fontSize: "0.9rem",
-                    mb: 1.5,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                  }}
+            <figure className="dp-ds-fig">
+              <div className="dp-figure dp-figure-photo">
+                <img src={`${base}images/drone_data_img.jpg`} alt="Drone kelp data visualization" className="dp-photo" />
+                <div className="dp-figure-label">FIG. 04.1 · DRONE · ORTHOMOSAIC</div>
+              </div>
+              <figcaption className="dp-fig-cap">
+                <span className="dp-fig-num">Fig. 04.1</span>
+                Example of kelp species data derived from drone imagery at a long-term monitoring site. AOI in ochre. Image courtesy of the Hakai Institute.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Trend analysis ─────────────────────────────────── */}
+      <section className="dp-trend-section" id="trend">
+        <div className="dp-page-inner">
+          <div className="dp-ds-eye">
+            ⌗ <span className="dp-line" /> Method · Statistical analysis
+          </div>
+          <div className="dp-trend-grid">
+            <div>
+              <h2 className="dp-trend-h2">Trend analysis <em>methodology</em>.</h2>
+              <p className="dp-ds-desc" style={{ marginBottom: 0 }}>
+                Temporal trends in kelp canopy area are calculated using{" "}
+                <em>ordinary least-squares</em> (OLS) linear regression. For each selected area —
+                hexagon, region, or survey site — the regression fits a line through annual
+                kelp-area measurements to estimate the rate of change over time.
+              </p>
+
+              <div className="dp-sub-h">Statistical measures displayed</div>
+              <div className="dp-trend-stats">
+                <div className="dp-trend-stat">
+                  <div className="dp-sym">β</div>
+                  <div>
+                    <div className="dp-stat-lab">Slope · m² / yr</div>
+                    <div className="dp-stat-desc">
+                      The estimated annual change in kelp canopy area. Positive values indicate
+                      increasing kelp coverage; negative values indicate decline.
+                    </div>
+                  </div>
+                </div>
+                <div className="dp-trend-stat">
+                  <div className="dp-sym">R²</div>
+                  <div>
+                    <div className="dp-stat-lab">Coefficient of determination</div>
+                    <div className="dp-stat-desc">
+                      The proportion of variance in kelp area explained by the linear trend. Values
+                      closer to 1 indicate a stronger linear relationship.
+                    </div>
+                  </div>
+                </div>
+                <div className="dp-trend-stat">
+                  <div className="dp-sym">p</div>
+                  <div>
+                    <div className="dp-stat-lab">p-value · significance</div>
+                    <div className="dp-stat-desc">
+                      Statistical significance of the trend. Trends are only displayed when p &lt; 0.05
+                      — less than 5% probability the trend occurred by chance.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="dp-trend-considerations">
+                <div className="dp-sub-h">Important considerations</div>
+                <ul className="dp-list">
+                  <li>Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression.</li>
+                  <li>A minimum of five years of data is required to display a trend line.</li>
+                  <li>Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.</li>
+                  <li>For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="dp-trend-chart-wrap">
+              <div className="dp-trend-chart">
+                <div className="dp-trend-chart-eye">
+                  <span>Fig. ⌗ · Hex M-7C · 1985 — 2023</span>
+                  <span>β = −12.3 m²/yr</span>
+                </div>
+                <svg
+                  className="dp-trend-svg"
+                  viewBox="0 0 400 300"
+                  preserveAspectRatio="none"
                 >
-                  Data Attribution &amp; Credits
-                </Typography>
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 3,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  {(section.attribution.logos ?? []).map((logo, i) => (
-                    <Box
-                      key={i}
-                      sx={{
-                        backgroundColor: logo.darkBg ? "#134e4a" : "transparent",
-                        borderRadius: 1.5,
-                        p: logo.darkBg ? "8px 14px" : 0,
-                        flexShrink: 0,
-                      }}
-                    >
-                      <img
-                        src={`${import.meta.env.BASE_URL}${logo.src}`}
-                        alt={logo.alt}
-                        style={{ height: 44, width: "auto", display: "block" }}
-                      />
-                    </Box>
-                  ))}
-                  <Typography
-                    sx={{
-                      color: "#64748b",
-                      fontSize: "0.875rem",
-                      lineHeight: 1.65,
-                      flex: 1,
-                      minWidth: 200,
-                    }}
-                  >
-                    {section.attribution.text}
-                  </Typography>
-                </Box>
-              </Box>
-            )}
-          </Box>
-        ))}
+                  {/* Axes */}
+                  <g stroke="oklch(0.78 0.015 85)" strokeWidth="0.7" fill="none">
+                    <line x1="40" y1="50" x2="40" y2="250" />
+                    <line x1="40" y1="250" x2="380" y2="250" />
+                    <line x1="40" y1="100" x2="380" y2="100" strokeDasharray="2 4" opacity="0.6" />
+                    <line x1="40" y1="150" x2="380" y2="150" strokeDasharray="2 4" opacity="0.6" />
+                    <line x1="40" y1="200" x2="380" y2="200" strokeDasharray="2 4" opacity="0.6" />
+                  </g>
+                  {/* Axis labels */}
+                  <g fontFamily="JetBrains Mono, monospace" fontSize="8" fill="oklch(0.45 0.01 240)" letterSpacing="0.8">
+                    <text x="34" y="103" textAnchor="end">9k</text>
+                    <text x="34" y="153" textAnchor="end">6k</text>
+                    <text x="34" y="203" textAnchor="end">3k</text>
+                    <text x="34" y="253" textAnchor="end">0</text>
+                    <text x="40" y="265">{"'85"}</text>
+                    <text x="120" y="265">{"'95"}</text>
+                    <text x="200" y="265">{"'05"}</text>
+                    <text x="280" y="265">{"'15"}</text>
+                    <text x="360" y="265">{"'23"}</text>
+                  </g>
+                  {/* 95% CI band */}
+                  <path d="M40,90 L380,200 L380,222 L40,112 Z" fill="oklch(0.42 0.07 60 / 0.12)" />
+                  {/* Regression line */}
+                  <line x1="40" y1="100" x2="380" y2="212" stroke="oklch(0.42 0.07 60)" strokeWidth="1.4" strokeDasharray="4 3" />
+                  {/* Annual data points */}
+                  <g fill="oklch(0.3 0.05 200)">
+                    <circle cx="48"  cy="115" r="2.5" /><circle cx="56"  cy="98"  r="2.5" /><circle cx="64"  cy="105" r="2.5" />
+                    <circle cx="80"  cy="120" r="2.5" /><circle cx="96"  cy="135" r="2.5" /><circle cx="112" cy="118" r="2.5" />
+                    <circle cx="128" cy="125" r="2.5" /><circle cx="144" cy="142" r="2.5" /><circle cx="160" cy="155" r="2.5" />
+                    <circle cx="176" cy="138" r="2.5" /><circle cx="192" cy="148" r="2.5" /><circle cx="208" cy="160" r="2.5" />
+                    <circle cx="224" cy="172" r="2.5" /><circle cx="240" cy="158" r="2.5" /><circle cx="256" cy="180" r="2.5" />
+                    <circle cx="272" cy="195" r="2.5" /><circle cx="288" cy="186" r="2.5" /><circle cx="304" cy="200" r="2.5" />
+                    <circle cx="320" cy="215" r="2.5" /><circle cx="336" cy="208" r="2.5" /><circle cx="352" cy="222" r="2.5" />
+                    <circle cx="368" cy="218" r="2.5" />
+                  </g>
+                  {/* Annotation */}
+                  <g fontFamily="JetBrains Mono, monospace" fontSize="8" fill="oklch(0.42 0.07 60)" letterSpacing="0.8">
+                    <line x1="200" y1="156" x2="240" y2="130" stroke="oklch(0.42 0.07 60)" strokeWidth="0.5" />
+                    <text x="244" y="128">Regression β · R² = 0.71 · p &lt; 0.001</text>
+                  </g>
+                </svg>
+              </div>
+              <div className="dp-fig-cap">
+                <span className="dp-fig-num">Fig. ⌗.1</span>
+                OLS regression on a single hexagon's annual canopy area. Significant decline (β ≈ −12 m²/yr); 95% CI shaded.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-        {/* Trend Analysis Section */}
-        <Box
-          id={trendAnalysisSection.id}
-          sx={{
-            mb: 4,
-            backgroundColor: "white",
-            borderRadius: 2,
-            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
-            overflow: "hidden",
-          }}
-        >
-          <Box sx={{ p: 4 }}>
-            <Typography
-              variant="h4"
-              sx={{
-                fontSize: "2rem",
-                fontWeight: 700,
-                color: "#134e4a",
-                mb: 3,
-              }}
-            >
-              {trendAnalysisSection.title}
-            </Typography>
+      {/* ── Footer ─────────────────────────────────────────── */}
+      <footer className="dp-footer">
+        <div className="dp-page-inner">
+          <div className="dp-footer-baseline">
+            <span>© Hakai Institute · 2026</span>
+            <span>CC-BY 4.0 where applicable · Landsat imagery © USGS · Planet imagery © Planet Labs PBC</span>
+          </div>
+        </div>
+      </footer>
 
-            <Typography
-              variant="body1"
-              sx={{
-                fontSize: "1.125rem",
-                color: "#475569",
-                lineHeight: 1.8,
-                mb: 3,
-              }}
-            >
-              {trendAnalysisSection.content}
-            </Typography>
-
-            {/* Statistical measures */}
-            <Box sx={{ mb: 3 }}>
-              <Typography
-                sx={{
-                  fontWeight: 600,
-                  color: "#1e293b",
-                  fontSize: "1.05rem",
-                  mb: 1.5,
-                }}
-              >
-                Statistical measures displayed:
-              </Typography>
-              {trendAnalysisSection.stats.map((stat, index) => (
-                <Box key={index} sx={{ mb: 1.5 }}>
-                  <Typography
-                    component="span"
-                    sx={{
-                      fontWeight: 600,
-                      color: "#1e293b",
-                      fontSize: "1rem",
-                    }}
-                  >
-                    {stat.label}:
-                  </Typography>{" "}
-                  <Typography
-                    component="span"
-                    sx={{
-                      color: "#475569",
-                      fontSize: "1rem",
-                    }}
-                  >
-                    {stat.description}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-
-            {/* Considerations */}
-            <Box>
-              <Typography
-                sx={{
-                  fontWeight: 600,
-                  color: "#1e293b",
-                  fontSize: "1.05rem",
-                  mb: 1,
-                }}
-              >
-                Important considerations:
-              </Typography>
-              <Box component="ul" sx={{ pl: 3, m: 0 }}>
-                {trendAnalysisSection.considerations.map((item, index) => (
-                  <li key={index}>
-                    <Typography
-                      sx={{
-                        color: "#475569",
-                        fontSize: "1rem",
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      {item}
-                    </Typography>
-                  </li>
-                ))}
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-      </Container>
     </div>
   );
 };

@@ -5,10 +5,9 @@ import LeftSidebar from "../components/LeftSidebar";
 import BottomBar from "../components/BottomBar";
 import TimeSlider from "../components/TimeSlider";
 import TimeRangeIndicator from "../components/TimeRangeIndicator";
-import Navigation from "../components/Navigation";
+import SiteHeader from "../components/SiteHeader";
 import AOIRightPanel from "../components/AOIRightPanel";
 import AOIDrawToolbar from "../components/AOIDrawToolbar";
-import { Link } from "react-router-dom";
 import { analyzeAOI } from "../utils/aoiAnalysis";
 
 function MapPage() {
@@ -134,15 +133,7 @@ function MapPage() {
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
       {/* Welcome Modal */}
 
-      {/* Header with Navigation */}
-      <header className="map-header">
-        <div className="header-content">
-          <Link to="/" className="logo">
-            KelpExplorer
-          </Link>
-          <Navigation />
-        </div>
-      </header>
+      <SiteHeader className="map-header" />
 
       {/* Left Sidebar */}
       <LeftSidebar

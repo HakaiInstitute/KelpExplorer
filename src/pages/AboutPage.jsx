@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, Link } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ import {
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import "./AboutPage.css";
-import Navigation from "../components/Navigation";
+import SiteHeader from "../components/SiteHeader";
 
 const AboutPage = () => {
   const location = useLocation();
@@ -154,15 +154,7 @@ const AboutPage = () => {
 
   return (
     <div className="about-page scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <Link to="/" className="logo">
-            KelpExplorer
-          </Link>
-          <Navigation />
-        </div>
-      </header>
+      <SiteHeader />
 
       <Container maxWidth="xl" sx={{ mt: "20px", pb: 6 }}>
         <Box sx={{ textAlign: "center", py: 6 }}>

@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
-import Navigation from "../components/Navigation";
+import SiteHeader from "../components/SiteHeader";
 import { getParallaxValues } from "../utils/parallax";
 
 function HomePage() {
@@ -43,15 +43,7 @@ function HomePage() {
 
   return (
     <div ref={containerRef} className="homepage-container scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <Link to="/" className="logo">
-            KelpExplorer
-          </Link>
-          <Navigation />
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Parallax Hero */}
       <section className="kelp-hero">
