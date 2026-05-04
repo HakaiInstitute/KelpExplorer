@@ -4,11 +4,12 @@ import { NavLink } from "react-router-dom";
 function Navigation() {
   return (
     <nav className="navigation">
-      <NavLink 
-        to="/" 
+      <NavLink
+        to="/"
+        end
         className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
       >
-        Home
+        Overview
       </NavLink>
       <NavLink
         to="/map"
@@ -17,16 +18,16 @@ function Navigation() {
         Map
       </NavLink>
       <NavLink
+        to="/about"
+        className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+      >
+        Methods
+      </NavLink>
+      <NavLink
         to="/data"
         className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
       >
         Data
-      </NavLink>
-      <NavLink
-        to="/about"
-        className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-      >
-        About
       </NavLink>
     </nav>
   );
