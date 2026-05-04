@@ -18,7 +18,7 @@ function Navigation() {
         Map
       </NavLink>
       <NavLink
-        to="/about"
+        to="/methods"
         className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
       >
         Methods

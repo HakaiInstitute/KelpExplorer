@@ -1,7 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import MapPage from "./pages/MapPage";
-import AboutPage from "./pages/AboutPage";
+import MethodsPage from "./pages/MethodsPage";
 import DataPage from "./pages/DataPage";
 import "./App.css";
 
@@ -11,7 +11,7 @@ function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/map" element={<MapPage />} />
       <Route path="/data" element={<DataPage />} />
-      <Route path="/about" element={<AboutPage />} />
+      <Route path="/methods" element={<MethodsPage />} />
     </Routes>
   );
 }

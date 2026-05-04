@@ -337,7 +337,7 @@ function HomePage() {
                 each colour means, and where the data stops.
               </p>
               <Link
-                to="/about"
+                to="/methods"
                 className="lp-btn lp-btn-ghost"
                 style={{ marginTop: "1.75rem" }}
               >
@@ -349,7 +349,7 @@ function HomePage() {
             </div>
 
             <div className="lp-mt-list">
-              <Link to="/about" className="lp-mt-item">
+              <Link to="/methods" className="lp-mt-item">
                 <span className="lp-mt-item-num">— i</span>
                 <div>
                   <div className="lp-mt-item-title">Why hexagons?</div>
@@ -360,7 +360,7 @@ function HomePage() {
                 </div>
                 <span className="lp-mt-item-arrow">→</span>
               </Link>
-              <Link to="/about" className="lp-mt-item">
+              <Link to="/methods" className="lp-mt-item">
                 <span className="lp-mt-item-num">— ii</span>
                 <div>
                   <div className="lp-mt-item-title">Reading the colour scale</div>
@@ -371,7 +371,7 @@ function HomePage() {
                 </div>
                 <span className="lp-mt-item-arrow">→</span>
               </Link>
-              <Link to="/about" className="lp-mt-item">
+              <Link to="/methods" className="lp-mt-item">
                 <span className="lp-mt-item-num">— iii</span>
                 <div>
                   <div className="lp-mt-item-title">What's excluded, and why</div>
@@ -382,7 +382,7 @@ function HomePage() {
                 </div>
                 <span className="lp-mt-item-arrow">→</span>
               </Link>
-              <Link to="/about" className="lp-mt-item">
+              <Link to="/methods" className="lp-mt-item">
                 <span className="lp-mt-item-num">— iv</span>
                 <div>
                   <div className="lp-mt-item-title">Limits of each sensor</div>
@@ -440,7 +440,7 @@ function HomePage() {
             <div className="lp-sf-col">
               <h5>Explore</h5>
               <Link to="/map">Map</Link>
-              <Link to="/about">Methodology</Link>
+              <Link to="/methods">Methodology</Link>
               <Link to="/data">Data downloads</Link>
             </div>
             <div className="lp-sf-col">

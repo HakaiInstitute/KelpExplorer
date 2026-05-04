@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
 import SiteHeader from "../components/SiteHeader";
-import "./AboutPage.css";
+import "./MethodsPage.css";
 
 const COMPARE_CAPTIONS = {
   satellite: {
@@ -136,7 +136,7 @@ function DroneViz() {
   );
 }
 
-const AboutPage = () => {
+const MethodsPage = () => {
   const location = useLocation();
   const containerRef = useRef(null);
   const [activeTab, setActiveTab] = useState("satellite");
@@ -586,4 +586,4 @@ const AboutPage = () => {
   );
 };
 
-export default AboutPage;
+export default MethodsPage;
