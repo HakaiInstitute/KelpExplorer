@@ -26,3 +26,6 @@ public/kelp_area_over_time_*.png
 *.njsproj
 *.sln
 *.sw?
+
+kelpexplorerv2/
+.worktrees/
