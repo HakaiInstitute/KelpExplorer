@@ -83,6 +83,13 @@ const DataPage = () => {
       imageSrc: "images/landsat_data_img.jpg",
       imagePlaceholder: "Landsat kelp data visualization",
       imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 30 m spatial resolution (image courtesy of the USGS).",
+      attribution: {
+        text: "This dataset was co-produced by the Woods Hole Oceanographic Institution and the Hakai Institute. These data are also part of KelpWatch. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation.",
+        logos: [
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+          { src: "images/whoi_logo.png", alt: "Woods Hole Oceanographic Institution", darkBg: false },
+        ],
+      },
     },
     {
       id: "planet-kelp-data",
@@ -471,6 +478,68 @@ const DataPage = () => {
                 </Box>
               </Box>
             </Box>
+
+            {/* Attribution */}
+            {section.attribution && (
+              <Box
+                sx={{
+                  px: 4,
+                  pb: 4,
+                  pt: 3,
+                  borderTop: "1px solid #e2e8f0",
+                }}
+              >
+                <Typography
+                  sx={{
+                    fontWeight: 600,
+                    color: "#1e293b",
+                    fontSize: "0.9rem",
+                    mb: 1.5,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  Data Attribution &amp; Credits
+                </Typography>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 3,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  {(section.attribution.logos ?? []).map((logo, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        backgroundColor: logo.darkBg ? "#134e4a" : "transparent",
+                        borderRadius: 1.5,
+                        p: logo.darkBg ? "8px 14px" : 0,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <img
+                        src={`${import.meta.env.BASE_URL}${logo.src}`}
+                        alt={logo.alt}
+                        style={{ height: 44, width: "auto", display: "block" }}
+                      />
+                    </Box>
+                  ))}
+                  <Typography
+                    sx={{
+                      color: "#64748b",
+                      fontSize: "0.875rem",
+                      lineHeight: 1.65,
+                      flex: 1,
+                      minWidth: 200,
+                    }}
+                  >
+                    {section.attribution.text}
+                  </Typography>
+                </Box>
+              </Box>
+            )}
           </Box>
         ))}
 
