@@ -31,8 +31,8 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
 
   const options = [
     { key: "satellite", label: "Landsat" },
-    { key: "planet",    label: "Planet - Beta" },
     { key: "sentinel",    label: "Sentinel - Beta" },
+    { key: "planet",    label: "Planet - Beta" },
     { key: "aco",       label: "Aircraft" },
     { key: "drone",     label: "Drone" },
   ];
