@@ -92,6 +92,36 @@ const DataPage = () => {
       },
     },
     {
+      id: "sentinel-kelp-data",
+      title: "Sentinel-2-Derived Kelp Data",
+      metadata: [
+        { label: "Resolution", value: "Medium (10 m)" },
+        { label: "Coverage", value: "British Columbia" },
+        { label: "Temporal Range", value: "2015–2025" },
+        { label: "Representation", value: "Annual maximum surface canopy extent (rasters)" },
+      ],
+      description: "Sentinel-2 constellation of satellites (2A and 2B) collects medium resolution imagery (10 m) at a coast-wide scale every 2–5 days. These more frequent revisit times provide improved chances of capturing low-tide, cloud-free imagery. At 10 m, fringing and sparse kelp beds are less likely to be detected by Sentinel-2. For more details please refer to [MOHSEN PAPER].",
+      bestFor: [
+        "Regional and coast-wide kelp mapping",
+        "Monitoring recent change in kelp forest extent",
+      ],
+      limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast. At 10 m, fringing and sparse kelp beds are less likely to be detected by Sentinel-2.",
+      links: [],
+      imageSrc: null,
+      imagePlaceholder: "Sentinel-2 kelp data visualization",
+      imageCaption: "Kelp forests as seen from a Sentinel-2 satellite image (kelp shown in red).",
+      attribution: {
+        text: "This dataset was produced by the University of Victoria Spectral Lab in partnership with the Namgis First Nation, Hakai Institute, UVic Computer Science Lab and Vertex. For complete data attribution and methodology, refer to the associated metadata record. Funding was provided by the Canadian Space Agency, Tula Foundation, …",
+        logos: [
+          { src: "images/spectral_logo.png", alt: "UVic Spectral Lab", darkBg: false },
+          { src: "images/csa_logo.png", alt: "Canadian Space Agency", darkBg: false },
+          { src: "images/namgis_logo.jpg", alt: "Namgis First Nation", darkBg: false },
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+          { src: "images/vertex_logo.png", alt: "Vertex", darkBg: false },
+        ],
+      },
+    },
+    {
       id: "planet-kelp-data",
       title: "Planet-Derived Kelp Data (BETA)",
       isBeta: true,
