@@ -123,7 +123,7 @@ const Map = ({
 
   // Pass raw GeoJSON data to parent for AOI analysis
   useEffect(() => {
-    if (kelpData && droneData && acoData && onRawDataLoaded) {
+    if (kelpData && droneData && acoData && planetData && sentinelData && onRawDataLoaded) {
       onRawDataLoaded({ kelpData, sentinelData, planetData, droneData, acoData });
     }
   }, [kelpData, sentinelData, planetData, droneData, acoData, onRawDataLoaded]);

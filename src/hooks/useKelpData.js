@@ -9,7 +9,7 @@ export const useKelpData = () => {
   const [droneData, setDroneData] = useState(null);
   const [acoData, setAcoData] = useState(null);
   const [dfoRegionsData, setDfoRegionsData] = useState(null);
-  const sentinelData = null;
+  const [sentinelData, setSentinelData] = useState(null);
   const [planetData, setPlanetData] = useState(null);
   const [parsedDroneData, setParsedDroneData] = useState([]);
   const [parsedACOData, setParsedACOData] = useState([]);
@@ -30,6 +30,7 @@ export const useKelpData = () => {
           acoResponse,
           dfoResponse,
           planetResponse,
+          sentinelResponse,
         ] = await Promise.all([
           fetch(
             `${
@@ -48,6 +49,9 @@ export const useKelpData = () => {
           fetch(
             `${import.meta.env.BASE_URL}Planet_Kelp_1kmHex_CentralCoast_20260310.json`,
           ),
+          fetch(
+            `${import.meta.env.BASE_URL}S2_4km2_Hex_Annual_V1.json`,
+          ),
         ]);
 
         if (
@@ -55,18 +59,20 @@ export const useKelpData = () => {
           !droneResponse.ok ||
           !acoResponse.ok ||
           !dfoResponse.ok ||
-          !planetResponse.ok
+          !planetResponse.ok ||
+          !sentinelResponse.ok
         ) {
           throw new Error("Failed to fetch one or more data files");
         }
 
-        const [kelpJson, droneJson, acoJson, dfoJson, planetJson] =
+        const [kelpJson, droneJson, acoJson, dfoJson, planetJson, sentinelJson] =
           await Promise.all([
             kelpResponse.json(),
             droneResponse.json(),
             acoResponse.json(),
             dfoResponse.json(),
             planetResponse.json(),
+            sentinelResponse.json(),
           ]);
 
         // Process kelp data - ensure features have IDs
@@ -207,6 +213,7 @@ export const useKelpData = () => {
         setAcoData(acoJson);
         setDfoRegionsData(dfoJson);
         setPlanetData(planetJson);
+        setSentinelData(sentinelJson);
         setParsedDroneData(droneDataByYearSite);
         setParsedACOData(acoDataByGrid);
         setDroneMaxKelp(calculatedDroneMax);
