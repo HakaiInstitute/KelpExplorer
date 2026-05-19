@@ -94,6 +94,8 @@ const DataPage = () => {
     {
       id: "sentinel-kelp-data",
       title: "Sentinel-2-Derived Kelp Data (BETA)",
+      isBeta: true,
+      betaNote: "These data are currently being validated and are provided here to inform future decisions about data types and representation within KelpExplorer.",
       metadata: [
         { label: "Resolution", value: "Medium (10 m)" },
         { label: "Coverage", value: "British Columbia" },
