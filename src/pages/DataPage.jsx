@@ -93,7 +93,7 @@ const DataPage = () => {
     },
     {
       id: "sentinel-kelp-data",
-      title: "Sentinel-2-Derived Kelp Data",
+      title: "Sentinel-2-Derived Kelp Data (BETA)",
       metadata: [
         { label: "Resolution", value: "Medium (10 m)" },
         { label: "Coverage", value: "British Columbia" },
@@ -107,7 +107,7 @@ const DataPage = () => {
       ],
       limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast. At 10 m, fringing and sparse kelp beds are less likely to be detected by Sentinel-2.",
       links: [],
-      imageSrc: null,
+      imageSrc: "images/sentinel_example.png",
       imagePlaceholder: "Sentinel-2 kelp data visualization",
       imageCaption: "Kelp forests as seen from a Sentinel-2 satellite image (kelp shown in red).",
       attribution: {
