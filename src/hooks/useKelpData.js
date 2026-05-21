@@ -46,7 +46,7 @@ export const useKelpData = () => {
             `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`,
           ),
           fetch(
-            `${import.meta.env.BASE_URL}Planet_Kelp_1kmHex_CentralCoast_20260310.json`,
+            `${import.meta.env.BASE_URL}Planet_Kelp_1kmHex_20260520.geojson`,
           ),
         ]);
 
