@@ -20,6 +20,26 @@ import { interpolateViridis } from "d3-scale-chromatic";
  */
 
 /**
+ * Computes the percentile value from an array of kelp values, ignoring zeros.
+ * Use this instead of max to cap the color scale at the Nth percentile,
+ * spreading the color range across the bulk of the data rather than
+ * being pulled toward rare outliers.
+ * @param {number[]} values - Array of kelp values
+ * @param {number} percentile - Percentile to use as max (0-1), default 0.98
+ * @returns {number} - Value at the given percentile (or 0 if no non-zero values)
+ */
+export function computePercentileMax(values, percentile = 0.98) {
+  const nonZero = values.filter((v) => v > 0);
+  if (nonZero.length === 0) return 0;
+  nonZero.sort((a, b) => a - b);
+  const index = Math.min(
+    Math.floor(nonZero.length * percentile),
+    nonZero.length - 1,
+  );
+  return nonZero[index];
+}
+
+/**
  * Get the pixel to m² conversion factor for a data type.
  * All sources are pre-scaled to m² in their JSON except DFO regions,
  * which remain in Landsat pixels (30m × 30m = 900 m²/pixel).

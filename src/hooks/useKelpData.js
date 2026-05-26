@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { computePercentileMax } from "../utils/colorScale";
 
 /**
  * Custom hook to load and process kelp data from GeoJSON files
@@ -82,7 +83,7 @@ export const useKelpData = () => {
         // Also calculate max kelp value across all features and years
         // Include 0 values when property exists to distinguish "surveyed, no kelp" from "not surveyed"
         const droneDataByYearSite = [];
-        let calculatedDroneMax = 0;
+        const droneTotals = [];
         droneJson.features.forEach((feature) => {
           const props = feature.properties;
           const siteName = props.siteName || props.siteName_1;
@@ -93,13 +94,11 @@ export const useKelpData = () => {
               const nereoKey = `nKelp_Sum_${year}_Nereo`;
               const mixedKey = `nKelp_Sum_${year}_Mixed`;
 
-              // Calculate total for this year to track max
               let yearTotal = 0;
               const macroExists = props[macroKey] !== undefined && props[macroKey] !== null;
               const nereoExists = props[nereoKey] !== undefined && props[nereoKey] !== null;
               const mixedExists = props[mixedKey] !== undefined && props[mixedKey] !== null;
 
-              // Include entry if property exists (even if 0) - this means the area was surveyed
               if (macroExists) {
                 droneDataByYearSite.push({
                   year: year,
@@ -130,18 +129,17 @@ export const useKelpData = () => {
                 yearTotal += props[mixedKey];
               }
 
-              if (yearTotal > calculatedDroneMax) {
-                calculatedDroneMax = yearTotal;
-              }
+              if (yearTotal > 0) droneTotals.push(yearTotal);
             }
           }
         });
+        const calculatedDroneMax = computePercentileMax(droneTotals);
 
         // Process ACO data - extract yearly kelp data for sidebar
         // Also calculate max kelp value across all features and years
         // Include 0 values when property exists to distinguish "surveyed, no kelp" from "not surveyed"
         const acoDataByGrid = [];
-        let calculatedAcoMax = 0;
+        const acoTotals = [];
         acoJson.features.forEach((feature) => {
           const props = feature.properties;
           const gridId = props.GRID_ID || "Unknown Grid";
@@ -150,12 +148,10 @@ export const useKelpData = () => {
             const macroKey = `nKelp_Sum_${year}_Macro`;
             const nereoKey = `nKelp_Sum_${year}_Nereo`;
 
-            // Calculate total for this year to track max
             let yearTotal = 0;
             const macroExists = props[macroKey] !== undefined && props[macroKey] !== null;
             const nereoExists = props[nereoKey] !== undefined && props[nereoKey] !== null;
 
-            // Include entry if property exists (even if 0) - this means the area was surveyed
             if (macroExists) {
               acoDataByGrid.push({
                 year: year,
@@ -178,11 +174,10 @@ export const useKelpData = () => {
               yearTotal += props[nereoKey];
             }
 
-            if (yearTotal > calculatedAcoMax) {
-              calculatedAcoMax = yearTotal;
-            }
+            if (yearTotal > 0) acoTotals.push(yearTotal);
           }
         });
+        const calculatedAcoMax = computePercentileMax(acoTotals);
 
         // Process DFO regions data - ensure features have IDs
         if (dfoJson.features) {
