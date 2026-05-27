@@ -95,7 +95,7 @@ const DataPage = () => {
       id: "planet-kelp-data",
       title: "Planet-Derived Kelp Data (BETA)",
       isBeta: true,
-      betaNote: "These data are currently being validated and are provided here to inform future decisions about data types and representation within KelpExplorer.",
+      betaNote: "Planet satellite data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution. Coverage across British Columbia is incomplete and may not yet be available for all regions and/or years.",
       metadata: [
         { label: "Resolution", value: "High (3 m)" },
         { label: "Coverage", value: "Central Coast (coast-wide coming soon)" },
@@ -275,7 +275,7 @@ const DataPage = () => {
                       <Typography
                         sx={{ fontSize: "0.95rem", color: "#713f12", lineHeight: 1.6 }}
                       >
-                        <strong>Note about Beta products:</strong> {section.betaNote}
+                        <strong>Beta Note:</strong> {section.betaNote}
                       </Typography>
                     </Box>
                   )}
