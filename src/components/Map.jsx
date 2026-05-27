@@ -4,7 +4,7 @@ import MapboxDraw from "@mapbox/mapbox-gl-draw";
 import * as d3 from "d3";
 import "mapbox-gl/dist/mapbox-gl.css";
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css";
-import { createColorSteps, getPixelToM2 } from "../utils/colorScale";
+import { createColorSteps, getPixelToM2, computePercentileMax } from "../utils/colorScale";
 import { useKelpData } from "../hooks/useKelpData";
 import { createLayerEventHandlers } from "../utils/mapEventHandlers";
 import bbox from "@turf/bbox";
@@ -740,19 +740,17 @@ const Map = ({
         !map.current._overallMaxKelpValue ||
         map.current._overallMaxKelpValue === 1
       ) {
-        let overallMaxKelpValue = -Infinity;
+        const allLandsatValues = [];
         for (let year = 1985; year <= 2023; year++) {
           const yearKey = `nKelp_Sum_${year}`;
           kelpData.features.forEach((feature) => {
             if (feature.properties[yearKey] != null) {
-              const kelpCount = feature.properties[yearKey] || 0;
-              if (kelpCount > overallMaxKelpValue) {
-                overallMaxKelpValue = kelpCount;
-              }
+              allLandsatValues.push(feature.properties[yearKey] || 0);
             }
           });
         }
-        if (overallMaxKelpValue > 0 && overallMaxKelpValue !== -Infinity) {
+        const overallMaxKelpValue = computePercentileMax(allLandsatValues);
+        if (overallMaxKelpValue > 0) {
           map.current._overallMaxKelpValue = overallMaxKelpValue;
           setOverallMaxKelp(overallMaxKelpValue);
           // Landsat hexagon data is already in m² (pre-scaled in JSON)
@@ -775,8 +773,7 @@ const Map = ({
         });
 
         // Calculate statistics across ALL years for consistent scale
-        let overallMinKelp = Infinity;
-        let overallMaxKelpValue = -Infinity;
+        const allLandsatValuesMain = [];
 
         // Check all years from 1985 to 2023 (Landsat data range)
         for (let year = 1985; year <= 2023; year++) {
@@ -784,20 +781,14 @@ const Map = ({
 
           kelpData.features.forEach((feature) => {
             if (feature.properties[yearKey] != null) {
-              const kelpCount = feature.properties[yearKey] || 0;
-              if (kelpCount < overallMinKelp) overallMinKelp = kelpCount;
-              if (kelpCount > overallMaxKelpValue)
-                overallMaxKelpValue = kelpCount;
+              allLandsatValuesMain.push(feature.properties[yearKey] || 0);
             }
           });
         }
 
-        // Handle edge cases
-        if (overallMinKelp === Infinity) {
-          overallMinKelp = 0;
-        }
+        let overallMaxKelpValue = computePercentileMax(allLandsatValuesMain);
 
-        if (overallMaxKelpValue === -Infinity) {
+        if (overallMaxKelpValue === 0) {
           console.error("No kelp data found in any year!");
           overallMaxKelpValue = 1;
         }
@@ -861,22 +852,19 @@ const Map = ({
       const displayYearKey = `nKelp_Sum_${selectedYear}`;
       const overallMaxKelpValue = map.current._overallMaxKelpValue || 1;
 
-      // Calculate max kelp value across all years for DFO regions
-      let dfoMaxKelpValue = -Infinity;
+      // Calculate percentile max for DFO regions color scale
+      const allDfoValues = [];
       for (let year = 1985; year <= 2024; year++) {
         const yearKey = `nKelp_Sum_${year}`;
         dfoRegionsData.features.forEach((feature) => {
           if (feature.properties[yearKey] != null) {
-            const kelpCount = feature.properties[yearKey] || 0;
-            if (kelpCount > dfoMaxKelpValue) {
-              dfoMaxKelpValue = kelpCount;
-            }
+            allDfoValues.push(feature.properties[yearKey] || 0);
           }
         });
       }
 
-      // Handle edge case
-      if (dfoMaxKelpValue === -Infinity || dfoMaxKelpValue === 0) {
+      let dfoMaxKelpValue = computePercentileMax(allDfoValues);
+      if (dfoMaxKelpValue === 0) {
         dfoMaxKelpValue = overallMaxKelpValue; // Fallback
       }
 
@@ -1602,17 +1590,14 @@ const Map = ({
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
 
-            // Calculate min/max for ACO data color scale
+            // Calculate percentile max for ACO data color scale
             // Note: ACO data is stored in m²
-            let acoMinKelp = Infinity;
-            let acoMaxKelp = -Infinity;
+            const allAcoTotals = [];
 
-            // Check ALL years for ACO data to get overall max
             for (let year = 2020; year <= 2024; year++) {
               const acoYearKey = `nKelp_Sum_${year}`;
               acoData.features.forEach((feature) => {
                 const props = feature.properties;
-                // Sum all species for each year (values are in m²)
                 let totalKelpM2 = 0;
                 [`${acoYearKey}_Macro`, `${acoYearKey}_Nereo`].forEach(
                   (key) => {
@@ -1621,18 +1606,12 @@ const Map = ({
                     }
                   },
                 );
-
-                if (totalKelpM2 > 0) {
-                  // ACO data is already in m², no conversion needed
-                  if (totalKelpM2 < acoMinKelp) acoMinKelp = totalKelpM2;
-                  if (totalKelpM2 > acoMaxKelp) acoMaxKelp = totalKelpM2;
-                }
+                if (totalKelpM2 > 0) allAcoTotals.push(totalKelpM2);
               });
             }
 
-            // Fallback if no data found
-            if (acoMinKelp === Infinity) acoMinKelp = 0;
-            if (acoMaxKelp === -Infinity) acoMaxKelp = 1;
+            let acoMaxKelp = computePercentileMax(allAcoTotals);
+            if (acoMaxKelp === 0) acoMaxKelp = 1;
 
             // Store ACO max for legend and color scale (already in m²)
             if (setACOMaxKelp) {
@@ -1862,17 +1841,14 @@ const Map = ({
               promoteId: "_featureId", // Use our custom property as the feature ID
             });
 
-            // Calculate min/max for drone data color scale
+            // Calculate percentile max for drone data color scale
             // Note: Drone data is stored in m²
-            let droneMinKelp = Infinity;
-            let droneMaxKelp = -Infinity;
+            const allDroneTotals = [];
 
-            // Check ALL years for drone data to get overall max
             for (let year = 2015; year <= 2025; year++) {
               const droneYearKey = `nKelp_Sum_${year}`;
               droneData.features.forEach((feature) => {
                 const props = feature.properties;
-                // Sum all species for each year (values are in m²)
                 let totalKelpM2 = 0;
                 [
                   `${droneYearKey}_Macro`,
@@ -1883,18 +1859,12 @@ const Map = ({
                     totalKelpM2 += props[key];
                   }
                 });
-
-                if (totalKelpM2 > 0) {
-                  // Drone data is already in m², no conversion needed
-                  if (totalKelpM2 < droneMinKelp) droneMinKelp = totalKelpM2;
-                  if (totalKelpM2 > droneMaxKelp) droneMaxKelp = totalKelpM2;
-                }
+                if (totalKelpM2 > 0) allDroneTotals.push(totalKelpM2);
               });
             }
 
-            // Fallback if no data found
-            if (droneMinKelp === Infinity) droneMinKelp = 0;
-            if (droneMaxKelp === -Infinity) droneMaxKelp = 1;
+            let droneMaxKelp = computePercentileMax(allDroneTotals);
+            if (droneMaxKelp === 0) droneMaxKelp = 1;
 
             // Store drone max for legend and color scale (already in m²)
             if (setDroneMaxKelp) {
@@ -2162,25 +2132,20 @@ const Map = ({
               data: sentinelData,
             });
 
-            // Calculate min/max for Sentinel data color scale (years 2020-2024)
-            let sentinelMinKelp = Infinity;
-            let sentinelMaxKelpValue = -Infinity;
+            // Calculate percentile max for Sentinel data color scale (years 2020-2024)
+            const allSentinelValues = [];
 
             for (let year = 2020; year <= 2024; year++) {
               const yearKey = `nKelp_Sum_${year}`;
               sentinelData.features.forEach((feature) => {
                 if (feature.properties[yearKey] != null) {
-                  const kelpCount = feature.properties[yearKey] || 0;
-                  if (kelpCount < sentinelMinKelp) sentinelMinKelp = kelpCount;
-                  if (kelpCount > sentinelMaxKelpValue)
-                    sentinelMaxKelpValue = kelpCount;
+                  allSentinelValues.push(feature.properties[yearKey] || 0);
                 }
               });
             }
 
-            // Handle edge cases
-            if (sentinelMinKelp === Infinity) sentinelMinKelp = 0;
-            if (sentinelMaxKelpValue === -Infinity) sentinelMaxKelpValue = 1;
+            let sentinelMaxKelpValue = computePercentileMax(allSentinelValues);
+            if (sentinelMaxKelpValue === 0) sentinelMaxKelpValue = 1;
 
             // Store on map object for year changes
             map.current._sentinelMaxKelpValue = sentinelMaxKelpValue;
@@ -2385,25 +2350,20 @@ const Map = ({
               data: planetData,
             });
 
-            // Calculate min/max for Planet data color scale (years 2021-2025)
-            let planetMinKelp = Infinity;
-            let planetMaxKelpValue = -Infinity;
+            // Calculate percentile max for Planet data color scale (years 2021-2025)
+            const allPlanetValues = [];
 
             for (let year = 2021; year <= 2025; year++) {
               const yearKey = `nKelp_Sum_${year}`;
               planetData.features.forEach((feature) => {
                 if (feature.properties[yearKey] != null) {
-                  const kelpCount = feature.properties[yearKey] || 0;
-                  if (kelpCount < planetMinKelp) planetMinKelp = kelpCount;
-                  if (kelpCount > planetMaxKelpValue)
-                    planetMaxKelpValue = kelpCount;
+                  allPlanetValues.push(feature.properties[yearKey] || 0);
                 }
               });
             }
 
-            // Handle edge cases
-            if (planetMinKelp === Infinity) planetMinKelp = 0;
-            if (planetMaxKelpValue === -Infinity) planetMaxKelpValue = 1;
+            let planetMaxKelpValue = computePercentileMax(allPlanetValues);
+            if (planetMaxKelpValue === 0) planetMaxKelpValue = 1;
 
             // Store on map object for year changes
             map.current._planetMaxKelpValue = planetMaxKelpValue;
