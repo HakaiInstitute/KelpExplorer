@@ -253,6 +253,17 @@ const LeftSidebar = ({
                     These data cover the Central Coast of British Columbia from
                     2021 onwards. Small, sparse and fringing kelp beds may not
                     be detected with these data.
+                    <br />
+                    <br />
+                    <em>
+                      Planet satellite data are currently undergoing validation
+                      and are provided here to inform future decisions about
+                      data types and representation within KelpExplorer. These
+                      data have not yet been fully validated and should be
+                      interpreted with caution. Coverage across British
+                      Columbia is incomplete and may not yet be available for
+                      all regions and/or years.
+                    </em>
                   </>
                 )}
                 {selectedDataSource === "aco" && (
