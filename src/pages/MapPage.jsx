@@ -141,6 +141,9 @@ function MapPage() {
             KelpExplorer
           </Link>
           <Navigation />
+          <a href="https://hakai.org" className="hakai-logo-link" target="_blank" rel="noopener noreferrer">
+            <img src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`} alt="Hakai Institute" />
+          </a>
         </div>
       </header>
 
