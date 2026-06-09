@@ -61,10 +61,82 @@ body {
 }
 
 /* Navigation Styles */
+.nav-wrapper {
+  position: relative;
+}
+
 .navigation {
   display: flex;
   gap: 2rem;
   align-items: center;
+}
+
+/* Hamburger button — hidden on wide screens */
+.hamburger {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  transition: background 0.2s;
+}
+
+.hamburger:hover {
+  background: rgba(15, 118, 110, 0.08);
+}
+
+/* Three-line icon built from a single element + pseudo-elements */
+.hamburger-icon,
+.hamburger-icon::before,
+.hamburger-icon::after {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: #64748b;
+  border-radius: 2px;
+  transition: transform 0.25s, opacity 0.25s;
+}
+
+.hamburger-icon {
+  position: relative;
+}
+
+.hamburger-icon::before,
+.hamburger-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+
+.hamburger-icon::before { top: -7px; }
+.hamburger-icon::after  { top:  7px; }
+
+/* Animate to X when open */
+.hamburger-icon.open { background: transparent; }
+.hamburger-icon.open::before { transform: translateY(7px) rotate(45deg); }
+.hamburger-icon.open::after  { transform: translateY(-7px) rotate(-45deg); }
+
+/* Mobile dropdown */
+.mobile-nav {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(10px);
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  min-width: 140px;
+  z-index: 1100;
+}
+
+.mobile-nav .nav-link {
+  border-radius: 6px;
+  padding: 0.55rem 1rem;
 }
 
 .nav-link {
@@ -85,6 +157,22 @@ body {
 .nav-link.active {
   color: #0f766e;
   background: rgba(15, 118, 110, 0.1);
+}
+
+.hakai-logo-link {
+  display: block;
+  align-self: flex-start;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.hakai-logo-link img {
+  height: 40px;
+  display: block;
+  border-left: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  border-right: 1px solid #e5e7eb;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
 /* Scrollable page wrapper — applied to all non-map page containers.
@@ -347,13 +435,27 @@ body {
     padding: 0.75rem 0;
   }
 
+  /* Hide desktop nav, show hamburger */
   .navigation {
-    gap: 1rem;
+    display: none;
+  }
+
+  .hamburger {
+    display: block;
+  }
+
+  /* Push hamburger to sit just left of the Hakai logo */
+  .nav-wrapper {
+    margin-left: auto;
   }
 
   .nav-link {
     padding: 0.4rem 0.8rem;
     font-size: 0.9rem;
+  }
+
+  .hakai-logo-link img {
+    height: 32px;
   }
 
   .kelp-hero {
