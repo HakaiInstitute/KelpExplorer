@@ -91,7 +91,7 @@ function HomePage() {
           <span className="home-stat-value">4</span>
           <span className="home-stat-text">
             <strong>sensing platforms</strong>
-            satellites, aircraft &amp; drones
+            Landsat, Planet, aircraft &amp; drones
           </span>
         </div>
         <div className="home-stat">
