@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { CONTACT_MAILTO } from "../utils/contact";
 
 function Navigation() {
   const [open, setOpen] = useState(false);
@@ -28,7 +29,6 @@ function Navigation() {
     { to: "/map", label: "Map" },
     { to: "/data", label: "Data" },
     { to: "/about", label: "About" },
-    { to: "/contact", label: "Contact" },
   ];
 
   return (
@@ -45,6 +45,9 @@ function Navigation() {
             {label}
           </NavLink>
         ))}
+        <a href={CONTACT_MAILTO} className="nav-link">
+          Contact
+        </a>
       </nav>
 
       {/* Hamburger button — visible only on narrow screens */}
@@ -71,6 +74,13 @@ function Navigation() {
               {label}
             </NavLink>
           ))}
+          <a
+            href={CONTACT_MAILTO}
+            className="nav-link"
+            onClick={() => setOpen(false)}
+          >
+            Contact
+          </a>
         </nav>
       )}
     </div>

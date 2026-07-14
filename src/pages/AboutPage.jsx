@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
+import { CONTACT_EMAIL, CONTACT_MAILTO } from "../utils/contact";
 import "./AboutPage.css";
 
 const AboutPage = () => {
@@ -426,6 +427,49 @@ const AboutPage = () => {
             </Box>
           </Box>
         ))}
+
+        <Box
+          sx={{
+            mb: 4,
+            backgroundColor: "white",
+            borderRadius: 2,
+            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
+            overflow: "hidden",
+          }}
+        >
+          <Box sx={{ p: 4 }}>
+            <Typography
+              variant="h4"
+              sx={{
+                fontSize: "2rem",
+                fontWeight: 700,
+                color: "#134e4a",
+                mb: 3,
+              }}
+            >
+              Questions or Feedback?
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{ fontSize: "1.125rem", color: "#475569", lineHeight: 1.8 }}
+            >
+              Get in touch with the KelpExplorer team about kelp forest data,
+              research collaboration, or general questions about the project
+              at{" "}
+              <a
+                href={CONTACT_MAILTO}
+                style={{
+                  color: "#0f766e",
+                  textDecoration: "none",
+                  fontWeight: 600,
+                }}
+              >
+                {CONTACT_EMAIL}
+              </a>
+              .
+            </Typography>
+          </Box>
+        </Box>
       </Container>
     </div>
   );

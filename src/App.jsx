@@ -4,7 +4,6 @@ import HomePage from "./pages/HomePage";
 import MapPage from "./pages/MapPage";
 import AboutPage from "./pages/AboutPage";
 import DataPage from "./pages/DataPage";
-import ContactPage from "./pages/ContactPage";
 import "./App.css";
 
 function App() {
@@ -16,7 +15,6 @@ function App() {
         <Route path="/map" element={<MapPage />} />
         <Route path="/data" element={<DataPage />} />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
       </Routes>
     </>
   );
