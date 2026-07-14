@@ -68,7 +68,7 @@ function HomePage() {
         <div ref={textRef} className="kelp-hero-text">
           <p className="kelp-hero-eyebrow">A living atlas of the British Columbia coast</p>
           <h1 className="kelp-hero-title">
-            Mapping kelp forests in BC
+            Mapping Kelp Forests in BC
           </h1>
           <p className="kelp-hero-description">
             KelpExplorer invites you to discover where and how kelp forests grow along the
