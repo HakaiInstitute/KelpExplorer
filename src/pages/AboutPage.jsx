@@ -181,7 +181,7 @@ const AboutPage = () => {
               mb: 2,
             }}
           >
-            About KelpExplorer
+            About
           </Typography>
           <Typography variant="body1" sx={{ fontSize: "1.125rem", color: "#475569", lineHeight: 1.8 }}>
             KelpExplorer was created by the{" "}
