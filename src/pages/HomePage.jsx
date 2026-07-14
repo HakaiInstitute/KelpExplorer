@@ -180,7 +180,7 @@ function HomePage() {
       <section className="home-section">
         <div className="home-section-text">
           <p className="home-section-eyebrow">People &amp; place</p>
-          <h2 className="home-section-title">Indigenous Stewardship</h2>
+          <h2 className="home-section-title">Indigenous stewardship</h2>
           <p className="home-section-body">
             Kelp forests grow in territories where First Nations have been stewards of these
             important ecosystems for millennia. We built KelpExplorer to contribute to
