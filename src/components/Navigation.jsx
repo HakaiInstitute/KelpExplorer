@@ -28,6 +28,7 @@ function Navigation() {
     { to: "/map", label: "Map" },
     { to: "/data", label: "Data" },
     { to: "/about", label: "About" },
+    { to: "/contact", label: "Contact" },
   ];
 
   return (
