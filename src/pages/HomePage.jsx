@@ -81,7 +81,7 @@ function HomePage() {
       {/* Stats band */}
       <section className="home-stats" aria-label="Project at a glance">
         <div className="home-stat">
-          <span className="home-stat-value">40</span>
+          <span className="home-stat-value">{new Date().getFullYear() - 1985}</span>
           <span className="home-stat-text">
             <strong>years of change</strong>
             observed from 1985 to today
