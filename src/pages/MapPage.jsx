@@ -5,10 +5,8 @@ import LeftSidebar from "../components/LeftSidebar";
 import BottomBar from "../components/BottomBar";
 import TimeSlider from "../components/TimeSlider";
 import TimeRangeIndicator from "../components/TimeRangeIndicator";
-import Navigation from "../components/Navigation";
 import AOIRightPanel from "../components/AOIRightPanel";
 import AOIDrawToolbar from "../components/AOIDrawToolbar";
-import { Link } from "react-router-dom";
 import { analyzeAOI } from "../utils/aoiAnalysis";
 
 function MapPage() {
@@ -132,21 +130,6 @@ function MapPage() {
 
   return (
     <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
-      {/* Welcome Modal */}
-
-      {/* Header with Navigation */}
-      <header className="map-header">
-        <div className="header-content">
-          <Link to="/" className="logo">
-            KelpExplorer
-          </Link>
-          <Navigation />
-          <a href="https://hakai.org" className="hakai-logo-link" target="_blank" rel="noopener noreferrer">
-            <img src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`} alt="Hakai Institute" />
-          </a>
-        </div>
-      </header>
-
       {/* Left Sidebar */}
       <LeftSidebar
         selectedYear={selectedYear}

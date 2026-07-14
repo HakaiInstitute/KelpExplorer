@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation, Link as RouterLink } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   Box,
   Typography,
@@ -8,7 +8,6 @@ import {
 } from "@mui/material";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import "./DataPage.css";
-import Navigation from "../components/Navigation";
 
 const DataPage = () => {
   const location = useLocation();
@@ -185,19 +184,6 @@ const DataPage = () => {
 
   return (
     <div className="data-page scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <RouterLink to="/" className="logo">
-            KelpExplorer
-          </RouterLink>
-          <Navigation />
-          <a href="https://hakai.org" className="hakai-logo-link" target="_blank" rel="noopener noreferrer">
-            <img src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`} alt="Hakai Institute" />
-          </a>
-        </div>
-      </header>
-
       <Container maxWidth="xl" sx={{ mt: "20px", pb: 6 }}>
         {/* Header Section */}
         <Box sx={{ textAlign: "center", py: 6 }}>
