@@ -290,46 +290,10 @@ body {
   }
 }
 
-/* Stats band — bridges hero and diptych */
-.home-stats {
-  background: linear-gradient(180deg, #05332e 0%, #032823 100%);
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 2.5rem 3rem;
-  gap: 1.5rem;
-}
-
-.home-stat {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.25rem;
-}
-
-.home-stat + .home-stat {
-  border-left: 1px solid rgba(94, 234, 212, 0.18);
-}
-
-.home-stat-value {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 3.5rem;
-  font-weight: 400;
-  line-height: 1;
-  color: #5eead4;
-}
-
-.home-stat-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.95rem;
-  color: rgba(240, 253, 250, 0.6);
-}
-
-.home-stat-text strong {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #f0fdfa;
+/* Content break — slim green bar bridging hero and diptych */
+.home-divider {
+  height: 8px;
+  background: linear-gradient(90deg, #05332e 0%, #5eead4 50%, #05332e 100%);
 }
 
 /* Diptych portals — two full-bleed panels of equal prominence */
@@ -531,28 +495,6 @@ body {
 
   .kelp-hero-description {
     font-size: 1rem;
-  }
-
-  .home-stats {
-    grid-template-columns: 1fr;
-    padding: 2rem 1.5rem;
-    gap: 1.25rem;
-  }
-
-  .home-stat {
-    justify-content: flex-start;
-  }
-
-  .home-stat + .home-stat {
-    border-left: none;
-    border-top: 1px solid rgba(94, 234, 212, 0.18);
-    padding-top: 1.25rem;
-  }
-
-  .home-stat-value {
-    font-size: 2.75rem;
-    min-width: 4rem;
-    text-align: center;
   }
 
   .home-portals {

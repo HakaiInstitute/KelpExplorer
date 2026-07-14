@@ -78,30 +78,8 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Stats band */}
-      <section className="home-stats" aria-label="Project at a glance">
-        <div className="home-stat">
-          <span className="home-stat-value">{new Date().getFullYear() - 1985}</span>
-          <span className="home-stat-text">
-            <strong>years of change</strong>
-            observed from 1985 to today
-          </span>
-        </div>
-        <div className="home-stat">
-          <span className="home-stat-value">4</span>
-          <span className="home-stat-text">
-            <strong>sensing platforms</strong>
-            Landsat, Planet, aircraft &amp; drones
-          </span>
-        </div>
-        <div className="home-stat">
-          <span className="home-stat-value">2</span>
-          <span className="home-stat-text">
-            <strong>canopy kelp species</strong>
-            giant kelp &amp; bull kelp
-          </span>
-        </div>
-      </section>
+      {/* Content break */}
+      <div className="home-divider" role="presentation" />
 
       {/* Diptych: Indigenous Stewardship + Map portal, equal prominence */}
       <div className="home-portals">
