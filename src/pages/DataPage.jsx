@@ -25,7 +25,7 @@ const DataPage = () => {
   }, [location.hash]);
 
   const headerSection = {
-    title: "KelpExplorer Data Products",
+    title: "Data Products",
     content: "KelpExplorer provides access to three distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
   };
 
