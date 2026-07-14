@@ -1,14 +1,20 @@
 import { useEffect } from "react";
 import { useLocation, Link as RouterLink } from "react-router-dom";
-import {
-  Box,
-  Typography,
-  Container,
-  Link,
-} from "@mui/material";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import "./DataPage.css";
 import Navigation from "../components/Navigation";
+
+const ExternalLinkIcon = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 20 20"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 7.414V10a1 1 0 102 0V4a1 1 0 00-1-1h-5z" />
+    <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
+  </svg>
+);
 
 const DataPage = () => {
   const location = useLocation();
@@ -23,6 +29,36 @@ const DataPage = () => {
       }
     }
   }, [location.hash]);
+
+  // Scroll-triggered reveal for sections. Skipped entirely when the page is
+  // opened with a hash: the jump to the anchor can outrun the observer,
+  // leaving the target section invisible.
+  useEffect(() => {
+    const elements = document.querySelectorAll(".data-reveal");
+
+    if (
+      window.location.hash ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      elements.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -60px 0px" }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const headerSection = {
     title: "Data Products",
@@ -59,6 +95,7 @@ const DataPage = () => {
     {
       id: "landsat-kelp-data",
       title: "Landsat-Derived Kelp Data",
+      eyebrow: "Satellite · 30 m",
       metadata: [
         { label: "Resolution", value: "Moderate (30-meter pixels)" },
         { label: "Coverage", value: "Central and North Coast (Coastwide coming soon)" },
@@ -93,7 +130,8 @@ const DataPage = () => {
     },
     {
       id: "planet-kelp-data",
-      title: "Planet-Derived Kelp Data (BETA)",
+      title: "Planet-Derived Kelp Data",
+      eyebrow: "Satellite · 3 m",
       isBeta: true,
       betaNote: "Planet satellite data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution. Coverage across British Columbia is incomplete and may not yet be available for all regions and/or years.",
       metadata: [
@@ -111,13 +149,20 @@ const DataPage = () => {
       ],
       limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
       links: [],
-      imageSrc: "images/Planet.png",
+      imageSrc: "images/planet_data_ex.png",
       imagePlaceholder: "Planet kelp data visualization",
-      imageCaption: null,
+      imageCaption: "Planet satellite image (3 m resolution) near Gosling Island on the Central Coast of British Columbia.",
+      attribution: {
+        text: "This dataset was produced by the Hakai Institute.",
+        logos: [
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+        ],
+      },
     },
     {
       id: "aco-kelp-data",
       title: "Airborne Coastal Observatory (ACO)-Derived Kelp Data",
+      eyebrow: "Aircraft · 10–20 cm",
       metadata: [
         { label: "Resolution", value: "High (10-20cm scale)" },
         { label: "Coverage", value: "Regional coastal surveys" },
@@ -146,13 +191,20 @@ const DataPage = () => {
           url: "https://doi.org/10.21966/w08z-zk15",
         },
       ],
-      imageSrc: "images/aco_data_img.jpg",
+      imageSrc: "images/aco_data_ex.png",
       imagePlaceholder: "ACO kelp data visualization",
-      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present (image courtesy of the Hakai Institute).",
+      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present, near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
+      attribution: {
+        text: "This dataset was produced by the Hakai Institute's Airborne Coastal Observatory. For complete data attribution and methodology, refer to the associated metadata records.",
+        logos: [
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+        ],
+      },
     },
     {
       id: "drone-kelp-data",
       title: "Drone Kelp Data",
+      eyebrow: "Drone · cm scale",
       metadata: [
         { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
         { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
@@ -177,10 +229,26 @@ const DataPage = () => {
           url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
         },
       ],
-      imageSrc: "images/drone_data_img.jpg",
+      imageSrc: "images/drone_data_ex.png",
       imagePlaceholder: "Drone kelp data visualization",
-      imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site (image courtesy of the Hakai Institute).",
+      imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
+      attribution: {
+        text: "This dataset was produced by the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record.",
+        logos: [
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+        ],
+      },
     },
+  ];
+
+  const quickNav = [
+    ...datasetSections.map((s) => ({
+      label: s.title.includes("Airborne")
+        ? "ACO"
+        : s.title.split("-")[0].split(" ")[0],
+      hash: s.id,
+    })),
+    { label: "Methods", hash: trendAnalysisSection.id },
   ];
 
   return (
@@ -198,458 +266,176 @@ const DataPage = () => {
         </div>
       </header>
 
-      <Container maxWidth="xl" sx={{ mt: "20px", pb: 6 }}>
-        {/* Header Section */}
-        <Box sx={{ textAlign: "center", py: 6 }}>
-          <Typography
-            variant="h2"
-            sx={{
-              fontSize: "3rem",
-              fontWeight: 800,
-              background: "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-              mb: 2,
-            }}
-          >
-            {headerSection.title}
-          </Typography>
-          <Typography
-            variant="h6"
-            sx={{
-              fontSize: "1.25rem",
-              color: "#475569",
-              lineHeight: 1.8,
-              maxWidth: "900px",
-              mx: "auto",
-              mt: 3,
-            }}
-          >
-            {headerSection.content}
-          </Typography>
-        </Box>
+      {/* Intro */}
+      <section className="data-intro">
+        <h1 className="data-intro-title">{headerSection.title}</h1>
+        <p className="data-intro-description">{headerSection.content}</p>
+        <nav className="data-intro-nav" aria-label="Datasets on this page">
+          {quickNav.map((item) => (
+            <RouterLink
+              key={item.hash}
+              to={`#${item.hash}`}
+              className="data-intro-chip"
+            >
+              {item.label}
+            </RouterLink>
+          ))}
+        </nav>
+      </section>
 
-        {/* Dataset Sections */}
-        {datasetSections.map((section) => (
-          <Box
-            id={section.id}
-            key={section.id}
-            sx={{
-              mb: 4,
-              backgroundColor: "white",
-              borderRadius: 2,
-              boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
-              overflow: "hidden",
-            }}
-          >
-            <Box sx={{ p: 4 }}>
-              <Typography
-                variant="h4"
-                sx={{
-                  fontSize: "2rem",
-                  fontWeight: 700,
-                  color: "#134e4a",
-                  mb: 3,
-                }}
-              >
-                {section.title}
-              </Typography>
+      <div className="home-divider" role="presentation" />
 
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 4,
-                }}
-              >
-                <Box>
-                  {/* Beta note */}
-                  {section.betaNote && (
-                    <Box
-                      sx={{
-                        mb: 3,
-                        p: 2,
-                        backgroundColor: "#fef9c3",
-                        border: "1px solid #fde047",
-                        borderRadius: 1.5,
-                      }}
-                    >
-                      <Typography
-                        sx={{ fontSize: "0.95rem", color: "#713f12", lineHeight: 1.6 }}
-                      >
-                        <strong>Beta Note:</strong> {section.betaNote}
-                      </Typography>
-                    </Box>
-                  )}
-
-                  {/* Links at top */}
-                  {section.links.length > 0 && (
-                    <Box sx={{ mb: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
-                      {section.links.map((link, index) => (
-                        <Link
-                          key={index}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          sx={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 0.5,
-                            color: "#0f766e",
-                            textDecoration: "none",
-                            fontWeight: 600,
-                            fontSize: "0.95rem",
-                            "&:hover": {
-                              textDecoration: "underline",
-                            },
-                          }}
-                        >
-                          {link.text}
-                          <OpenInNewIcon sx={{ fontSize: "1rem" }} />
-                        </Link>
-                      ))}
-                    </Box>
-                  )}
-
-                  {/* Metadata */}
-                  {section.metadata && (
-                    <Box sx={{ mb: 3 }}>
-                      {section.metadata.map((item, index) => (
-                        <Box key={index} sx={{ mb: 0.5 }}>
-                          <Typography
-                            component="span"
-                            sx={{
-                              fontWeight: 600,
-                              color: "#1e293b",
-                              fontSize: "1rem",
-                            }}
-                          >
-                            {item.label}:
-                          </Typography>{" "}
-                          <Typography
-                            component="span"
-                            sx={{
-                              color: "#475569",
-                              fontSize: "1rem",
-                            }}
-                          >
-                            {item.value}
-                          </Typography>
-                        </Box>
-                      ))}
-                    </Box>
-                  )}
-
-                  {/* Description */}
-                  {section.description && (
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        fontSize: "1.125rem",
-                        color: "#475569",
-                        lineHeight: 1.8,
-                        mb: 3,
-                        whiteSpace: "pre-line",
-                      }}
-                    >
-                      {section.description}
-                    </Typography>
-                  )}
-
-                  {/* Best For */}
-                  {section.bestFor && section.bestFor.length > 0 && (
-                    <Box sx={{ mb: 2 }}>
-                      <Typography
-                        sx={{
-                          fontWeight: 600,
-                          color: "#1e293b",
-                          fontSize: "1.05rem",
-                          mb: 1,
-                        }}
-                      >
-                        Best for:
-                      </Typography>
-                      <Box component="ul" sx={{ pl: 3, m: 0 }}>
-                        {section.bestFor.map((item, index) => (
-                          <li key={index}>
-                            <Typography
-                              sx={{
-                                color: "#475569",
-                                fontSize: "1rem",
-                                lineHeight: 1.6,
-                              }}
-                            >
-                              {item}
-                            </Typography>
-                          </li>
-                        ))}
-                      </Box>
-                    </Box>
-                  )}
-
-                  {/* Limitations */}
-                  {section.limitations && (
-                    <Box>
-                      <Typography
-                        sx={{
-                          fontWeight: 600,
-                          color: "#1e293b",
-                          fontSize: "1.05rem",
-                          mb: 0.5,
-                        }}
-                      >
-                        Limitations:
-                      </Typography>
-                      <Typography
-                        sx={{
-                          color: "#475569",
-                          fontSize: "1rem",
-                          lineHeight: 1.6,
-                        }}
-                      >
-                        {section.limitations}
-                      </Typography>
-                    </Box>
-                  )}
-                </Box>
-
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                  }}
-                >
-                  {section.imageSrc ? (
-                    <Box
-                      sx={{
-                        borderRadius: 2,
-                        overflow: "hidden",
-                        width: "100%",
-                        minHeight: 400,
-                      }}
-                    >
-                      <img
-                        src={`${import.meta.env.BASE_URL}${section.imageSrc}`}
-                        alt={section.imagePlaceholder}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          borderRadius: "8px",
-                        }}
-                      />
-                    </Box>
-                  ) : (
-                    <Box
-                      sx={{
-                        background:
-                          "linear-gradient(135deg, #0f766e 0%, #134e4a 100%)",
-                        borderRadius: 2,
-                        p: 3,
-                        textAlign: "center",
-                        color: "white",
-                        fontStyle: "italic",
-                        minHeight: 400,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        width: "100%",
-                      }}
-                    >
-                      <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                        [Image: {section.imagePlaceholder}]
-                      </Typography>
-                    </Box>
-                  )}
-                  {section.imageCaption && (
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: "#64748b",
-                        fontSize: "0.875rem",
-                        mt: 1.5,
-                        lineHeight: 1.5,
-                        fontStyle: "italic",
-                      }}
-                    >
-                      {section.imageCaption}
-                    </Typography>
-                  )}
-                </Box>
-              </Box>
-            </Box>
-
-            {/* Attribution */}
-            {section.attribution && (
-              <Box
-                sx={{
-                  px: 4,
-                  pb: 4,
-                  pt: 3,
-                  borderTop: "1px solid #e2e8f0",
-                }}
-              >
-                <Typography
-                  sx={{
-                    fontWeight: 600,
-                    color: "#1e293b",
-                    fontSize: "0.9rem",
-                    mb: 1.5,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                  }}
-                >
-                  Data Attribution &amp; Credits
-                </Typography>
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 3,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  {(section.attribution.logos ?? []).map((logo, i) => (
-                    <Box
-                      key={i}
-                      sx={{
-                        backgroundColor: logo.darkBg ? "#134e4a" : "transparent",
-                        borderRadius: 1.5,
-                        p: logo.darkBg ? "8px 14px" : 0,
-                        flexShrink: 0,
-                      }}
-                    >
-                      <img
-                        src={`${import.meta.env.BASE_URL}${logo.src}`}
-                        alt={logo.alt}
-                        style={{ height: 44, width: "auto", display: "block" }}
-                      />
-                    </Box>
-                  ))}
-                  <Typography
-                    sx={{
-                      color: "#64748b",
-                      fontSize: "0.875rem",
-                      lineHeight: 1.65,
-                      flex: 1,
-                      minWidth: 200,
-                    }}
-                  >
-                    {section.attribution.text}
-                  </Typography>
-                </Box>
-              </Box>
-            )}
-          </Box>
-        ))}
-
-        {/* Trend Analysis Section */}
-        <Box
-          id={trendAnalysisSection.id}
-          sx={{
-            mb: 4,
-            backgroundColor: "white",
-            borderRadius: 2,
-            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.08)",
-            overflow: "hidden",
-          }}
+      {/* Dataset Sections */}
+      {datasetSections.map((section, sectionIndex) => (
+        <section
+          id={section.id}
+          key={section.id}
+          className={`data-section data-reveal${
+            sectionIndex % 2 === 1 ? " data-section--reverse" : ""
+          }`}
         >
-          <Box sx={{ p: 4 }}>
-            <Typography
-              variant="h4"
-              sx={{
-                fontSize: "2rem",
-                fontWeight: 700,
-                color: "#134e4a",
-                mb: 3,
-              }}
-            >
-              {trendAnalysisSection.title}
-            </Typography>
+          <div className="data-section-text">
+            <p className="data-section-eyebrow">{section.eyebrow}</p>
+            <h2 className="data-section-title">
+              {section.title}
+              {section.isBeta && <span className="data-beta-chip">Beta</span>}
+            </h2>
 
-            <Typography
-              variant="body1"
-              sx={{
-                fontSize: "1.125rem",
-                color: "#475569",
-                lineHeight: 1.8,
-                mb: 3,
-              }}
-            >
-              {trendAnalysisSection.content}
-            </Typography>
+            {section.betaNote && (
+              <div className="data-beta-note">
+                <strong>Beta Note:</strong> {section.betaNote}
+              </div>
+            )}
 
-            {/* Statistical measures */}
-            <Box sx={{ mb: 3 }}>
-              <Typography
-                sx={{
-                  fontWeight: 600,
-                  color: "#1e293b",
-                  fontSize: "1.05rem",
-                  mb: 1.5,
-                }}
-              >
-                Statistical measures displayed:
-              </Typography>
-              {trendAnalysisSection.stats.map((stat, index) => (
-                <Box key={index} sx={{ mb: 1.5 }}>
-                  <Typography
-                    component="span"
-                    sx={{
-                      fontWeight: 600,
-                      color: "#1e293b",
-                      fontSize: "1rem",
-                    }}
+            {section.links.length > 0 && (
+              <div className="data-section-links">
+                {section.links.map((link, index) => (
+                  <a
+                    key={index}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="data-section-link"
                   >
-                    {stat.label}:
-                  </Typography>{" "}
-                  <Typography
-                    component="span"
-                    sx={{
-                      color: "#475569",
-                      fontSize: "1rem",
-                    }}
-                  >
-                    {stat.description}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-
-            {/* Considerations */}
-            <Box>
-              <Typography
-                sx={{
-                  fontWeight: 600,
-                  color: "#1e293b",
-                  fontSize: "1.05rem",
-                  mb: 1,
-                }}
-              >
-                Important considerations:
-              </Typography>
-              <Box component="ul" sx={{ pl: 3, m: 0 }}>
-                {trendAnalysisSection.considerations.map((item, index) => (
-                  <li key={index}>
-                    <Typography
-                      sx={{
-                        color: "#475569",
-                        fontSize: "1rem",
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      {item}
-                    </Typography>
-                  </li>
+                    {link.text}
+                    <ExternalLinkIcon />
+                  </a>
                 ))}
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-      </Container>
+              </div>
+            )}
+
+            {section.metadata && (
+              <dl className="data-meta">
+                {section.metadata.map((item, index) => (
+                  <div className="data-meta-row" key={index}>
+                    <dt>{item.label}</dt>
+                    <dd>{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {section.description && (
+              <p className="data-section-body">{section.description}</p>
+            )}
+
+            {section.bestFor && section.bestFor.length > 0 && (
+              <div className="data-section-list-block">
+                <h3 className="data-section-subheading">Best for</h3>
+                <ul className="data-section-list">
+                  {section.bestFor.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {section.limitations && (
+              <div className="data-section-list-block">
+                <h3 className="data-section-subheading">Limitations</h3>
+                <p className="data-section-body data-section-body--tight">
+                  {section.limitations}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="data-section-media">
+            {section.imageSrc ? (
+              <figure className="data-figure">
+                <div className="data-figure-frame">
+                  <img
+                    src={`${import.meta.env.BASE_URL}${section.imageSrc}`}
+                    alt={section.imagePlaceholder}
+                    loading="lazy"
+                  />
+                </div>
+                {section.imageCaption && (
+                  <figcaption>{section.imageCaption}</figcaption>
+                )}
+              </figure>
+            ) : (
+              <div className="data-figure-placeholder">
+                [Image: {section.imagePlaceholder}]
+              </div>
+            )}
+          </div>
+
+          {section.attribution && (
+            <div className="data-attribution">
+              <h3 className="data-section-subheading">
+                Data Attribution &amp; Credits
+              </h3>
+              <div className="data-attribution-row">
+                {(section.attribution.logos ?? []).map((logo, i) => (
+                  <span
+                    key={i}
+                    className={`data-attribution-logo${
+                      logo.darkBg ? " data-attribution-logo--dark" : ""
+                    }`}
+                  >
+                    <img
+                      src={`${import.meta.env.BASE_URL}${logo.src}`}
+                      alt={logo.alt}
+                    />
+                  </span>
+                ))}
+                <p className="data-attribution-text">
+                  {section.attribution.text}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+      ))}
+
+      {/* Trend Analysis Section */}
+      <section
+        id={trendAnalysisSection.id}
+        className="data-trend data-reveal"
+      >
+        <p className="data-section-eyebrow">Methods</p>
+        <h2 className="data-section-title">{trendAnalysisSection.title}</h2>
+        <p className="data-section-body">{trendAnalysisSection.content}</p>
+
+        <div className="data-trend-stats">
+          {trendAnalysisSection.stats.map((stat, index) => (
+            <div className="data-trend-stat" key={index}>
+              <p className="data-trend-stat-label">{stat.label}</p>
+              <p className="data-trend-stat-description">{stat.description}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="data-section-list-block">
+          <h3 className="data-section-subheading">Important considerations</h3>
+          <ul className="data-section-list">
+            {trendAnalysisSection.considerations.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
   );
 };
