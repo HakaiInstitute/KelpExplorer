@@ -49,8 +49,9 @@ body {
 }
 
 .logo {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
   color: #0f766e;
   text-decoration: none;
   transition: color 0.3s ease;
@@ -185,16 +186,18 @@ body {
 }
 
 /* Homepage Container */
+/* No min-height: it would override .scrollable-container's height and push the
+   page bottom 50px past the viewport (header offset), clipping the last panel. */
 .homepage-container {
-  min-height: 100%;
-  background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
+  background: #032823; /* deep sea — page ends on the dark diptych */
+  padding-bottom: 0;
 }
 
 /* Parallax Hero */
 .kelp-hero {
   position: relative;
   width: 100%;
-  height: 530px;
+  height: 560px;
   overflow: hidden;
 }
 
@@ -211,7 +214,9 @@ body {
 .kelp-hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.3) 100%);
+  background:
+    linear-gradient(to bottom, rgba(2, 26, 23, 0.35) 0%, rgba(2, 26, 23, 0.1) 30%,
+      rgba(2, 26, 23, 0.55) 100%);
   pointer-events: none;
 }
 
@@ -227,14 +232,25 @@ body {
   will-change: transform;
 }
 
+.kelp-hero-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #99f6e4;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  margin-bottom: 1.25rem;
+}
+
 .kelp-hero-title {
-  font-size: 3rem;
-  font-weight: 800;
-  line-height: 1.2;
-  max-width: 700px;
-  margin: 0 auto 1rem;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 4rem;
+  font-weight: 550;
+  line-height: 1.12;
+  max-width: 800px;
+  margin: 0 auto 1.25rem;
   color: white;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
 }
 
 .kelp-hero-description {
@@ -245,149 +261,190 @@ body {
   max-width: 600px;
 }
 
-/* Map Preview Section */
-.map-preview-section {
-  padding: 2rem;
-  max-width: 1200px;
-  margin: 0 auto;
+/* Staggered hero reveal */
+@media (prefers-reduced-motion: no-preference) {
+  .kelp-hero-eyebrow,
+  .kelp-hero-title,
+  .kelp-hero-description {
+    opacity: 0;
+    animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .kelp-hero-title {
+    animation-delay: 0.12s;
+  }
+
+  .kelp-hero-description {
+    animation-delay: 0.26s;
+  }
 }
 
-.map-preview-link {
-  text-decoration: none;
-  display: block;
-  transition: transform 0.3s ease;
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.map-preview-link:hover {
-  transform: translateY(-4px);
-}
-
-.map-preview-container {
-  background: white;
-  border-radius: 1.5rem;
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+/* Stats band — bridges hero and diptych */
+.home-stats {
+  background: linear-gradient(180deg, #05332e 0%, #032823 100%);
   display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  transition: box-shadow 0.3s ease;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 2.5rem 3rem;
+  gap: 1.5rem;
 }
 
-.map-preview-link:hover .map-preview-container {
-  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.15);
+.home-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
 }
 
-.map-preview-content {
-  padding: 2.5rem;
+.home-stat + .home-stat {
+  border-left: 1px solid rgba(94, 234, 212, 0.18);
+}
+
+.home-stat-value {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 3.5rem;
+  font-weight: 400;
+  line-height: 1;
+  color: #5eead4;
+}
+
+.home-stat-text {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 0.2rem;
+  font-size: 0.95rem;
+  color: rgba(240, 253, 250, 0.6);
 }
 
-.map-preview-title {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #134e4a;
+.home-stat-text strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #f0fdfa;
+}
+
+/* Diptych portals — two full-bleed panels of equal prominence */
+.home-portals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #032823; /* shows through the gap as a hairline seam */
+}
+
+.home-portal {
+  position: relative;
+  overflow: hidden;
+  min-height: 620px;
+  display: flex;
+  align-items: flex-end;
+  text-decoration: none;
+}
+
+.home-portal-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.03);
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-portal:hover .home-portal-bg {
+  transform: scale(1.08);
+}
+
+.home-portal-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.home-portal-scrim-stewardship {
+  background:
+    linear-gradient(to top, rgba(2, 18, 22, 0.92) 0%, rgba(2, 18, 22, 0.6) 40%,
+      rgba(2, 18, 22, 0.2) 70%, rgba(2, 18, 22, 0.05) 100%);
+}
+
+.home-portal-scrim-map {
+  background:
+    linear-gradient(to top, rgba(4, 47, 46, 0.95) 0%, rgba(4, 47, 46, 0.62) 40%,
+      rgba(4, 47, 46, 0.28) 70%, rgba(4, 47, 46, 0.15) 100%);
+}
+
+.home-portal-content {
+  position: relative;
+  padding: 3rem 3.5rem;
+  max-width: 680px;
+  color: white;
+}
+
+.home-portal-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #5eead4;
+  margin-bottom: 0.9rem;
+}
+
+.home-portal-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 2.6rem;
+  font-weight: 500;
+  line-height: 1.15;
   margin-bottom: 1rem;
-  line-height: 1.2;
 }
 
-.map-preview-description {
-  font-size: 1.125rem;
-  color: #475569;
-  line-height: 1.8;
-  margin-bottom: 2rem;
+.home-portal-body {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 58ch;
 }
 
-.map-cta {
+.home-portal-cta {
+  margin-top: 1.75rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  color: #0f766e;
+  gap: 0.6rem;
+  padding: 0.8rem 1.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(8px);
+  color: white;
   font-weight: 600;
-  font-size: 1.125rem;
+  font-size: 1.05rem;
+  transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+.home-portal-link:hover .home-portal-cta {
+  background: #f0fdfa;
+  border-color: #f0fdfa;
+  color: #04302c;
+}
+
+.home-portal-link:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: -3px;
 }
 
 .cta-arrow {
   transition: transform 0.3s ease;
 }
 
-.map-preview-link:hover .cta-arrow {
+.home-portal-link:hover .cta-arrow {
   transform: translateX(4px);
-}
-
-.map-preview-visual {
-  background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  min-height: 320px;
-}
-
-.map-thumbnail {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-}
-
-.map-placeholder {
-  text-align: center;
-  color: white;
-}
-
-.map-icon {
-  opacity: 0.3;
-  animation: pulse 3s ease-in-out infinite;
-}
-
-.map-placeholder-text {
-  margin-top: 1rem;
-  font-size: 1.125rem;
-  font-weight: 500;
-  opacity: 0.9;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.3;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 0.5;
-  }
-}
-
-/* Indigenous Stewardship Section */
-.indigenous-section {
-  padding: 3rem 2rem 4rem;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.indigenous-content {
-  padding: 0 0.5rem;
-}
-
-.indigenous-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #134e4a;
-  margin-bottom: 1.25rem;
-}
-
-.indigenous-body {
-  font-size: 1.125rem;
-  color: #475569;
-  line-height: 1.8;
-  margin-bottom: 1rem;
-}
-
-.indigenous-body:last-child {
-  margin-bottom: 0;
 }
 
 /* About Page Styles */
@@ -459,34 +516,75 @@ body {
   }
 
   .kelp-hero {
-    height: 350px;
+    height: 420px;
+  }
+
+  .kelp-hero-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
   }
 
   .kelp-hero-title {
-    font-size: 2rem;
+    font-size: 2.4rem;
   }
 
   .kelp-hero-description {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 
-  .map-preview-container {
+  .home-stats {
+    grid-template-columns: 1fr;
+    padding: 2rem 1.5rem;
+    gap: 1.25rem;
+  }
+
+  .home-stat {
+    justify-content: flex-start;
+  }
+
+  .home-stat + .home-stat {
+    border-left: none;
+    border-top: 1px solid rgba(94, 234, 212, 0.18);
+    padding-top: 1.25rem;
+  }
+
+  .home-stat-value {
+    font-size: 2.75rem;
+    min-width: 4rem;
+    text-align: center;
+  }
+
+  .home-portals {
     grid-template-columns: 1fr;
   }
 
-  .map-preview-visual {
-    min-height: 220px;
+  .home-portal {
+    min-height: 520px;
   }
 
-  .map-preview-content {
-    padding: 2rem;
+  /* Text fills most of the panel on narrow screens — deepen the scrims so the
+     eyebrow/title stay legible over the bright upper part of the photos */
+  .home-portal-scrim-stewardship {
+    background:
+      linear-gradient(to top, rgba(2, 18, 22, 0.94) 0%, rgba(2, 18, 22, 0.8) 55%,
+        rgba(2, 18, 22, 0.55) 85%, rgba(2, 18, 22, 0.4) 100%);
   }
 
-  .map-preview-title {
-    font-size: 1.5rem;
+  .home-portal-scrim-map {
+    background:
+      linear-gradient(to top, rgba(4, 47, 46, 0.95) 0%, rgba(4, 47, 46, 0.75) 55%,
+        rgba(4, 47, 46, 0.5) 85%, rgba(4, 47, 46, 0.35) 100%);
   }
 
-  .map-preview-description {
+  .home-portal-content {
+    padding: 2rem 1.5rem;
+  }
+
+  .home-portal-title {
+    font-size: 1.9rem;
+  }
+
+  .home-portal-body {
     font-size: 1rem;
   }
 }
