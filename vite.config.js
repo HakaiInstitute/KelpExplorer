@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
 import react from '@vitejs/plugin-react'
 
 // Read base path from environment variable, default to production path
@@ -6,7 +7,20 @@ const base = process.env.VITE_BASE_PATH || '/'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    ViteImageOptimizer({
+      png: {
+        quality: 100,
+      },
+      jpg: {
+        quality: 80,
+      },
+      tiff: {
+        quality: 80,
+      },
+    }),
+  ],
   base: base,
   test: {
     environment: 'node',
