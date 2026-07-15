@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useLocation, Link } from "react-router-dom";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Table,
   TableBody,
@@ -16,11 +16,9 @@ import {
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import "./AboutPage.css";
-import Navigation from "../components/Navigation";
 
 const AboutPage = () => {
   const location = useLocation();
-  const [imageZoomed, setImageZoomed] = useState(false);
 
   // Scroll to section when URL changes
   useEffect(() => {
@@ -154,19 +152,6 @@ const AboutPage = () => {
 
   return (
     <div className="about-page scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <Link to="/" className="logo">
-            KelpExplorer
-          </Link>
-          <Navigation />
-          <a href="https://hakai.org" className="hakai-logo-link" target="_blank" rel="noopener noreferrer">
-            <img src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`} alt="Hakai Institute" />
-          </a>
-        </div>
-      </header>
-
       <Container maxWidth="xl" sx={{ mt: "20px", pb: 6 }}>
         <Box sx={{ textAlign: "center", py: 6 }}>
           <Typography
