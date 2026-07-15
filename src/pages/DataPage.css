@@ -96,13 +96,6 @@
   order: 1;
 }
 
-/* Attribution has no explicit order elsewhere, so it defaults to 0 and would
-   render first once the text/media orders above are set — pin it after both
-   so it stays at the bottom of reversed sections too. */
-.data-section--reverse .data-attribution {
-  order: 3;
-}
-
 .data-section-eyebrow {
   font-size: 0.75rem;
   font-weight: 600;
@@ -305,11 +298,10 @@
   padding: 2rem;
 }
 
-/* Attribution — full-width footer row inside a dataset section, styled like
-   the other content blocks (no box) so it blends with the section's info */
+/* Attribution — sits at the end of the text column, directly below the
+   dataset info (no box) so it blends with the section's content */
 .data-attribution {
-  grid-column: 1 / -1;
-  margin-top: 1rem;
+  margin-top: 2rem;
 }
 
 .data-attribution-row {
@@ -344,46 +336,6 @@
   font-size: 0.875rem;
   line-height: 1.65;
   color: rgba(255, 255, 255, 0.65);
-}
-
-/* Trend analysis — centered closing section */
-.data-trend {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 5rem 3.5rem 7rem;
-  scroll-margin-top: 1rem;
-}
-
-.data-trend .data-section-body {
-  max-width: none;
-}
-
-.data-trend-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.25rem;
-  margin-bottom: 2.25rem;
-}
-
-.data-trend-stat {
-  padding: 1.5rem 1.4rem;
-  border-radius: 12px;
-  border: 1px solid rgba(94, 234, 212, 0.2);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.data-trend-stat-label {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 1.35rem;
-  font-weight: 500;
-  color: #5eead4;
-  margin-bottom: 0.6rem;
-}
-
-.data-trend-stat-description {
-  font-size: 0.925rem;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.8);
 }
 
 /* Scroll-triggered reveal — children rise in with a slight stagger */
@@ -447,13 +399,5 @@
   .data-meta-row {
     grid-template-columns: 1fr;
     gap: 0.15rem;
-  }
-
-  .data-trend {
-    padding: 3.5rem 1.5rem 5rem;
-  }
-
-  .data-trend-stats {
-    grid-template-columns: 1fr;
   }
 }

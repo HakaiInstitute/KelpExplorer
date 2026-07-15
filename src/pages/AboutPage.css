@@ -247,16 +247,88 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* Text-only sections — centered narrow column like the data page's methods */
-.about-text-section {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 4rem 3.5rem;
-  scroll-margin-top: 1rem;
+/* Methods — trend-analysis subsection nested inside the mapping section */
+.about-methods-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 3.5rem 0 3rem;
 }
 
-.about-text-section:last-of-type {
+.about-mapping-subtitle {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: white;
+  margin-bottom: 1.25rem;
+}
+
+.about-trend-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin: 0 0 2.25rem;
+}
+
+.about-trend-stat {
+  padding: 1.5rem 1.4rem;
+  border-radius: 12px;
+  border: 1px solid rgba(94, 234, 212, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.about-trend-stat-label {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: #5eead4;
+  margin-bottom: 0.6rem;
+}
+
+.about-trend-stat-description {
+  font-size: 0.925rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.about-section-list-block {
+  margin-bottom: 0;
+}
+
+.about-section-subheading {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #5eead4;
+  margin-bottom: 0.7rem;
+}
+
+.about-section-list {
+  margin: 0;
+  padding-left: 1.4rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.about-section-list li {
+  font-size: 1rem;
+  line-height: 1.65;
+  margin-bottom: 0.35rem;
+}
+
+.about-section-list li::marker {
+  color: #5eead4;
+}
+
+/* Full-width closing section (e.g. excluded areas) — no media column */
+.about-mapping--closing {
   padding-bottom: 7rem;
+}
+
+/* Image-less full-width sections let body text span the whole container
+   instead of the default 62ch reading-width cap */
+.about-mapping--text .about-section-body {
+  max-width: none;
 }
 
 /* Scroll-triggered reveal — children rise in with a slight stagger */
@@ -301,6 +373,10 @@
   .about-platform-cards {
     grid-template-columns: 1fr;
   }
+
+  .about-trend-stats {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 768px) {
@@ -320,12 +396,11 @@
     height: 280px;
   }
 
-  .about-mapping,
-  .about-text-section {
+  .about-mapping {
     padding: 3.5rem 1.5rem;
   }
 
-  .about-text-section:last-of-type {
+  .about-mapping--closing {
     padding-bottom: 5rem;
   }
 }

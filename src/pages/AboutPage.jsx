@@ -106,15 +106,6 @@ const AboutPage = () => {
       imageScale: 2.4,
       imagePosition: "50% 100%",
     },
-    {
-      id: "why-map-kelp-forests",
-      eyebrow: "Why it matters",
-      title: "Why do we map kelp forests?",
-      content:
-        "Globally, research has shown that kelp forests are facing threats from many stressors including climate change and human impacts (Smale et al., 2013; Krumhansl et al., 2016; Filbee-Dexter & Wernberg, 2018). Mapping and monitoring changes in kelp forest canopy through space and time is essential for informing kelp monitoring, conservation, management and restoration. Because kelp forests are inherently dynamic ecosystems that fluctuate naturally with seasons, storms, and oceanographic conditions, long-term data are essential for distinguishing short-term variability from more persistent, human-driven change. Spatial data on kelp distribution and extent provides a critical baseline against which future change can be measured. These data help identify where to focus conservation efforts and feed into broader marine spatial planning processes. For Indigenous and coastal communities with deep ties to these ecosystems, this information contributes to stewardship decisions grounded in both local knowledge and long-term data.\n\nOver the last several years, research interest in British Columbia's kelp forests has grown considerably, with studies documenting highly variable patterns of change across the province — from declines linked to the 2014–2016 marine heatwave and urchin overgrazing, to areas of long-term persistence identified through century-scale baselines derived from historical British Admiralty charts (Costa et al., 2020; Starko et al., 2024; Mora-Soto et al., 2024). Yet despite this growing body of work, up-to-date kelp maps remain patchy across much of the Province, meaning we still have an incomplete picture of where kelp is thriving, where it is declining, and why. KelpExplorer aims to fill this gap by providing continuous coverage maps and time series of kelp forests for British Columbia — supporting conservation prioritization, evaluation of management effectiveness, marine spatial planning, and stewardship decisions grounded in both scientific data and local knowledge.",
-      imageAlt: "Kelp forest mapping visualization",
-      imageSrc: "images/KelpExplorer_Triquetta_Labels.jpg",
-    },
   ];
 
   const mappingSection = {
@@ -165,29 +156,67 @@ const AboutPage = () => {
     ],
   };
 
-  const textSections = [
-    {
-      id: "why-hexagons",
-      eyebrow: "Data aggregation",
-      title: "Why Hexagons?",
-      content:
-        "The kelp canopy data displayed in KelpExplorer is derived from remote sensing imagery, including satellite, drone, and airborne platforms. Rather than displaying raw pixel-level data, we aggregate kelp observations into hexagonal units following the methods of Bell et al., 2023. This aggregation reduces noise inherent in remotely sensed data—such as variability from atmospheric conditions, sun glint, and mixed pixels at kelp bed edges—and allows us to focus on meaningful regional trends rather than pixel-by-pixel fluctuations. By summarizing data at this scale, KelpExplorer provides a clearer picture of how kelp forests are changing across the coast over time.",
-    },
-    {
-      id: "why-excluded",
-      eyebrow: "Data quality",
-      title: "Why Are Some Areas Excluded?",
-      content:
-        "Certain coastal areas are excluded from KelpExplorer because they don't meet a minimum threshold of kelp canopy based on the full time series. Specifically, hexagons are only included if they exceed a minimum amount of maximum kelp ever observed in that area. This means regions where kelp is super ephemeral or consistently sparse are excluded, as these areas don't provide reliable data for tracking meaningful trends over time. By focusing on areas with sufficient and consistent kelp presence, we ensure that the patterns and trends shown in KelpExplorer are ecologically meaningful and statistically reliable.",
-    },
-  ];
+  const trendAnalysisSection = {
+    title: "How do we analyze trends over time?",
+    content:
+      "Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.",
+    stats: [
+      {
+        label: "Slope (m²/yr)",
+        description:
+          "The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.",
+      },
+      {
+        label: "R²",
+        description:
+          "The coefficient of determination, representing the proportion of variance in kelp area explained by the linear trend. Values closer to 1 indicate a stronger linear relationship.",
+      },
+      {
+        label: "p-value",
+        description:
+          "Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.",
+      },
+    ],
+    considerations: [
+      "Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression.",
+      "A minimum of five years of data is required to display a trend line.",
+      "Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.",
+      "For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.",
+    ],
+  };
+
+  const whyMapSection = {
+    id: "why-map-kelp-forests",
+    eyebrow: "Why it matters",
+    title: "Why do we map kelp forests?",
+    content:
+      "Globally, research has shown that kelp forests are facing threats from many stressors including climate change and human impacts (Smale et al., 2013; Krumhansl et al., 2016; Filbee-Dexter & Wernberg, 2018). Mapping and monitoring changes in kelp forest canopy through space and time is essential for informing kelp monitoring, conservation, management and restoration. Because kelp forests are inherently dynamic ecosystems that fluctuate naturally with seasons, storms, and oceanographic conditions, long-term data are essential for distinguishing short-term variability from more persistent, human-driven change. Spatial data on kelp distribution and extent provides a critical baseline against which future change can be measured. These data help identify where to focus conservation efforts and feed into broader marine spatial planning processes. For Indigenous and coastal communities with deep ties to these ecosystems, this information contributes to stewardship decisions grounded in both local knowledge and long-term data.\n\nOver the last several years, research interest in British Columbia's kelp forests has grown considerably, with studies documenting highly variable patterns of change across the province — from declines linked to the 2014–2016 marine heatwave and urchin overgrazing, to areas of long-term persistence identified through century-scale baselines derived from historical British Admiralty charts (Costa et al., 2020; Starko et al., 2024; Mora-Soto et al., 2024). Yet despite this growing body of work, up-to-date kelp maps remain patchy across much of the Province, meaning we still have an incomplete picture of where kelp is thriving, where it is declining, and why. KelpExplorer aims to fill this gap by providing continuous coverage maps and time series of kelp forests for British Columbia — supporting conservation prioritization, evaluation of management effectiveness, marine spatial planning, and stewardship decisions grounded in both scientific data and local knowledge.",
+  };
+
+  const hexagonSection = {
+    id: "why-hexagons",
+    eyebrow: "Data aggregation",
+    title: "Why Hexagons?",
+    content:
+      "The kelp canopy data displayed in KelpExplorer is derived from remote sensing imagery, including satellite, drone, and airborne platforms. Rather than displaying raw pixel-level data, we aggregate kelp observations into hexagonal units following the methods of Bell et al., 2023. This aggregation reduces noise inherent in remotely sensed data—such as variability from atmospheric conditions, sun glint, and mixed pixels at kelp bed edges—and allows us to focus on meaningful regional trends rather than pixel-by-pixel fluctuations. By summarizing data at this scale, KelpExplorer provides a clearer picture of how kelp forests are changing across the coast over time.",
+    imageAlt: "Hexagon-aggregated kelp data on the KelpExplorer map",
+    imageSrc: "images/map-preview.png",
+  };
+
+  const excludedSection = {
+    id: "why-excluded",
+    eyebrow: "Data quality",
+    title: "Why Are Some Areas Excluded?",
+    content:
+      "Certain coastal areas are excluded from KelpExplorer because they don't meet a minimum threshold of kelp canopy based on the full time series. Specifically, hexagons are only included if they exceed a minimum amount of maximum kelp ever observed in that area. This means regions where kelp is super ephemeral or consistently sparse are excluded, as these areas don't provide reliable data for tracking meaningful trends over time. By focusing on areas with sufficient and consistent kelp presence, we ensure that the patterns and trends shown in KelpExplorer are ecologically meaningful and statistically reliable.",
+  };
 
   const quickNav = [
     { label: "Kelp Forests", hash: imageSections[0].id },
-    { label: "Why Map Kelp", hash: imageSections[1].id },
+    { label: "Why Map Kelp", hash: whyMapSection.id },
     { label: "How We Map", hash: mappingSection.id },
-    { label: "Hexagons", hash: textSections[0].id },
-    { label: "Excluded Areas", hash: textSections[1].id },
+    { label: "Hexagons", hash: hexagonSection.id },
+    { label: "Excluded Areas", hash: excludedSection.id },
   ];
 
   return (
@@ -271,6 +300,16 @@ const AboutPage = () => {
         </section>
       ))}
 
+      {/* Why it matters — full-width, no image */}
+      <section
+        id={whyMapSection.id}
+        className="about-mapping about-mapping--text about-reveal"
+      >
+        <p className="about-section-eyebrow">{whyMapSection.eyebrow}</p>
+        <h2 className="about-section-title">{whyMapSection.title}</h2>
+        <p className="about-section-body">{whyMapSection.content}</p>
+      </section>
+
       {/* How we map — full-width with platform comparison cards */}
       <section
         id={mappingSection.id}
@@ -335,20 +374,62 @@ const AboutPage = () => {
             </div>
           ))}
         </div>
+
+        {/* Trend analysis methodology — part of the single Methods section */}
+        <div className="about-methods-divider" role="presentation" />
+
+        <h3 className="about-mapping-subtitle">{trendAnalysisSection.title}</h3>
+        <p className="about-section-body">{trendAnalysisSection.content}</p>
+
+        <div className="about-trend-stats">
+          {trendAnalysisSection.stats.map((stat, index) => (
+            <div className="about-trend-stat" key={index}>
+              <p className="about-trend-stat-label">{stat.label}</p>
+              <p className="about-trend-stat-description">{stat.description}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="about-section-list-block">
+          <h4 className="about-section-subheading">Important considerations</h4>
+          <ul className="about-section-list">
+            {trendAnalysisSection.considerations.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      {/* Centered text-only sections */}
-      {textSections.map((section) => (
-        <section
-          id={section.id}
-          key={section.id}
-          className="about-text-section about-reveal"
-        >
-          <p className="about-section-eyebrow">{section.eyebrow}</p>
-          <h2 className="about-section-title">{section.title}</h2>
-          <p className="about-section-body">{section.content}</p>
-        </section>
-      ))}
+      {/* Hexagons — two-column section with the map preview image */}
+      <section
+        id={hexagonSection.id}
+        className="about-section about-reveal"
+      >
+        <div className="about-section-text">
+          <p className="about-section-eyebrow">{hexagonSection.eyebrow}</p>
+          <h2 className="about-section-title">{hexagonSection.title}</h2>
+          <p className="about-section-body">{hexagonSection.content}</p>
+        </div>
+        <div className="about-section-media">
+          <div className="about-figure-frame">
+            <img
+              src={`${import.meta.env.BASE_URL}${hexagonSection.imageSrc}`}
+              alt={hexagonSection.imageAlt}
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Excluded areas — full-width, no image */}
+      <section
+        id={excludedSection.id}
+        className="about-mapping about-mapping--text about-mapping--closing about-reveal"
+      >
+        <p className="about-section-eyebrow">{excludedSection.eyebrow}</p>
+        <h2 className="about-section-title">{excludedSection.title}</h2>
+        <p className="about-section-body">{excludedSection.content}</p>
+      </section>
     </div>
   );
 };

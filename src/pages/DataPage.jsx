@@ -65,32 +65,6 @@ const DataPage = () => {
     content: "KelpExplorer provides access to three distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
   };
 
-  const trendAnalysisSection = {
-    id: "trend-analysis",
-    title: "Trend Analysis Methodology",
-    content: `Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.`,
-    stats: [
-      {
-        label: "Slope (m²/yr)",
-        description: "The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.",
-      },
-      {
-        label: "R²",
-        description: "The coefficient of determination, representing the proportion of variance in kelp area explained by the linear trend. Values closer to 1 indicate a stronger linear relationship.",
-      },
-      {
-        label: "p-value",
-        description: "Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.",
-      },
-    ],
-    considerations: [
-      "Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression.",
-      "A minimum of five years of data is required to display a trend line.",
-      "Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.",
-      "For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.",
-    ],
-  };
-
   const datasetSections = [
     {
       id: "landsat-kelp-data",
@@ -241,15 +215,12 @@ const DataPage = () => {
     },
   ];
 
-  const quickNav = [
-    ...datasetSections.map((s) => ({
-      label: s.title.includes("Airborne")
-        ? "ACO"
-        : s.title.split("-")[0].split(" ")[0],
-      hash: s.id,
-    })),
-    { label: "Methods", hash: trendAnalysisSection.id },
-  ];
+  const quickNav = datasetSections.map((s) => ({
+    label: s.title.includes("Airborne")
+      ? "ACO"
+      : s.title.split("-")[0].split(" ")[0],
+    hash: s.id,
+  }));
 
   return (
     <div className="data-page scrollable-container">
@@ -358,6 +329,32 @@ const DataPage = () => {
                 </p>
               </div>
             )}
+
+            {section.attribution && (
+              <div className="data-attribution">
+                <h3 className="data-section-subheading">
+                  Data Attribution &amp; Credits
+                </h3>
+                <div className="data-attribution-row">
+                  {(section.attribution.logos ?? []).map((logo, i) => (
+                    <span
+                      key={i}
+                      className={`data-attribution-logo${
+                        logo.darkBg ? " data-attribution-logo--dark" : ""
+                      }`}
+                    >
+                      <img
+                        src={`${import.meta.env.BASE_URL}${logo.src}`}
+                        alt={logo.alt}
+                      />
+                    </span>
+                  ))}
+                  <p className="data-attribution-text">
+                    {section.attribution.text}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="data-section-media">
@@ -380,62 +377,8 @@ const DataPage = () => {
               </div>
             )}
           </div>
-
-          {section.attribution && (
-            <div className="data-attribution">
-              <h3 className="data-section-subheading">
-                Data Attribution &amp; Credits
-              </h3>
-              <div className="data-attribution-row">
-                {(section.attribution.logos ?? []).map((logo, i) => (
-                  <span
-                    key={i}
-                    className={`data-attribution-logo${
-                      logo.darkBg ? " data-attribution-logo--dark" : ""
-                    }`}
-                  >
-                    <img
-                      src={`${import.meta.env.BASE_URL}${logo.src}`}
-                      alt={logo.alt}
-                    />
-                  </span>
-                ))}
-                <p className="data-attribution-text">
-                  {section.attribution.text}
-                </p>
-              </div>
-            </div>
-          )}
         </section>
       ))}
-
-      {/* Trend Analysis Section */}
-      <section
-        id={trendAnalysisSection.id}
-        className="data-trend data-reveal"
-      >
-        <p className="data-section-eyebrow">Methods</p>
-        <h2 className="data-section-title">{trendAnalysisSection.title}</h2>
-        <p className="data-section-body">{trendAnalysisSection.content}</p>
-
-        <div className="data-trend-stats">
-          {trendAnalysisSection.stats.map((stat, index) => (
-            <div className="data-trend-stat" key={index}>
-              <p className="data-trend-stat-label">{stat.label}</p>
-              <p className="data-trend-stat-description">{stat.description}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="data-section-list-block">
-          <h3 className="data-section-subheading">Important considerations</h3>
-          <ul className="data-section-list">
-            {trendAnalysisSection.considerations.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
-        </div>
-      </section>
     </div>
   );
 };
