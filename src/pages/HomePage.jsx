@@ -1,6 +1,5 @@
-import React, { useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
-import Navigation from "../components/Navigation";
 import { getParallaxValues } from "../utils/parallax";
 
 function HomePage() {
@@ -43,19 +42,6 @@ function HomePage() {
 
   return (
     <div ref={containerRef} className="homepage-container scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <Link to="/" className="logo">
-            KelpExplorer
-          </Link>
-          <Navigation />
-          <a href="https://hakai.org" className="hakai-logo-link" target="_blank" rel="noopener noreferrer">
-            <img src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`} alt="Hakai Institute" />
-          </a>
-        </div>
-      </header>
-
       {/* Parallax Hero */}
       <section className="kelp-hero">
         <img

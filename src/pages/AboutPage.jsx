@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, Link } from "react-router-dom";
 import "./AboutPage.css";
-import Navigation from "../components/Navigation";
 
 const ExternalLinkIcon = () => (
   <svg
@@ -224,19 +223,6 @@ const AboutPage = () => {
 
   return (
     <div className="about-page scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <Link to="/" className="logo">
-            KelpExplorer
-          </Link>
-          <Navigation />
-          <a href="https://hakai.org" className="hakai-logo-link" target="_blank" rel="noopener noreferrer">
-            <img src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`} alt="Hakai Institute" />
-          </a>
-        </div>
-      </header>
-
       {/* Intro */}
       <section className="about-intro">
         <h1 className="about-intro-title">About</h1>

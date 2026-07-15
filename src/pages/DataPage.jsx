@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, Link as RouterLink } from "react-router-dom";
 import "./DataPage.css";
-import Navigation from "../components/Navigation";
 
 const ExternalLinkIcon = () => (
   <svg
@@ -224,19 +223,6 @@ const DataPage = () => {
 
   return (
     <div className="data-page scrollable-container">
-      {/* Header with Navigation */}
-      <header className="header">
-        <div className="header-content">
-          <RouterLink to="/" className="logo">
-            KelpExplorer
-          </RouterLink>
-          <Navigation />
-          <a href="https://hakai.org" className="hakai-logo-link" target="_blank" rel="noopener noreferrer">
-            <img src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`} alt="Hakai Institute" />
-          </a>
-        </div>
-      </header>
-
       {/* Intro */}
       <section className="data-intro">
         <h1 className="data-intro-title">{headerSection.title}</h1>
