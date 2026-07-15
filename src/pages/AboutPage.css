@@ -247,22 +247,6 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* Methods — trend-analysis subsection nested inside the mapping section */
-.about-methods-divider {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.14);
-  margin: 3.5rem 0 3rem;
-}
-
-.about-mapping-subtitle {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 1.7rem;
-  font-weight: 500;
-  line-height: 1.2;
-  color: white;
-  margin-bottom: 1.25rem;
-}
-
 .about-trend-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

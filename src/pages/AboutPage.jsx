@@ -157,7 +157,9 @@ const AboutPage = () => {
   };
 
   const trendAnalysisSection = {
-    title: "How do we analyze trends over time?",
+    id: "how-we-analyze-trends",
+    eyebrow: "Trend analysis",
+    title: "Measuring change over time",
     content:
       "Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.",
     stats: [
@@ -215,6 +217,7 @@ const AboutPage = () => {
     { label: "Kelp Forests", hash: imageSections[0].id },
     { label: "Why Map Kelp", hash: whyMapSection.id },
     { label: "How We Map", hash: mappingSection.id },
+    { label: "Trend Analysis", hash: trendAnalysisSection.id },
     { label: "Hexagons", hash: hexagonSection.id },
     { label: "Excluded Areas", hash: excludedSection.id },
   ];
@@ -374,11 +377,15 @@ const AboutPage = () => {
             </div>
           ))}
         </div>
+      </section>
 
-        {/* Trend analysis methodology — part of the single Methods section */}
-        <div className="about-methods-divider" role="presentation" />
-
-        <h3 className="about-mapping-subtitle">{trendAnalysisSection.title}</h3>
+      {/* Trend analysis — full-width methodology section */}
+      <section
+        id={trendAnalysisSection.id}
+        className="about-mapping about-mapping--text about-reveal"
+      >
+        <p className="about-section-eyebrow">{trendAnalysisSection.eyebrow}</p>
+        <h2 className="about-section-title">{trendAnalysisSection.title}</h2>
         <p className="about-section-body">{trendAnalysisSection.content}</p>
 
         <div className="about-trend-stats">
