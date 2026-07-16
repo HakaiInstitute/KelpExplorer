@@ -52,7 +52,7 @@ function HomePage() {
         />
         <div ref={overlayRef} className="kelp-hero-overlay" />
         <div ref={textRef} className="kelp-hero-text">
-          <p className="kelp-hero-eyebrow">From satellites to drones — kelp mapped at every scale</p>
+          <p className="kelp-hero-eyebrow">From satellites to drones</p>
           <h1 className="kelp-hero-title">
             Mapping Kelp Forests in BC
           </h1>
