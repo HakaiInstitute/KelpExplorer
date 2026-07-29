@@ -153,7 +153,7 @@ const DataPage = () => {
       ],
       imageSrc: "images/aco_data_ex.png",
       imagePlaceholder: "ACO kelp data visualization",
-      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present, near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
+      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false colour over a complex reef with kelp forests present, near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
       attribution: {
         text: "This dataset was produced by the Hakai Institute's Airborne Coastal Observatory. For complete data attribution and methodology, refer to the associated metadata records.",
         logos: [
