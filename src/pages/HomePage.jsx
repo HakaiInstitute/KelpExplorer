@@ -1,6 +1,7 @@
 import { useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { getParallaxValues } from "../utils/parallax";
+import { CONTACT_PATH } from "../utils/contact";
 
 function HomePage() {
   const containerRef = useRef(null);
@@ -211,6 +212,7 @@ function HomePage() {
         <div className="home-final-cta-links">
           <Link to="/data">Download the Data</Link>
           <Link to="/about">About the Project</Link>
+          <Link to={CONTACT_PATH}>Contact Us</Link>
         </div>
       </section>
     </div>
