@@ -11,12 +11,15 @@ function ContactForm() {
   const handleChange = (event) => {
     const { name, value } = event.target;
     setValues((previous) => ({ ...previous, [name]: value }));
-    // Clear a stale outcome message as soon as the user starts a new message
-    setStatus((previous) => (previous === "idle" ? previous : "idle"));
+    // Clear a stale outcome message as soon as the user starts a new one, but
+    // leave "sending" alone: the fields stay editable while the request is in
+    // flight, and dropping to "idle" here would re-enable the submit button.
+    setStatus((previous) => (previous === "sending" ? previous : "idle"));
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (status === "sending") return;
     setStatus("sending");
 
     const body = new URLSearchParams();
