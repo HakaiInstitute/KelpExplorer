@@ -15,6 +15,9 @@ const ExternalLinkIcon = () => (
   </svg>
 );
 
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const DataPage = () => {
   const location = useLocation();
 
@@ -24,20 +27,25 @@ const DataPage = () => {
     if (hash) {
       const element = document.getElementById(hash);
       if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" });
+        element.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
       }
     }
   }, [location.hash]);
 
   // Scroll-triggered reveal for sections. Skipped entirely when the page is
   // opened with a hash: the jump to the anchor can outrun the observer,
-  // leaving the target section invisible.
+  // leaving the target section invisible. Also skipped where
+  // IntersectionObserver is unavailable, so the content still renders.
   useEffect(() => {
     const elements = document.querySelectorAll(".data-reveal");
 
     if (
+      typeof IntersectionObserver === "undefined" ||
       window.location.hash ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      prefersReducedMotion()
     ) {
       elements.forEach((el) => el.classList.add("is-visible"));
       return;
@@ -68,6 +76,7 @@ const DataPage = () => {
     {
       id: "landsat-kelp-data",
       title: "Landsat-Derived Kelp Data",
+      navLabel: "Landsat",
       eyebrow: "Satellite · 30 m",
       metadata: [
         { label: "Resolution", value: "Moderate (30-meter pixels)" },
@@ -104,6 +113,7 @@ const DataPage = () => {
     {
       id: "planet-kelp-data",
       title: "Planet-Derived Kelp Data",
+      navLabel: "Planet",
       eyebrow: "Satellite · 3 m",
       isBeta: true,
       betaNote: "Planet satellite data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution. Coverage across British Columbia is incomplete and may not yet be available for all regions and/or years.",
@@ -135,6 +145,7 @@ const DataPage = () => {
     {
       id: "aco-kelp-data",
       title: "Airborne Coastal Observatory (ACO)-Derived Kelp Data",
+      navLabel: "ACO",
       eyebrow: "Aircraft · 10–20 cm",
       metadata: [
         { label: "Resolution", value: "High (10-20cm scale)" },
@@ -177,6 +188,7 @@ const DataPage = () => {
     {
       id: "drone-kelp-data",
       title: "Drone-Derived Kelp Data",
+      navLabel: "Drone",
       eyebrow: "Drone · cm scale",
       metadata: [
         { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
@@ -215,9 +227,7 @@ const DataPage = () => {
   ];
 
   const quickNav = datasetSections.map((s) => ({
-    label: s.title.includes("Airborne")
-      ? "ACO"
-      : s.title.split("-")[0].split(" ")[0],
+    label: s.navLabel,
     hash: s.id,
   }));
 
