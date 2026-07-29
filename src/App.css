@@ -405,6 +405,11 @@ body {
   transform: translateX(4px);
 }
 
+.home-learn-more:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 3px;
+}
+
 /* Closing CTA band */
 .home-final-cta {
   text-align: center;
@@ -440,6 +445,11 @@ body {
 
 .home-final-cta-links a:hover {
   color: #99f6e4;
+}
+
+.home-final-cta-links a:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 3px;
 }
 
 /* Reset global button padding/border that override Mapbox GL control buttons */
