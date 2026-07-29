@@ -99,6 +99,32 @@ const AboutPage = () => {
       ],
     },
     {
+      id: "how-we-analyze-trends",
+      title: "Measuring change over time",
+      content:
+        "Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.",
+      stats: [
+        {
+          label: "Slope (m²/yr)",
+          description: "The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.",
+        },
+        {
+          label: "R²",
+          description: "The coefficient of determination, representing the proportion of variance in kelp area explained by the linear trend. Values closer to 1 indicate a stronger linear relationship.",
+        },
+        {
+          label: "p-value",
+          description: "Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.",
+        },
+      ],
+      considerations: [
+        "Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression.",
+        "A minimum of five years of data is required to display a trend line.",
+        "Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.",
+        "For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.",
+      ],
+    },
+    {
       id: "why-hexagons",
       title: "Why Hexagons?",
       content:
@@ -219,7 +245,13 @@ const AboutPage = () => {
                       fontSize: "1.125rem",
                       color: "#475569",
                       lineHeight: 1.8,
-                      mb: section.learnMoreLink ? 1.5 : section.hasTable ? 3 : 0,
+                      mb: section.learnMoreLink
+                        ? 1.5
+                        : section.hasTable ||
+                            section.stats ||
+                            section.considerations
+                          ? 3
+                          : 0,
                       whiteSpace: "pre-line",
                     }}
                   >
@@ -365,6 +397,76 @@ const AboutPage = () => {
                         </TableBody>
                       </Table>
                     </TableContainer>
+                  )}
+
+                  {/* Statistical measures */}
+                  {section.stats && (
+                    <Box sx={{ mb: 3 }}>
+                      <Typography
+                        sx={{
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          fontSize: "1.05rem",
+                          mb: 1.5,
+                        }}
+                      >
+                        Statistical measures displayed:
+                      </Typography>
+                      {section.stats.map((stat, index) => (
+                        <Box key={index} sx={{ mb: 1.5 }}>
+                          <Typography
+                            component="span"
+                            sx={{
+                              fontWeight: 600,
+                              color: "#1e293b",
+                              fontSize: "1rem",
+                            }}
+                          >
+                            {stat.label}:
+                          </Typography>{" "}
+                          <Typography
+                            component="span"
+                            sx={{
+                              color: "#475569",
+                              fontSize: "1rem",
+                            }}
+                          >
+                            {stat.description}
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                  )}
+
+                  {/* Considerations */}
+                  {section.considerations && (
+                    <Box>
+                      <Typography
+                        sx={{
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          fontSize: "1.05rem",
+                          mb: 1,
+                        }}
+                      >
+                        Important considerations:
+                      </Typography>
+                      <Box component="ul" sx={{ pl: 3, m: 0 }}>
+                        {section.considerations.map((item, index) => (
+                          <li key={index}>
+                            <Typography
+                              sx={{
+                                color: "#475569",
+                                fontSize: "1rem",
+                                lineHeight: 1.6,
+                              }}
+                            >
+                              {item}
+                            </Typography>
+                          </li>
+                        ))}
+                      </Box>
+                    </Box>
                   )}
                 </Box>
 
