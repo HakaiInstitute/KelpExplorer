@@ -163,7 +163,7 @@ const DataPage = () => {
     },
     {
       id: "drone-kelp-data",
-      title: "Drone Kelp Data",
+      title: "Drone-Derived Kelp Data",
       metadata: [
         { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
         { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
