@@ -49,8 +49,9 @@ body {
 }
 
 .logo {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
   color: #0f766e;
   text-decoration: none;
   transition: color 0.3s ease;
@@ -185,16 +186,18 @@ body {
 }
 
 /* Homepage Container */
+/* No min-height: it would override .scrollable-container's height and push the
+   page bottom 50px past the viewport (header offset), clipping the last panel. */
 .homepage-container {
-  min-height: 100%;
-  background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
+  background: #032823; /* deep sea — page ends on the dark diptych */
+  padding-bottom: 0;
 }
 
 /* Parallax Hero */
 .kelp-hero {
   position: relative;
   width: 100%;
-  height: 530px;
+  height: 560px;
   overflow: hidden;
 }
 
@@ -211,7 +214,9 @@ body {
 .kelp-hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.3) 100%);
+  background:
+    linear-gradient(to bottom, rgba(2, 26, 23, 0.35) 0%, rgba(2, 26, 23, 0.1) 30%,
+      rgba(2, 26, 23, 0.55) 100%);
   pointer-events: none;
 }
 
@@ -227,14 +232,25 @@ body {
   will-change: transform;
 }
 
+.kelp-hero-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #99f6e4;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  margin-bottom: 1.25rem;
+}
+
 .kelp-hero-title {
-  font-size: 3rem;
-  font-weight: 800;
-  line-height: 1.2;
-  max-width: 700px;
-  margin: 0 auto 1rem;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 4rem;
+  font-weight: 550;
+  line-height: 1.12;
+  max-width: 800px;
+  margin: 0 auto 1.25rem;
   color: white;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
 }
 
 .kelp-hero-description {
@@ -245,181 +261,185 @@ body {
   max-width: 600px;
 }
 
-/* Map Preview Section */
-.map-preview-section {
-  padding: 2rem;
-  max-width: 1200px;
-  margin: 0 auto;
+/* Staggered hero reveal */
+@media (prefers-reduced-motion: no-preference) {
+  .kelp-hero-eyebrow,
+  .kelp-hero-title,
+  .kelp-hero-description,
+  .kelp-hero-cta {
+    opacity: 0;
+    animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .kelp-hero-title {
+    animation-delay: 0.12s;
+  }
+
+  .kelp-hero-description {
+    animation-delay: 0.26s;
+  }
+
+  .kelp-hero-cta {
+    animation-delay: 0.4s;
+  }
 }
 
-.map-preview-link {
-  text-decoration: none;
-  display: block;
-  transition: transform 0.3s ease;
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.map-preview-link:hover {
-  transform: translateY(-4px);
+/* Content break — slim green bar bridging hero and content sections */
+.home-divider {
+  height: 8px;
+  background: linear-gradient(90deg, #05332e 0%, #5eead4 50%, #05332e 100%);
 }
 
-.map-preview-container {
-  background: white;
-  border-radius: 1.5rem;
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
-  display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  transition: box-shadow 0.3s ease;
-}
-
-.map-preview-link:hover .map-preview-container {
-  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.15);
-}
-
-.map-preview-content {
-  padding: 2.5rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.map-preview-title {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #134e4a;
-  margin-bottom: 1rem;
-  line-height: 1.2;
-}
-
-.map-preview-description {
-  font-size: 1.125rem;
-  color: #475569;
-  line-height: 1.8;
-  margin-bottom: 2rem;
-}
-
-.map-cta {
+/* Hero CTA — the primary action, solid/high-contrast so it reads above the rest */
+.kelp-hero-cta {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  color: #0f766e;
+  gap: 0.6rem;
+  margin-top: 2rem;
+  padding: 0.85rem 1.8rem;
+  border-radius: 999px;
+  background: #f0fdfa;
+  color: #04302c;
   font-weight: 600;
-  font-size: 1.125rem;
+  font-size: 1.05rem;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition: background 0.3s ease;
+}
+
+.kelp-hero-cta:hover {
+  background: #5eead4;
+}
+
+.kelp-hero-cta:hover .cta-arrow {
+  transform: translateX(4px);
+}
+
+.kelp-hero-cta:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 3px;
 }
 
 .cta-arrow {
   transition: transform 0.3s ease;
 }
 
-.map-preview-link:hover .cta-arrow {
-  transform: translateX(4px);
-}
-
-.map-preview-visual {
-  background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  min-height: 320px;
-}
-
-.map-thumbnail {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-}
-
-.map-placeholder {
-  text-align: center;
-  color: white;
-}
-
-.map-icon {
-  opacity: 0.3;
-  animation: pulse 3s ease-in-out infinite;
-}
-
-.map-placeholder-text {
-  margin-top: 1rem;
-  font-size: 1.125rem;
-  font-weight: 500;
-  opacity: 0.9;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.3;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 0.5;
-  }
-}
-
-/* Indigenous Stewardship Section */
-.indigenous-section {
-  padding: 3rem 2rem 4rem;
-  max-width: 1200px;
+/* Content sections — two-column text/image rows on the dark background */
+.home-section {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  padding: 5rem 3.5rem;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
-.indigenous-content {
-  padding: 0 0.5rem;
+.home-section--reverse .home-section-text {
+  order: 2;
 }
 
-.indigenous-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #134e4a;
-  margin-bottom: 1.25rem;
+.home-section--reverse .home-section-image {
+  order: 1;
 }
 
-.indigenous-body {
-  font-size: 1.125rem;
-  color: #475569;
-  line-height: 1.8;
+.home-section-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #5eead4;
+  margin-bottom: 0.9rem;
+}
+
+.home-section-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: white;
   margin-bottom: 1rem;
 }
 
-.indigenous-body:last-child {
-  margin-bottom: 0;
+.home-section-body {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 58ch;
 }
 
-/* About Page Styles */
-.about-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
+.home-section-image {
+  width: 100%;
+  height: 380px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
 }
 
-.about-section {
-  padding: 8rem 2rem 4rem;
-  max-width: 900px;
-  margin: 0 auto;
+.home-learn-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  color: #5eead4;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.about-content {
-  background: white;
-  padding: 3rem;
-  border-radius: 1rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+.home-learn-more:hover {
+  color: #99f6e4;
 }
 
-.about-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #134e4a;
-  margin-bottom: 1.5rem;
+.home-learn-more:hover .cta-arrow {
+  transform: translateX(4px);
 }
 
-.about-description {
-  font-size: 1.125rem;
-  color: #64748b;
-  line-height: 1.7;
+/* Closing CTA band */
+.home-final-cta {
+  text-align: center;
+  padding: 5rem 2rem 6rem;
+}
+
+.home-final-cta .home-section-title,
+.home-final-cta .home-section-body {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.home-final-cta .home-section-body {
+  margin-bottom: 2rem;
+}
+
+.home-final-cta .kelp-hero-cta {
+  margin-top: 0;
+}
+
+.home-final-cta-links {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-top: 1.75rem;
+}
+
+.home-final-cta-links a {
+  color: #5eead4;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.home-final-cta-links a:hover {
+  color: #99f6e4;
 }
 
 /* Reset global button padding/border that override Mapbox GL control buttons */
@@ -459,34 +479,42 @@ body {
   }
 
   .kelp-hero {
-    height: 350px;
+    height: 420px;
+  }
+
+  .kelp-hero-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
   }
 
   .kelp-hero-title {
-    font-size: 2rem;
+    font-size: 2.4rem;
   }
 
   .kelp-hero-description {
-    font-size: 1.1rem;
-  }
-
-  .map-preview-container {
-    grid-template-columns: 1fr;
-  }
-
-  .map-preview-visual {
-    min-height: 220px;
-  }
-
-  .map-preview-content {
-    padding: 2rem;
-  }
-
-  .map-preview-title {
-    font-size: 1.5rem;
-  }
-
-  .map-preview-description {
     font-size: 1rem;
+  }
+
+  .home-section {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 3rem 1.5rem;
+  }
+
+  .home-section--reverse .home-section-text,
+  .home-section--reverse .home-section-image {
+    order: initial;
+  }
+
+  .home-section-title {
+    font-size: 1.8rem;
+  }
+
+  .home-final-cta {
+    padding: 3rem 1.5rem 4rem;
+  }
+
+  .home-final-cta-links {
+    flex-wrap: wrap;
   }
 }
