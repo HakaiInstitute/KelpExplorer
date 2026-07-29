@@ -228,8 +228,8 @@ const AboutPage = () => {
     id: CONTACT_HASH,
     eyebrow: "Contact",
     title: "Questions or Feedback?",
-    content:
-      "Get in touch with the KelpExplorer team about kelp forest data, research collaboration, or general questions about the project.",
+    // Wording follows issue #61, extended to point at the form below
+    content: "Get in touch if you want to learn with us or learn more.",
   };
 
   const quickNav = [
