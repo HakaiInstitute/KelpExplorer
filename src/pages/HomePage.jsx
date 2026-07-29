@@ -166,15 +166,15 @@ function HomePage() {
       <section className="home-section">
         <div className="home-section-text">
           <p className="home-section-eyebrow">People &amp; place</p>
-          <h2 className="home-section-title">Indigenous stewardship</h2>
+          <h2 className="home-section-title">One way of knowing kelp forests</h2>
           <p className="home-section-body">
-            Kelp forests grow in territories where First Nations have been stewards of these
-            important ecosystems for millennia. We built KelpExplorer to contribute to
-            collaborative efforts that honor diverse ways of knowing and sustain thriving kelp
-            forests for generations to come. If your work involves kelp in a specific
-            territory, we encourage you to engage respectfully with local Nations — their
-            knowledge, values, and decision-making are essential to meaningful and equitable
-            stewardship.
+            Kelp forests grow in the territories of coastal First Nations, who have stewarded them
+            for millennia. KelpExplorer maps kelp canopy from satellite and drone imagery, which is
+            one way of knowing these ecosystems. These maps cannot show the cultural, traditional,
+            and local knowledge held by the Nations whose territories they cover. We offer them as
+            a resource for kelp forest conservation, research, and management. If your work
+            involves kelp in a specific territory, we encourage you to engage with the Nations who
+            steward it.
           </p>
         </div>
         <img
@@ -189,7 +189,7 @@ function HomePage() {
       <section className="home-final-cta">
         <h2 className="home-section-title">Ready to dive in?</h2>
         <p className="home-section-body">
-          Jump into the atlas, or learn more about the data behind it.
+          Jump into the map, or learn more about the data behind it.
         </p>
         <Link to="/map" className="kelp-hero-cta">
           View the Map
