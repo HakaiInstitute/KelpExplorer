@@ -49,6 +49,9 @@ const CrossIcon = () => (
   </svg>
 );
 
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const AboutPage = () => {
   const location = useLocation();
 
@@ -58,20 +61,25 @@ const AboutPage = () => {
     if (hash) {
       const element = document.getElementById(hash);
       if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" });
+        element.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
       }
     }
   }, [location.hash]);
 
-  // Scroll-triggered reveal for sections. Skipped entirely when the page is
-  // opened with a hash: the jump to the anchor can outrun the observer,
-  // leaving the target section invisible.
+  // Scroll-triggered reveal for sections. Everything is revealed up front when
+  // the page is opened with a hash (the jump to the anchor can outrun the
+  // observer, leaving the target section invisible), when reduced motion is
+  // requested, or when IntersectionObserver is unavailable.
   useEffect(() => {
     const elements = document.querySelectorAll(".about-reveal");
 
     if (
       window.location.hash ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      prefersReducedMotion() ||
+      typeof IntersectionObserver === "undefined"
     ) {
       elements.forEach((el) => el.classList.add("is-visible"));
       return;
