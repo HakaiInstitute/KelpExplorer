@@ -25,7 +25,7 @@ const DataPage = () => {
 
   const headerSection = {
     title: "Data Products",
-    content: "KelpExplorer provides access to three distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
+    content: "KelpExplorer provides access to multiple distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
   };
 
   const datasetSections = [
@@ -84,9 +84,15 @@ const DataPage = () => {
       ],
       limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
       links: [],
-      imageSrc: "images/Planet.png",
+      imageSrc: "images/planet_data_ex.png",
       imagePlaceholder: "Planet kelp data visualization",
-      imageCaption: null,
+      imageCaption: "Planet satellite image (3 m resolution) near Gosling Island on the Central Coast of British Columbia.",
+      attribution: {
+        text: "This dataset was produced by the Hakai Institute.",
+        logos: [
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+        ],
+      },
     },
     {
       id: "aco-kelp-data",
@@ -119,13 +125,19 @@ const DataPage = () => {
           url: "https://doi.org/10.21966/w08z-zk15",
         },
       ],
-      imageSrc: "images/aco_data_img.jpg",
+      imageSrc: "images/aco_data_ex.png",
       imagePlaceholder: "ACO kelp data visualization",
-      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false cover over a complex reef with kelp forests present (image courtesy of the Hakai Institute).",
+      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false colour over a complex reef with kelp forests present, near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
+      attribution: {
+        text: "This dataset was produced by the Hakai Institute's Airborne Coastal Observatory. For complete data attribution and methodology, refer to the associated metadata records.",
+        logos: [
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+        ],
+      },
     },
     {
       id: "drone-kelp-data",
-      title: "Drone Kelp Data",
+      title: "Drone-Derived Kelp Data",
       metadata: [
         { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
         { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
@@ -150,9 +162,15 @@ const DataPage = () => {
           url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
         },
       ],
-      imageSrc: "images/drone_data_img.jpg",
+      imageSrc: "images/drone_data_ex.png",
       imagePlaceholder: "Drone kelp data visualization",
-      imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site (image courtesy of the Hakai Institute).",
+      imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
+      attribution: {
+        text: "This dataset was produced by the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record.",
+        logos: [
+          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
+        ],
+      },
     },
   ];
 
