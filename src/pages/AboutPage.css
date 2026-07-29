@@ -1,33 +1,390 @@
-/* About Page Styles */
+/* About Page — dark "deep sea" theme matching the homepage and data page */
 .about-page {
-  min-height: 100%;
-  background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%);
+  background: #032823;
+  padding-bottom: 0;
+}
+
+/* Intro — centered, staggered rise like the homepage hero */
+.about-intro {
+  text-align: center;
+  padding: 5.5rem 2rem 4.5rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.about-intro-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 3.5rem;
+  font-weight: 550;
+  line-height: 1.12;
+  color: white;
+  margin-bottom: 1.25rem;
+}
+
+.about-intro-description {
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.about-inline-link {
+  color: #5eead4;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.about-inline-link:hover {
+  color: #99f6e4;
+  text-decoration: underline;
+}
+
+/* Quick-nav chips linking to each section */
+.about-intro-nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
+}
+
+.about-intro-chip {
+  padding: 0.5rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  color: #5eead4;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.about-intro-chip:hover {
+  background: rgba(94, 234, 212, 0.12);
+  border-color: #5eead4;
+  color: #99f6e4;
+}
+
+.about-intro-chip:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-intro-title,
+  .about-intro-description,
+  .about-intro-nav {
+    opacity: 0;
+    animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .about-intro-description {
+    animation-delay: 0.14s;
+  }
+
+  .about-intro-nav {
+    animation-delay: 0.28s;
+  }
+}
+
+/* Content sections — alternating two-column rows on the dark background */
+.about-section {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  padding: 5rem 3.5rem;
+  max-width: 1280px;
+  margin: 0 auto;
+  scroll-margin-top: 1rem;
+}
+
+.about-section--reverse .about-section-text {
+  order: 2;
+}
+
+.about-section--reverse .about-section-media {
+  order: 1;
+}
+
+.about-section-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #5eead4;
+  margin-bottom: 0.9rem;
+}
+
+.about-section-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: white;
+  margin-bottom: 1.25rem;
+}
+
+.about-section-body {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 62ch;
+  margin-bottom: 1.5rem;
+  white-space: pre-line;
+}
+
+.about-section-body:last-child {
+  margin-bottom: 0;
+}
+
+.about-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #5eead4;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.about-section-link:hover {
+  color: #99f6e4;
+  text-decoration: underline;
+}
+
+/* Media column — rounded shadowed frame; frame crops zoomed/positioned images */
+.about-section-media {
+  position: relative;
+}
+
+.about-figure-frame {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  height: 380px;
+}
+
+.about-figure-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* How we map — full-width section with platform comparison cards */
+.about-mapping {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 5rem 3.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.about-platform-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-top: 2.25rem;
+}
+
+.about-platform-card {
+  padding: 1.75rem 1.5rem;
+  border-radius: 12px;
+  border: 1px solid rgba(94, 234, 212, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.about-platform-card-name {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: #5eead4;
+  margin-bottom: 1.25rem;
+}
+
+.about-platform-card-row {
+  padding: 0.8rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.about-platform-card-row:last-child {
+  padding-bottom: 0;
+}
+
+.about-platform-card-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 0.35rem;
+}
+
+.about-platform-card-value {
+  font-size: 1rem;
+  font-weight: 600;
+  color: white;
+}
+
+.about-platform-card-value--icon {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.about-card-check {
+  color: #34d399;
+}
+
+.about-card-cross {
+  color: #f87171;
+}
+
+.about-platform-card-note {
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.about-trend-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin: 0 0 2.25rem;
+}
+
+.about-trend-stat {
+  padding: 1.5rem 1.4rem;
+  border-radius: 12px;
+  border: 1px solid rgba(94, 234, 212, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.about-trend-stat-label {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: #5eead4;
+  margin-bottom: 0.6rem;
+}
+
+.about-trend-stat-description {
+  font-size: 0.925rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.about-section-list-block {
+  margin-bottom: 0;
+}
+
+.about-section-subheading {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #5eead4;
+  margin-bottom: 0.7rem;
+}
+
+.about-section-list {
+  margin: 0;
+  padding-left: 1.4rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.about-section-list li {
+  font-size: 1rem;
+  line-height: 1.65;
+  margin-bottom: 0.35rem;
+}
+
+.about-section-list li::marker {
+  color: #5eead4;
+}
+
+/* Full-width closing section (e.g. excluded areas) — no media column */
+.about-mapping--closing {
+  padding-bottom: 7rem;
+}
+
+/* Image-less full-width sections let body text span the whole container
+   instead of the default 62ch reading-width cap */
+.about-mapping--text .about-section-body {
+  max-width: none;
+}
+
+/* Scroll-triggered reveal — children rise in with a slight stagger */
+@media (prefers-reduced-motion: no-preference) {
+  .about-reveal > * {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .about-reveal > *:nth-child(2) {
+    transition-delay: 0.12s;
+  }
+
+  .about-reveal > *:nth-child(3) {
+    transition-delay: 0.24s;
+  }
+
+  .about-reveal > *:nth-child(n + 4) {
+    transition-delay: 0.36s;
+  }
+
+  .about-reveal.is-visible > * {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Responsive Design */
+@media (max-width: 960px) {
+  .about-section {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    padding: 3.5rem 1.5rem;
+  }
+
+  .about-section--reverse .about-section-text,
+  .about-section--reverse .about-section-media {
+    order: initial;
+  }
+
+  .about-platform-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .about-trend-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
-  .about-page .MuiContainer-root {
-    padding-left: 1rem;
-    padding-right: 1rem;
+  .about-intro {
+    padding: 3.5rem 1.5rem 3rem;
   }
 
-  .about-page .MuiTypography-h2 {
-    font-size: 2rem !important;
+  .about-intro-title {
+    font-size: 2.4rem;
   }
 
-  .about-page .MuiTypography-h4 {
-    font-size: 1.5rem !important;
+  .about-section-title {
+    font-size: 1.8rem;
   }
 
-  .about-page .MuiTableContainer-root {
-    overflow-x: auto;
+  .about-figure-frame {
+    height: 280px;
   }
 
-  .about-page .MuiTable-root {
-    min-width: 800px;
+  .about-mapping {
+    padding: 3.5rem 1.5rem;
   }
 
-  .about-page .MuiBox-root[style*="gridTemplateColumns"] {
-    grid-template-columns: 1fr !important;
+  .about-mapping--closing {
+    padding-bottom: 5rem;
   }
 }
