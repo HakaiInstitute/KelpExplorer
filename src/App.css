@@ -432,11 +432,22 @@ body {
   margin-top: 0;
 }
 
+/* Flexible outer columns center the middle link and keep both visible gaps equal,
+   regardless of how much the outer labels differ in length */
 .home-final-cta-links {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
   gap: 2rem;
   margin-top: 1.75rem;
+}
+
+.home-final-cta-links > :first-child {
+  justify-self: end;
+}
+
+.home-final-cta-links > :last-child {
+  justify-self: start;
 }
 
 .home-final-cta-links a {
@@ -526,7 +537,10 @@ body {
     padding: 3rem 1.5rem 4rem;
   }
 
+  /* Drop the equal-width grid on narrow screens so the links can wrap */
   .home-final-cta-links {
+    display: flex;
     flex-wrap: wrap;
+    justify-content: center;
   }
 }

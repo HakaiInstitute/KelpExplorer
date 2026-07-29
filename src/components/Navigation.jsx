@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { CONTACT_PATH } from "../utils/contact";
 
 function Navigation() {
   const [open, setOpen] = useState(false);
@@ -44,6 +45,11 @@ function Navigation() {
             {label}
           </NavLink>
         ))}
+        {/* Plain Link, not a NavLink — the About tab already owns the active
+            state for this route, so a second lit pill would just be noise */}
+        <Link to={CONTACT_PATH} className="nav-link">
+          Contact
+        </Link>
       </nav>
 
       {/* Hamburger button — visible only on narrow screens */}
@@ -70,6 +76,13 @@ function Navigation() {
               {label}
             </NavLink>
           ))}
+          <Link
+            to={CONTACT_PATH}
+            className="nav-link"
+            onClick={() => setOpen(false)}
+          >
+            Contact
+          </Link>
         </nav>
       )}
     </div>

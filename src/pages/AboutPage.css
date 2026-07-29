@@ -304,15 +304,140 @@
   color: #5eead4;
 }
 
-/* Full-width closing section (e.g. excluded areas) — no media column */
-.about-mapping--closing {
-  padding-bottom: 7rem;
-}
-
 /* Image-less full-width sections let body text span the whole container
    instead of the default 62ch reading-width cap */
 .about-mapping--text .about-section-body {
   max-width: none;
+}
+
+/* Get in touch — centred closing band, mirrors the homepage closing CTA */
+.about-contact {
+  text-align: center;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 5rem 3.5rem 7rem;
+  scroll-margin-top: 1rem;
+}
+
+.about-contact .about-section-body {
+  margin: 0 auto 2rem;
+}
+
+/* Feedback form — card matching the platform/trend cards, but left-aligned
+   inside the centred band so the labels and fields read normally */
+.contact-form {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1.75rem;
+  border-radius: 12px;
+  border: 1px solid rgba(94, 234, 212, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+
+.contact-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.contact-form-field {
+  margin-bottom: 1.25rem;
+}
+
+.contact-form-row .contact-form-field {
+  margin-bottom: 0;
+}
+
+.contact-form-row + .contact-form-field {
+  margin-top: 1.25rem;
+}
+
+.contact-form-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 0.45rem;
+}
+
+.contact-form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(3, 40, 35, 0.6);
+  color: white;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.contact-form-input:hover {
+  border-color: rgba(94, 234, 212, 0.4);
+}
+
+.contact-form-input:focus {
+  outline: none;
+  border-color: #5eead4;
+  background: rgba(3, 40, 35, 0.85);
+}
+
+.contact-form-input:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 2px;
+}
+
+.contact-form-textarea {
+  resize: vertical;
+  min-height: 8rem;
+}
+
+.contact-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-top: 1.75rem;
+}
+
+/* Mirrors the homepage hero CTA so the primary action reads the same everywhere */
+.contact-form-submit {
+  padding: 0.8rem 1.8rem;
+  border: none;
+  border-radius: 999px;
+  background: #f0fdfa;
+  color: #04302c;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition: background 0.3s ease;
+}
+
+.contact-form-submit:hover:not(:disabled) {
+  background: #5eead4;
+}
+
+.contact-form-submit:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 3px;
+}
+
+.contact-form-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.contact-form-status {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #5eead4;
 }
 
 /* Scroll-triggered reveal — children rise in with a slight stagger */
@@ -384,7 +509,12 @@
     padding: 3.5rem 1.5rem;
   }
 
-  .about-mapping--closing {
-    padding-bottom: 5rem;
+  .about-contact {
+    padding: 3.5rem 1.5rem 5rem;
+  }
+
+  /* Grid row-gap handles the spacing once the fields stack */
+  .contact-form-row {
+    grid-template-columns: 1fr;
   }
 }

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, Link } from "react-router-dom";
+import ContactForm from "../components/ContactForm";
+import { CONTACT_EMAIL, CONTACT_HASH, CONTACT_MAILTO } from "../utils/contact";
 import "./AboutPage.css";
 
 const ExternalLinkIcon = () => (
@@ -55,7 +57,9 @@ const prefersReducedMotion = () =>
 const AboutPage = () => {
   const location = useLocation();
 
-  // Scroll to section when URL changes
+  // Scroll to section when URL changes. Keyed on location.key as well as the
+  // hash so that following the same anchor twice (e.g. the header Contact link
+  // while already on this page) scrolls again instead of doing nothing.
   useEffect(() => {
     const hash = location.hash.replace("#", "");
     if (hash) {
@@ -67,7 +71,7 @@ const AboutPage = () => {
         });
       }
     }
-  }, [location.hash]);
+  }, [location.hash, location.key]);
 
   // Scroll-triggered reveal for sections. Everything is revealed up front when
   // the page is opened with a hash (the jump to the anchor can outrun the
@@ -220,6 +224,13 @@ const AboutPage = () => {
       "Certain coastal areas are excluded from KelpExplorer because they don't meet a minimum threshold of kelp canopy based on the full time series. Specifically, hexagons are only included if they exceed a minimum amount of maximum kelp ever observed in that area. This means regions where kelp is super ephemeral or consistently sparse are excluded, as these areas don't provide reliable data for tracking meaningful trends over time. By focusing on areas with sufficient and consistent kelp presence, we ensure that the patterns and trends shown in KelpExplorer are ecologically meaningful and statistically reliable.",
   };
 
+  const contactSection = {
+    id: CONTACT_HASH,
+    eyebrow: "Contact",
+    title: "Questions or Feedback?",
+    content: "Get in touch if you want to provide feedback or learn more.",
+  };
+
   const quickNav = [
     { label: "Kelp Forests", hash: imageSections[0].id },
     { label: "Why Map Kelp", hash: whyMapSection.id },
@@ -227,6 +238,7 @@ const AboutPage = () => {
     { label: "Trend Analysis", hash: trendAnalysisSection.id },
     { label: "Hexagons", hash: hexagonSection.id },
     { label: "Excluded Areas", hash: excludedSection.id },
+    { label: "Get in Touch", hash: contactSection.id },
   ];
 
   return (
@@ -425,11 +437,28 @@ const AboutPage = () => {
       {/* Excluded areas — full-width, no image */}
       <section
         id={excludedSection.id}
-        className="about-mapping about-mapping--text about-mapping--closing about-reveal"
+        className="about-mapping about-mapping--text about-reveal"
       >
         <p className="about-section-eyebrow">{excludedSection.eyebrow}</p>
         <h2 className="about-section-title">{excludedSection.title}</h2>
         <p className="about-section-body">{excludedSection.content}</p>
+      </section>
+
+      {/* Get in touch — closing contact band with the feedback form */}
+      <section
+        id={contactSection.id}
+        className="about-contact about-reveal"
+      >
+        <p className="about-section-eyebrow">{contactSection.eyebrow}</p>
+        <h2 className="about-section-title">{contactSection.title}</h2>
+        <p className="about-section-body">
+          {contactSection.content} Send us a note below, or email us directly at{" "}
+          <a href={CONTACT_MAILTO} className="about-inline-link">
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
+        <ContactForm />
       </section>
     </div>
   );
