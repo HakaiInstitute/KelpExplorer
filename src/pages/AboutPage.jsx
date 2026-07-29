@@ -247,7 +247,9 @@ const AboutPage = () => {
                       lineHeight: 1.8,
                       mb: section.learnMoreLink
                         ? 1.5
-                        : section.hasTable || section.stats
+                        : section.hasTable ||
+                            section.stats ||
+                            section.considerations
                           ? 3
                           : 0,
                       whiteSpace: "pre-line",
