@@ -67,6 +67,36 @@ export const createKelpPopupHTML = (config) => {
 };
 
 /**
+ * Generate popup HTML for the simple single-value popups used by the
+ * Sentinel, Planet and DFO region layers.
+ *
+ * A missing value (null/undefined) means the area was not surveyed that year,
+ * which is different from a surveyed area with no kelp (0 m²), so it is shown
+ * as "Insufficient data" instead of "0".
+ */
+export const createSimpleKelpPopupHTML = (config) => {
+  const { title, year, kelpValueM2, extraRows = [] } = config;
+
+  const hasData = kelpValueM2 !== null && kelpValueM2 !== undefined;
+  const valueRow = hasData
+    ? `<strong>Kelp (m²):</strong> ${Math.round(kelpValueM2).toLocaleString()}`
+    : `<span style="color: #666;">Insufficient data in ${year}</span>`;
+
+  const rows = [
+    `<strong>${title}</strong>`,
+    `<strong>Year:</strong> ${year}`,
+    valueRow,
+    ...extraRows,
+  ];
+
+  return `
+    <div style="font-family: Arial, sans-serif; padding: 4px;">
+      ${rows.join("<br/>")}
+    </div>
+  `;
+};
+
+/**
  * Calculate kelp data for popup display
  */
 export const calculateKelpData = (layerType, properties, currentYear) => {
