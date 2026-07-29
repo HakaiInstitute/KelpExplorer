@@ -228,8 +228,7 @@ const AboutPage = () => {
     id: CONTACT_HASH,
     eyebrow: "Contact",
     title: "Questions or Feedback?",
-    // Wording follows issue #61, extended to point at the form below
-    content: "Get in touch if you want to learn with us or learn more.",
+    content: "Get in touch if you want to provide feedback or learn more.",
   };
 
   const quickNav = [
