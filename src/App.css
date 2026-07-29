@@ -318,8 +318,10 @@ body {
   transition: background 0.3s ease;
 }
 
+/* Hold the dark label — global a:hover would otherwise pull it to indigo */
 .kelp-hero-cta:hover {
   background: #5eead4;
+  color: #04302c;
 }
 
 .kelp-hero-cta:hover .cta-arrow {
