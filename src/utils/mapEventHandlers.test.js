@@ -86,7 +86,7 @@ describe('createLayerEventHandlers interaction suppression', () => {
     const handlers = createLayerEventHandlers({
       map,
       layerType: 'satellite',
-      sourceId: 'kelp-hexagons',
+      sourceId: 'landsat-hexagons',
       selectedYearRef: { current: 2020 },
       popup,
       hoverState: { current: null },
@@ -156,7 +156,7 @@ describe('createLayerEventHandlers interaction suppression', () => {
     expect(canvas.style.cursor).toBe('');
     expect(popup.remove).toHaveBeenCalled();
     expect(map.setFeatureState).toHaveBeenCalledWith(
-      { source: 'kelp-hexagons', id: 7 },
+      { source: 'landsat-hexagons', id: 7 },
       { hover: false }
     );
   });

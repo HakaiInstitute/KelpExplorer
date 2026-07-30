@@ -1,8 +1,6 @@
 import CloseIcon from '@mui/icons-material/Close';
 import DownloadIcon from '@mui/icons-material/Download';
 import { Box, CircularProgress, Divider, IconButton, Paper, Typography } from '@mui/material';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';
 
@@ -30,6 +28,13 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
     const prevMaxHeight = el.style.maxHeight;
 
     try {
+      // Loaded on demand — together these are ~1.1 MB and only the PDF export needs them,
+      // so keeping them out of the entry chunk saves that weight on every initial page load.
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
+
       // Expand to full content height so html2canvas captures everything
       el.style.overflow = 'visible';
       el.style.height = 'auto';
