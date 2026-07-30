@@ -193,11 +193,28 @@ export const createLayerEventHandlers = (config) => {
   let currentHoverId = hoverState.current;
   let currentSelectionId = selectionState.current;
 
+  // Mouse leave handler
+  const handleMouseLeave = () => {
+    map.getCanvas().style.cursor = "";
+
+    if (currentHoverId !== null) {
+      map.setFeatureState(
+        { source: sourceId, id: currentHoverId },
+        { hover: false }
+      );
+    }
+    currentHoverId = null;
+    popup.remove();
+
+    return { hoverId: currentHoverId };
+  };
+
   // Mouse move handler (hover)
   const handleMouseMove = (e) => {
-    // Ignore hover while individual feature interactions are disabled
+    // Interactions are disabled (e.g. an AOI is being drawn) — drop any
+    // highlight, popup and cursor left over from before they were disabled
     if (areInteractionsDisabled()) {
-      return { hoverId: currentHoverId };
+      return handleMouseLeave();
     }
 
     // Check if blocked by higher priority layer
@@ -258,22 +275,6 @@ export const createLayerEventHandlers = (config) => {
         popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
       }
     }
-
-    return { hoverId: currentHoverId };
-  };
-
-  // Mouse leave handler
-  const handleMouseLeave = () => {
-    map.getCanvas().style.cursor = "";
-
-    if (currentHoverId !== null) {
-      map.setFeatureState(
-        { source: sourceId, id: currentHoverId },
-        { hover: false }
-      );
-    }
-    currentHoverId = null;
-    popup.remove();
 
     return { hoverId: currentHoverId };
   };

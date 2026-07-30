@@ -56,13 +56,14 @@ function MapPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aoiGeojson]);
 
-  // Close any feature detail panel while an AOI is drawn or edited —
-  // individual features can't be selected then, so a stale panel is confusing
+  // Close whichever panel is open while an AOI is drawn or edited: features
+  // can't be selected then, so a detail panel would be stale, and the AOI
+  // panel's overlay would swallow clicks meant for the polygon's vertices
   useEffect(() => {
-    if ((drawMode === "draw" || drawMode === "edit") && sidebarType !== "aoi") {
+    if (drawMode === "draw" || drawMode === "edit") {
       setShowSidebar(false);
     }
-  }, [drawMode, sidebarType]);
+  }, [drawMode]);
 
   // Run AOI analysis when aoiGeojson changes
   useEffect(() => {
@@ -104,10 +105,6 @@ function MapPage() {
 
   const handleStartDraw = () => {
     setDrawMode("draw");
-    // Close any open sidebar while drawing
-    if (showSidebar) {
-      setShowSidebar(false);
-    }
   };
 
   const handleAoiPanelClose = () => {
