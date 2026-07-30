@@ -69,6 +69,18 @@ export default defineConfig(
     },
   },
 
+  // Build/maintenance scripts run in Node, not the browser. Must come after the
+  // project-wide rules above so the no-console relaxation is not overridden.
+  {
+    files: ['scripts/**/*.{js,mjs}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      'no-console': 'off', // These are CLI tools; printing is the point
+    },
+  },
+
   // Disable all formatting rules — Prettier handles these
   prettier,
 

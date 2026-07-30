@@ -22,6 +22,26 @@ export default defineConfig({
     }),
   ],
   base: base,
+  build: {
+    rollupOptions: {
+      output: {
+        // Split the big third-party libs out of the entry chunk so they cache
+        // independently of app code — a src/ change no longer invalidates all of them.
+        manualChunks: {
+          'vendor-mapbox': ['mapbox-gl', '@mapbox/mapbox-gl-draw'],
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-mui': [
+            '@mui/material',
+            '@mui/icons-material',
+            '@emotion/react',
+            '@emotion/styled',
+          ],
+          'vendor-d3': ['d3', 'd3-scale-chromatic'],
+          'vendor-turf': ['@turf/area', '@turf/bbox', '@turf/boolean-intersects'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'node',
   },
