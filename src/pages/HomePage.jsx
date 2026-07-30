@@ -170,10 +170,10 @@ function HomePage() {
             Kelp forests grow in the territories of coastal First Nations, who have stewarded them
             for millennia. KelpExplorer maps kelp canopy using remote sensing technology, which is
             one way of knowing these ecosystems. These maps cannot show the cultural, traditional,
-            and local knowledge held by First Nations communities. We offer these data and maps as a
-            resource for kelp forest conservation, research, and management. We encourage you to
-            engage with the Nations who steward your area of interest and to use the data ethically
-            and responsibly.
+            and local knowledge held by First Nations communities. We offer these data as a resource
+            for kelp forest conservation, research, and management. We encourage you to engage with
+            the Nations who steward your area of interest and to use the data ethically and
+            responsibly.
           </p>
         </div>
         <img
