@@ -99,7 +99,7 @@ const DataPage = () => {
           url: "https://doi.org/10.21966/xc7x-9207"
         },
       ],
-      imageSrc: "images/landsat_data_img.jpg",
+      imageSrc: "images/Landsat.jpg",
       imagePlaceholder: "Landsat kelp data visualization",
       imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 30 m spatial resolution (image courtesy of the USGS).",
       attribution: {
@@ -132,7 +132,7 @@ const DataPage = () => {
       ],
       limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
       links: [],
-      imageSrc: "images/planet_data_ex.png",
+      imageSrc: "images/Planet_v2.jpg",
       imagePlaceholder: "Planet kelp data visualization",
       imageCaption: "Planet satellite image (3 m resolution) near Gosling Island on the Central Coast of British Columbia.",
       attribution: {
@@ -175,7 +175,7 @@ const DataPage = () => {
           url: "https://doi.org/10.21966/w08z-zk15",
         },
       ],
-      imageSrc: "images/aco_data_ex.png",
+      imageSrc: "images/ACO.jpg",
       imagePlaceholder: "ACO kelp data visualization",
       imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false colour over a complex reef with kelp forests present, near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
       attribution: {
@@ -214,7 +214,7 @@ const DataPage = () => {
           url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
         },
       ],
-      imageSrc: "images/drone_data_ex.png",
+      imageSrc: "images/drone.jpg",
       imagePlaceholder: "Drone kelp data visualization",
       imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
       attribution: {
