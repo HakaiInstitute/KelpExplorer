@@ -37,7 +37,7 @@ const EXTENT_TILESETS = {
     url: 'mapbox://willmcinnes.27z4zvdf',
     sourceLayer: 'ACO_MaxExtent_Simplified-dc3m5g',
     beforeId: 'aco-hexagons-fill',
-    minzoom: 0, // Show at all zoom levels
+    minzoom: 11, // Tileset is built for z11-16; no tiles exist below this
   },
   'drone-extent-outline': {
     sourceId: 'drone-extent',
