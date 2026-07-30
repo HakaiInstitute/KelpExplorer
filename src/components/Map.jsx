@@ -62,6 +62,12 @@ const addExtentTileLayer = (map, layerId) => {
     map.addSource(sourceId, { type: 'vector', url });
   }
 
+  // Without a beforeId Mapbox appends on top — the opposite of what we want
+  const hasBeforeLayer = map.getLayer(beforeId);
+  if (!hasBeforeLayer) {
+    console.warn(`${layerId}: ${beforeId} not found, outline will draw above the hexagon fill`);
+  }
+
   map.addLayer(
     {
       id: layerId,
@@ -78,8 +84,7 @@ const addExtentTileLayer = (map, layerId) => {
         visibility: 'none', // Start hidden; controlled by the Legend checkbox
       },
     },
-    // Insert beneath the hexagon fill so the outline appears underneath
-    map.getLayer(beforeId) ? beforeId : undefined
+    hasBeforeLayer ? beforeId : undefined
   );
 };
 
@@ -1727,14 +1732,15 @@ const Map = ({
               const result = acoHandlers.handleClick(e);
               if (result) selectedACOId = result.selectionId;
             });
-
-            // ACO extent outline — vector tileset, hidden until the Legend checkbox enables it
-            addExtentTileLayer(map.current, 'aco-extent-outline');
           } catch (error) {
             console.error('Error loading ACO data:', error);
             console.error('ACO error details:', error.message, error.stack);
             // Don't set error state as this is optional data
           }
+
+          // Outside the try above: the tileset doesn't depend on the hexagon data, and
+          // "Aircraft" stays selectable even if that data failed to load
+          addExtentTileLayer(map.current, 'aco-extent-outline');
 
           // Load and add drone hexagon data (using the already loaded data)
           try {
@@ -1989,14 +1995,14 @@ const Map = ({
               const result = droneHandlers.handleClick(e);
               if (result) selectedDroneId = result.selectionId;
             });
-
-            // Drone extent outline — vector tileset, hidden until the Legend checkbox enables it
-            addExtentTileLayer(map.current, 'drone-extent-outline');
           } catch (error) {
             console.error('Error loading drone data:', error);
             console.error('Drone error details:', error.message, error.stack);
             // Don't set error state as this is optional data
           }
+
+          // Outside the try above, same reason as the ACO extent
+          addExtentTileLayer(map.current, 'drone-extent-outline');
 
           // Load and add Sentinel hexagon data.
           // Sentinel is excluded from the build (useKelpData returns null), so its
