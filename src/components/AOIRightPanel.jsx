@@ -4,6 +4,7 @@ import { Box, CircularProgress, Divider, IconButton, Paper, Typography } from '@
 import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';
 
+import { addResponsibleUsePage } from '../utils/responsibleUse';
 import AOIDataSection from './AOIDataSection';
 import AOIComparisonChart from './charts/AOIComparisonChart';
 import AOIPercentCoverChart from './charts/AOIPercentCoverChart';
@@ -61,7 +62,8 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
       });
 
       pdf.addImage(imgData, 'PNG', 0, 5, pdfWidth, pdfHeight);
-      pdf.save('aoi-analysis.pdf');
+      addResponsibleUsePage(pdf);
+      pdf.save('kelpexplorer-aoi-report.pdf');
     } finally {
       // Restore scroll
       el.style.overflow = prevOverflow;
