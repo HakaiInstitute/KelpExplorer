@@ -25,8 +25,8 @@ if (!mapboxgl.accessToken || mapboxgl.accessToken === '') {
 // these shipped as ~8.6 MB of GeoJSON downloaded on every map load, for layers that
 // start hidden. Adding a source costs nothing until a layer using it becomes visible.
 const EXTENT_TILESETS = {
-  'kelp-extent-outline': {
-    sourceId: 'kelp-extent',
+  'landsat-extent-outline': {
+    sourceId: 'landsat-extent',
     url: 'mapbox://hakai.mjwiclvtr0wn',
     sourceLayer: 'e5e1e81c4ad6d61db08c', // Landsat_kelp_maxextent_clipped_20260113
     beforeId: 'kelp-hexagons-fill',
@@ -675,9 +675,9 @@ const Map = ({
 
     // Show only the extent layer matching the active data source (if extent is visible).
     // All three are vector-tile layers, so a hidden layer costs no tile requests.
-    if (map.current.getLayer('kelp-extent-outline')) {
+    if (map.current.getLayer('landsat-extent-outline')) {
       map.current.setLayoutProperty(
-        'kelp-extent-outline',
+        'landsat-extent-outline',
         'visibility',
         extentVisible && (activeSource === 'satellite' || activeSource === 'sentinel')
           ? 'visible'
@@ -1502,7 +1502,7 @@ const Map = ({
           });
 
           // Kelp extent outline — vector tileset, hidden until the Legend checkbox enables it
-          addExtentTileLayer(map.current, 'kelp-extent-outline');
+          addExtentTileLayer(map.current, 'landsat-extent-outline');
 
           // Now that bounds are set, show the map
           setIsDataLoaded(true);
