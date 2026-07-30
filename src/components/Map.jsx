@@ -32,6 +32,13 @@ const EXTENT_TILESETS = {
     beforeId: 'kelp-hexagons-fill',
     minzoom: 4, // Tileset is built for z4-12; no tiles exist below this
   },
+  'aco-extent-outline': {
+    sourceId: 'aco-extent',
+    url: 'mapbox://willmcinnes.27z4zvdf',
+    sourceLayer: 'ACO_MaxExtent_Simplified-dc3m5g',
+    beforeId: 'aco-hexagons-fill',
+    minzoom: 0, // Show at all zoom levels
+  },
   'drone-extent-outline': {
     sourceId: 'drone-extent',
     url: 'mapbox://hakai.418zgd4ak0qd',
@@ -1720,43 +1727,15 @@ const Map = ({
               const result = acoHandlers.handleClick(e);
               if (result) selectedACOId = result.selectionId;
             });
+
+            // ACO extent outline — vector tileset, hidden until the Legend checkbox enables it
+            addExtentTileLayer(map.current, 'aco-extent-outline');
           } catch (error) {
             console.error('Error loading ACO data:', error);
             console.error('ACO error details:', error.message, error.stack);
             // Don't set error state as this is optional data
           }
 
-          // Load and add ACO extent layer from Mapbox tileset
-          try {
-            // Add the ACO extent source using vector tiles
-            map.current.addSource('aco-extent', {
-              type: 'vector',
-              url: 'mapbox://willmcinnes.27z4zvdf',
-            });
-
-            // Add outline layer for ACO extent - shown when ACO layer is visible
-            map.current.addLayer(
-              {
-                id: 'aco-extent-outline',
-                type: 'line',
-                source: 'aco-extent',
-                'source-layer': 'ACO_MaxExtent_Simplified-dc3m5g', // Mapbox Studio tileset layer name
-                minzoom: 0, // Show at all zoom levels
-                paint: {
-                  'line-color': '#000',
-                  'line-width': 1,
-                  'line-opacity': 0.6,
-                },
-                layout: {
-                  visibility: 'none', // Start hidden
-                },
-              },
-              'aco-hexagons-fill'
-            ); // Insert before the hexagon fill layer so it appears underneath
-          } catch (error) {
-            console.error('Error loading ACO extent data:', error);
-            // Don't set error state as this is optional background data
-          }
           // Load and add drone hexagon data (using the already loaded data)
           try {
             if (!droneData) {
