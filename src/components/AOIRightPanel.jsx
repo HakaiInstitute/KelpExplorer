@@ -61,7 +61,7 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
       });
 
       pdf.addImage(imgData, 'PNG', 0, 5, pdfWidth, pdfHeight);
-      pdf.save('aoi-analysis.pdf');
+      pdf.save('kelpexplorer-aoi-report.pdf');
     } finally {
       // Restore scroll
       el.style.overflow = prevOverflow;
