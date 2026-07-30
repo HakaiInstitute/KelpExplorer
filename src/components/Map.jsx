@@ -603,12 +603,10 @@ const Map = ({
 
       // Toggle DFO regions layers (shown when regions selected AND satellite visible)
       const regionsVisible = showRegions && layerVisibility.satellite ? 'visible' : 'none';
-      const hasDfoLayer = mapInstance.getLayer('dfo-regions-fill');
-
-      if (hasDfoLayer) {
+      // DFO layers are created by a later effect and start hidden, so on the first
+      // run they may not exist yet — matching the guards used for the other layers.
+      if (mapInstance.getLayer('dfo-regions-fill')) {
         mapInstance.setLayoutProperty('dfo-regions-fill', 'visibility', regionsVisible);
-      } else {
-        console.warn('dfo-regions-fill layer not found!');
       }
 
       if (mapInstance.getLayer('dfo-regions-outline')) {
