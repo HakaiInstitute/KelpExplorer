@@ -99,9 +99,9 @@ const DataPage = () => {
           url: "https://doi.org/10.21966/xc7x-9207"
         },
       ],
-      imageSrc: "images/landsat_data_img.jpg",
-      imagePlaceholder: "Landsat kelp data visualization",
-      imageCaption: "Large offshore beds (red pixels) visible offshore from Port Hardy, British Columbia. Landsat image from May 24th, 2023, 30 m spatial resolution (image courtesy of the USGS).",
+      imageSrc: "images/Landsat.jpg",
+      imagePlaceholder: "Landsat image of kelp",
+      imageCaption: "Landsat satellite image (30 m) shown in false-colour captured August 17th, 2014 near Goose Island, British Columbia. Image courtesy of the USGS.",
       attribution: {
         text: "This dataset was co-produced by the Woods Hole Oceanographic Institution Global Kelp Canopy Dynamics project and the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation and the NASA Ocean Biology and Biogeochemistry (Grant #80NSSC21K1429).",
         logos: [
@@ -132,9 +132,9 @@ const DataPage = () => {
       ],
       limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
       links: [],
-      imageSrc: "images/planet_data_ex.png",
-      imagePlaceholder: "Planet kelp data visualization",
-      imageCaption: "Planet satellite image (3 m resolution) near Gosling Island on the Central Coast of British Columbia.",
+      imageSrc: "images/Planet_v2.jpg",
+      imagePlaceholder: "Planet image of kelp",
+      imageCaption: "Planet satellite image (3 m) shown in false-colour captured September 14th, 2025 near Goose Island, British Columbia. Image courtesy of Planet.",
       attribution: {
         text: "This dataset was produced by the Hakai Institute.",
         logos: [
@@ -175,9 +175,9 @@ const DataPage = () => {
           url: "https://doi.org/10.21966/w08z-zk15",
         },
       ],
-      imageSrc: "images/aco_data_ex.png",
-      imagePlaceholder: "ACO kelp data visualization",
-      imageCaption: "Fixed-wing 4-band image (0.1 m resolution) shown in false colour over a complex reef with kelp forests present, near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
+      imageSrc: "images/ACO.jpg",
+      imagePlaceholder: "ACO image of kelp",
+      imageCaption: "Fixed-wing aerial image (0.1 m) shown in false colour captured July 14th, 2022 near Goose Island, British Columbia. Image courtesy of the Hakai Institute.",
       attribution: {
         text: "This dataset was produced by the Hakai Institute's Airborne Coastal Observatory. For complete data attribution and methodology, refer to the associated metadata records.",
         logos: [
@@ -214,9 +214,9 @@ const DataPage = () => {
           url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
         },
       ],
-      imageSrc: "images/drone_data_ex.png",
-      imagePlaceholder: "Drone kelp data visualization",
-      imageCaption: "Example of kelp species data derived from drone imagery at a long-term monitoring site near Gosling Island on the Central Coast of British Columbia (image courtesy of the Hakai Institute).",
+      imageSrc: "images/drone.jpg",
+      imagePlaceholder: "Drone image of kelp",
+      imageCaption: "Drone image (0.05 m) shown in true colour captured August 2nd, 2019, near Gosling Island, British Columbia. Image courtesy of the Hakai Institute.",
       attribution: {
         text: "This dataset was produced by the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record.",
         logos: [
