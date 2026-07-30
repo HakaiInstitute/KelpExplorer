@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import { Box, Typography } from '@mui/material';
+import area from '@turf/area';
+import * as d3 from 'd3';
+import { useEffect, useMemo,useRef, useState } from 'react';
 
-const CLIP_ID = "clip-aoi-percent";
+const CLIP_ID = 'clip-aoi-percent';
 
 /** Returns ~8 evenly-spaced integer tick values for the current x scale domain. */
 function getXTicks(scale) {
@@ -10,15 +13,12 @@ function getXTicks(scale) {
   const first = Math.ceil(min / step) * step;
   return d3.range(first, Math.ceil(max), step);
 }
-import * as d3 from "d3";
-import { Box, Typography } from "@mui/material";
-import area from "@turf/area";
 
 const SOURCES = [
-  { key: "landsat", label: "Landsat", color: "#7c3aed" },
-  { key: "planet", label: "Planet", color: "#0891b2" },
-  { key: "drone", label: "Drone", color: "#059669" },
-  { key: "aco", label: "Aircraft", color: "#d97706" },
+  { key: 'landsat', label: 'Landsat', color: '#7c3aed' },
+  { key: 'planet', label: 'Planet', color: '#0891b2' },
+  { key: 'drone', label: 'Drone', color: '#059669' },
+  { key: 'aco', label: 'Aircraft', color: '#d97706' },
 ];
 
 /**
@@ -63,7 +63,7 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   const zoomStateRef = useRef(d3.zoomIdentity);
   const zoomBehaviorRef = useRef(null);
   const overlayRectRef = useRef(null);
-const suppressZoomSync = useRef(false);
+  const suppressZoomSync = useRef(false);
   const [isZoomed, setIsZoomed] = useState(false);
 
   // Pre-compute hex areas per source (expensive, memoize)
@@ -79,10 +79,7 @@ const suppressZoomSync = useRef(false);
   }, [aoiAnalysis]);
 
   const availableSources = SOURCES.filter(
-    (s) =>
-      aoiAnalysis[s.key] &&
-      aoiAnalysis[s.key].hexCount > 0 &&
-      hexAreas[s.key] > 0
+    (s) => aoiAnalysis[s.key] && aoiAnalysis[s.key].hexCount > 0 && hexAreas[s.key] > 0
   );
 
   const [visible, setVisible] = useState(() => {
@@ -104,7 +101,7 @@ const suppressZoomSync = useRef(false);
   useEffect(() => {
     if (!aoiAnalysis) return;
 
-    d3.select(svgRef.current).selectAll("*").remove();
+    d3.select(svgRef.current).selectAll('*').remove();
 
     const seriesMap = {};
     availableSources.forEach((s) => {
@@ -123,17 +120,19 @@ const suppressZoomSync = useRef(false);
 
     const svg = d3
       .select(svgRef.current)
-      .attr("width", width + margin.left + margin.right)
-      .attr("height", height + margin.top + margin.bottom)
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
+      .attr('width', width + margin.left + margin.right)
+      .attr('height', height + margin.top + margin.bottom)
+      .append('g')
+      .attr('transform', `translate(${margin.left},${margin.top})`);
 
     // Clip path
-    svg.append("defs").append("clipPath")
-      .attr("id", CLIP_ID)
-      .append("rect")
-      .attr("width", width)
-      .attr("height", height);
+    svg
+      .append('defs')
+      .append('clipPath')
+      .attr('id', CLIP_ID)
+      .append('rect')
+      .attr('width', width)
+      .attr('height', height);
 
     const xScale = d3.scaleLinear().domain([1985, 2025]).range([0, width]);
     let currentXScale = xScale;
@@ -147,25 +146,25 @@ const suppressZoomSync = useRef(false);
 
     // Axes
     const xAxisGroup = svg
-      .append("g")
-      .attr("transform", `translate(0,${height})`)
-      .call(d3.axisBottom(xScale).tickValues(getXTicks(xScale)).tickFormat(d3.format("d")));
+      .append('g')
+      .attr('transform', `translate(0,${height})`)
+      .call(d3.axisBottom(xScale).tickValues(getXTicks(xScale)).tickFormat(d3.format('d')));
 
-    svg.append("g").call(d3.axisLeft(yScale).tickFormat((d) => `${d}%`));
+    svg.append('g').call(d3.axisLeft(yScale).tickFormat((d) => `${d}%`));
 
     // Y axis label
     svg
-      .append("text")
-      .attr("transform", "rotate(-90)")
-      .attr("y", -margin.left)
-      .attr("x", -height / 2)
-      .attr("dy", "1em")
-      .style("text-anchor", "middle")
-      .style("font-size", "12px")
-      .text("Kelp Cover (% of surveyed area)");
+      .append('text')
+      .attr('transform', 'rotate(-90)')
+      .attr('y', -margin.left)
+      .attr('x', -height / 2)
+      .attr('dy', '1em')
+      .style('text-anchor', 'middle')
+      .style('font-size', '12px')
+      .text('Kelp Cover (% of surveyed area)');
 
     // Clipped group for lines and dots
-    const chartArea = svg.append("g").attr("clip-path", `url(#${CLIP_ID})`);
+    const chartArea = svg.append('g').attr('clip-path', `url(#${CLIP_ID})`);
 
     availableSources.forEach((source) => {
       if (!visible[source.key]) return;
@@ -179,37 +178,37 @@ const suppressZoomSync = useRef(false);
         .curve(d3.curveMonotoneX);
 
       chartArea
-        .append("path")
+        .append('path')
         .datum(points)
-        .attr("class", `line-${source.key}`)
-        .attr("fill", "none")
-        .attr("stroke", source.color)
-        .attr("stroke-width", 1.5)
-        .attr("d", lineGen);
+        .attr('class', `line-${source.key}`)
+        .attr('fill', 'none')
+        .attr('stroke', source.color)
+        .attr('stroke-width', 1.5)
+        .attr('d', lineGen);
 
       chartArea
         .selectAll(`.dot-${source.key}`)
         .data(points)
         .enter()
-        .append("circle")
-        .attr("class", `dot-${source.key}`)
-        .attr("cx", (d) => xScale(d.year))
-        .attr("cy", (d) => yScale(d.pct))
-        .attr("r", 3)
-        .attr("fill", source.color)
-        .attr("stroke", "white")
-        .attr("stroke-width", 1);
+        .append('circle')
+        .attr('class', `dot-${source.key}`)
+        .attr('cx', (d) => xScale(d.year))
+        .attr('cy', (d) => yScale(d.pct))
+        .attr('r', 3)
+        .attr('fill', source.color)
+        .attr('stroke', 'white')
+        .attr('stroke-width', 1);
     });
 
     // Tooltip
     const focusLine = svg
-      .append("line")
-      .attr("y1", 0)
-      .attr("y2", height)
-      .attr("stroke", "#9ca3af")
-      .attr("stroke-width", 1)
-      .attr("stroke-dasharray", "3,3")
-      .style("display", "none");
+      .append('line')
+      .attr('y1', 0)
+      .attr('y2', height)
+      .attr('stroke', '#9ca3af')
+      .attr('stroke-width', 1)
+      .attr('stroke-dasharray', '3,3')
+      .style('display', 'none');
 
     const allByYear = new Map();
     availableSources.forEach((source) => {
@@ -225,13 +224,13 @@ const suppressZoomSync = useRef(false);
     const bisector = d3.bisector((d) => d).left;
 
     const overlayRect = svg
-      .append("rect")
-      .attr("width", width)
-      .attr("height", height)
-      .attr("fill", "none")
-      .attr("pointer-events", "all")
-      .style("cursor", "crosshair")
-      .on("mousemove", function (event) {
+      .append('rect')
+      .attr('width', width)
+      .attr('height', height)
+      .attr('fill', 'none')
+      .attr('pointer-events', 'all')
+      .style('cursor', 'crosshair')
+      .on('mousemove', function (event) {
         const [mx] = d3.pointer(event);
         const x0 = currentXScale.invert(mx);
         const idx = bisector(allYears, x0, 1);
@@ -239,17 +238,16 @@ const suppressZoomSync = useRef(false);
         const y1 = allYears[idx];
         if (y0 === undefined && y1 === undefined) return;
         const year =
-          y1 === undefined ||
-          (y0 !== undefined && Math.abs(x0 - y0) <= Math.abs(y1 - x0))
+          y1 === undefined || (y0 !== undefined && Math.abs(x0 - y0) <= Math.abs(y1 - x0))
             ? y0
             : y1;
 
         focusLine
-          .attr("x1", currentXScale(year))
-          .attr("x2", currentXScale(year))
-          .style("display", null);
+          .attr('x1', currentXScale(year))
+          .attr('x2', currentXScale(year))
+          .style('display', null);
 
-        d3.selectAll(".d3-tooltip-pct").remove();
+        d3.selectAll('.d3-tooltip-pct').remove();
 
         const yearData = allByYear.get(year);
         if (!yearData) return;
@@ -260,39 +258,46 @@ const suppressZoomSync = useRef(false);
             (s) =>
               `<span style="color:${s.color}">●</span> ${s.label}: ${yearData[s.key].toFixed(1)}%`
           )
-          .join("<br/>");
+          .join('<br/>');
 
-        d3.select("body")
-          .append("div")
-          .attr("class", "d3-tooltip-pct")
-          .style("position", "absolute")
-          .style("background", "rgba(0, 0, 0, 0.85)")
-          .style("color", "white")
-          .style("padding", "8px 10px")
-          .style("border-radius", "4px")
-          .style("font-size", "12px")
-          .style("pointer-events", "none")
-          .style("z-index", "9999")
+        d3.select('body')
+          .append('div')
+          .attr('class', 'd3-tooltip-pct')
+          .style('position', 'absolute')
+          .style('background', 'rgba(0, 0, 0, 0.85)')
+          .style('color', 'white')
+          .style('padding', '8px 10px')
+          .style('border-radius', '4px')
+          .style('font-size', '12px')
+          .style('pointer-events', 'none')
+          .style('z-index', '9999')
           .html(`<strong>${year}</strong><br/>` + lines);
 
-        const tooltipNode = d3.select(".d3-tooltip-pct").node();
+        const tooltipNode = d3.select('.d3-tooltip-pct').node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
         const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
-        d3.select(".d3-tooltip-pct")
-          .style("left", (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + "px")
-          .style("top", event.pageY - 28 + "px");
+        d3.select('.d3-tooltip-pct')
+          .style('left', (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + 'px')
+          .style('top', event.pageY - 28 + 'px');
       })
-      .on("mouseout", function () {
-        focusLine.style("display", "none");
-        d3.selectAll(".d3-tooltip-pct").remove();
+      .on('mouseout', function () {
+        focusLine.style('display', 'none');
+        d3.selectAll('.d3-tooltip-pct').remove();
       });
 
     // Zoom behavior (x-axis only)
-    const zoom = d3.zoom()
+    const zoom = d3
+      .zoom()
       .scaleExtent([1, 20])
-      .translateExtent([[0, 0], [width, height]])
-      .extent([[0, 0], [width, height]])
-      .on("zoom", (event) => {
+      .translateExtent([
+        [0, 0],
+        [width, height],
+      ])
+      .extent([
+        [0, 0],
+        [width, height],
+      ])
+      .on('zoom', (event) => {
         const t = event.transform;
         zoomStateRef.current = t;
         currentXScale = t.rescaleX(xScale);
@@ -300,7 +305,12 @@ const suppressZoomSync = useRef(false);
 
         if (!suppressZoomSync.current && onZoomChange) onZoomChange(t);
 
-        xAxisGroup.call(d3.axisBottom(currentXScale).tickValues(getXTicks(currentXScale)).tickFormat(d3.format("d")));
+        xAxisGroup.call(
+          d3
+            .axisBottom(currentXScale)
+            .tickValues(getXTicks(currentXScale))
+            .tickFormat(d3.format('d'))
+        );
 
         availableSources.forEach((source) => {
           if (!visible[source.key]) return;
@@ -313,8 +323,8 @@ const suppressZoomSync = useRef(false);
             .y((d) => yScale(d.pct))
             .curve(d3.curveMonotoneX);
 
-          chartArea.select(`.line-${source.key}`).attr("d", newLineGen);
-          chartArea.selectAll(`.dot-${source.key}`).attr("cx", (d) => currentXScale(d.year));
+          chartArea.select(`.line-${source.key}`).attr('d', newLineGen);
+          chartArea.selectAll(`.dot-${source.key}`).attr('cx', (d) => currentXScale(d.year));
         });
       });
 
@@ -322,7 +332,7 @@ const suppressZoomSync = useRef(false);
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aoiAnalysis, visible, hexAreas]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
@@ -342,16 +352,16 @@ const suppressZoomSync = useRef(false);
       {/* Legend row + zoom reset */}
       <Box
         sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
           mb: 0.5,
           px: 0.5,
           gap: 0.5,
         }}
       >
-        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
           {SOURCES.map((source) => {
             const hasData =
               aoiAnalysis[source.key] &&
@@ -366,27 +376,27 @@ const suppressZoomSync = useRef(false);
                 key={source.key}
                 onClick={() => toggleSource(source.key)}
                 sx={{
-                  display: "flex",
-                  alignItems: "center",
+                  display: 'flex',
+                  alignItems: 'center',
                   gap: 0.5,
-                  cursor: "pointer",
-                  userSelect: "none",
+                  cursor: 'pointer',
+                  userSelect: 'none',
                   opacity: isActive ? 1 : 0.5,
-                  transition: "opacity 0.15s",
-                  "&:hover": { opacity: isActive ? 0.85 : 0.65 },
+                  transition: 'opacity 0.15s',
+                  '&:hover': { opacity: isActive ? 0.85 : 0.65 },
                 }}
               >
                 <Box
                   sx={{
                     width: 12,
                     height: 12,
-                    borderRadius: "2px",
+                    borderRadius: '2px',
                     border: `1.5px solid ${source.color}`,
-                    backgroundColor: isActive ? source.color : "transparent",
-                    transition: "background-color 0.15s",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
+                    backgroundColor: isActive ? source.color : 'transparent',
+                    transition: 'background-color 0.15s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     flexShrink: 0,
                   }}
                 >
@@ -406,8 +416,8 @@ const suppressZoomSync = useRef(false);
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: "0.7rem",
-                    color: isActive ? "#374151" : "#9ca3af",
+                    fontSize: '0.7rem',
+                    color: isActive ? '#374151' : '#9ca3af',
                     fontWeight: isActive ? 600 : 400,
                   }}
                 >
@@ -422,11 +432,11 @@ const suppressZoomSync = useRef(false);
             onClick={handleResetZoom}
             variant="caption"
             sx={{
-              fontSize: "0.65rem",
-              color: "#6b7280",
-              cursor: "pointer",
-              userSelect: "none",
-              "&:hover": { color: "#374151" },
+              fontSize: '0.65rem',
+              color: '#6b7280',
+              cursor: 'pointer',
+              userSelect: 'none',
+              '&:hover': { color: '#374151' },
             }}
           >
             Reset zoom
@@ -434,7 +444,7 @@ const suppressZoomSync = useRef(false);
         )}
       </Box>
 
-      <svg ref={svgRef} style={{ width: "100%", display: "block" }} />
+      <svg ref={svgRef} style={{ width: '100%', display: 'block' }} />
     </Box>
   );
 };

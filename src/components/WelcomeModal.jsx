@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from 'react';
 
-const STORAGE_KEY = "kelpexplorer_welcome_seen";
+const STORAGE_KEY = 'kelpexplorer_welcome_seen';
 
 export default function WelcomeModal() {
   const [open, setOpen] = useState(false);
@@ -15,7 +15,7 @@ export default function WelcomeModal() {
 
   const handleClose = (remember = false) => {
     if (remember) {
-      localStorage.setItem(STORAGE_KEY, "true");
+      localStorage.setItem(STORAGE_KEY, 'true');
     }
     setClosing(true);
     setTimeout(() => setOpen(false), 280);
@@ -255,21 +255,14 @@ export default function WelcomeModal() {
         }
       `}</style>
 
-      <div
-        className={`welcome-overlay${closing ? " closing" : ""}`}
-        onClick={() => handleClose()}
-      >
+      <div className={`welcome-overlay${closing ? ' closing' : ''}`} onClick={() => handleClose()}>
         <div
-          className={`welcome-modal${closing ? " closing" : ""}`}
+          className={`welcome-modal${closing ? ' closing' : ''}`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="welcome-header">
-            <button
-              className="welcome-close-btn"
-              onClick={() => handleClose()}
-              aria-label="Close"
-            >
+            <button className="welcome-close-btn" onClick={() => handleClose()} aria-label="Close">
               ×
             </button>
             <p className="welcome-eyebrow">Welcome</p>
@@ -281,43 +274,34 @@ export default function WelcomeModal() {
           {/* Body */}
           <div className="welcome-body">
             <p className="welcome-para">
-              KelpExplorer invites you to discover where and how kelp forests
-              grow along the British Columbia coast, bringing together multiple
-              data sources to explore these vital marine ecosystems.
+              KelpExplorer invites you to discover where and how kelp forests grow along the British
+              Columbia coast, bringing together multiple data sources to explore these vital marine
+              ecosystems.
             </p>
 
             <div className="welcome-acknowledgment">
               <p className="welcome-para">
-                These kelp forests grow in territories where First Nations have
-                been stewards for millennia, maintaining relationships with kelp
-                forests that are cultural, ecological, and reciprocal. If your
-                work involves kelp in a specific territory, we encourage you to
-                engage respectfully with the Nations who hold governance
-                authority over these waters—their knowledge, values, and
-                decision-making processes are essential to meaningful and
-                equitable stewardship.
+                These kelp forests grow in territories where First Nations have been stewards for
+                millennia, maintaining relationships with kelp forests that are cultural,
+                ecological, and reciprocal. If your work involves kelp in a specific territory, we
+                encourage you to engage respectfully with the Nations who hold governance authority
+                over these waters—their knowledge, values, and decision-making processes are
+                essential to meaningful and equitable stewardship.
               </p>
             </div>
 
             <p className="welcome-para">
-              We hope KelpExplorer supports collaborative efforts that honor
-              diverse ways of knowing and sustaining thriving kelp forests for
-              generations to come.
+              We hope KelpExplorer supports collaborative efforts that honor diverse ways of knowing
+              and sustaining thriving kelp forests for generations to come.
             </p>
           </div>
 
           {/* Footer */}
           <div className="welcome-footer">
-            <button
-              className="welcome-dont-show"
-              onClick={() => handleClose(true)}
-            >
+            <button className="welcome-dont-show" onClick={() => handleClose(true)}>
               Don&apos;t show again
             </button>
-            <button
-              className="welcome-enter-btn"
-              onClick={() => handleClose()}
-            >
+            <button className="welcome-enter-btn" onClick={() => handleClose()}>
               Explore the map
               <span className="welcome-arrow">→</span>
             </button>

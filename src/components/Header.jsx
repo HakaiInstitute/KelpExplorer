@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom";
-import Navigation from "./Navigation";
+import { Link } from 'react-router-dom';
+
+import Navigation from './Navigation';
 
 function Header() {
   return (

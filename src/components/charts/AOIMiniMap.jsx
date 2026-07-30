@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
-import * as d3 from "d3";
-import bbox from "@turf/bbox";
+import bbox from '@turf/bbox';
+import * as d3 from 'd3';
+import { useEffect, useRef } from 'react';
 
 const MAPBOX_TOKEN =
-  "pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg";
+  'pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg';
 
 /**
  * SVG mini-map with a Mapbox basemap background, hexagon outlines, and AOI polygon.
@@ -13,7 +13,7 @@ const MAPBOX_TOKEN =
 const AOIMiniMap = ({
   aoiGeojson,
   geometries = [],
-  hexColor = "#6b7280",
+  hexColor = '#6b7280',
   width = 180,
   height = 120,
 }) => {
@@ -23,7 +23,7 @@ const AOIMiniMap = ({
     if (!aoiGeojson || !svgRef.current) return;
 
     const svg = d3.select(svgRef.current);
-    svg.selectAll("*").remove();
+    svg.selectAll('*').remove();
 
     const aoiFeature = aoiGeojson.features[0];
     if (!aoiFeature) return;
@@ -31,9 +31,9 @@ const AOIMiniMap = ({
     // Combine AOI + hexagons for bbox calculation
     const allFeatures = [aoiFeature];
     geometries.forEach((g) => {
-      allFeatures.push({ type: "Feature", geometry: g, properties: {} });
+      allFeatures.push({ type: 'Feature', geometry: g, properties: {} });
     });
-    const combined = { type: "FeatureCollection", features: allFeatures };
+    const combined = { type: 'FeatureCollection', features: allFeatures };
     const [w, s, e, n] = bbox(combined);
 
     // 15% padding so features don't touch the edge
@@ -78,55 +78,55 @@ const AOIMiniMap = ({
 
     // Basemap image — fetched as data URL so html2canvas can capture it for PDF export
     const imageEl = svg
-      .append("image")
-      .attr("width", width)
-      .attr("height", height)
-      .attr("preserveAspectRatio", "xMidYMid slice");
+      .append('image')
+      .attr('width', width)
+      .attr('height', height)
+      .attr('preserveAspectRatio', 'xMidYMid slice');
 
-    fetch(staticUrl, { mode: "cors" })
+    fetch(staticUrl, { mode: 'cors' })
       .then((res) => res.blob())
       .then((blob) => {
         const reader = new FileReader();
-        reader.onload = () => imageEl.attr("href", reader.result);
+        reader.onload = () => imageEl.attr('href', reader.result);
         reader.readAsDataURL(blob);
       })
       .catch(() => {
         // Fallback: external URL works for display but not PDF
-        imageEl.attr("href", staticUrl);
+        imageEl.attr('href', staticUrl);
       });
 
     // Hexagon outlines — no fill, just strokes
     geometries.forEach((geom) => {
-      const feature = { type: "Feature", geometry: geom, properties: {} };
+      const feature = { type: 'Feature', geometry: geom, properties: {} };
       svg
-        .append("path")
+        .append('path')
         .datum(feature)
-        .attr("d", pathGen)
-        .attr("fill", "none")
-        .attr("stroke", hexColor)
-        .attr("stroke-width", 1.5)
-        .attr("stroke-opacity", 0.85);
+        .attr('d', pathGen)
+        .attr('fill', 'none')
+        .attr('stroke', hexColor)
+        .attr('stroke-width', 1.5)
+        .attr('stroke-opacity', 0.85);
     });
 
     // AOI polygon — light fill with dashed blue outline
     svg
-      .append("path")
+      .append('path')
       .datum(aoiFeature)
-      .attr("d", pathGen)
-      .attr("fill", "rgba(59, 130, 246, 0.08)")
-      .attr("stroke", "#3b82f6")
-      .attr("stroke-width", 2)
-      .attr("stroke-dasharray", "6,3");
+      .attr('d', pathGen)
+      .attr('fill', 'rgba(59, 130, 246, 0.08)')
+      .attr('stroke', '#3b82f6')
+      .attr('stroke-width', 2)
+      .attr('stroke-dasharray', '6,3');
 
     // Outer border
     svg
-      .append("rect")
-      .attr("width", width)
-      .attr("height", height)
-      .attr("rx", 4)
-      .attr("fill", "none")
-      .attr("stroke", "#94a3b8")
-      .attr("stroke-width", 1);
+      .append('rect')
+      .attr('width', width)
+      .attr('height', height)
+      .attr('rx', 4)
+      .attr('fill', 'none')
+      .attr('stroke', '#94a3b8')
+      .attr('stroke-width', 1);
   }, [aoiGeojson, geometries, hexColor, width, height]);
 
   return (
@@ -135,11 +135,11 @@ const AOIMiniMap = ({
       width={width}
       height={height}
       style={{
-        display: "block",
+        display: 'block',
         flexShrink: 0,
         borderRadius: 4,
-        overflow: "hidden",
-        backgroundColor: "#e2e8f0",
+        overflow: 'hidden',
+        backgroundColor: '#e2e8f0',
       }}
     />
   );

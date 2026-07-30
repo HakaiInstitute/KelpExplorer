@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { CONTACT_PATH } from "../utils/contact";
+import React, { useEffect, useRef,useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+
+import { CONTACT_PATH } from '../utils/contact';
 
 function Navigation() {
   const [open, setOpen] = useState(false);
@@ -20,15 +21,15 @@ function Navigation() {
         setOpen(false);
       }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
   const links = [
-    { to: "/", label: "Home" },
-    { to: "/map", label: "Map" },
-    { to: "/data", label: "Data" },
-    { to: "/about", label: "About" },
+    { to: '/', label: 'Home' },
+    { to: '/map', label: 'Map' },
+    { to: '/data', label: 'Data' },
+    { to: '/about', label: 'About' },
   ];
 
   return (
@@ -39,8 +40,8 @@ function Navigation() {
           <NavLink
             key={to}
             to={to}
-            end={to === "/"}
-            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+            end={to === '/'}
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
             {label}
           </NavLink>
@@ -55,11 +56,11 @@ function Navigation() {
       {/* Hamburger button — visible only on narrow screens */}
       <button
         className="hamburger"
-        aria-label={open ? "Close menu" : "Open menu"}
+        aria-label={open ? 'Close menu' : 'Open menu'}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className={`hamburger-icon ${open ? "open" : ""}`} />
+        <span className={`hamburger-icon ${open ? 'open' : ''}`} />
       </button>
 
       {/* Mobile dropdown */}
@@ -69,18 +70,14 @@ function Navigation() {
             <NavLink
               key={to}
               to={to}
-              end={to === "/"}
-              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+              end={to === '/'}
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
               onClick={() => setOpen(false)}
             >
               {label}
             </NavLink>
           ))}
-          <Link
-            to={CONTACT_PATH}
-            className="nav-link"
-            onClick={() => setOpen(false)}
-          >
+          <Link to={CONTACT_PATH} className="nav-link" onClick={() => setOpen(false)}>
             Contact
           </Link>
         </nav>

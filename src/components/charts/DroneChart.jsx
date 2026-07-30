@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import SpeciesTimeSeriesChart from "./SpeciesTimeSeriesChart";
+import { useMemo } from 'react';
+
+import SpeciesTimeSeriesChart from './SpeciesTimeSeriesChart';
 
 const DroneChart = ({
   selectedDronePolygon,
@@ -12,10 +13,7 @@ const DroneChart = ({
   // Extract siteName with memoization
   const siteName = useMemo(() => {
     if (!selectedDronePolygon) return null;
-    return (
-      selectedDronePolygon.properties?.siteName ||
-      selectedDronePolygon.siteName
-    );
+    return selectedDronePolygon.properties?.siteName || selectedDronePolygon.siteName;
   }, [selectedDronePolygon]);
 
   // Memoize filtered data to prevent infinite re-renders

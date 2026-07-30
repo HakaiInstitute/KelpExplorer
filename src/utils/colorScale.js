@@ -1,4 +1,4 @@
-import { interpolateViridis } from "d3-scale-chromatic";
+import { interpolateViridis } from 'd3-scale-chromatic';
 
 /**
  * Color scale configuration for kelp density visualization
@@ -32,10 +32,7 @@ export function computePercentileMax(values, percentile = 0.98) {
   const nonZero = values.filter((v) => v > 0);
   if (nonZero.length === 0) return 0;
   nonZero.sort((a, b) => a - b);
-  const index = Math.min(
-    Math.floor(nonZero.length * percentile),
-    nonZero.length - 1,
-  );
+  const index = Math.min(Math.floor(nonZero.length * percentile), nonZero.length - 1);
   return nonZero[index];
 }
 
@@ -47,7 +44,7 @@ export function computePercentileMax(values, percentile = 0.98) {
  * @returns {number} - Conversion factor (m²/pixel)
  */
 export function getPixelToM2(dataType) {
-  return dataType === "regions" ? 900 : 1;
+  return dataType === 'regions' ? 900 : 1;
 }
 
 // Step percentages for creating color thresholds
@@ -78,27 +75,27 @@ const STEP_PERCENTAGES = [
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {string} - Hex color from Viridis scale
  */
-export function kelpColorScale(normalizedValue, dataType = "satellite") {
+export function kelpColorScale(normalizedValue, dataType = 'satellite') {
   // Reverse the value (1 - value) so low values get yellow, high values get purple
   const reversed = 1 - normalizedValue;
 
   // Apply different transformations based on data type
   let tNew;
   switch (dataType) {
-    case "sentinel":
-    case "planet":
+    case 'sentinel':
+    case 'planet':
       // Sentinel/Planet: use square root for balanced color distribution
       // This expands the yellow/green range for better visual differentiation
       tNew = Math.pow(reversed, 0.5);
       break;
-    case "drone":
-    case "aco":
-    case "regions":
+    case 'drone':
+    case 'aco':
+    case 'regions':
       // Use square root for more even color distribution (like coastal)
       // This expands the yellow/green range
       tNew = Math.pow(reversed, 0.5);
       break;
-    case "satellite":
+    case 'satellite':
     default:
       // Original aggressive transformation for satellite data's huge range
       tNew = Math.pow(reversed, 10);
@@ -125,11 +122,11 @@ export function kelpColorScale(normalizedValue, dataType = "satellite") {
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {Array} - Array of alternating thresholds and colors for Mapbox step expression
  */
-export function createColorSteps(maxKelpValue, dataType = "satellite") {
+export function createColorSteps(maxKelpValue, dataType = 'satellite') {
   const colorSteps = [];
 
   // White for exactly 0 pixels (no kelp)
-  colorSteps.push("#ffffff");
+  colorSteps.push('#ffffff');
 
   if (!maxKelpValue || maxKelpValue <= 0) {
     // Fallback if max value not available
@@ -138,7 +135,7 @@ export function createColorSteps(maxKelpValue, dataType = "satellite") {
 
   // Use different step percentages based on data type
   const stepPercentages =
-    dataType === "drone" || dataType === "aco" || dataType === "regions"
+    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
       ? LINEAR_STEP_PERCENTAGES
       : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
@@ -147,14 +144,14 @@ export function createColorSteps(maxKelpValue, dataType = "satellite") {
 
   // First threshold: any value > 0 gets yellow color
   // For drone/ACO/regions, even fractional pixels should show color
-  if (dataType === "drone" || dataType === "aco" || dataType === "regions") {
+  if (dataType === 'drone' || dataType === 'aco' || dataType === 'regions') {
     // 0.001 pixels = ~1m² - use 1% normalized value for yellow
     thresholds.set(0.001, kelpColorScale(0.01, dataType));
   }
 
   // Second threshold: 1 pixel gets bright yellow
   const firstThresholdValue =
-    dataType === "drone" || dataType === "aco" || dataType === "regions"
+    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
       ? 0.01 // Use 1% to get a more yellow color
       : 1 / maxKelpValue;
   thresholds.set(1, kelpColorScale(firstThresholdValue, dataType));
@@ -169,9 +166,7 @@ export function createColorSteps(maxKelpValue, dataType = "satellite") {
   });
 
   // Sort thresholds in ascending order and add to colorSteps
-  const sortedThresholds = Array.from(thresholds.entries()).sort(
-    (a, b) => a[0] - b[0]
-  );
+  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
   sortedThresholds.forEach(([threshold, color]) => {
     colorSteps.push(threshold);
     colorSteps.push(color);
@@ -209,16 +204,16 @@ const LINEAR_STEP_PERCENTAGES = [
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {Array} - Array of alternating thresholds and colors
  */
-function createFallbackColorSteps(dataType = "satellite") {
+function createFallbackColorSteps(dataType = 'satellite') {
   const colorSteps = [];
   const fallbackMax = 1000; // Default max for fallback
 
   // White for exactly 0
-  colorSteps.push("#ffffff");
+  colorSteps.push('#ffffff');
 
   // Use appropriate step percentages
   const stepPercentages =
-    dataType === "drone" || dataType === "aco" || dataType === "regions"
+    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
       ? LINEAR_STEP_PERCENTAGES
       : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
@@ -237,9 +232,7 @@ function createFallbackColorSteps(dataType = "satellite") {
   });
 
   // Sort thresholds in ascending order and add to colorSteps
-  const sortedThresholds = Array.from(thresholds.entries()).sort(
-    (a, b) => a[0] - b[0]
-  );
+  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
   sortedThresholds.forEach(([threshold, color]) => {
     colorSteps.push(threshold);
     colorSteps.push(color);
@@ -264,27 +257,25 @@ function createFallbackColorSteps(dataType = "satellite") {
  * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {string} - Hex color matching the map's color for this value
  */
-export function getKelpColor(value, maxValue, dataType = "satellite") {
-  if (value === 0) return "#ffffff"; // White for no kelp
+export function getKelpColor(value, maxValue, dataType = 'satellite') {
+  if (value === 0) return '#ffffff'; // White for no kelp
   if (!maxValue || maxValue <= 0) return kelpColorScale(0, dataType); // Yellow if no max
 
   // Build the same thresholds array as createColorSteps to ensure exact matching
   const stepPercentages =
-    dataType === "drone" || dataType === "aco" || dataType === "regions"
+    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
       ? LINEAR_STEP_PERCENTAGES
       : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
 
   const thresholds = new Map();
 
   // Match the special thresholds from createColorSteps
-  if (dataType === "drone" || dataType === "aco" || dataType === "regions") {
+  if (dataType === 'drone' || dataType === 'aco' || dataType === 'regions') {
     thresholds.set(0.001, 0.01); // Map threshold to percentage
   }
 
   const firstThresholdValue =
-    dataType === "drone" || dataType === "aco" || dataType === "regions"
-      ? 0.01
-      : 1 / maxValue;
+    dataType === 'drone' || dataType === 'aco' || dataType === 'regions' ? 0.01 : 1 / maxValue;
   thresholds.set(1, firstThresholdValue);
 
   // Add the same thresholds as createColorSteps (with rounding)
@@ -296,9 +287,7 @@ export function getKelpColor(value, maxValue, dataType = "satellite") {
   });
 
   // Sort thresholds and find which bucket this value falls into
-  const sortedThresholds = Array.from(thresholds.entries()).sort(
-    (a, b) => a[0] - b[0]
-  );
+  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
 
   // In Mapbox step expressions: ["step", input, color0, threshold1, color1, ...]
   // If input < threshold1, use color0
@@ -322,27 +311,27 @@ export function getKelpColor(value, maxValue, dataType = "satellite") {
  * Consistent colors used across charts and trend displays
  */
 export const SPECIES_COLORS = {
-  Macro: "#ef4444", // red
-  Nereo: "#3b82f6", // blue
-  Mixed: "#10b981", // green
+  Macro: '#ef4444', // red
+  Nereo: '#3b82f6', // blue
+  Mixed: '#10b981', // green
 };
 
 /**
  * Species display name mapping for scientific names
  */
 export const SPECIES_DISPLAY_NAMES = {
-  Macro: "Macrocystis pyrifera",
-  Nereo: "Nereocystis luetkeana",
-  Mixed: "Mixed",
+  Macro: 'Macrocystis pyrifera',
+  Nereo: 'Nereocystis luetkeana',
+  Mixed: 'Mixed',
 };
 
 /**
  * Species short name mapping (standard scientific abbreviation: G. species)
  */
 export const SPECIES_SHORT_NAMES = {
-  Macro: "M. pyrifera",
-  Nereo: "N. luetkeana",
-  Mixed: "Mixed",
+  Macro: 'M. pyrifera',
+  Nereo: 'N. luetkeana',
+  Mixed: 'Mixed',
 };
 
 /**
@@ -364,6 +353,5 @@ export function getSpeciesDisplayName(species, short = false) {
  * @returns {string} - Hex color for the species
  */
 export function getSpeciesColor(species) {
-  return SPECIES_COLORS[species] || "#f59e0b"; // orange fallback
+  return SPECIES_COLORS[species] || '#f59e0b'; // orange fallback
 }
-

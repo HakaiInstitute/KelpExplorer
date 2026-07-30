@@ -1,9 +1,9 @@
 /* eslint-disable react/prop-types */
-import { Box, Typography, Select, MenuItem } from "@mui/material";
-import { useState, useImperativeHandle, forwardRef } from "react";
+import { Box, MenuItem,Select, Typography } from '@mui/material';
+import { forwardRef,useImperativeHandle, useState } from 'react';
 
 const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
-  const [selectedLayer, setSelectedLayer] = useState("satellite");
+  const [selectedLayer, setSelectedLayer] = useState('satellite');
 
   // Expose methods to parent component
   useImperativeHandle(ref, () => ({
@@ -17,10 +17,10 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
     // Call the callback to notify parent with complete visibility state
     setTimeout(() => {
       const newVisibility = {
-        satellite: newLayer === "satellite",
-        drone: newLayer === "drone",
-        aco: newLayer === "aco",
-        planet: newLayer === "planet",
+        satellite: newLayer === 'satellite',
+        drone: newLayer === 'drone',
+        aco: newLayer === 'aco',
+        planet: newLayer === 'planet',
       };
 
       // Send the complete state in one call
@@ -29,36 +29,36 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   };
 
   const options = [
-    { key: "satellite", label: "Landsat" },
-    { key: "planet",    label: "Planet - Beta" },
-    { key: "aco",       label: "Aircraft" },
-    { key: "drone",     label: "Drone" },
+    { key: 'satellite', label: 'Landsat' },
+    { key: 'planet', label: 'Planet - Beta' },
+    { key: 'aco', label: 'Aircraft' },
+    { key: 'drone', label: 'Drone' },
   ];
 
   return (
-    <Box sx={{ padding: 0, width: "100%", margin: 0 }}>
+    <Box sx={{ padding: 0, width: '100%', margin: 0 }}>
       {/* Title */}
       <Box
         sx={{
-          backgroundColor: "rgba(0, 0, 0, 0.05)",
-          padding: "4px 12px",
-          marginBottom: "12px",
-          marginLeft: "-4px",
-          marginRight: "-4px",
-          marginTop: "-8px",
-          height: "32px",
-          display: "flex",
-          alignItems: "center",
+          backgroundColor: 'rgba(0, 0, 0, 0.05)',
+          padding: '4px 12px',
+          marginBottom: '12px',
+          marginLeft: '-4px',
+          marginRight: '-4px',
+          marginTop: '-8px',
+          height: '32px',
+          display: 'flex',
+          alignItems: 'center',
           borderRadius: 0,
         }}
       >
         <Typography
           variant="subtitle2"
           sx={{
-            fontSize: "0.875rem",
+            fontSize: '0.875rem',
             fontWeight: 400,
-            color: "rgba(0, 0, 0, 0.87)",
-            letterSpacing: "0.02em",
+            color: 'rgba(0, 0, 0, 0.87)',
+            letterSpacing: '0.02em',
           }}
         >
           Data Source
@@ -71,12 +71,12 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
         size="small"
         fullWidth
         sx={{
-          fontSize: "0.8125rem",
-          "& .MuiSelect-select": { py: 0.75 },
+          fontSize: '0.8125rem',
+          '& .MuiSelect-select': { py: 0.75 },
         }}
       >
         {options.map((o) => (
-          <MenuItem key={o.key} value={o.key} sx={{ fontSize: "0.8125rem" }}>
+          <MenuItem key={o.key} value={o.key} sx={{ fontSize: '0.8125rem' }}>
             {o.label}
           </MenuItem>
         ))}
@@ -85,6 +85,6 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   );
 });
 
-DataTypeToggle.displayName = "DataTypeToggle";
+DataTypeToggle.displayName = 'DataTypeToggle';
 
 export default DataTypeToggle;

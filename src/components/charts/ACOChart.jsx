@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import SpeciesTimeSeriesChart from "./SpeciesTimeSeriesChart";
+import { useMemo } from 'react';
+
+import SpeciesTimeSeriesChart from './SpeciesTimeSeriesChart';
 
 const ACOChart = ({
   selectedACOPolygon,
@@ -12,9 +13,7 @@ const ACOChart = ({
   // Memoize filtered data to prevent infinite re-renders
   const regionData = useMemo(() => {
     if (!selectedACOPolygon || !acoKelpData) return [];
-    return acoKelpData.filter(
-      (d) => d.Regn_name === selectedACOPolygon.regionName
-    );
+    return acoKelpData.filter((d) => d.Regn_name === selectedACOPolygon.regionName);
   }, [selectedACOPolygon, acoKelpData]);
 
   if (!selectedACOPolygon || !acoKelpData) return null;

@@ -1,11 +1,6 @@
-import LandsatTimeSeriesChart from "./LandsatTimeSeriesChart";
+import LandsatTimeSeriesChart from './LandsatTimeSeriesChart';
 
-const SubareasChart = ({
-  selectedRegion,
-  selectedYear,
-  onTrendInfoChange,
-  layerMaxKelp,
-}) => {
+const SubareasChart = ({ selectedRegion, selectedYear, onTrendInfoChange, layerMaxKelp }) => {
   return (
     <LandsatTimeSeriesChart
       data={selectedRegion}

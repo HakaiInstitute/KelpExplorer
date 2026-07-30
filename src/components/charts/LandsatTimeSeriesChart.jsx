@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import * as d3 from "d3";
-import { Box } from "@mui/material";
-import { getPixelToM2, getKelpColor } from "../../utils/colorScale";
+import { Box } from '@mui/material';
+import * as d3 from 'd3';
+import { useEffect, useRef, useState } from 'react';
+
+import { getKelpColor,getPixelToM2 } from '../../utils/colorScale';
 
 const LandsatTimeSeriesChart = ({
   data,
   selectedYear,
   onTrendInfoChange,
-  gradientId = "landsatGradient",
-  dataType = "landsat",
+  gradientId = 'landsatGradient',
+  dataType = 'landsat',
   layerMaxKelp = null,
 }) => {
   const svgRef = useRef(null);
@@ -24,7 +25,7 @@ const LandsatTimeSeriesChart = ({
     if (!data) return;
 
     // Clear previous chart
-    d3.select(svgRef.current).selectAll("*").remove();
+    d3.select(svgRef.current).selectAll('*').remove();
 
     // Extract time series data and convert pixels to m²
     const years = [];
@@ -35,9 +36,9 @@ const LandsatTimeSeriesChart = ({
 
     // Determine year range based on data type (matches dynamic timeline slider)
     const yearRange =
-      dataType === "sentinel"
+      dataType === 'sentinel'
         ? { start: 2020, end: 2024 }
-        : dataType === "planet"
+        : dataType === 'planet'
           ? { start: 2021, end: 2025 }
           : { start: 1985, end: 2023 };
 
@@ -96,10 +97,7 @@ const LandsatTimeSeriesChart = ({
 
       // Calculate R-squared
       const meanY = sumY / n;
-      const ssTotal = dataValues.reduce(
-        (acc, y) => acc + Math.pow(y - meanY, 2),
-        0,
-      );
+      const ssTotal = dataValues.reduce((acc, y) => acc + Math.pow(y - meanY, 2), 0);
       const ssResidual = dataValues.reduce((acc, y, i) => {
         const predicted = slope * dataYears[i] + intercept;
         return acc + Math.pow(y - predicted, 2);
@@ -108,8 +106,7 @@ const LandsatTimeSeriesChart = ({
 
       // Calculate p-value for the slope
       // Standard error of the slope
-      const se =
-        Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
+      const se = Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
       // t-statistic
       const tStat = Math.abs(slope / se);
       // degrees of freedom
@@ -179,10 +176,10 @@ const LandsatTimeSeriesChart = ({
     // Create SVG
     const svg = d3
       .select(svgRef.current)
-      .attr("width", width + margin.left + margin.right)
-      .attr("height", height + margin.top + margin.bottom)
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
+      .attr('width', width + margin.left + margin.right)
+      .attr('height', height + margin.top + margin.bottom)
+      .append('g')
+      .attr('transform', `translate(${margin.left},${margin.top})`);
 
     // Create scales
     const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
@@ -195,71 +192,67 @@ const LandsatTimeSeriesChart = ({
 
     // Add X axis - use same tick values as TimeSlider for alignment
     const tickValues =
-      dataType === "sentinel"
+      dataType === 'sentinel'
         ? [2020, 2021, 2022, 2023, 2024]
-        : dataType === "planet"
+        : dataType === 'planet'
           ? [2021, 2022, 2023, 2024, 2025]
           : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
 
     svg
-      .append("g")
-      .attr("transform", `translate(0,${height})`)
+      .append('g')
+      .attr('transform', `translate(0,${height})`)
       .call(d3.axisBottom(xScale).tickValues(tickValues))
-      .selectAll("text")
-      .style("text-anchor", "middle");
+      .selectAll('text')
+      .style('text-anchor', 'middle');
 
     // Add Y axis
-    svg.append("g").call(d3.axisLeft(yScale));
+    svg.append('g').call(d3.axisLeft(yScale));
 
     // Add vertical line for selected year
-    if (
-      selectedYear &&
-      selectedYear >= yearRange.start &&
-      selectedYear <= yearRange.end
-    ) {
+    if (selectedYear && selectedYear >= yearRange.start && selectedYear <= yearRange.end) {
       svg
-        .append("line")
-        .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("y1", 0)
-        .attr("y2", height)
-        .attr("stroke", "#000000")
-        .attr("stroke-width", 1)
-        .attr("stroke-dasharray", "5,5")
-        .attr("opacity", 0.7);
+        .append('line')
+        .attr('x1', xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr('x2', xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr('y1', 0)
+        .attr('y2', height)
+        .attr('stroke', '#000000')
+        .attr('stroke-width', 1)
+        .attr('stroke-dasharray', '5,5')
+        .attr('opacity', 0.7);
 
       // Add label for the selected year
       svg
-        .append("text")
-        .attr("x", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("y", -5)
-        .attr("text-anchor", "middle")
-        .attr("font-size", "11px")
-        .attr("font-weight", "400")
-        .attr("fill", "#000000")
+        .append('text')
+        .attr('x', xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr('y', -5)
+        .attr('text-anchor', 'middle')
+        .attr('font-size', '11px')
+        .attr('font-weight', '400')
+        .attr('fill', '#000000')
         .text(selectedYear);
     }
 
     // Add axis labels
     svg
-      .append("text")
-      .attr("transform", "rotate(-90)")
-      .attr("y", 0 - margin.left)
-      .attr("x", 0 - height / 2)
-      .attr("dy", "1em")
-      .style("text-anchor", "middle")
-      .style("font-size", "12px")
-      .text("Kelp Coverage (m²)");
+      .append('text')
+      .attr('transform', 'rotate(-90)')
+      .attr('y', 0 - margin.left)
+      .attr('x', 0 - height / 2)
+      .attr('dy', '1em')
+      .style('text-anchor', 'middle')
+      .style('font-size', '12px')
+      .text('Kelp Coverage (m²)');
 
     // Determine dataType string for color scale (map component dataType to colorScale dataType)
     const colorDataType =
-      dataType === "sentinel"
-        ? "sentinel"
-        : dataType === "planet"
-          ? "planet"
-          : dataType === "regions"
-            ? "regions"
-            : "satellite"; // landsat or default
+      dataType === 'sentinel'
+        ? 'sentinel'
+        : dataType === 'planet'
+          ? 'planet'
+          : dataType === 'regions'
+            ? 'regions'
+            : 'satellite'; // landsat or default
 
     // Use the layer-wide max kelp value for color scaling
     // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)
@@ -270,70 +263,66 @@ const LandsatTimeSeriesChart = ({
 
     // Add bars
     svg
-      .selectAll(".bar")
+      .selectAll('.bar')
       .data(displayValues)
       .enter()
-      .append("rect")
-      .attr("class", "bar")
-      .attr("x", (d, i) => xScale(years[i]))
-      .attr("y", (d, i) => (hasData[i] ? yScale(d) : 0))
-      .attr("width", xScale.bandwidth())
-      .attr("height", (d, i) => (hasData[i] ? height - yScale(d) : height))
-      .attr("fill", (d, i) => {
-        if (!hasData[i]) return "none";
+      .append('rect')
+      .attr('class', 'bar')
+      .attr('x', (d, i) => xScale(years[i]))
+      .attr('y', (d, i) => (hasData[i] ? yScale(d) : 0))
+      .attr('width', xScale.bandwidth())
+      .attr('height', (d, i) => (hasData[i] ? height - yScale(d) : height))
+      .attr('fill', (d, i) => {
+        if (!hasData[i]) return 'none';
         // Values are in m² (Landsat is pre-scaled, others converted via PIXEL_TO_M2)
         // Use the layer-wide max for color scaling to match map hexagon colors
         return getKelpColor(values[i], maxKelpForColor, colorDataType);
       })
-      .attr("stroke", (d, i) => (hasData[i] ? "none" : "black"))
-      .attr("stroke-width", (d, i) => (hasData[i] ? 0 : 1))
-      .attr("opacity", (d, i) => (hasData[i] ? 0.8 : 0.1))
-      .on("mouseover", function (event, d) {
+      .attr('stroke', (d, i) => (hasData[i] ? 'none' : 'black'))
+      .attr('stroke-width', (d, i) => (hasData[i] ? 0 : 1))
+      .attr('opacity', (d, i) => (hasData[i] ? 0.8 : 0.1))
+      .on('mouseover', function (event, d) {
         const i = displayValues.indexOf(d);
 
         // Only show hover effects for bars with data (not insufficient data bars)
         if (!hasData[i]) return;
 
         // Highlight bar on hover
-        d3.select(this).attr("opacity", 1);
+        d3.select(this).attr('opacity', 1);
 
         const tooltip = d3
-          .select("body")
-          .append("div")
-          .attr("class", "d3-tooltip")
-          .style("position", "absolute")
-          .style("background", "rgba(0, 0, 0, 0.8)")
-          .style("color", "white")
-          .style("padding", "8px")
-          .style("border-radius", "4px")
-          .style("font-size", "12px")
-          .style("pointer-events", "none")
-          .style("z-index", "9999")
-          .style("opacity", 0);
+          .select('body')
+          .append('div')
+          .attr('class', 'd3-tooltip')
+          .style('position', 'absolute')
+          .style('background', 'rgba(0, 0, 0, 0.8)')
+          .style('color', 'white')
+          .style('padding', '8px')
+          .style('border-radius', '4px')
+          .style('font-size', '12px')
+          .style('pointer-events', 'none')
+          .style('z-index', '9999')
+          .style('opacity', 0);
 
-        tooltip.transition().duration(200).style("opacity", 0.9);
+        tooltip.transition().duration(200).style('opacity', 0.9);
 
         const actualValue = values[i];
-        tooltip.html(
-            `Year: ${years[i]}<br/>Area: ${Math.round(
-              actualValue,
-            ).toLocaleString()} m²`,
-          );
+        tooltip.html(`Year: ${years[i]}<br/>Area: ${Math.round(actualValue).toLocaleString()} m²`);
 
         const tooltipNode = tooltip.node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
         const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         tooltip
-          .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
-          .style("top", event.pageY - 28 + "px");
+          .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
+          .style('top', event.pageY - 28 + 'px');
       })
-      .on("mouseout", function (event, d) {
+      .on('mouseout', function (event, d) {
         const i = displayValues.indexOf(d);
         // Only reset opacity for bars with data
         if (hasData[i]) {
-          d3.select(this).attr("opacity", 0.8);
+          d3.select(this).attr('opacity', 0.8);
         }
-        d3.selectAll(".d3-tooltip").remove();
+        d3.selectAll('.d3-tooltip').remove();
       });
 
     // Add the regression line only if statistically significant
@@ -344,20 +333,19 @@ const LandsatTimeSeriesChart = ({
         .y((d) => yScale(d.y));
 
       svg
-        .append("path")
+        .append('path')
         .datum(regressionLine)
-        .attr("fill", "none")
-        .attr("stroke", "#ef4444")
-        .attr("stroke-width", 2)
-        .attr("stroke-dasharray", "5,5")
-        .attr("d", lineGenerator)
-        .attr("opacity", 0.7);
+        .attr('fill', 'none')
+        .attr('stroke', '#ef4444')
+        .attr('stroke-width', 2)
+        .attr('stroke-dasharray', '5,5')
+        .attr('d', lineGenerator)
+        .attr('opacity', 0.7);
     }
 
     // Set trend info
     const hasMissingData = hasData.some((d) => !d);
-    const trendText =
-      slope > 0 ? "Increasing" : slope < 0 ? "Decreasing" : "Stable";
+    const trendText = slope > 0 ? 'Increasing' : slope < 0 ? 'Decreasing' : 'Stable';
     const changePerYear = Math.abs(slope).toFixed(1);
     const newTrendInfo = {
       trend: trendText,
@@ -379,7 +367,7 @@ const LandsatTimeSeriesChart = ({
   return (
     <Box>
       {/* Chart */}
-      <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
+      <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
     </Box>
   );
 };

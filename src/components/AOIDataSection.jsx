@@ -1,14 +1,15 @@
-import { Box, Typography } from "@mui/material";
-import AOISummaryChart from "./charts/AOISummaryChart";
-import AOIMiniMap from "./charts/AOIMiniMap";
-import { getSpeciesColor } from "../utils/colorScale";
+import { Box, Typography } from '@mui/material';
+
+import { getSpeciesColor } from '../utils/colorScale';
+import AOIMiniMap from './charts/AOIMiniMap';
+import AOISummaryChart from './charts/AOISummaryChart';
 
 export const DATA_SOURCE_COLORS = {
-  landsat: "#7c3aed",
-  sentinel: "#2563eb",
-  planet: "#0891b2",
-  drone: "#059669",
-  aco: "#d97706",
+  landsat: '#7c3aed',
+  sentinel: '#2563eb',
+  planet: '#0891b2',
+  drone: '#059669',
+  aco: '#d97706',
 };
 
 /* eslint-disable react/prop-types */
@@ -25,12 +26,12 @@ const AOIDataSection = ({
   if (!data || data.hexCount === 0) {
     return (
       <Box sx={{ py: 1 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           {aoiGeojson && (
             <AOIMiniMap
               aoiGeojson={aoiGeojson}
               geometries={[]}
-              hexColor={DATA_SOURCE_COLORS[dataType] || "#6b7280"}
+              hexColor={DATA_SOURCE_COLORS[dataType] || '#6b7280'}
               width={120}
               height={80}
             />
@@ -38,16 +39,16 @@ const AOIDataSection = ({
           <Box>
             <Typography
               variant="subtitle2"
-              sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+              sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
             >
               {title} ({yearRange})
             </Typography>
             <Typography
               variant="body2"
               sx={{
-                color: "#9ca3af",
-                fontSize: "0.75rem",
-                fontStyle: "italic",
+                color: '#9ca3af',
+                fontSize: '0.75rem',
+                fontStyle: 'italic',
                 mt: 0.5,
               }}
             >
@@ -59,7 +60,7 @@ const AOIDataSection = ({
     );
   }
 
-  const isSpecies = dataType === "drone" || dataType === "aco";
+  const isSpecies = dataType === 'drone' || dataType === 'aco';
   const simpleTrend = !isSpecies ? trendInfo : null;
   const speciesTrends = isSpecies ? trendInfo?.speciesTrends : null;
 
@@ -67,8 +68,8 @@ const AOIDataSection = ({
     <Box sx={{ py: 0.5 }}>
       <Box
         sx={{
-          display: "flex",
-          alignItems: "flex-start",
+          display: 'flex',
+          alignItems: 'flex-start',
           gap: 1.5,
           mb: 0.5,
         }}
@@ -77,7 +78,7 @@ const AOIDataSection = ({
           <AOIMiniMap
             aoiGeojson={aoiGeojson}
             geometries={data.geometries}
-            hexColor={DATA_SOURCE_COLORS[dataType] || "#6b7280"}
+            hexColor={DATA_SOURCE_COLORS[dataType] || '#6b7280'}
             width={180}
             height={120}
           />
@@ -86,38 +87,38 @@ const AOIDataSection = ({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box
             sx={{
-              display: "flex",
-              alignItems: "center",
+              display: 'flex',
+              alignItems: 'center',
               gap: 1,
-              flexWrap: "wrap",
+              flexWrap: 'wrap',
             }}
           >
             <Typography
               variant="subtitle2"
-              sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+              sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
             >
               {title} ({yearRange})
             </Typography>
             <Typography
               variant="caption"
               sx={{
-                fontSize: "0.65rem",
-                color: "#6b7280",
-                backgroundColor: "rgba(0,0,0,0.04)",
+                fontSize: '0.65rem',
+                color: '#6b7280',
+                backgroundColor: 'rgba(0,0,0,0.04)',
                 px: 0.75,
                 py: 0.25,
                 borderRadius: 1,
               }}
             >
-              {data.hexCount} hexagon{data.hexCount !== 1 ? "s" : ""}
+              {data.hexCount} hexagon{data.hexCount !== 1 ? 's' : ''}
             </Typography>
           </Box>
 
           {simpleTrend && simpleTrend.isSignificant && (
             <Box
               sx={{
-                display: "flex",
-                alignItems: "center",
+                display: 'flex',
+                alignItems: 'center',
                 gap: 0.5,
                 mt: 0.25,
               }}
@@ -125,35 +126,30 @@ const AOIDataSection = ({
               <Typography
                 variant="caption"
                 sx={{
-                  fontSize: "0.65rem",
-                  color: simpleTrend.slope > 0 ? "#3b82f6" : "#ef4444",
+                  fontSize: '0.65rem',
+                  color: simpleTrend.slope > 0 ? '#3b82f6' : '#ef4444',
                   fontWeight: 600,
                 }}
               >
-                {simpleTrend.slope > 0 ? "+" : ""}
+                {simpleTrend.slope > 0 ? '+' : ''}
                 {Math.round(simpleTrend.slope).toLocaleString()} m²/yr
               </Typography>
-              <Typography
-                variant="caption"
-                sx={{ fontSize: "0.6rem", color: "#9ca3af" }}
-              >
+              <Typography variant="caption" sx={{ fontSize: '0.6rem', color: '#9ca3af' }}>
                 R²={simpleTrend.rSquared.toFixed(2)}
               </Typography>
             </Box>
           )}
 
           {speciesTrends && (
-            <Box
-              sx={{ display: "flex", gap: 2, mt: 0.25, flexWrap: "wrap" }}
-            >
+            <Box sx={{ display: 'flex', gap: 2, mt: 0.25, flexWrap: 'wrap' }}>
               {Object.entries(speciesTrends).map(
                 ([species, trend]) =>
                   trend.isSignificant && (
                     <Box
                       key={species}
                       sx={{
-                        display: "flex",
-                        alignItems: "center",
+                        display: 'flex',
+                        alignItems: 'center',
                         gap: 0.5,
                       }}
                     >
@@ -161,18 +157,18 @@ const AOIDataSection = ({
                         sx={{
                           width: 8,
                           height: 8,
-                          borderRadius: "50%",
+                          borderRadius: '50%',
                           backgroundColor: getSpeciesColor(species),
                         }}
                       />
                       <Typography
                         variant="caption"
                         sx={{
-                          fontSize: "0.6rem",
-                          color: trend.slope > 0 ? "#3b82f6" : "#ef4444",
+                          fontSize: '0.6rem',
+                          color: trend.slope > 0 ? '#3b82f6' : '#ef4444',
                         }}
                       >
-                        {species}: {trend.slope > 0 ? "+" : ""}
+                        {species}: {trend.slope > 0 ? '+' : ''}
                         {Math.round(trend.slope).toLocaleString()} m²/yr
                       </Typography>
                     </Box>

@@ -1,9 +1,9 @@
-import { defineConfig } from 'vite'
-import { ViteImageOptimizer } from 'vite-plugin-image-optimizer'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite';
+import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
+import react from '@vitejs/plugin-react';
 
 // Read base path from environment variable, default to production path
-const base = process.env.VITE_BASE_PATH || '/'
+const base = process.env.VITE_BASE_PATH || '/';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -43,4 +43,4 @@ export default defineConfig({
     // Ensure mapbox-gl is properly pre-bundled
     include: ['mapbox-gl'],
   },
-})
+});

@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import * as d3 from "d3";
-import { Box, Typography } from "@mui/material";
-import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from "../../utils/colorScale";
+import { Box, Typography } from '@mui/material';
+import * as d3 from 'd3';
+import { useEffect, useRef, useState } from 'react';
+
+import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
   selectedYear,
-  dataSource = "drone", // "drone" or "aco"
-  noDataMessage = "No data available",
+  dataSource = 'drone', // "drone" or "aco"
+  noDataMessage = 'No data available',
   layerMaxKelp = null,
   onTrendInfoChange,
   minYearsForTrend = 5, // Minimum years of data required to show trend line
@@ -29,13 +30,13 @@ const SpeciesTimeSeriesChart = ({
 
   useEffect(() => {
     if (!data || data.length === 0) {
-      d3.select(svgRef.current).selectAll("*").remove();
+      d3.select(svgRef.current).selectAll('*').remove();
       d3.select(svgRef.current)
-        .append("text")
-        .attr("x", 300)
-        .attr("y", 100)
-        .style("text-anchor", "middle")
-        .style("fill", "#6b7280")
+        .append('text')
+        .attr('x', 300)
+        .attr('y', 100)
+        .style('text-anchor', 'middle')
+        .style('fill', '#6b7280')
         .text(noDataMessage);
       setTrendInfo(null);
       setTableData({ years: [], dataByYear: [], speciesList: [] });
@@ -43,14 +44,14 @@ const SpeciesTimeSeriesChart = ({
     }
 
     // Clear previous chart
-    d3.select(svgRef.current).selectAll("*").remove();
+    d3.select(svgRef.current).selectAll('*').remove();
 
     // Get species list from data
     const speciesList = [...new Set(data.map((d) => d.species))].sort();
 
     // Dynamic year range based on data source (matches timeline slider)
-    const minYear = dataSource === "aco" ? 2020 : 2015;
-    const maxYear = dataSource === "aco" ? 2024 : 2025;
+    const minYear = dataSource === 'aco' ? 2020 : 2015;
+    const maxYear = dataSource === 'aco' ? 2024 : 2025;
     const years = [];
     for (let year = minYear; year <= maxYear; year++) {
       years.push(year);
@@ -169,7 +170,8 @@ const SpeciesTimeSeriesChart = ({
       const trendValues = speciesDataPoints.map((d) => d[species]);
 
       const trendResult = calculateTrend(trendYears, trendValues);
-      const trendText = trendResult.slope > 0 ? "Increasing" : trendResult.slope < 0 ? "Decreasing" : "Stable";
+      const trendText =
+        trendResult.slope > 0 ? 'Increasing' : trendResult.slope < 0 ? 'Decreasing' : 'Stable';
 
       speciesTrends[species] = {
         species,
@@ -221,10 +223,10 @@ const SpeciesTimeSeriesChart = ({
     // Create SVG
     const svg = d3
       .select(svgRef.current)
-      .attr("width", width + margin.left + margin.right)
-      .attr("height", height + margin.top + margin.bottom)
-      .append("g")
-      .attr("transform", `translate(${margin.left},${margin.top})`);
+      .attr('width', width + margin.left + margin.right)
+      .attr('height', height + margin.top + margin.bottom)
+      .append('g')
+      .attr('transform', `translate(${margin.left},${margin.top})`);
 
     // Create scales
     const xScale = d3.scaleBand().domain(years).range([0, width]).padding(0.1);
@@ -242,7 +244,7 @@ const SpeciesTimeSeriesChart = ({
 
     // Add X axis - use same tick values as TimeSlider for alignment
     const getTickValues = () => {
-      if (dataSource === "aco") {
+      if (dataSource === 'aco') {
         return [2020, 2021, 2022, 2023, 2024];
       } else {
         return [2015, 2017, 2019, 2021, 2023, 2025];
@@ -251,25 +253,25 @@ const SpeciesTimeSeriesChart = ({
 
     const tickValues = getTickValues();
     svg
-      .append("g")
-      .attr("transform", `translate(0,${height})`)
+      .append('g')
+      .attr('transform', `translate(0,${height})`)
       .call(d3.axisBottom(xScale).tickValues(tickValues))
-      .selectAll("text")
-      .style("text-anchor", "middle");
+      .selectAll('text')
+      .style('text-anchor', 'middle');
 
     // Add Y axis
-    svg.append("g").call(d3.axisLeft(yScale));
+    svg.append('g').call(d3.axisLeft(yScale));
 
     // Add axis labels
     svg
-      .append("text")
-      .attr("transform", "rotate(-90)")
-      .attr("y", 0 - margin.left)
-      .attr("x", 0 - height / 2)
-      .attr("dy", "1em")
-      .style("text-anchor", "middle")
-      .style("font-size", "12px")
-      .text("Kelp Coverage (m²)");
+      .append('text')
+      .attr('transform', 'rotate(-90)')
+      .attr('y', 0 - margin.left)
+      .attr('x', 0 - height / 2)
+      .attr('dy', '1em')
+      .style('text-anchor', 'middle')
+      .style('font-size', '12px')
+      .text('Kelp Coverage (m²)');
 
     // Species color scale - use consistent colors from colorScale.js
     const speciesColorScale = (species) => getSpeciesColor(species);
@@ -290,54 +292,54 @@ const SpeciesTimeSeriesChart = ({
 
       // Create groups for each year
       const yearGroups = svg
-        .selectAll(".year-group")
+        .selectAll('.year-group')
         .data(dataByYear)
         .enter()
-        .append("g")
-        .attr("class", "year-group")
-        .attr("transform", (d) => `translate(${xScale(d.year)},0)`);
+        .append('g')
+        .attr('class', 'year-group')
+        .attr('transform', (d) => `translate(${xScale(d.year)},0)`);
 
       // Add "no data" background bar for years without data
       yearGroups
         .filter((d) => !d.hasData)
-        .append("rect")
-        .attr("class", "no-data-bar")
-        .attr("x", 0)
-        .attr("y", 0)
-        .attr("width", xScale.bandwidth())
-        .attr("height", height)
-        .attr("fill", "none")
-        .attr("stroke", "black")
-        .attr("stroke-width", 1)
-        .attr("opacity", 0.1)
-        .on("mouseover", function (event, d) {
-          d3.selectAll(".d3-tooltip").remove();
+        .append('rect')
+        .attr('class', 'no-data-bar')
+        .attr('x', 0)
+        .attr('y', 0)
+        .attr('width', xScale.bandwidth())
+        .attr('height', height)
+        .attr('fill', 'none')
+        .attr('stroke', 'black')
+        .attr('stroke-width', 1)
+        .attr('opacity', 0.1)
+        .on('mouseover', function (event, d) {
+          d3.selectAll('.d3-tooltip').remove();
           const tooltip = d3
-            .select("body")
-            .append("div")
-            .attr("class", "d3-tooltip")
-            .style("position", "absolute")
-            .style("background", "rgba(0, 0, 0, 0.8)")
-            .style("color", "white")
-            .style("padding", "8px")
-            .style("border-radius", "4px")
-            .style("font-size", "12px")
-            .style("pointer-events", "none")
-            .style("z-index", "9999")
-            .style("opacity", 0);
+            .select('body')
+            .append('div')
+            .attr('class', 'd3-tooltip')
+            .style('position', 'absolute')
+            .style('background', 'rgba(0, 0, 0, 0.8)')
+            .style('color', 'white')
+            .style('padding', '8px')
+            .style('border-radius', '4px')
+            .style('font-size', '12px')
+            .style('pointer-events', 'none')
+            .style('z-index', '9999')
+            .style('opacity', 0);
 
-          tooltip.transition().duration(200).style("opacity", 0.9);
+          tooltip.transition().duration(200).style('opacity', 0.9);
           tooltip.html(`Year: ${d.year}<br/>No data available`);
 
           const tooltipNode = tooltip.node();
           const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
           const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
           tooltip
-            .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
-            .style("top", event.pageY - 28 + "px");
+            .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
+            .style('top', event.pageY - 28 + 'px');
         })
-        .on("mouseout", function () {
-          d3.selectAll(".d3-tooltip").remove();
+        .on('mouseout', function () {
+          d3.selectAll('.d3-tooltip').remove();
         });
 
       // Add species bars for years with data
@@ -350,130 +352,129 @@ const SpeciesTimeSeriesChart = ({
             const value = yearData[species];
 
             group
-              .append("rect")
-              .attr("class", "species-bar")
-              .attr("x", subScale(species))
-              .attr("y", value > 0 ? yScale(value) : height - zeroBarHeight)
-              .attr("width", subScale.bandwidth())
-              .attr(
-                "height",
-                value > 0 ? height - yScale(value) : zeroBarHeight,
-              )
-              .attr("fill", value > 0 ? speciesColorScale(species) : "#e0e0e0")
-              .attr("stroke", value === 0 ? "#999" : "none")
-              .attr("stroke-width", value === 0 ? 1 : 0)
-              .attr("opacity", 0.8)
-              .on("mouseover", function (event) {
-                d3.select(this).attr("opacity", 1);
-                d3.selectAll(".d3-tooltip").remove();
+              .append('rect')
+              .attr('class', 'species-bar')
+              .attr('x', subScale(species))
+              .attr('y', value > 0 ? yScale(value) : height - zeroBarHeight)
+              .attr('width', subScale.bandwidth())
+              .attr('height', value > 0 ? height - yScale(value) : zeroBarHeight)
+              .attr('fill', value > 0 ? speciesColorScale(species) : '#e0e0e0')
+              .attr('stroke', value === 0 ? '#999' : 'none')
+              .attr('stroke-width', value === 0 ? 1 : 0)
+              .attr('opacity', 0.8)
+              .on('mouseover', function (event) {
+                d3.select(this).attr('opacity', 1);
+                d3.selectAll('.d3-tooltip').remove();
 
                 const tooltip = d3
-                  .select("body")
-                  .append("div")
-                  .attr("class", "d3-tooltip")
-                  .style("position", "absolute")
-                  .style("background", "rgba(0, 0, 0, 0.8)")
-                  .style("color", "white")
-                  .style("padding", "8px")
-                  .style("border-radius", "4px")
-                  .style("font-size", "12px")
-                  .style("pointer-events", "none")
-                  .style("z-index", "9999")
-                  .style("opacity", 0);
+                  .select('body')
+                  .append('div')
+                  .attr('class', 'd3-tooltip')
+                  .style('position', 'absolute')
+                  .style('background', 'rgba(0, 0, 0, 0.8)')
+                  .style('color', 'white')
+                  .style('padding', '8px')
+                  .style('border-radius', '4px')
+                  .style('font-size', '12px')
+                  .style('pointer-events', 'none')
+                  .style('z-index', '9999')
+                  .style('opacity', 0);
 
-                tooltip.transition().duration(200).style("opacity", 0.9);
+                tooltip.transition().duration(200).style('opacity', 0.9);
 
                 const totalText = `Total: ${Math.round(yearData.total).toLocaleString()} m²`;
-                const speciesText = species !== "Mixed"
-                  ? `<i>${getSpeciesDisplayName(species)}</i>: ${Math.round(value).toLocaleString()} m²`
-                  : `${getSpeciesDisplayName(species)}: ${Math.round(value).toLocaleString()} m²`;
+                const speciesText =
+                  species !== 'Mixed'
+                    ? `<i>${getSpeciesDisplayName(species)}</i>: ${Math.round(value).toLocaleString()} m²`
+                    : `${getSpeciesDisplayName(species)}: ${Math.round(value).toLocaleString()} m²`;
 
-                tooltip.html(
-                    `Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`,
-                  );
+                tooltip.html(`Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`);
 
                 const tooltipNode = tooltip.node();
                 const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
                 const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
                 tooltip
-                  .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
-                  .style("top", event.pageY - 28 + "px");
+                  .style(
+                    'left',
+                    (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px'
+                  )
+                  .style('top', event.pageY - 28 + 'px');
               })
-              .on("mouseout", function () {
-                d3.select(this).attr("opacity", 0.8);
-                d3.selectAll(".d3-tooltip").remove();
+              .on('mouseout', function () {
+                d3.select(this).attr('opacity', 0.8);
+                d3.selectAll('.d3-tooltip').remove();
               });
           });
         });
     } else {
       // Single bars colored by value (for satellite data or single species)
       svg
-        .selectAll(".bar")
+        .selectAll('.bar')
         .data(dataByYear)
         .enter()
-        .append("rect")
-        .attr("class", "bar")
-        .attr("x", (d) => xScale(d.year))
-        .attr("y", (d) => {
+        .append('rect')
+        .attr('class', 'bar')
+        .attr('x', (d) => xScale(d.year))
+        .attr('y', (d) => {
           if (!d.hasData) return 0; // No data - full height empty bar
           if (d.total === 0) return height - zeroBarHeight; // Zero value - small bar at bottom
           return yScale(d.total); // Normal bar
         })
-        .attr("width", xScale.bandwidth())
-        .attr("height", (d) => {
+        .attr('width', xScale.bandwidth())
+        .attr('height', (d) => {
           if (!d.hasData) return height; // No data - full height
           if (d.total === 0) return zeroBarHeight; // Zero value - small indicator
           return height - yScale(d.total); // Normal bar
         })
-        .attr("fill", (d) => {
-          if (!d.hasData) return "none"; // No survey data - empty bar
-          if (d.total === 0) return "#e0e0e0"; // Surveyed but 0 kelp - light gray bar
+        .attr('fill', (d) => {
+          if (!d.hasData) return 'none'; // No survey data - empty bar
+          if (d.total === 0) return '#e0e0e0'; // Surveyed but 0 kelp - light gray bar
           // Color based on total value, matching hexagon colors
           return getKelpColor(d.total, maxKelpForColor, dataSource);
         })
-        .attr("stroke", (d) =>
-          !d.hasData ? "black" : d.total === 0 ? "#999" : "none",
-        )
-        .attr("stroke-width", (d) => (!d.hasData ? 1 : d.total === 0 ? 1 : 0))
-        .attr("opacity", (d) => (d.hasData ? 0.8 : 0.1))
-        .on("mouseover", function (event, d) {
+        .attr('stroke', (d) => (!d.hasData ? 'black' : d.total === 0 ? '#999' : 'none'))
+        .attr('stroke-width', (d) => (!d.hasData ? 1 : d.total === 0 ? 1 : 0))
+        .attr('opacity', (d) => (d.hasData ? 0.8 : 0.1))
+        .on('mouseover', function (event, d) {
           // Remove any existing tooltips first
-          d3.selectAll(".d3-tooltip").remove();
+          d3.selectAll('.d3-tooltip').remove();
 
           if (d.hasData) {
-            d3.select(this).attr("opacity", 1);
+            d3.select(this).attr('opacity', 1);
           }
 
           const tooltip = d3
-            .select("body")
-            .append("div")
-            .attr("class", "d3-tooltip")
-            .style("position", "absolute")
-            .style("background", "rgba(0, 0, 0, 0.8)")
-            .style("color", "white")
-            .style("padding", "8px")
-            .style("border-radius", "4px")
-            .style("font-size", "12px")
-            .style("pointer-events", "none")
-            .style("z-index", "9999")
-            .style("opacity", 0);
+            .select('body')
+            .append('div')
+            .attr('class', 'd3-tooltip')
+            .style('position', 'absolute')
+            .style('background', 'rgba(0, 0, 0, 0.8)')
+            .style('color', 'white')
+            .style('padding', '8px')
+            .style('border-radius', '4px')
+            .style('font-size', '12px')
+            .style('pointer-events', 'none')
+            .style('z-index', '9999')
+            .style('opacity', 0);
 
-          tooltip.transition().duration(200).style("opacity", 0.9);
+          tooltip.transition().duration(200).style('opacity', 0.9);
 
           if (d.hasData) {
             // Build species breakdown for tooltip
             const speciesBreakdown = speciesList
               .filter((sp) => d[sp] > 0)
-              .map((sp) => sp !== "Mixed"
-                ? `<i>${getSpeciesDisplayName(sp)}</i>: ${Math.round(d[sp]).toLocaleString()} m²`
-                : `${getSpeciesDisplayName(sp)}: ${Math.round(d[sp]).toLocaleString()} m²`)
-              .join("<br/>");
+              .map((sp) =>
+                sp !== 'Mixed'
+                  ? `<i>${getSpeciesDisplayName(sp)}</i>: ${Math.round(d[sp]).toLocaleString()} m²`
+                  : `${getSpeciesDisplayName(sp)}: ${Math.round(d[sp]).toLocaleString()} m²`
+              )
+              .join('<br/>');
 
             tooltip.html(
-                `Year: ${d.year}<br/>Total: ${Math.round(
-                  d.total,
-                ).toLocaleString()} m²${speciesBreakdown ? "<br/>" + speciesBreakdown : ""}`,
-              );
+              `Year: ${d.year}<br/>Total: ${Math.round(
+                d.total
+              ).toLocaleString()} m²${speciesBreakdown ? '<br/>' + speciesBreakdown : ''}`
+            );
           } else {
             tooltip.html(`Year: ${d.year}<br/>No data available`);
           }
@@ -483,13 +484,13 @@ const SpeciesTimeSeriesChart = ({
             const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
             const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
             tooltip
-              .style("left", (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + "px")
-              .style("top", event.pageY - 28 + "px");
+              .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
+              .style('top', event.pageY - 28 + 'px');
           }
         })
-        .on("mouseout", function (event, d) {
-          d3.select(this).attr("opacity", d.hasData ? 0.8 : 0.1);
-          d3.selectAll(".d3-tooltip").remove();
+        .on('mouseout', function (event, d) {
+          d3.select(this).attr('opacity', d.hasData ? 0.8 : 0.1);
+          d3.selectAll('.d3-tooltip').remove();
         });
     }
 
@@ -514,49 +515,42 @@ const SpeciesTimeSeriesChart = ({
         }));
 
         svg
-          .append("path")
+          .append('path')
           .datum(regressionLine)
-          .attr("fill", "none")
-          .attr("stroke", speciesColorScale(species))
-          .attr("stroke-width", 2)
-          .attr("stroke-dasharray", "5,5")
-          .attr("d", lineGenerator)
-          .attr("opacity", 0.7);
+          .attr('fill', 'none')
+          .attr('stroke', speciesColorScale(species))
+          .attr('stroke-width', 2)
+          .attr('stroke-dasharray', '5,5')
+          .attr('d', lineGenerator)
+          .attr('opacity', 0.7);
       }
     });
 
     // Add vertical line for selected year
     if (selectedYear && selectedYear >= minYear && selectedYear <= maxYear) {
       svg
-        .append("line")
-        .attr("x1", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("x2", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("y1", 0)
-        .attr("y2", height)
-        .attr("stroke", "#000000")
-        .attr("stroke-width", 1)
-        .attr("stroke-dasharray", "5,5")
-        .attr("opacity", 0.7);
+        .append('line')
+        .attr('x1', xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr('x2', xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr('y1', 0)
+        .attr('y2', height)
+        .attr('stroke', '#000000')
+        .attr('stroke-width', 1)
+        .attr('stroke-dasharray', '5,5')
+        .attr('opacity', 0.7);
 
       // Add label for the selected year
       svg
-        .append("text")
-        .attr("x", xScale(selectedYear) + xScale.bandwidth() / 2)
-        .attr("y", -5)
-        .attr("text-anchor", "middle")
-        .attr("font-size", "11px")
-        .attr("font-weight", "400")
-        .attr("fill", "#000000")
+        .append('text')
+        .attr('x', xScale(selectedYear) + xScale.bandwidth() / 2)
+        .attr('y', -5)
+        .attr('text-anchor', 'middle')
+        .attr('font-size', '11px')
+        .attr('font-weight', '400')
+        .attr('fill', '#000000')
         .text(selectedYear);
     }
-  }, [
-    data,
-    selectedYear,
-    dataSource,
-    noDataMessage,
-    layerMaxKelp,
-    minYearsForTrend,
-  ]);
+  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, minYearsForTrend]);
 
   // Species color scale for legend - use consistent colors from colorScale.js
   const speciesColorScale = (species) => getSpeciesColor(species);
@@ -564,7 +558,7 @@ const SpeciesTimeSeriesChart = ({
   return (
     <Box>
       {/* Chart */}
-      <svg ref={svgRef} style={{ width: "100%", display: "block" }}></svg>
+      <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
     </Box>
   );
 };

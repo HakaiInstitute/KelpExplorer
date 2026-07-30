@@ -1,10 +1,10 @@
-import LandsatTimeSeriesChart from "./LandsatTimeSeriesChart";
+import LandsatTimeSeriesChart from './LandsatTimeSeriesChart';
 
 const HexagonChart = ({
   selectedHexagon,
   selectedYear,
   onTrendInfoChange,
-  dataType = "landsat",
+  dataType = 'landsat',
   layerMaxKelp,
 }) => {
   return (
@@ -12,7 +12,7 @@ const HexagonChart = ({
       data={selectedHexagon}
       selectedYear={selectedYear}
       onTrendInfoChange={onTrendInfoChange}
-      gradientId={dataType === "sentinel" ? "sentinelGradient" : "landsatGradient"}
+      gradientId={dataType === 'sentinel' ? 'sentinelGradient' : 'landsatGradient'}
       dataType={dataType}
       layerMaxKelp={layerMaxKelp}
     />
