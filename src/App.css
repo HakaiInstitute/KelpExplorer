@@ -23,7 +23,8 @@ body {
 }
 
 /* Header Styles */
-.header, .map-header {
+.header,
+.map-header {
   position: fixed;
   top: 0;
   left: 0;
@@ -49,7 +50,7 @@ body {
 }
 
 .logo {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-size: 1.35rem;
   font-weight: 600;
   color: #0f766e;
@@ -96,7 +97,9 @@ body {
   height: 2px;
   background: #64748b;
   border-radius: 2px;
-  transition: transform 0.25s, opacity 0.25s;
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
 }
 
 .hamburger-icon {
@@ -105,18 +108,28 @@ body {
 
 .hamburger-icon::before,
 .hamburger-icon::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
 }
 
-.hamburger-icon::before { top: -7px; }
-.hamburger-icon::after  { top:  7px; }
+.hamburger-icon::before {
+  top: -7px;
+}
+.hamburger-icon::after {
+  top: 7px;
+}
 
 /* Animate to X when open */
-.hamburger-icon.open { background: transparent; }
-.hamburger-icon.open::before { transform: translateY(7px) rotate(45deg); }
-.hamburger-icon.open::after  { transform: translateY(-7px) rotate(-45deg); }
+.hamburger-icon.open {
+  background: transparent;
+}
+.hamburger-icon.open::before {
+  transform: translateY(7px) rotate(45deg);
+}
+.hamburger-icon.open::after {
+  transform: translateY(-7px) rotate(-45deg);
+}
 
 /* Mobile dropdown */
 .mobile-nav {
@@ -214,9 +227,12 @@ body {
 .kelp-hero-overlay {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(to bottom, rgba(2, 26, 23, 0.35) 0%, rgba(2, 26, 23, 0.1) 30%,
-      rgba(2, 26, 23, 0.55) 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(2, 26, 23, 0.35) 0%,
+    rgba(2, 26, 23, 0.1) 30%,
+    rgba(2, 26, 23, 0.55) 100%
+  );
   pointer-events: none;
 }
 
@@ -243,7 +259,7 @@ body {
 }
 
 .kelp-hero-title {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-size: 4rem;
   font-weight: 550;
   line-height: 1.12;
@@ -366,7 +382,7 @@ body {
 }
 
 .home-section-title {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-size: 2.2rem;
   font-weight: 500;
   line-height: 1.15;

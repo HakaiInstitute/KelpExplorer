@@ -1,30 +1,16 @@
-import { useState, useRef, useCallback } from "react";
-import {
-  Box,
-  Paper,
-  Typography,
-  IconButton,
-  CircularProgress,
-  Divider,
-  Tooltip,
-} from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import DownloadIcon from "@mui/icons-material/Download";
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
-import AOIDataSection from "./AOIDataSection";
-import AOIComparisonChart from "./charts/AOIComparisonChart";
-import AOIPercentCoverChart from "./charts/AOIPercentCoverChart";
+import CloseIcon from '@mui/icons-material/Close';
+import DownloadIcon from '@mui/icons-material/Download';
+import { Box, CircularProgress, Divider, IconButton, Paper, Typography } from '@mui/material';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
+import PropTypes from 'prop-types';
+import { useCallback, useRef, useState } from 'react';
 
-/* eslint-disable react/prop-types */
-const AOIRightPanel = ({
-  isOpen,
-  onClose,
-  aoiAnalysis,
-  aoiLoading,
-  aoiGeojson,
-  selectedYear,
-}) => {
+import AOIDataSection from './AOIDataSection';
+import AOIComparisonChart from './charts/AOIComparisonChart';
+import AOIPercentCoverChart from './charts/AOIPercentCoverChart';
+
+const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, selectedYear }) => {
   const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
   const [aoiPlanetTrendInfo, setAoiPlanetTrendInfo] = useState(null);
   const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
@@ -45,17 +31,17 @@ const AOIRightPanel = ({
 
     try {
       // Expand to full content height so html2canvas captures everything
-      el.style.overflow = "visible";
-      el.style.height = "auto";
-      el.style.maxHeight = "none";
+      el.style.overflow = 'visible';
+      el.style.height = 'auto';
+      el.style.maxHeight = 'none';
 
       const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
-        backgroundColor: "#ffffff",
+        backgroundColor: '#ffffff',
       });
 
-      const imgData = canvas.toDataURL("image/png");
+      const imgData = canvas.toDataURL('image/png');
       const imgWidth = canvas.width;
       const imgHeight = canvas.height;
 
@@ -64,13 +50,13 @@ const AOIRightPanel = ({
       const pdfHeight = (imgHeight * pdfWidth) / imgWidth;
 
       const pdf = new jsPDF({
-        orientation: pdfHeight > 297 ? "portrait" : "portrait",
-        unit: "mm",
+        orientation: pdfHeight > 297 ? 'portrait' : 'portrait',
+        unit: 'mm',
         format: [pdfWidth, Math.max(pdfHeight + 10, 297)],
       });
 
-      pdf.addImage(imgData, "PNG", 0, 5, pdfWidth, pdfHeight);
-      pdf.save("aoi-analysis.pdf");
+      pdf.addImage(imgData, 'PNG', 0, 5, pdfWidth, pdfHeight);
+      pdf.save('aoi-analysis.pdf');
     } finally {
       // Restore scroll
       el.style.overflow = prevOverflow;
@@ -83,62 +69,59 @@ const AOIRightPanel = ({
   return (
     <Box
       sx={{
-        position: "fixed",
+        position: 'fixed',
         top: 50,
         right: isOpen ? 0 : -620,
         width: 600,
-        height: "calc(100vh - 50px)",
+        height: 'calc(100vh - 50px)',
         zIndex: 1001,
-        transition: "right 0.3s ease-in-out",
-        pointerEvents: isOpen ? "auto" : "none",
+        transition: 'right 0.3s ease-in-out',
+        pointerEvents: isOpen ? 'auto' : 'none',
       }}
     >
       <Paper
         elevation={8}
         sx={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
           borderRadius: 0,
           borderTopLeftRadius: 8,
           borderBottomLeftRadius: 8,
-          overflow: "hidden",
-          background: "linear-gradient(to bottom, #ffffff, #fafafa)",
+          overflow: 'hidden',
+          background: 'linear-gradient(to bottom, #ffffff, #fafafa)',
         }}
       >
         {/* Header */}
         <Box
           sx={{
-            padding: "12px 16px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderBottom: "1px solid rgba(0, 0, 0, 0.08)",
+            padding: '12px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
             flexShrink: 0,
           }}
         >
-          <Typography
-            variant="h6"
-            sx={{ fontWeight: 600, fontSize: "0.95rem", color: "#1f2937" }}
-          >
+          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.95rem', color: '#1f2937' }}>
             Area of Interest
           </Typography>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             {aoiAnalysis && (
               <Box
                 onClick={!downloading ? handleDownloadPdf : undefined}
                 sx={{
-                  display: "flex",
-                  alignItems: "center",
+                  display: 'flex',
+                  alignItems: 'center',
                   gap: 0.5,
-                  cursor: downloading ? "default" : "pointer",
+                  cursor: downloading ? 'default' : 'pointer',
                   opacity: downloading ? 0.5 : 0.7,
-                  transition: "opacity 0.15s",
-                  "&:hover": { opacity: downloading ? 0.5 : 1 },
+                  transition: 'opacity 0.15s',
+                  '&:hover': { opacity: downloading ? 0.5 : 1 },
                   px: 1,
                   py: 0.5,
                   borderRadius: 1,
-                  border: "1px solid rgba(0,0,0,0.12)",
+                  border: '1px solid rgba(0,0,0,0.12)',
                 }}
               >
                 {downloading ? (
@@ -148,9 +131,9 @@ const AOIRightPanel = ({
                 )}
                 <Typography
                   variant="caption"
-                  sx={{ fontSize: "0.7rem", fontWeight: 500, color: "#374151" }}
+                  sx={{ fontSize: '0.7rem', fontWeight: 500, color: '#374151' }}
                 >
-                  {downloading ? "Generating..." : "Download PDF"}
+                  {downloading ? 'Generating...' : 'Download PDF'}
                 </Typography>
               </Box>
             )}
@@ -161,43 +144,83 @@ const AOIRightPanel = ({
         </Box>
 
         {/* Scrollable content */}
-        <Box ref={contentRef} sx={{ flex: 1, overflowY: "auto", padding: 1.5 }}>
+        <Box ref={contentRef} sx={{ flex: 1, overflowY: 'auto', padding: 1.5 }}>
           {aoiLoading ? (
             <Box
               sx={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
                 py: 4,
               }}
             >
               <CircularProgress size={32} />
-              <Typography
-                variant="body2"
-                sx={{ ml: 2, color: "text.secondary" }}
-              >
+              <Typography variant="body2" sx={{ ml: 2, color: 'text.secondary' }}>
                 Analyzing hexagons...
               </Typography>
             </Box>
           ) : aoiAnalysis ? (
             <>
               <Box sx={{ py: 0.5 }}>
-                <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", mb: 0.5 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    mb: 0.5,
+                  }}
+                >
                   <Typography
                     variant="subtitle2"
-                    sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+                    sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
                   >
                     All Sources Comparison
                   </Typography>
                   <Typography
                     variant="caption"
-                    sx={{ fontSize: "0.62rem", color: "#9ca3af", display: "flex", alignItems: "center", gap: 0.4 }}
+                    sx={{
+                      fontSize: '0.62rem',
+                      color: '#9ca3af',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.4,
+                    }}
                   >
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink: 0 }}>
-                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1"/>
-                      <line x1="6.2" y1="6.2" x2="9" y2="9" stroke="#9ca3af" strokeWidth="1.1" strokeLinecap="round"/>
-                      <line x1="4" y1="2.5" x2="4" y2="5.5" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
-                      <line x1="2.5" y1="4" x2="5.5" y2="4" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
+                    <svg
+                      width="10"
+                      height="10"
+                      viewBox="0 0 10 10"
+                      fill="none"
+                      style={{ flexShrink: 0 }}
+                    >
+                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1" />
+                      <line
+                        x1="6.2"
+                        y1="6.2"
+                        x2="9"
+                        y2="9"
+                        stroke="#9ca3af"
+                        strokeWidth="1.1"
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1="4"
+                        y1="2.5"
+                        x2="4"
+                        y2="5.5"
+                        stroke="#9ca3af"
+                        strokeWidth="1"
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1="2.5"
+                        y1="4"
+                        x2="5.5"
+                        y2="4"
+                        stroke="#9ca3af"
+                        strokeWidth="1"
+                        strokeLinecap="round"
+                      />
                     </svg>
                     scroll to zoom · drag to pan · charts linked
                   </Typography>
@@ -212,22 +235,65 @@ const AOIRightPanel = ({
               <Divider sx={{ my: 1.5 }} />
 
               <Box sx={{ py: 0.5 }}>
-                <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", mb: 0.5 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    mb: 0.5,
+                  }}
+                >
                   <Typography
                     variant="subtitle2"
-                    sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#374151" }}
+                    sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
                   >
                     Normalized % Cover
                   </Typography>
                   <Typography
                     variant="caption"
-                    sx={{ fontSize: "0.62rem", color: "#9ca3af", display: "flex", alignItems: "center", gap: 0.4 }}
+                    sx={{
+                      fontSize: '0.62rem',
+                      color: '#9ca3af',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.4,
+                    }}
                   >
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink: 0 }}>
-                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1"/>
-                      <line x1="6.2" y1="6.2" x2="9" y2="9" stroke="#9ca3af" strokeWidth="1.1" strokeLinecap="round"/>
-                      <line x1="4" y1="2.5" x2="4" y2="5.5" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
-                      <line x1="2.5" y1="4" x2="5.5" y2="4" stroke="#9ca3af" strokeWidth="1" strokeLinecap="round"/>
+                    <svg
+                      width="10"
+                      height="10"
+                      viewBox="0 0 10 10"
+                      fill="none"
+                      style={{ flexShrink: 0 }}
+                    >
+                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1" />
+                      <line
+                        x1="6.2"
+                        y1="6.2"
+                        x2="9"
+                        y2="9"
+                        stroke="#9ca3af"
+                        strokeWidth="1.1"
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1="4"
+                        y1="2.5"
+                        x2="4"
+                        y2="5.5"
+                        stroke="#9ca3af"
+                        strokeWidth="1"
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1="2.5"
+                        y1="4"
+                        x2="5.5"
+                        y2="4"
+                        stroke="#9ca3af"
+                        strokeWidth="1"
+                        strokeLinecap="round"
+                      />
                     </svg>
                     scroll to zoom · drag to pan · charts linked
                   </Typography>
@@ -235,14 +301,13 @@ const AOIRightPanel = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    color: "#6b7280",
-                    fontSize: "0.65rem",
-                    display: "block",
+                    color: '#6b7280',
+                    fontSize: '0.65rem',
+                    display: 'block',
                     mb: 0.5,
                   }}
                 >
-                  Kelp area as % of surveyed hex footprint — comparable across
-                  sensors
+                  Kelp area as % of surveyed hex footprint — comparable across sensors
                 </Typography>
                 <AOIPercentCoverChart
                   aoiAnalysis={aoiAnalysis}
@@ -252,36 +317,68 @@ const AOIRightPanel = ({
               </Box>
 
               {/* Section break */}
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 2.5, mb: 2 }}>
-                <Box sx={{ flex: 1, height: "1px", backgroundColor: "rgba(0,0,0,0.1)" }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2.5, mb: 2 }}>
+                <Box sx={{ flex: 1, height: '1px', backgroundColor: 'rgba(0,0,0,0.1)' }} />
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: "0.6rem",
+                    fontSize: '0.6rem',
                     fontWeight: 700,
-                    color: "#9ca3af",
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    whiteSpace: "nowrap",
+                    color: '#9ca3af',
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   Individual Sources
                 </Typography>
-                <Box sx={{ flex: 1, height: "1px", backgroundColor: "rgba(0,0,0,0.1)" }} />
+                <Box sx={{ flex: 1, height: '1px', backgroundColor: 'rgba(0,0,0,0.1)' }} />
               </Box>
 
               {[
-                { title: "Landsat Satellite", yearRange: "1985–2023", data: aoiAnalysis.landsat, dataType: "landsat", onTrendInfoChange: setAoiLandsatTrendInfo, trendInfo: aoiLandsatTrendInfo, color: "#7c3aed" },
-                { title: "Planet Satellite", yearRange: "2021–2025", data: aoiAnalysis.planet, dataType: "planet", onTrendInfoChange: setAoiPlanetTrendInfo, trendInfo: aoiPlanetTrendInfo, color: "#0891b2" },
-                { title: "Drone Survey", yearRange: "2015–2025", data: aoiAnalysis.drone, dataType: "drone", onTrendInfoChange: setAoiDroneTrendInfo, trendInfo: aoiDroneTrendInfo, color: "#059669" },
-                { title: "Aircraft Survey", yearRange: "2020–2024", data: aoiAnalysis.aco, dataType: "aco", onTrendInfoChange: setAoiAcoTrendInfo, trendInfo: aoiAcoTrendInfo, color: "#d97706" },
+                {
+                  title: 'Landsat Satellite',
+                  yearRange: '1985–2023',
+                  data: aoiAnalysis.landsat,
+                  dataType: 'landsat',
+                  onTrendInfoChange: setAoiLandsatTrendInfo,
+                  trendInfo: aoiLandsatTrendInfo,
+                  color: '#7c3aed',
+                },
+                {
+                  title: 'Planet Satellite',
+                  yearRange: '2021–2025',
+                  data: aoiAnalysis.planet,
+                  dataType: 'planet',
+                  onTrendInfoChange: setAoiPlanetTrendInfo,
+                  trendInfo: aoiPlanetTrendInfo,
+                  color: '#0891b2',
+                },
+                {
+                  title: 'Drone Survey',
+                  yearRange: '2015–2025',
+                  data: aoiAnalysis.drone,
+                  dataType: 'drone',
+                  onTrendInfoChange: setAoiDroneTrendInfo,
+                  trendInfo: aoiDroneTrendInfo,
+                  color: '#059669',
+                },
+                {
+                  title: 'Aircraft Survey',
+                  yearRange: '2020–2024',
+                  data: aoiAnalysis.aco,
+                  dataType: 'aco',
+                  onTrendInfoChange: setAoiAcoTrendInfo,
+                  trendInfo: aoiAcoTrendInfo,
+                  color: '#d97706',
+                },
               ].map(({ title, yearRange, data, dataType, onTrendInfoChange, trendInfo, color }) => (
                 <Box
                   key={dataType}
                   sx={{
                     borderLeft: `3px solid ${color}`,
                     backgroundColor: `${color}0a`,
-                    borderRadius: "0 6px 6px 0",
+                    borderRadius: '0 6px 6px 0',
                     px: 1.5,
                     pt: 1,
                     pb: 0.5,
@@ -305,8 +402,8 @@ const AOIRightPanel = ({
             <Typography
               variant="body2"
               sx={{
-                color: "text.secondary",
-                textAlign: "center",
+                color: 'text.secondary',
+                textAlign: 'center',
                 py: 3,
               }}
             >
@@ -317,6 +414,21 @@ const AOIRightPanel = ({
       </Paper>
     </Box>
   );
+};
+
+AOIRightPanel.propTypes = {
+  isOpen: PropTypes.bool,
+  onClose: PropTypes.func.isRequired,
+  aoiAnalysis: PropTypes.shape({
+    landsat: PropTypes.object,
+    sentinel: PropTypes.object,
+    planet: PropTypes.object,
+    drone: PropTypes.object,
+    aco: PropTypes.object,
+  }),
+  aoiLoading: PropTypes.bool,
+  aoiGeojson: PropTypes.object,
+  selectedYear: PropTypes.number,
 };
 
 export default AOIRightPanel;

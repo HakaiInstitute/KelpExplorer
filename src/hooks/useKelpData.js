@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
-import { computePercentileMax } from "../utils/colorScale";
+import { useEffect, useState } from 'react';
+
+import { computePercentileMax } from '../utils/colorScale';
 
 /**
  * Custom hook to load and process kelp data from GeoJSON files
@@ -25,31 +26,14 @@ export const useKelpData = () => {
         setLoading(true);
 
         // Load datasets in parallel (sentinel removed for prod)
-        const [
-          kelpResponse,
-          droneResponse,
-          acoResponse,
-          dfoResponse,
-          planetResponse,
-        ] = await Promise.all([
-          fetch(
-            `${
-              import.meta.env.BASE_URL
-            }Landsat_kelp_extent_HexagonsV6_NC_CC_Scaled.json`,
-          ),
-          fetch(
-            `${
-              import.meta.env.BASE_URL
-            }Drone_kelp_hex_summary20251112-134934.geojson`,
-          ),
-          fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
-          fetch(
-            `${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`,
-          ),
-          fetch(
-            `${import.meta.env.BASE_URL}Planet_Kelp_1kmHex_20260520.geojson`,
-          ),
-        ]);
+        const [kelpResponse, droneResponse, acoResponse, dfoResponse, planetResponse] =
+          await Promise.all([
+            fetch(`${import.meta.env.BASE_URL}Landsat_kelp_extent_HexagonsV6_NC_CC_Scaled.json`),
+            fetch(`${import.meta.env.BASE_URL}Drone_kelp_hex_summary20251112-134934.geojson`),
+            fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
+            fetch(`${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`),
+            fetch(`${import.meta.env.BASE_URL}Planet_Kelp_1kmHex_20260520.geojson`),
+          ]);
 
         if (
           !kelpResponse.ok ||
@@ -58,17 +42,16 @@ export const useKelpData = () => {
           !dfoResponse.ok ||
           !planetResponse.ok
         ) {
-          throw new Error("Failed to fetch one or more data files");
+          throw new Error('Failed to fetch one or more data files');
         }
 
-        const [kelpJson, droneJson, acoJson, dfoJson, planetJson] =
-          await Promise.all([
-            kelpResponse.json(),
-            droneResponse.json(),
-            acoResponse.json(),
-            dfoResponse.json(),
-            planetResponse.json(),
-          ]);
+        const [kelpJson, droneJson, acoJson, dfoJson, planetJson] = await Promise.all([
+          kelpResponse.json(),
+          droneResponse.json(),
+          acoResponse.json(),
+          dfoResponse.json(),
+          planetResponse.json(),
+        ]);
 
         // Process kelp data - ensure features have IDs
         if (kelpJson.features) {
@@ -103,7 +86,7 @@ export const useKelpData = () => {
                 droneDataByYearSite.push({
                   year: year,
                   siteName: siteName,
-                  species: "Macro",
+                  species: 'Macro',
                   avg_area: props[macroKey],
                 });
                 yearTotal += props[macroKey];
@@ -113,7 +96,7 @@ export const useKelpData = () => {
                 droneDataByYearSite.push({
                   year: year,
                   siteName: siteName,
-                  species: "Nereo",
+                  species: 'Nereo',
                   avg_area: props[nereoKey],
                 });
                 yearTotal += props[nereoKey];
@@ -123,7 +106,7 @@ export const useKelpData = () => {
                 droneDataByYearSite.push({
                   year: year,
                   siteName: siteName,
-                  species: "Mixed",
+                  species: 'Mixed',
                   avg_area: props[mixedKey],
                 });
                 yearTotal += props[mixedKey];
@@ -142,7 +125,7 @@ export const useKelpData = () => {
         const acoTotals = [];
         acoJson.features.forEach((feature) => {
           const props = feature.properties;
-          const gridId = props.GRID_ID || "Unknown Grid";
+          const gridId = props.GRID_ID || 'Unknown Grid';
 
           for (let year = 2020; year <= 2024; year++) {
             const macroKey = `nKelp_Sum_${year}_Macro`;
@@ -156,9 +139,9 @@ export const useKelpData = () => {
               acoDataByGrid.push({
                 year: year,
                 Regn_name: gridId,
-                species: "Macro",
+                species: 'Macro',
                 avg_area: props[macroKey],
-                low_data_flag: "",
+                low_data_flag: '',
               });
               yearTotal += props[macroKey];
             }
@@ -167,9 +150,9 @@ export const useKelpData = () => {
               acoDataByGrid.push({
                 year: year,
                 Regn_name: gridId,
-                species: "Nereo",
+                species: 'Nereo',
                 avg_area: props[nereoKey],
-                low_data_flag: "",
+                low_data_flag: '',
               });
               yearTotal += props[nereoKey];
             }
@@ -208,7 +191,7 @@ export const useKelpData = () => {
         setAcoMaxKelp(calculatedAcoMax);
         setLoading(false);
       } catch (err) {
-        console.error("Error loading kelp data:", err);
+        console.error('Error loading kelp data:', err);
         setError(err.message);
         setLoading(false);
       }

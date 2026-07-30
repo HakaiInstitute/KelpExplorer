@@ -13,7 +13,7 @@
 }
 
 .about-intro-title {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-size: 3.5rem;
   font-weight: 550;
   line-height: 1.12;
@@ -57,7 +57,10 @@
   font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
 }
 
 .about-intro-chip:hover {
@@ -118,7 +121,7 @@
 }
 
 .about-section-title {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-size: 2.2rem;
   font-weight: 500;
   line-height: 1.15;
@@ -195,7 +198,7 @@
 }
 
 .about-platform-card-name {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-size: 1.35rem;
   font-weight: 500;
   color: #5eead4;
@@ -262,7 +265,7 @@
 }
 
 .about-trend-stat-label {
-  font-family: "Fraunces", Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-size: 1.35rem;
   font-weight: 500;
   color: #5eead4;
@@ -374,7 +377,9 @@
   font-family: inherit;
   font-size: 1rem;
   line-height: 1.5;
-  transition: border-color 0.25s ease, background 0.25s ease;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease;
 }
 
 .contact-form-input:hover {
@@ -445,7 +450,9 @@
   .about-reveal > * {
     opacity: 0;
     transform: translateY(32px);
-    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .about-reveal > *:nth-child(2) {

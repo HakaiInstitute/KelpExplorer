@@ -1,11 +1,8 @@
-import LandsatTimeSeriesChart from "./LandsatTimeSeriesChart";
+import PropTypes from 'prop-types';
 
-const SubareasChart = ({
-  selectedRegion,
-  selectedYear,
-  onTrendInfoChange,
-  layerMaxKelp,
-}) => {
+import LandsatTimeSeriesChart from './LandsatTimeSeriesChart';
+
+const SubareasChart = ({ selectedRegion, selectedYear, onTrendInfoChange, layerMaxKelp }) => {
   return (
     <LandsatTimeSeriesChart
       data={selectedRegion}
@@ -16,6 +13,14 @@ const SubareasChart = ({
       layerMaxKelp={layerMaxKelp}
     />
   );
+};
+
+// selectedRegion holds dynamic `nKelp_Sum_<year>` keys, so it can't be a fixed shape
+SubareasChart.propTypes = {
+  selectedRegion: PropTypes.object,
+  selectedYear: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  layerMaxKelp: PropTypes.number,
 };
 
 export default SubareasChart;

@@ -1,5 +1,4 @@
-import mapboxgl from "mapbox-gl";
-import { getPixelToM2, getSpeciesDisplayName } from "./colorScale";
+import { getPixelToM2, getSpeciesDisplayName } from './colorScale';
 
 /**
  * Layer priority for interaction handling
@@ -15,12 +14,12 @@ const LAYER_PRIORITY = {
  * Generate popup HTML for kelp data
  */
 export const createKelpPopupHTML = (config) => {
-  const { layerType, properties, currentYear, totalKelp, species, hasData } = config;
+  const { layerType, currentYear, totalKelp, species, hasData } = config;
 
   const layerStyles = {
-    satellite: { bg: "#fff", color: "#08519c", title: "Kelp Coverage" },
-    drone: { bg: "#fff5f0", color: "#ff6b35", title: "Drone Survey" },
-    aco: { bg: "#f4ebf4", color: "#8b4789", title: "Airplane Survey" },
+    satellite: { bg: '#fff', color: '#08519c', title: 'Kelp Coverage' },
+    drone: { bg: '#fff5f0', color: '#ff6b35', title: 'Drone Survey' },
+    aco: { bg: '#f4ebf4', color: '#8b4789', title: 'Airplane Survey' },
   };
 
   const style = layerStyles[layerType] || layerStyles.satellite;
@@ -35,7 +34,7 @@ export const createKelpPopupHTML = (config) => {
     `;
   }
 
-  if (layerType === "satellite") {
+  if (layerType === 'satellite') {
     const areaM2 = Math.round(totalKelp).toLocaleString();
     return `
       <div style="padding: 10px; background: ${style.bg};">
@@ -52,8 +51,8 @@ export const createKelpPopupHTML = (config) => {
   // Only show species breakdown if total is > 0 when rounded
   const showSpeciesBreakdown = Math.round(totalKelp) > 0 && species.length > 0;
   const speciesBreakdown = showSpeciesBreakdown
-    ? `<div style="font-size: 12px; color: #666;">${species.join("<br>")}</div>`
-    : "";
+    ? `<div style="font-size: 12px; color: #666;">${species.join('<br>')}</div>`
+    : '';
 
   return `
     <div style="padding: 10px; background: ${style.bg};">
@@ -91,7 +90,7 @@ export const createSimpleKelpPopupHTML = (config) => {
 
   return `
     <div style="font-family: Arial, sans-serif; padding: 4px;">
-      ${rows.join("<br/>")}
+      ${rows.join('<br/>')}
     </div>
   `;
 };
@@ -100,7 +99,7 @@ export const createSimpleKelpPopupHTML = (config) => {
  * Calculate kelp data for popup display
  */
 export const calculateKelpData = (layerType, properties, currentYear) => {
-  if (layerType === "satellite" || layerType === "sentinel") {
+  if (layerType === 'satellite' || layerType === 'sentinel') {
     const yearKey = `nKelp_Sum_${currentYear}`;
     const kelpCount = properties[yearKey];
 
@@ -117,8 +116,7 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
   let totalKelp = 0;
   const species = [];
   let hasData = false;
-  const keys =
-    layerType === "drone" ? ["Macro", "Nereo", "Mixed"] : ["Macro", "Nereo"];
+  const keys = layerType === 'drone' ? ['Macro', 'Nereo', 'Mixed'] : ['Macro', 'Nereo'];
 
   keys.forEach((speciesName) => {
     const key = `nKelp_Sum_${currentYear}_${speciesName}`;
@@ -139,20 +137,13 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
 /**
  * Check if a higher priority layer is blocking this layer
  */
-const isBlockedByHigherPriorityLayer = (
-  map,
-  point,
-  currentLayerType,
-  layerConfigs
-) => {
+const isBlockedByHigherPriorityLayer = (map, point, currentLayerType, layerConfigs) => {
   const currentPriority = LAYER_PRIORITY[currentLayerType];
 
   for (const config of layerConfigs) {
     if (LAYER_PRIORITY[config.layerType] <= currentPriority) continue;
 
-    const isVisible =
-      map.getLayoutProperty(`${config.sourceId}-fill`, "visibility") ===
-      "visible";
+    const isVisible = map.getLayoutProperty(`${config.sourceId}-fill`, 'visibility') === 'visible';
 
     if (isVisible) {
       const features = map.queryRenderedFeatures(point, {
@@ -195,13 +186,10 @@ export const createLayerEventHandlers = (config) => {
 
   // Mouse leave handler
   const handleMouseLeave = () => {
-    map.getCanvas().style.cursor = "";
+    map.getCanvas().style.cursor = '';
 
     if (currentHoverId !== null) {
-      map.setFeatureState(
-        { source: sourceId, id: currentHoverId },
-        { hover: false }
-      );
+      map.setFeatureState({ source: sourceId, id: currentHoverId }, { hover: false });
     }
     currentHoverId = null;
     popup.remove();
@@ -222,7 +210,7 @@ export const createLayerEventHandlers = (config) => {
       return { hoverId: currentHoverId };
     }
 
-    map.getCanvas().style.cursor = "pointer";
+    map.getCanvas().style.cursor = 'pointer';
 
     // Hide other popups
     otherPopups.forEach((p) => p.remove());
@@ -235,10 +223,7 @@ export const createLayerEventHandlers = (config) => {
     if (e.features.length > 0) {
       // Clear previous hover
       if (currentHoverId !== null) {
-        map.setFeatureState(
-          { source: sourceId, id: currentHoverId },
-          { hover: false }
-        );
+        map.setFeatureState({ source: sourceId, id: currentHoverId }, { hover: false });
       }
 
       // Set new hover - all layers now use the same hover mechanism
@@ -247,10 +232,7 @@ export const createLayerEventHandlers = (config) => {
 
       currentHoverId = featureId;
       if (featureId !== null && featureId !== undefined) {
-        map.setFeatureState(
-          { source: sourceId, id: featureId },
-          { hover: true }
-        );
+        map.setFeatureState({ source: sourceId, id: featureId }, { hover: true });
       }
 
       // Show popup only if time slider is not playing
@@ -297,10 +279,7 @@ export const createLayerEventHandlers = (config) => {
 
       // Clear previous selection
       if (currentSelectionId !== null) {
-        map.setFeatureState(
-          { source: sourceId, id: currentSelectionId },
-          { selected: false }
-        );
+        map.setFeatureState({ source: sourceId, id: currentSelectionId }, { selected: false });
       }
 
       // Clear other layer selections
@@ -310,10 +289,7 @@ export const createLayerEventHandlers = (config) => {
 
       // Set new selection
       currentSelectionId = featureId;
-      map.setFeatureState(
-        { source: sourceId, id: featureId },
-        { selected: true }
-      );
+      map.setFeatureState({ source: sourceId, id: featureId }, { selected: true });
 
       // Calculate polygon center
       const coordinates = feature.geometry.coordinates[0];

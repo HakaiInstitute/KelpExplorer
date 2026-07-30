@@ -1,4 +1,8 @@
-import { useState, useRef } from "react";
+import CloseIcon from '@mui/icons-material/Close';
+import DownloadIcon from '@mui/icons-material/Download';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
+import PolylineIcon from '@mui/icons-material/Polyline';
 import {
   Accordion,
   AccordionDetails,
@@ -10,16 +14,13 @@ import {
   Stack,
   Tooltip,
   Typography,
-} from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
-import CloseIcon from "@mui/icons-material/Close";
-import DownloadIcon from "@mui/icons-material/Download";
-import PolylineIcon from "@mui/icons-material/Polyline";
-import DataTypeToggle from "./DataTypeToggle";
-import Legend from "./Legend";
+} from '@mui/material';
+import PropTypes from 'prop-types';
+import { useRef, useState } from 'react';
 
-/* eslint-disable react/prop-types */
+import DataTypeToggle from './DataTypeToggle';
+import Legend from './Legend';
+
 const LeftSidebar = ({
   selectedYear,
   kelpStats,
@@ -56,34 +57,34 @@ const LeftSidebar = ({
 
         // Validate: must be a FeatureCollection or Feature with Polygon/MultiPolygon
         let featureCollection;
-        if (geojson.type === "FeatureCollection" && geojson.features?.length > 0) {
+        if (geojson.type === 'FeatureCollection' && geojson.features?.length > 0) {
           if (geojson.features.length > 1) {
-            setAoiError("File must contain a single feature only");
+            setAoiError('File must contain a single feature only');
             return;
           }
           featureCollection = geojson;
-        } else if (geojson.type === "Feature" && geojson.geometry) {
-          featureCollection = { type: "FeatureCollection", features: [geojson] };
+        } else if (geojson.type === 'Feature' && geojson.geometry) {
+          featureCollection = { type: 'FeatureCollection', features: [geojson] };
         } else {
-          setAoiError("File must contain a GeoJSON Polygon or FeatureCollection");
+          setAoiError('File must contain a GeoJSON Polygon or FeatureCollection');
           return;
         }
 
         const geomType = featureCollection.features[0]?.geometry?.type;
-        if (geomType !== "Polygon" && geomType !== "MultiPolygon") {
-          setAoiError("Geometry must be a Polygon or MultiPolygon");
+        if (geomType !== 'Polygon' && geomType !== 'MultiPolygon') {
+          setAoiError('Geometry must be a Polygon or MultiPolygon');
           return;
         }
 
         setAoiFileName(file.name);
         setAoiGeojson(featureCollection);
       } catch {
-        setAoiError("Invalid JSON file");
+        setAoiError('Invalid JSON file');
       }
     };
     reader.readAsText(file);
     // Reset input so the same file can be re-uploaded
-    event.target.value = "";
+    event.target.value = '';
   };
 
   const handleAoiClear = () => {
@@ -94,11 +95,11 @@ const LeftSidebar = ({
 
   const handleDownloadAoi = () => {
     const dataStr = JSON.stringify(aoiGeojson, null, 2);
-    const blob = new Blob([dataStr], { type: "application/json" });
+    const blob = new Blob([dataStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
+    const link = document.createElement('a');
     link.href = url;
-    link.download = "aoi-polygon.geojson";
+    link.download = 'aoi-polygon.geojson';
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -108,16 +109,16 @@ const LeftSidebar = ({
       <Paper
         elevation={3}
         sx={{
-          position: "absolute",
-          top: "calc(var(--header-height) + 10px)",
+          position: 'absolute',
+          top: 'calc(var(--header-height) + 10px)',
           left: 10,
           zIndex: 1000,
           width: 260,
           borderRadius: 3,
-          backgroundColor: "rgba(255, 255, 255, 0.95)",
-          backdropFilter: "blur(8px)",
-          display: "flex",
-          flexDirection: "column",
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
         <Stack spacing={1.5} sx={{ px: 0.5, py: 1 }}>
@@ -129,13 +130,11 @@ const LeftSidebar = ({
                 layerVisibilityHandlerRef.current(visibilityState);
               }
 
-              if (visibilityState.satellite) setSelectedDataSource("satellite");
-              else if (visibilityState.sentinel)
-                setSelectedDataSource("sentinel");
-              else if (visibilityState.planet)
-                setSelectedDataSource("planet");
-              else if (visibilityState.drone) setSelectedDataSource("drone");
-              else if (visibilityState.aco) setSelectedDataSource("aco");
+              if (visibilityState.satellite) setSelectedDataSource('satellite');
+              else if (visibilityState.sentinel) setSelectedDataSource('sentinel');
+              else if (visibilityState.planet) setSelectedDataSource('planet');
+              else if (visibilityState.drone) setSelectedDataSource('drone');
+              else if (visibilityState.aco) setSelectedDataSource('aco');
 
               if (!visibilityState.satellite) {
                 setSelectedHexagon(null);
@@ -175,47 +174,45 @@ const LeftSidebar = ({
             disableGutters
             elevation={0}
             sx={{
-              backgroundColor: "transparent",
-              "&:before": { display: "none" },
-              "& .MuiAccordionSummary-root": {
+              backgroundColor: 'transparent',
+              '&:before': { display: 'none' },
+              '& .MuiAccordionSummary-root': {
                 minHeight: 32,
                 px: 0.5,
                 py: 0,
-                cursor: "pointer",
+                cursor: 'pointer',
               },
-              "& .MuiAccordionSummary-content": {
+              '& .MuiAccordionSummary-content': {
                 margin: 0,
               },
-              "& .MuiAccordionDetails-root": {
+              '& .MuiAccordionDetails-root': {
                 px: 0.5,
                 pt: 0,
                 pb: 0.5,
               },
             }}
           >
-            <AccordionSummary
-              expandIcon={<ExpandMoreIcon sx={{ fontSize: "1rem" }} />}
-            >
+            <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ fontSize: '1rem' }} />}>
               <Typography
                 variant="body2"
                 sx={{
-                  fontSize: "0.75rem",
+                  fontSize: '0.75rem',
                   fontWeight: 500,
-                  color: "text.secondary",
+                  color: 'text.secondary',
                 }}
               >
-                About{" "}
-                {selectedDataSource === "satellite"
-                  ? "Landsat"
-                  : selectedDataSource === "sentinel"
-                    ? "Sentinel"
-                    : selectedDataSource === "planet"
-                      ? "Planet"
-                      : selectedDataSource === "drone"
-                        ? "Drone"
-                        : selectedDataSource === "aco"
-                          ? "Aircraft"
-                          : "this"}{" "}
+                About{' '}
+                {selectedDataSource === 'satellite'
+                  ? 'Landsat'
+                  : selectedDataSource === 'sentinel'
+                    ? 'Sentinel'
+                    : selectedDataSource === 'planet'
+                      ? 'Planet'
+                      : selectedDataSource === 'drone'
+                        ? 'Drone'
+                        : selectedDataSource === 'aco'
+                          ? 'Aircraft'
+                          : 'this'}{' '}
                 data
               </Typography>
             </AccordionSummary>
@@ -223,70 +220,60 @@ const LeftSidebar = ({
               <Typography
                 variant="body2"
                 sx={{
-                  fontSize: "0.75rem",
-                  color: "text.secondary",
+                  fontSize: '0.75rem',
+                  color: 'text.secondary',
                   lineHeight: 1.4,
                 }}
               >
-                {selectedDataSource === "satellite" && (
+                {selectedDataSource === 'satellite' && (
                   <>
-                    Landsat kelp canopy data derived from 30 m resolution
-                    satellite imagery are summarized in 10 km² hexagons. These
-                    data inform long-term, regional trends in kelp forest canopy
-                    dynamics. Small, sparse and fringing kelp beds may not be
+                    Landsat kelp canopy data derived from 30 m resolution satellite imagery are
+                    summarized in 10 km² hexagons. These data inform long-term, regional trends in
+                    kelp forest canopy dynamics. Small, sparse and fringing kelp beds may not be
                     detected with these data.
                   </>
                 )}
-                {selectedDataSource === "sentinel" && (
+                {selectedDataSource === 'sentinel' && (
                   <>
-                    Sentinel-2 kelp canopy extent data derived from 10 m
-                    resolution satellite imagery are summarized within 4 km²
-                    hexagons. These data inform recent trends (2015-onwards) in
-                    kelp forest canopy extent. Small, sparse and fringing kelp
+                    Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite
+                    imagery are summarized within 4 km² hexagons. These data inform recent trends
+                    (2015-onwards) in kelp forest canopy extent. Small, sparse and fringing kelp
                     beds may not be detected with these data.
                   </>
                 )}
-                {selectedDataSource === "planet" && (
+                {selectedDataSource === 'planet' && (
                   <>
-                    Planet kelp canopy extent data derived from 3 m resolution
-                    satellite imagery are summarized within 1 km² hexagons.
-                    These data cover the Central Coast of British Columbia from
-                    2021 onwards. Small, sparse and fringing kelp beds may not
-                    be detected with these data.
+                    Planet kelp canopy extent data derived from 3 m resolution satellite imagery are
+                    summarized within 1 km² hexagons. These data cover the Central Coast of British
+                    Columbia from 2021 onwards. Small, sparse and fringing kelp beds may not be
+                    detected with these data.
                     <br />
                     <br />
                     <em>
-                      Planet satellite data are currently undergoing validation
-                      and are provided here to inform future decisions about
-                      data types and representation within KelpExplorer. These
-                      data have not yet been fully validated and should be
-                      interpreted with caution. Coverage across British
-                      Columbia is incomplete and may not yet be available for
-                      all regions and/or years.
+                      Planet satellite data are currently undergoing validation and are provided
+                      here to inform future decisions about data types and representation within
+                      KelpExplorer. These data have not yet been fully validated and should be
+                      interpreted with caution. Coverage across British Columbia is incomplete and
+                      may not yet be available for all regions and/or years.
                     </em>
                   </>
                 )}
-                {selectedDataSource === "aco" && (
+                {selectedDataSource === 'aco' && (
                   <>
-                    Aircraft kelp canopy extent data derived from 0.1 m
-                    resolution fixed-wing imagery are summarized within 1 km²
-                    hexagons. The data show species-level kelp forest
-                    distribution between 2020-2024.
+                    Aircraft kelp canopy extent data derived from 0.1 m resolution fixed-wing
+                    imagery are summarized within 1 km² hexagons. The data show species-level kelp
+                    forest distribution between 2020-2024.
                     <br />
                     <em>Not all regions were surveyed each year.</em>
                   </>
                 )}
-                {selectedDataSource === "drone" && (
+                {selectedDataSource === 'drone' && (
                   <>
-                    Drone kelp canopy extent data derived from &lt;0.05 m
-                    resolution imagery summarized at the site level. The data
-                    show annual species-level kelp forest distribution from
-                    2015-present.
+                    Drone kelp canopy extent data derived from &lt;0.05 m resolution imagery
+                    summarized at the site level. The data show annual species-level kelp forest
+                    distribution from 2015-present.
                     <br />
-                    <em>
-                      Annual surveys at monitoring sites started in different
-                      years.
-                    </em>
+                    <em>Annual surveys at monitoring sites started in different years.</em>
                   </>
                 )}
               </Typography>
@@ -298,9 +285,9 @@ const LeftSidebar = ({
             <Typography
               variant="body2"
               sx={{
-                fontSize: "0.75rem",
+                fontSize: '0.75rem',
                 fontWeight: 500,
-                color: "text.secondary",
+                color: 'text.secondary',
                 mb: 0.5,
               }}
             >
@@ -311,15 +298,15 @@ const LeftSidebar = ({
               accept=".geojson,.json"
               ref={fileInputRef}
               onChange={handleAoiUpload}
-              style={{ display: "none" }}
+              style={{ display: 'none' }}
             />
             {aoiFileName || aoiGeojson ? (
               <Box
                 sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  backgroundColor: "rgba(59, 130, 246, 0.08)",
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: 'rgba(59, 130, 246, 0.08)',
                   borderRadius: 1,
                   px: 1,
                   py: 0.5,
@@ -328,34 +315,26 @@ const LeftSidebar = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: "0.7rem",
-                    color: "#3b82f6",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    fontSize: '0.7rem',
+                    color: '#3b82f6',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
                     maxWidth: 180,
                   }}
                 >
-                  {aoiFileName || "Drawn polygon"}
+                  {aoiFileName || 'Drawn polygon'}
                 </Typography>
-                <Box sx={{ display: "flex", alignItems: "center" }}>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   {!aoiFileName && (
                     <Tooltip title="Download GeoJSON" placement="top">
-                      <IconButton
-                        size="small"
-                        onClick={handleDownloadAoi}
-                        sx={{ p: 0.25 }}
-                      >
-                        <DownloadIcon sx={{ fontSize: "0.9rem", color: "#6b7280" }} />
+                      <IconButton size="small" onClick={handleDownloadAoi} sx={{ p: 0.25 }}>
+                        <DownloadIcon sx={{ fontSize: '0.9rem', color: '#6b7280' }} />
                       </IconButton>
                     </Tooltip>
                   )}
-                  <IconButton
-                    size="small"
-                    onClick={handleAoiClear}
-                    sx={{ p: 0.25 }}
-                  >
-                    <CloseIcon sx={{ fontSize: "0.9rem", color: "#6b7280" }} />
+                  <IconButton size="small" onClick={handleAoiClear} sx={{ p: 0.25 }}>
+                    <CloseIcon sx={{ fontSize: '0.9rem', color: '#6b7280' }} />
                   </IconButton>
                 </Box>
               </Box>
@@ -363,18 +342,18 @@ const LeftSidebar = ({
               <Button
                 variant="outlined"
                 size="small"
-                startIcon={<FileUploadOutlinedIcon sx={{ fontSize: "1rem" }} />}
+                startIcon={<FileUploadOutlinedIcon sx={{ fontSize: '1rem' }} />}
                 onClick={() => fileInputRef.current?.click()}
                 sx={{
-                  fontSize: "0.7rem",
-                  textTransform: "none",
-                  borderColor: "#d1d5db",
-                  color: "#374151",
+                  fontSize: '0.7rem',
+                  textTransform: 'none',
+                  borderColor: '#d1d5db',
+                  color: '#374151',
                   py: 0.5,
-                  width: "100%",
-                  "&:hover": {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "rgba(59, 130, 246, 0.04)",
+                  width: '100%',
+                  '&:hover': {
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.04)',
                   },
                 }}
               >
@@ -385,19 +364,19 @@ const LeftSidebar = ({
               <Button
                 variant="outlined"
                 size="small"
-                startIcon={<PolylineIcon sx={{ fontSize: "1rem" }} />}
+                startIcon={<PolylineIcon sx={{ fontSize: '1rem' }} />}
                 onClick={onStartDraw}
                 sx={{
-                  fontSize: "0.7rem",
-                  textTransform: "none",
-                  borderColor: "#d1d5db",
-                  color: "#374151",
+                  fontSize: '0.7rem',
+                  textTransform: 'none',
+                  borderColor: '#d1d5db',
+                  color: '#374151',
                   py: 0.5,
                   mt: 0.5,
-                  width: "100%",
-                  "&:hover": {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "rgba(59, 130, 246, 0.04)",
+                  width: '100%',
+                  '&:hover': {
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.04)',
                   },
                 }}
               >
@@ -407,18 +386,39 @@ const LeftSidebar = ({
             {aoiError && (
               <Typography
                 variant="caption"
-                sx={{ fontSize: "0.65rem", color: "#ef4444", mt: 0.5, display: "block" }}
+                sx={{ fontSize: '0.65rem', color: '#ef4444', mt: 0.5, display: 'block' }}
               >
                 {aoiError}
               </Typography>
             )}
           </Box>
-
         </Stack>
       </Paper>
-
     </>
   );
+};
+
+LeftSidebar.propTypes = {
+  selectedYear: PropTypes.number,
+  kelpStats: PropTypes.shape({ min: PropTypes.number, max: PropTypes.number }).isRequired,
+  selectedDataSource: PropTypes.string,
+  selectedAggregation: PropTypes.string,
+  currentZoom: PropTypes.number,
+  dataTypeToggleRef: PropTypes.oneOfType([
+    PropTypes.func,
+    PropTypes.shape({ current: PropTypes.any }),
+  ]),
+  layerVisibilityHandlerRef: PropTypes.shape({ current: PropTypes.func }),
+  setSelectedDataSource: PropTypes.func.isRequired,
+  setSelectedHexagon: PropTypes.func.isRequired,
+  setSelectedDronePolygon: PropTypes.func.isRequired,
+  setSelectedACOPolygon: PropTypes.func.isRequired,
+  setSelectedRegion: PropTypes.func.isRequired,
+  setShowSidebar: PropTypes.func.isRequired,
+  onExtentVisibilityChange: PropTypes.func,
+  aoiGeojson: PropTypes.object,
+  setAoiGeojson: PropTypes.func.isRequired,
+  onStartDraw: PropTypes.func,
 };
 
 export default LeftSidebar;

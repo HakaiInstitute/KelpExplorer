@@ -1,7 +1,8 @@
-import { useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { getParallaxValues } from "../utils/parallax";
-import { CONTACT_PATH } from "../utils/contact";
+import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+
+import { CONTACT_PATH } from '../utils/contact';
+import { getParallaxValues } from '../utils/parallax';
 
 function HomePage() {
   const containerRef = useRef(null);
@@ -13,7 +14,7 @@ function HomePage() {
     const container = containerRef.current;
     if (!container) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     let rafId = null;
 
@@ -21,8 +22,7 @@ function HomePage() {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
-        const { imageTranslateY, textTranslateY } =
-          getParallaxValues(container.scrollTop);
+        const { imageTranslateY, textTranslateY } = getParallaxValues(container.scrollTop);
 
         if (imageRef.current) {
           imageRef.current.style.transform = `translateY(${imageTranslateY}px)`;
@@ -33,10 +33,10 @@ function HomePage() {
       });
     };
 
-    container.addEventListener("scroll", onScroll, { passive: true });
+    container.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => {
-      container.removeEventListener("scroll", onScroll);
+      container.removeEventListener('scroll', onScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, []);
@@ -54,13 +54,11 @@ function HomePage() {
         <div ref={overlayRef} className="kelp-hero-overlay" />
         <div ref={textRef} className="kelp-hero-text">
           <p className="kelp-hero-eyebrow">From satellites to drones</p>
-          <h1 className="kelp-hero-title">
-            Mapping Kelp Forests in BC
-          </h1>
+          <h1 className="kelp-hero-title">Mapping Kelp Forests in BC</h1>
           <p className="kelp-hero-description">
-            KelpExplorer invites you to discover where and how kelp forests grow along the
-            British Columbia coast, bringing together multiple data sources to explore these
-            vital marine ecosystems.
+            KelpExplorer invites you to discover where and how kelp forests grow along the British
+            Columbia coast, bringing together multiple data sources to explore these vital marine
+            ecosystems.
           </p>
           <Link to="/map" className="kelp-hero-cta">
             Explore the Map
@@ -91,11 +89,11 @@ function HomePage() {
           <p className="home-section-eyebrow">Vital ecosystems</p>
           <h2 className="home-section-title">Why kelp forests matter</h2>
           <p className="home-section-body">
-            Giant kelp and bull kelp grow in dense groups along the British Columbia coast,
-            creating underwater forests. These forests provide habitat for fish, invertebrates,
-            and countless other organisms, play an important role in coastal carbon cycling,
-            and are indicators of healthy coastal ecosystems. They are also culturally and
-            economically important to coastal First Nations and communities.
+            Giant kelp and bull kelp grow in dense groups along the British Columbia coast, creating
+            underwater forests. These forests provide habitat for fish, invertebrates, and countless
+            other organisms, play an important role in coastal carbon cycling, and are indicators of
+            healthy coastal ecosystems. They are also culturally and economically important to
+            coastal First Nations and communities.
           </p>
           <Link to="/about#what-are-kelp-forests" className="home-learn-more">
             What are kelp forests?
@@ -129,13 +127,13 @@ function HomePage() {
           <p className="home-section-eyebrow">Filling the gap</p>
           <h2 className="home-section-title">Why we built KelpExplorer</h2>
           <p className="home-section-body">
-            Kelp forests worldwide face growing pressure from climate change and human impacts,
-            yet up-to-date kelp maps remain patchy across much of British Columbia. Because kelp
+            Kelp forests worldwide face growing pressure from climate change and human impacts, yet
+            up-to-date kelp maps remain patchy across much of British Columbia. Because kelp
             fluctuates naturally with seasons, storms, and ocean conditions, long-term data are
-            essential for telling short-term variability apart from persistent change.
-            KelpExplorer brings together decades of satellite, aircraft, and drone observations
-            into one continuous atlas — supporting conservation, management, and stewardship
-            decisions grounded in both scientific data and local knowledge.
+            essential for telling short-term variability apart from persistent change. KelpExplorer
+            brings together decades of satellite, aircraft, and drone observations into one
+            continuous atlas — supporting conservation, management, and stewardship decisions
+            grounded in both scientific data and local knowledge.
           </p>
           <Link to="/about#why-map-kelp-forests" className="home-learn-more">
             Why do we map kelp forests?
@@ -172,10 +170,10 @@ function HomePage() {
             Kelp forests grow in the territories of coastal First Nations, who have stewarded them
             for millennia. KelpExplorer maps kelp canopy from satellite and drone imagery, which is
             one way of knowing these ecosystems. These maps cannot show the cultural, traditional,
-            and local knowledge held by the Nations whose territories they cover. We offer them as
-            a resource for kelp forest conservation, research, and management. If your work
-            involves kelp in a specific territory, we encourage you to engage with the Nations who
-            steward it.
+            and local knowledge held by the Nations whose territories they cover. We offer them as a
+            resource for kelp forest conservation, research, and management. If your work involves
+            kelp in a specific territory, we encourage you to engage with the Nations who steward
+            it.
           </p>
         </div>
         <img

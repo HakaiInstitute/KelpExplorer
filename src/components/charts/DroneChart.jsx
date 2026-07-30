@@ -1,5 +1,7 @@
-import { useMemo } from "react";
-import SpeciesTimeSeriesChart from "./SpeciesTimeSeriesChart";
+import PropTypes from 'prop-types';
+import { useMemo } from 'react';
+
+import SpeciesTimeSeriesChart from './SpeciesTimeSeriesChart';
 
 const DroneChart = ({
   selectedDronePolygon,
@@ -12,10 +14,7 @@ const DroneChart = ({
   // Extract siteName with memoization
   const siteName = useMemo(() => {
     if (!selectedDronePolygon) return null;
-    return (
-      selectedDronePolygon.properties?.siteName ||
-      selectedDronePolygon.siteName
-    );
+    return selectedDronePolygon.properties?.siteName || selectedDronePolygon.siteName;
   }, [selectedDronePolygon]);
 
   // Memoize filtered data to prevent infinite re-renders
@@ -48,6 +47,20 @@ const DroneChart = ({
       hasSignificantTrend={hasSignificantTrend}
     />
   );
+};
+
+DroneChart.propTypes = {
+  selectedDronePolygon: PropTypes.shape({
+    siteName: PropTypes.string,
+    properties: PropTypes.shape({
+      siteName: PropTypes.string,
+    }),
+  }),
+  droneKelpData: PropTypes.arrayOf(PropTypes.object),
+  selectedYear: PropTypes.number,
+  layerMaxKelp: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  hasSignificantTrend: PropTypes.bool,
 };
 
 export default DroneChart;

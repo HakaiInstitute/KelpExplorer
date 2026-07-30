@@ -1,5 +1,7 @@
-import { useMemo } from "react";
-import SpeciesTimeSeriesChart from "./SpeciesTimeSeriesChart";
+import PropTypes from 'prop-types';
+import { useMemo } from 'react';
+
+import SpeciesTimeSeriesChart from './SpeciesTimeSeriesChart';
 
 const ACOChart = ({
   selectedACOPolygon,
@@ -12,9 +14,7 @@ const ACOChart = ({
   // Memoize filtered data to prevent infinite re-renders
   const regionData = useMemo(() => {
     if (!selectedACOPolygon || !acoKelpData) return [];
-    return acoKelpData.filter(
-      (d) => d.Regn_name === selectedACOPolygon.regionName
-    );
+    return acoKelpData.filter((d) => d.Regn_name === selectedACOPolygon.regionName);
   }, [selectedACOPolygon, acoKelpData]);
 
   if (!selectedACOPolygon || !acoKelpData) return null;
@@ -30,6 +30,17 @@ const ACOChart = ({
       hasSignificantTrend={hasSignificantTrend}
     />
   );
+};
+
+ACOChart.propTypes = {
+  selectedACOPolygon: PropTypes.shape({
+    regionName: PropTypes.string,
+  }),
+  acoKelpData: PropTypes.arrayOf(PropTypes.object),
+  selectedYear: PropTypes.number,
+  layerMaxKelp: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  hasSignificantTrend: PropTypes.bool,
 };
 
 export default ACOChart;

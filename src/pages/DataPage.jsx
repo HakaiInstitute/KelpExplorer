@@ -1,35 +1,29 @@
-import { useEffect } from "react";
-import { useLocation, Link as RouterLink } from "react-router-dom";
-import "./DataPage.css";
+import './DataPage.css';
+
+import { useEffect } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 
 const ExternalLinkIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 20 20"
-    fill="currentColor"
-    aria-hidden="true"
-  >
+  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
     <path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 7.414V10a1 1 0 102 0V4a1 1 0 00-1-1h-5z" />
     <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
   </svg>
 );
 
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DataPage = () => {
   const location = useLocation();
 
   // Scroll to section when URL changes
   useEffect(() => {
-    const hash = location.hash.replace("#", "");
+    const hash = location.hash.replace('#', '');
     if (hash) {
       const element = document.getElementById(hash);
       if (element) {
         element.scrollIntoView({
-          behavior: prefersReducedMotion() ? "auto" : "smooth",
-          block: "start",
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
         });
       }
     }
@@ -40,14 +34,14 @@ const DataPage = () => {
   // leaving the target section invisible. Also skipped where
   // IntersectionObserver is unavailable, so the content still renders.
   useEffect(() => {
-    const elements = document.querySelectorAll(".data-reveal");
+    const elements = document.querySelectorAll('.data-reveal');
 
     if (
-      typeof IntersectionObserver === "undefined" ||
+      typeof IntersectionObserver === 'undefined' ||
       window.location.hash ||
       prefersReducedMotion()
     ) {
-      elements.forEach((el) => el.classList.add("is-visible"));
+      elements.forEach((el) => el.classList.add('is-visible'));
       return;
     }
 
@@ -55,12 +49,12 @@ const DataPage = () => {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
+            entry.target.classList.add('is-visible');
             observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.1, rootMargin: "0px 0px -60px 0px" }
+      { threshold: 0.1, rootMargin: '0px 0px -60px 0px' }
     );
 
     elements.forEach((el) => observer.observe(el));
@@ -68,160 +62,173 @@ const DataPage = () => {
   }, []);
 
   const headerSection = {
-    title: "Data Products",
-    content: "KelpExplorer provides access to multiple distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.",
+    title: 'Data Products',
+    content:
+      'KelpExplorer provides access to multiple distinct kelp canopy datasets derived from different remote sensing platforms. Each dataset offers unique advantages in spatial resolution, temporal coverage, and geographic extent.',
   };
 
   const datasetSections = [
     {
-      id: "landsat-kelp-data",
-      title: "Landsat-Derived Kelp Data",
-      navLabel: "Landsat",
-      eyebrow: "Satellite · 30 m",
+      id: 'landsat-kelp-data',
+      title: 'Landsat-Derived Kelp Data',
+      navLabel: 'Landsat',
+      eyebrow: 'Satellite · 30 m',
       metadata: [
-        { label: "Resolution", value: "Moderate (30-meter pixels)" },
-        { label: "Coverage", value: "Central and North Coast (Coastwide coming soon)" },
-        { label: "Temporal Range", value: "Annual (1985–2023)" },
-        { label: "Representation", value: "Raster of kelp detections as percentage of satellite passes" },
-        { label: "Data Type", value: "Tiff files (available upon request)" },
+        { label: 'Resolution', value: 'Moderate (30-meter pixels)' },
+        { label: 'Coverage', value: 'Central and North Coast (Coastwide coming soon)' },
+        { label: 'Temporal Range', value: 'Annual (1985–2023)' },
+        {
+          label: 'Representation',
+          value: 'Raster of kelp detections as percentage of satellite passes',
+        },
+        { label: 'Data Type', value: 'Tiff files (available upon request)' },
       ],
-      description: "Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.",
+      description:
+        'Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.',
       bestFor: [
-        "Long-term trend analysis",
-        "Coastwide kelp monitoring",
-        "Climate impact studies",
-        "Seasonal and interannual variability",
+        'Long-term trend analysis',
+        'Coastwide kelp monitoring',
+        'Climate impact studies',
+        'Seasonal and interannual variability',
       ],
-      limitations: "Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.",
+      limitations:
+        'Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.',
       links: [
         {
-          text: "Metadata Record",
-          url: "https://doi.org/10.21966/xc7x-9207"
+          text: 'Metadata Record',
+          url: 'https://doi.org/10.21966/xc7x-9207',
         },
       ],
-      imageSrc: "images/Landsat.jpg",
-      imagePlaceholder: "Landsat image of kelp",
-      imageCaption: "Landsat satellite image (30 m) shown in false-colour captured August 17th, 2014 near Goose Island, British Columbia. Image courtesy of the USGS.",
+      imageSrc: 'images/Landsat.jpg',
+      imagePlaceholder: 'Landsat image of kelp',
+      imageCaption:
+        'Landsat satellite image (30 m) shown in false-colour captured August 17th, 2014 near Goose Island, British Columbia. Image courtesy of the USGS.',
       attribution: {
-        text: "This dataset was co-produced by the Woods Hole Oceanographic Institution Global Kelp Canopy Dynamics project and the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation and the NASA Ocean Biology and Biogeochemistry (Grant #80NSSC21K1429).",
+        text: 'This dataset was co-produced by the Woods Hole Oceanographic Institution Global Kelp Canopy Dynamics project and the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation and the NASA Ocean Biology and Biogeochemistry (Grant #80NSSC21K1429).',
         logos: [
-          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
-          { src: "images/whoi_logo.png", alt: "Woods Hole Oceanographic Institution", darkBg: false },
+          { src: 'images/hakai_logo.jpg', alt: 'Hakai Institute', darkBg: false },
+          {
+            src: 'images/whoi_logo.png',
+            alt: 'Woods Hole Oceanographic Institution',
+            darkBg: false,
+          },
         ],
       },
     },
     {
-      id: "planet-kelp-data",
-      title: "Planet-Derived Kelp Data",
-      navLabel: "Planet",
-      eyebrow: "Satellite · 3 m",
+      id: 'planet-kelp-data',
+      title: 'Planet-Derived Kelp Data',
+      navLabel: 'Planet',
+      eyebrow: 'Satellite · 3 m',
       isBeta: true,
-      betaNote: "Planet satellite data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution. Coverage across British Columbia is incomplete and may not yet be available for all regions and/or years.",
+      betaNote:
+        'Planet satellite data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution. Coverage across British Columbia is incomplete and may not yet be available for all regions and/or years.',
       metadata: [
-        { label: "Resolution", value: "High (3 m)" },
-        { label: "Coverage", value: "Central Coast (coast-wide coming soon)" },
-        { label: "Temporal Range", value: "2021–2025" },
-        { label: "Representation", value: "Annual maximum surface canopy extent (rasters)" },
+        { label: 'Resolution', value: 'High (3 m)' },
+        { label: 'Coverage', value: 'Central Coast (coast-wide coming soon)' },
+        { label: 'Temporal Range', value: '2021–2025' },
+        { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
       ],
-      description: "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery.",
+      description:
+        "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery.",
       bestFor: [
-        "Fine-scale kelp mapping",
-        "Detecting small and nearshore kelp beds",
-        "Monitoring short-term and seasonal change",
-        "Validating and complementing other satellite-derived products (e.g. Landsat)",
+        'Fine-scale kelp mapping',
+        'Detecting small and nearshore kelp beds',
+        'Monitoring short-term and seasonal change',
+        'Validating and complementing other satellite-derived products (e.g. Landsat)',
       ],
-      limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
+      limitations:
+        "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
       links: [],
-      imageSrc: "images/Planet_v2.jpg",
-      imagePlaceholder: "Planet image of kelp",
-      imageCaption: "Planet satellite image (3 m) shown in false-colour captured September 14th, 2025 near Goose Island, British Columbia. Image courtesy of Planet.",
+      imageSrc: 'images/Planet_v2.jpg',
+      imagePlaceholder: 'Planet image of kelp',
+      imageCaption:
+        'Planet satellite image (3 m) shown in false-colour captured September 14th, 2025 near Goose Island, British Columbia. Image courtesy of Planet.',
       attribution: {
-        text: "This dataset was produced by the Hakai Institute.",
-        logos: [
-          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
-        ],
+        text: 'This dataset was produced by the Hakai Institute.',
+        logos: [{ src: 'images/hakai_logo.jpg', alt: 'Hakai Institute', darkBg: false }],
       },
     },
     {
-      id: "aco-kelp-data",
-      title: "Airborne Coastal Observatory (ACO)-Derived Kelp Data",
-      navLabel: "ACO",
-      eyebrow: "Aircraft · 10–20 cm",
+      id: 'aco-kelp-data',
+      title: 'Airborne Coastal Observatory (ACO)-Derived Kelp Data',
+      navLabel: 'ACO',
+      eyebrow: 'Aircraft · 10–20 cm',
       metadata: [
-        { label: "Resolution", value: "High (10-20cm scale)" },
-        { label: "Coverage", value: "Regional coastal surveys" },
-        { label: "Temporal Range", value: "Annual data 2020-2024" },
-        { label: "Representation", value: "Polygons of kelp extents" },
-        { label: "Data Type", value: "File Geodatabase Feature Class (available upon request)" },
+        { label: 'Resolution', value: 'High (10-20cm scale)' },
+        { label: 'Coverage', value: 'Regional coastal surveys' },
+        { label: 'Temporal Range', value: 'Annual data 2020-2024' },
+        { label: 'Representation', value: 'Polygons of kelp extents' },
+        { label: 'Data Type', value: 'File Geodatabase Feature Class (available upon request)' },
       ],
-      description: "The Airborne Coastal Observatory uses PhaseOne cameras to deliver high-resolution kelp canopy maps across broader coastal regions. ACO data bridges the gap between drone-scale detail and satellite-scale coverage.",
+      description:
+        'The Airborne Coastal Observatory uses PhaseOne cameras to deliver high-resolution kelp canopy maps across broader coastal regions. ACO data bridges the gap between drone-scale detail and satellite-scale coverage.',
       bestFor: [
-        "Regional kelp assessments of species-level kelp forest extent",
-        "Detailed coastline mapping",
-        "Ground truthing and validation of satellite-derived products",
+        'Regional kelp assessments of species-level kelp forest extent',
+        'Detailed coastline mapping',
+        'Ground truthing and validation of satellite-derived products',
       ],
-      limitations: "Campaign-based availability; not continuous temporal coverage.",
+      limitations: 'Campaign-based availability; not continuous temporal coverage.',
       links: [
         {
-          text: "Metadata Record 2020-2022",
-          url: "https://doi.org/10.21966/kqzp-f639",
+          text: 'Metadata Record 2020-2022',
+          url: 'https://doi.org/10.21966/kqzp-f639',
         },
         {
-          text: "Metadata Record 2023",
-          url: "https://doi.org/10.21966/qs1b-g693",
+          text: 'Metadata Record 2023',
+          url: 'https://doi.org/10.21966/qs1b-g693',
         },
         {
-          text: "Metadata Record 2024",
-          url: "https://doi.org/10.21966/w08z-zk15",
+          text: 'Metadata Record 2024',
+          url: 'https://doi.org/10.21966/w08z-zk15',
         },
       ],
-      imageSrc: "images/ACO.jpg",
-      imagePlaceholder: "ACO image of kelp",
-      imageCaption: "Fixed-wing aerial image (0.1 m) shown in false colour captured July 14th, 2022 near Goose Island, British Columbia. Image courtesy of the Hakai Institute.",
+      imageSrc: 'images/ACO.jpg',
+      imagePlaceholder: 'ACO image of kelp',
+      imageCaption:
+        'Fixed-wing aerial image (0.1 m) shown in false colour captured July 14th, 2022 near Goose Island, British Columbia. Image courtesy of the Hakai Institute.',
       attribution: {
         text: "This dataset was produced by the Hakai Institute's Airborne Coastal Observatory. For complete data attribution and methodology, refer to the associated metadata records.",
-        logos: [
-          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
-        ],
+        logos: [{ src: 'images/hakai_logo.jpg', alt: 'Hakai Institute', darkBg: false }],
       },
     },
     {
-      id: "drone-kelp-data",
-      title: "Drone-Derived Kelp Data",
-      navLabel: "Drone",
-      eyebrow: "Drone · cm scale",
+      id: 'drone-kelp-data',
+      title: 'Drone-Derived Kelp Data',
+      navLabel: 'Drone',
+      eyebrow: 'Drone · cm scale',
       metadata: [
-        { label: "Resolution", value: "Ultra-high (centimeter-scale)" },
-        { label: "Coverage", value: "11 small sites on the Central Coast of BC" },
-        { label: "Temporal Range", value: "Annual Data 2015 - 2025" },
-        { label: "Representation", value: "Polygons of kelp extents" },
-        { label: "Data Type", value: "File Geodatabase Feature Class" },
+        { label: 'Resolution', value: 'Ultra-high (centimeter-scale)' },
+        { label: 'Coverage', value: '11 small sites on the Central Coast of BC' },
+        { label: 'Temporal Range', value: 'Annual Data 2015 - 2025' },
+        { label: 'Representation', value: 'Polygons of kelp extents' },
+        { label: 'Data Type', value: 'File Geodatabase Feature Class' },
       ],
-      description: "This data package includes a geodatabase which includes:\n• Polygon vector features of canopy kelp\n• Polygon vector features of the area of interest (AOI) of each monitoring site\n• A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent.\n• Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.",
+      description:
+        'This data package includes a geodatabase which includes:\n• Polygon vector features of canopy kelp\n• Polygon vector features of the area of interest (AOI) of each monitoring site\n• A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent.\n• Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.',
       bestFor: [
-        "Detailed site assessments of species-level canopy extent",
-        "Monitoring small-scale restoration projects",
-        "Research requiring fine-scale canopy metrics",
+        'Detailed site assessments of species-level canopy extent',
+        'Monitoring small-scale restoration projects',
+        'Research requiring fine-scale canopy metrics',
       ],
-      limitations: "Limited geographic extent; data availability depends on survey campaigns.",
+      limitations: 'Limited geographic extent; data availability depends on survey campaigns.',
       links: [
         {
-          text: "Metadata Record",
-          url: "https://doi.org/10.21966/9cbv-ra30",
+          text: 'Metadata Record',
+          url: 'https://doi.org/10.21966/9cbv-ra30',
         },
         {
-          text: "Direct download .zip (42.6mb)",
-          url: "https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip",
+          text: 'Direct download .zip (42.6mb)',
+          url: 'https://github.com/HakaiInstitute/kelp-drone-mapping-data/archive/refs/tags/v1.0.zip',
         },
       ],
-      imageSrc: "images/drone.jpg",
-      imagePlaceholder: "Drone image of kelp",
-      imageCaption: "Drone image (0.05 m) shown in true colour captured August 2nd, 2019, near Gosling Island, British Columbia. Image courtesy of the Hakai Institute.",
+      imageSrc: 'images/drone.jpg',
+      imagePlaceholder: 'Drone image of kelp',
+      imageCaption:
+        'Drone image (0.05 m) shown in true colour captured August 2nd, 2019, near Gosling Island, British Columbia. Image courtesy of the Hakai Institute.',
       attribution: {
-        text: "This dataset was produced by the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record.",
-        logos: [
-          { src: "images/hakai_logo.jpg", alt: "Hakai Institute", darkBg: false },
-        ],
+        text: 'This dataset was produced by the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record.',
+        logos: [{ src: 'images/hakai_logo.jpg', alt: 'Hakai Institute', darkBg: false }],
       },
     },
   ];
@@ -239,11 +246,7 @@ const DataPage = () => {
         <p className="data-intro-description">{headerSection.content}</p>
         <nav className="data-intro-nav" aria-label="Datasets on this page">
           {quickNav.map((item) => (
-            <RouterLink
-              key={item.hash}
-              to={`#${item.hash}`}
-              className="data-intro-chip"
-            >
+            <RouterLink key={item.hash} to={`#${item.hash}`} className="data-intro-chip">
               {item.label}
             </RouterLink>
           ))}
@@ -258,7 +261,7 @@ const DataPage = () => {
           id={section.id}
           key={section.id}
           className={`data-section data-reveal${
-            sectionIndex % 2 === 1 ? " data-section--reverse" : ""
+            sectionIndex % 2 === 1 ? ' data-section--reverse' : ''
           }`}
         >
           <div className="data-section-text">
@@ -302,9 +305,7 @@ const DataPage = () => {
               </dl>
             )}
 
-            {section.description && (
-              <p className="data-section-body">{section.description}</p>
-            )}
+            {section.description && <p className="data-section-body">{section.description}</p>}
 
             {section.bestFor && section.bestFor.length > 0 && (
               <div className="data-section-list-block">
@@ -320,34 +321,25 @@ const DataPage = () => {
             {section.limitations && (
               <div className="data-section-list-block">
                 <h3 className="data-section-subheading">Limitations</h3>
-                <p className="data-section-body data-section-body--tight">
-                  {section.limitations}
-                </p>
+                <p className="data-section-body data-section-body--tight">{section.limitations}</p>
               </div>
             )}
 
             {section.attribution && (
               <div className="data-attribution">
-                <h3 className="data-section-subheading">
-                  Data Attribution &amp; Credits
-                </h3>
+                <h3 className="data-section-subheading">Data Attribution &amp; Credits</h3>
                 <div className="data-attribution-row">
                   {(section.attribution.logos ?? []).map((logo, i) => (
                     <span
                       key={i}
                       className={`data-attribution-logo${
-                        logo.darkBg ? " data-attribution-logo--dark" : ""
+                        logo.darkBg ? ' data-attribution-logo--dark' : ''
                       }`}
                     >
-                      <img
-                        src={`${import.meta.env.BASE_URL}${logo.src}`}
-                        alt={logo.alt}
-                      />
+                      <img src={`${import.meta.env.BASE_URL}${logo.src}`} alt={logo.alt} />
                     </span>
                   ))}
-                  <p className="data-attribution-text">
-                    {section.attribution.text}
-                  </p>
+                  <p className="data-attribution-text">{section.attribution.text}</p>
                 </div>
               </div>
             )}
@@ -363,14 +355,10 @@ const DataPage = () => {
                     loading="lazy"
                   />
                 </div>
-                {section.imageCaption && (
-                  <figcaption>{section.imageCaption}</figcaption>
-                )}
+                {section.imageCaption && <figcaption>{section.imageCaption}</figcaption>}
               </figure>
             ) : (
-              <div className="data-figure-placeholder">
-                [Image: {section.imagePlaceholder}]
-              </div>
+              <div className="data-figure-placeholder">[Image: {section.imagePlaceholder}]</div>
             )}
           </div>
         </section>

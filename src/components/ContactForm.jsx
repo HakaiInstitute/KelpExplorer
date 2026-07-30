@@ -1,12 +1,13 @@
-import { useState } from "react";
-import { CONTACT_FORM_ACTION, CONTACT_FORM_FIELDS } from "../utils/contact";
+import { useState } from 'react';
 
-const EMPTY_VALUES = { name: "", email: "", subject: "", message: "" };
+import { CONTACT_FORM_ACTION, CONTACT_FORM_FIELDS } from '../utils/contact';
+
+const EMPTY_VALUES = { name: '', email: '', subject: '', message: '' };
 
 function ContactForm() {
   const [values, setValues] = useState(EMPTY_VALUES);
   // idle | sending | sent | error
-  const [status, setStatus] = useState("idle");
+  const [status, setStatus] = useState('idle');
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -14,13 +15,13 @@ function ContactForm() {
     // Clear a stale outcome message as soon as the user starts a new one, but
     // leave "sending" alone: the fields stay editable while the request is in
     // flight, and dropping to "idle" here would re-enable the submit button.
-    setStatus((previous) => (previous === "sending" ? previous : "idle"));
+    setStatus((previous) => (previous === 'sending' ? previous : 'idle'));
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (status === "sending") return;
-    setStatus("sending");
+    if (status === 'sending') return;
+    setStatus('sending');
 
     const body = new URLSearchParams();
     Object.entries(CONTACT_FORM_FIELDS).forEach(([key, field]) => {
@@ -32,18 +33,18 @@ function ContactForm() {
       // The response is opaque — a request that resolves is the only success
       // signal available, and only network failures surface as errors.
       await fetch(CONTACT_FORM_ACTION, {
-        method: "POST",
-        mode: "no-cors",
+        method: 'POST',
+        mode: 'no-cors',
         body,
       });
       setValues(EMPTY_VALUES);
-      setStatus("sent");
+      setStatus('sent');
     } catch {
-      setStatus("error");
+      setStatus('error');
     }
   };
 
-  const isSending = status === "sending";
+  const isSending = status === 'sending';
 
   return (
     <form className="contact-form" onSubmit={handleSubmit}>
@@ -113,12 +114,12 @@ function ContactForm() {
 
       <div className="contact-form-actions">
         <button className="contact-form-submit" type="submit" disabled={isSending}>
-          {isSending ? "Sending…" : "Send message"}
+          {isSending ? 'Sending…' : 'Send message'}
         </button>
         <p className="contact-form-status" role="status" aria-live="polite">
-          {status === "sent" && "Thanks — your message has been sent."}
-          {status === "error" &&
-            "Something went wrong sending your message. Please email us instead."}
+          {status === 'sent' && 'Thanks — your message has been sent.'}
+          {status === 'error' &&
+            'Something went wrong sending your message. Please email us instead.'}
         </p>
       </div>
     </form>

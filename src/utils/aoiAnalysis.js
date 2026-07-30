@@ -1,5 +1,5 @@
-import booleanIntersects from "@turf/boolean-intersects";
-import bbox from "@turf/bbox";
+import bbox from '@turf/bbox';
+import booleanIntersects from '@turf/boolean-intersects';
 
 /**
  * Find all features from a GeoJSON dataset that intersect the AOI polygon.
@@ -124,8 +124,7 @@ export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, planetData, dro
   const acoFeatures = findIntersectingFeatures(aoiFeature, acoData);
 
   // Extract just geometries for mini-map rendering (avoids storing full properties)
-  const extractGeometries = (features) =>
-    features.map((f) => f.geometry);
+  const extractGeometries = (features) => features.map((f) => f.geometry);
 
   return {
     landsat: {
@@ -144,12 +143,12 @@ export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, planetData, dro
       geometries: extractGeometries(planetFeatures),
     },
     drone: {
-      years: aggregateSpeciesData(droneFeatures, 2015, 2025, ["Macro", "Nereo", "Mixed"]),
+      years: aggregateSpeciesData(droneFeatures, 2015, 2025, ['Macro', 'Nereo', 'Mixed']),
       hexCount: droneFeatures.length,
       geometries: extractGeometries(droneFeatures),
     },
     aco: {
-      years: aggregateSpeciesData(acoFeatures, 2020, 2024, ["Macro", "Nereo"]),
+      years: aggregateSpeciesData(acoFeatures, 2020, 2024, ['Macro', 'Nereo']),
       hexCount: acoFeatures.length,
       geometries: extractGeometries(acoFeatures),
     },

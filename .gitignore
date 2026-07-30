@@ -17,9 +17,6 @@ public/Kelp_clipped_to_DroneAOIs_20250108.csv
 public/kelp_area_over_time_*.png
 *.csv.gz
 # Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
 .DS_Store
 *.suo
 *.ntvs*

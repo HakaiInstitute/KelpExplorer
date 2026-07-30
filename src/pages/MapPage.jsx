@@ -1,13 +1,14 @@
-import { useState, useRef, useEffect } from "react";
-import { Box } from "@mui/material";
-import Map from "../components/Map";
-import LeftSidebar from "../components/LeftSidebar";
-import BottomBar from "../components/BottomBar";
-import TimeSlider from "../components/TimeSlider";
-import TimeRangeIndicator from "../components/TimeRangeIndicator";
-import AOIRightPanel from "../components/AOIRightPanel";
-import AOIDrawToolbar from "../components/AOIDrawToolbar";
-import { analyzeAOI } from "../utils/aoiAnalysis";
+import { Box } from '@mui/material';
+import { useEffect, useRef, useState } from 'react';
+
+import AOIDrawToolbar from '../components/AOIDrawToolbar';
+import AOIRightPanel from '../components/AOIRightPanel';
+import BottomBar from '../components/BottomBar';
+import LeftSidebar from '../components/LeftSidebar';
+import Map from '../components/Map';
+import TimeRangeIndicator from '../components/TimeRangeIndicator';
+import TimeSlider from '../components/TimeSlider';
+import { analyzeAOI } from '../utils/aoiAnalysis';
 
 function MapPage() {
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -23,14 +24,14 @@ function MapPage() {
   const [acoKelpData, setACOKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2023); // Default year within all data ranges
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
-  const [selectedDataSource, setSelectedDataSource] = useState("satellite"); // Track selected data source
+  const [selectedDataSource, setSelectedDataSource] = useState('satellite'); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const [regionMaxKelp, setRegionMaxKelp] = useState(0); // Add region max
   const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
   const [planetMaxKelp, setPlanetMaxKelp] = useState(0); // Add planet max
   const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
-  const [selectedAggregation, setSelectedAggregation] = useState("hexagons"); // Track aggregation type
+  const [selectedAggregation, setSelectedAggregation] = useState('hexagons'); // Track aggregation type
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
   const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
@@ -45,25 +46,26 @@ function MapPage() {
   const extentVisibilityHandlerRef = useRef(null);
 
   // Derived state
-  const isAoiPanelOpen = showSidebar && sidebarType === "aoi";
+  const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
 
-  // Close AOI panel when the polygon is cleared
-  useEffect(() => {
-    if (!aoiGeojson && sidebarType === "aoi") {
+  // Clearing the polygon closes the AOI panel — it would have nothing to report on
+  const handleAoiGeojsonChange = (geojson) => {
+    setAoiGeojson(geojson);
+    if (!geojson && sidebarType === 'aoi') {
       setShowSidebar(false);
       setSidebarType(null);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aoiGeojson]);
+  };
 
   // Close whichever panel is open while an AOI is drawn or edited: features
   // can't be selected then, so a detail panel would be stale, and the AOI
   // panel's overlay would swallow clicks meant for the polygon's vertices
-  useEffect(() => {
-    if (drawMode === "draw" || drawMode === "edit") {
+  const handleDrawModeChange = (mode) => {
+    setDrawMode(mode);
+    if (mode === 'draw' || mode === 'edit') {
       setShowSidebar(false);
     }
-  }, [drawMode]);
+  };
 
   // Run AOI analysis when aoiGeojson changes
   useEffect(() => {
@@ -85,7 +87,7 @@ function MapPage() {
   const handleDrawComplete = (geojson) => {
     setAoiGeojson(geojson);
     setDrawMode(null);
-    setSidebarType("aoi");
+    setSidebarType('aoi');
     setShowSidebar(true);
   };
 
@@ -97,14 +99,14 @@ function MapPage() {
     setAoiGeojson(null);
     setAoiAnalysis(null);
     setDrawMode(null);
-    if (sidebarType === "aoi") {
+    if (sidebarType === 'aoi') {
       setShowSidebar(false);
       setSidebarType(null);
     }
   };
 
   const handleStartDraw = () => {
-    setDrawMode("draw");
+    handleDrawModeChange('draw');
   };
 
   const handleAoiPanelClose = () => {
@@ -115,18 +117,18 @@ function MapPage() {
   // Calculate appropriate stats based on selected data source and aggregation
   const getAdjustedStats = () => {
     switch (selectedDataSource) {
-      case "drone":
+      case 'drone':
         return { min: 0, max: droneMaxKelp };
-      case "aco":
+      case 'aco':
         return { min: 0, max: acoMaxKelp };
-      case "sentinel":
+      case 'sentinel':
         return { min: 0, max: sentinelMaxKelp };
-      case "planet":
+      case 'planet':
         return { min: 0, max: planetMaxKelp };
-      case "satellite":
+      case 'satellite':
       default:
         // For satellite, use region max if regions aggregation is selected
-        if (selectedAggregation === "regions") {
+        if (selectedAggregation === 'regions') {
           return { min: 0, max: regionMaxKelp };
         }
         return kelpStats;
@@ -134,7 +136,7 @@ function MapPage() {
   };
 
   return (
-    <div style={{ width: "100vw", height: "100vh", position: "relative" }}>
+    <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
       {/* Left Sidebar */}
       <LeftSidebar
         selectedYear={selectedYear}
@@ -156,7 +158,7 @@ function MapPage() {
           }
         }}
         aoiGeojson={aoiGeojson}
-        setAoiGeojson={setAoiGeojson}
+        setAoiGeojson={handleAoiGeojsonChange}
         onStartDraw={handleStartDraw}
       />
 
@@ -184,16 +186,16 @@ function MapPage() {
       {/* Dimmed overlay when AOI panel is open */}
       <Box
         sx={{
-          position: "fixed",
+          position: 'fixed',
           top: 0,
           left: 0,
-          width: "100%",
-          height: "100%",
-          backgroundColor: "rgba(0, 0, 0, 0.3)",
+          width: '100%',
+          height: '100%',
+          backgroundColor: 'rgba(0, 0, 0, 0.3)',
           zIndex: 998,
           opacity: isAoiPanelOpen ? 1 : 0,
-          pointerEvents: isAoiPanelOpen ? "auto" : "none",
-          transition: "opacity 0.3s ease-in-out",
+          pointerEvents: isAoiPanelOpen ? 'auto' : 'none',
+          transition: 'opacity 0.3s ease-in-out',
         }}
         onClick={handleAoiPanelClose}
       />
@@ -202,33 +204,50 @@ function MapPage() {
       {aoiGeojson && !isAoiPanelOpen && !drawMode && (
         <Box
           sx={{
-            position: "fixed",
+            position: 'fixed',
             top: 62,
-            left: "50%",
-            transform: "translateX(-50%)",
+            left: '50%',
+            transform: 'translateX(-50%)',
             zIndex: 1000,
-            backgroundColor: "rgba(15, 23, 42, 0.82)",
-            backdropFilter: "blur(6px)",
-            color: "white",
-            borderRadius: "20px",
+            backgroundColor: 'rgba(15, 23, 42, 0.82)',
+            backdropFilter: 'blur(6px)',
+            color: 'white',
+            borderRadius: '20px',
             px: 2,
             py: 0.75,
-            display: "flex",
-            alignItems: "center",
+            display: 'flex',
+            alignItems: 'center',
             gap: 0.75,
-            pointerEvents: "none",
-            animation: "fadeInDown 0.3s ease",
-            "@keyframes fadeInDown": {
-              from: { opacity: 0, transform: "translateX(-50%) translateY(-6px)" },
-              to:   { opacity: 1, transform: "translateX(-50%) translateY(0)" },
+            pointerEvents: 'none',
+            animation: 'fadeInDown 0.3s ease',
+            '@keyframes fadeInDown': {
+              from: { opacity: 0, transform: 'translateX(-50%) translateY(-6px)' },
+              to: { opacity: 1, transform: 'translateX(-50%) translateY(0)' },
             },
           }}
         >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style={{ flexShrink: 0, opacity: 0.7 }}>
-            <path d="M6.5 1.5C3.74 1.5 1.5 3.74 1.5 6.5S3.74 11.5 6.5 11.5 11.5 9.26 11.5 6.5 9.26 1.5 6.5 1.5z" stroke="white" strokeWidth="1.1"/>
-            <path d="M6.5 4.5v4M4.5 6.5h4" stroke="white" strokeWidth="1.1" strokeLinecap="round"/>
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 13 13"
+            fill="none"
+            style={{ flexShrink: 0, opacity: 0.7 }}
+          >
+            <path
+              d="M6.5 1.5C3.74 1.5 1.5 3.74 1.5 6.5S3.74 11.5 6.5 11.5 11.5 9.26 11.5 6.5 9.26 1.5 6.5 1.5z"
+              stroke="white"
+              strokeWidth="1.1"
+            />
+            <path d="M6.5 4.5v4M4.5 6.5h4" stroke="white" strokeWidth="1.1" strokeLinecap="round" />
           </svg>
-          <span style={{ fontSize: "0.72rem", fontWeight: 500, letterSpacing: "0.01em", whiteSpace: "nowrap" }}>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 500,
+              letterSpacing: '0.01em',
+              whiteSpace: 'nowrap',
+            }}
+          >
             Click the polygon to open the analysis report
           </span>
         </Box>
@@ -247,13 +266,13 @@ function MapPage() {
       {/* AOI Draw Toolbar */}
       <AOIDrawToolbar
         drawMode={drawMode}
-        setDrawMode={setDrawMode}
+        setDrawMode={handleDrawModeChange}
         aoiGeojson={aoiGeojson}
         onDelete={handleDrawDelete}
         onDone={() => {
           setDrawMode(null);
           if (aoiGeojson) {
-            setSidebarType("aoi");
+            setSidebarType('aoi');
             setShowSidebar(true);
           }
         }}
@@ -261,10 +280,7 @@ function MapPage() {
 
       {/* Time Range Indicator - hidden when charts are open */}
       {mapLoaded && (
-        <TimeRangeIndicator
-          selectedDataSource={selectedDataSource}
-          showSidebar={showSidebar}
-        />
+        <TimeRangeIndicator selectedDataSource={selectedDataSource} showSidebar={showSidebar} />
       )}
 
       {/* Time Slider — dimmed when AOI panel is open */}
@@ -298,9 +314,9 @@ function MapPage() {
         setACOKelpData={setACOKelpData}
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
-        onLayerVisibilityChange={layerVisibilityHandlerRef}
-        onAggregationChange={aggregationHandlerRef}
-        onExtentVisibilityChange={extentVisibilityHandlerRef}
+        onLayerVisibilityChangeRef={layerVisibilityHandlerRef}
+        onAggregationChangeRef={aggregationHandlerRef}
+        onExtentVisibilityChangeRef={extentVisibilityHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
         setRegionMaxKelp={setRegionMaxKelp}
@@ -311,7 +327,7 @@ function MapPage() {
         isTimeSliderPlaying={isTimeSliderPlaying}
         aoiGeojson={aoiGeojson}
         drawMode={drawMode}
-        setDrawMode={setDrawMode}
+        setDrawMode={handleDrawModeChange}
         drawRef={drawRef}
         onDrawComplete={handleDrawComplete}
         onDrawUpdate={handleDrawUpdate}
@@ -334,18 +350,18 @@ function MapPage() {
       {mapError && (
         <div
           style={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            background: "white",
-            padding: "20px",
-            borderRadius: "8px",
-            boxShadow: "0 2px 10px rgba(0,0,0,0.2)",
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            background: 'white',
+            padding: '20px',
+            borderRadius: '8px',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
             zIndex: 1002,
           }}
         >
-          <h3 style={{ color: "#ef4444", margin: "0 0 10px 0" }}>Map Error</h3>
+          <h3 style={{ color: '#ef4444', margin: '0 0 10px 0' }}>Map Error</h3>
           <p style={{ margin: 0 }}>{mapError}</p>
         </div>
       )}
