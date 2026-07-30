@@ -168,12 +168,12 @@ function HomePage() {
           <h2 className="home-section-title">One way of knowing kelp forests</h2>
           <p className="home-section-body">
             Kelp forests grow in the territories of coastal First Nations, who have stewarded them
-            for millennia. KelpExplorer maps kelp canopy collected using remote sensing technology,
-            which is one way of knowing these ecosystems. These maps cannot show the cultural,
-            traditional, and local knowledge held by First Nations communities. We offer these data
-            and maps as a resource for kelp forest conservation, research, and management. We ask
-            that users engage with this data ethically and responsibly and we encourage users of
-            KelpExplorer to engage with the Nations who steward your area of interest.
+            for millennia. KelpExplorer maps kelp canopy using remote sensing technology, which is
+            one way of knowing these ecosystems. These maps cannot show the cultural, traditional,
+            and local knowledge held by First Nations communities. We offer these data and maps as a
+            resource for kelp forest conservation, research, and management. We encourage you to
+            engage with the Nations who steward your area of interest and to use the data ethically
+            and responsibly.
           </p>
         </div>
         <img
