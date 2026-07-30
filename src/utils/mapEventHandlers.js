@@ -153,7 +153,11 @@ export const createLayerEventHandlers = (config) => {
     callbacks,
     layerConfigs = [],
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
+    interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
   } = config;
+
+  const areInteractionsDisabled = () =>
+    Boolean(interactionsDisabledRef && interactionsDisabledRef.current);
 
   // Track internal state
   let currentHoverId = hoverState.current;
@@ -161,6 +165,11 @@ export const createLayerEventHandlers = (config) => {
 
   // Mouse move handler (hover)
   const handleMouseMove = (e) => {
+    // Ignore hover while individual feature interactions are disabled
+    if (areInteractionsDisabled()) {
+      return { hoverId: currentHoverId };
+    }
+
     // Check if blocked by higher priority layer
     if (isBlockedByHigherPriorityLayer(map, e.point, layerType, layerConfigs)) {
       return { hoverId: currentHoverId };
@@ -241,6 +250,11 @@ export const createLayerEventHandlers = (config) => {
 
   // Click handler
   const handleClick = (e) => {
+    // Ignore clicks while individual feature interactions are disabled
+    if (areInteractionsDisabled()) {
+      return { selectionId: currentSelectionId };
+    }
+
     // Check if blocked by higher priority layer
     if (isBlockedByHigherPriorityLayer(map, e.point, layerType, layerConfigs)) {
       return { selectionId: currentSelectionId };

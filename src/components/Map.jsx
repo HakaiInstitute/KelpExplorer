@@ -98,6 +98,11 @@ const Map = ({
   // Store isTimeSliderPlaying in a ref so it's accessible in event handlers
   const isTimeSliderPlayingRef = useRef(isTimeSliderPlaying);
 
+  // True while an AOI is being drawn or edited. Individual feature
+  // interactions (hover popups and click-to-select) are suppressed then so
+  // clicks on the map only reach MapboxDraw.
+  const aoiDrawingRef = useRef(drawMode === "draw" || drawMode === "edit");
+
   // Update the ref when selectedYear changes
   useEffect(() => {
     selectedYearRef.current = selectedYear;
@@ -107,6 +112,11 @@ const Map = ({
   useEffect(() => {
     isTimeSliderPlayingRef.current = isTimeSliderPlaying;
   }, [isTimeSliderPlaying]);
+
+  // Update the ref when draw mode changes
+  useEffect(() => {
+    aoiDrawingRef.current = drawMode === "draw" || drawMode === "edit";
+  }, [drawMode]);
 
   // Pass loaded data to parent components
   useEffect(() => {
@@ -955,6 +965,7 @@ const Map = ({
 
         // Mouse move handler for hover effect
         map.current.on("mousemove", "dfo-regions-fill", (e) => {
+          if (aoiDrawingRef.current) return;
           if (e.features.length > 0) {
             const feature = e.features[0];
             map.current.getCanvas().style.cursor = "pointer";
@@ -1020,6 +1031,7 @@ const Map = ({
 
         // Click handler for DFO regions
         map.current.on("click", "dfo-regions-fill", (e) => {
+          if (aoiDrawingRef.current) return;
           if (e.features.length > 0) {
             const feature = e.features[0];
 
@@ -1400,6 +1412,7 @@ const Map = ({
             },
             layerConfigs,
             isTimeSliderPlayingRef,
+            interactionsDisabledRef: aoiDrawingRef,
           });
 
           // Register satellite layer event handlers
@@ -1422,6 +1435,8 @@ const Map = ({
           // Add click handler for basemap to clear all selections
           map.current.on("click", (e) => {
             if (!e.point) return;
+            // Drawing/editing an AOI — leave selections alone
+            if (aoiDrawingRef.current) return;
 
             const layers = [
               "kelp-hexagons-fill",
@@ -1765,6 +1780,7 @@ const Map = ({
               },
               layerConfigs,
               isTimeSliderPlayingRef,
+              interactionsDisabledRef: aoiDrawingRef,
             });
 
             // Register ACO layer event handlers
@@ -2062,6 +2078,7 @@ const Map = ({
               },
               layerConfigs,
               isTimeSliderPlayingRef,
+              interactionsDisabledRef: aoiDrawingRef,
             });
 
             // Register drone layer event handlers
@@ -2236,6 +2253,7 @@ const Map = ({
 
             // Mouse move handler for hover effect
             map.current.on("mousemove", "sentinel-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) return;
               if (e.features.length > 0) {
                 const feature = e.features[0];
                 map.current.getCanvas().style.cursor = "pointer";
@@ -2297,6 +2315,7 @@ const Map = ({
 
             // Click handler for Sentinel hexagons
             map.current.on("click", "sentinel-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) return;
               if (e.features.length > 0) {
                 const feature = e.features[0];
 
@@ -2453,6 +2472,7 @@ const Map = ({
 
             // Mouse move handler for hover effect
             map.current.on("mousemove", "planet-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) return;
               if (e.features.length > 0) {
                 const feature = e.features[0];
                 map.current.getCanvas().style.cursor = "pointer";
@@ -2514,6 +2534,7 @@ const Map = ({
 
             // Click handler for Planet hexagons
             map.current.on("click", "planet-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) return;
               if (e.features.length > 0) {
                 const feature = e.features[0];
 

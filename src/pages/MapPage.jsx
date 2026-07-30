@@ -56,6 +56,14 @@ function MapPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aoiGeojson]);
 
+  // Close any feature detail panel while an AOI is drawn or edited —
+  // individual features can't be selected then, so a stale panel is confusing
+  useEffect(() => {
+    if ((drawMode === "draw" || drawMode === "edit") && sidebarType !== "aoi") {
+      setShowSidebar(false);
+    }
+  }, [drawMode, sidebarType]);
+
   // Run AOI analysis when aoiGeojson changes
   useEffect(() => {
     if (!aoiGeojson || !rawDataRef.current) {
