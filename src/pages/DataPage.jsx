@@ -100,7 +100,7 @@ const DataPage = () => {
         },
       ],
       imageSrc: "images/Landsat.jpg",
-      imagePlaceholder: "Landsat kelp data visualization",
+      imagePlaceholder: "Landsat image of kelp",
       imageCaption: "Landsat satellite image (30 m) shown in false-colour captured August 17th, 2014 near Goose Island, British Columbia. Image courtesy of the USGS.",
       attribution: {
         text: "This dataset was co-produced by the Woods Hole Oceanographic Institution Global Kelp Canopy Dynamics project and the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record. Funding for the work has been supported by the Tula Foundation and the NASA Ocean Biology and Biogeochemistry (Grant #80NSSC21K1429).",
@@ -133,7 +133,7 @@ const DataPage = () => {
       limitations: "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
       links: [],
       imageSrc: "images/Planet_v2.jpg",
-      imagePlaceholder: "Planet kelp data visualization",
+      imagePlaceholder: "Planet image of kelp",
       imageCaption: "Planet satellite image (3 m) shown in false-colour captured September 14th, 2025 near Goose Island, British Columbia. Image courtesy of Planet.",
       attribution: {
         text: "This dataset was produced by the Hakai Institute.",
@@ -176,7 +176,7 @@ const DataPage = () => {
         },
       ],
       imageSrc: "images/ACO.jpg",
-      imagePlaceholder: "ACO kelp data visualization",
+      imagePlaceholder: "ACO image of kelp",
       imageCaption: "Fixed-wing aerial image (0.1 m) shown in false colour captured July 14th, 2022 near Goose Island, British Columbia. Image courtesy of the Hakai Institute.",
       attribution: {
         text: "This dataset was produced by the Hakai Institute's Airborne Coastal Observatory. For complete data attribution and methodology, refer to the associated metadata records.",
@@ -215,7 +215,7 @@ const DataPage = () => {
         },
       ],
       imageSrc: "images/drone.jpg",
-      imagePlaceholder: "Drone kelp data visualization",
+      imagePlaceholder: "Drone image of kelp",
       imageCaption: "Drone image (0.05 m) shown in true colour captured August 2nd, 2019, near Gosling Island, British Columbia. Image courtesy of the Hakai Institute.",
       attribution: {
         text: "This dataset was produced by the Hakai Institute. For complete data attribution and methodology, refer to the associated metadata record.",
