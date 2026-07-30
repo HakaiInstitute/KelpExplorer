@@ -183,14 +183,40 @@ export const createLayerEventHandlers = (config) => {
     callbacks,
     layerConfigs = [],
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
+    interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
   } = config;
+
+  const areInteractionsDisabled = () =>
+    Boolean(interactionsDisabledRef && interactionsDisabledRef.current);
 
   // Track internal state
   let currentHoverId = hoverState.current;
   let currentSelectionId = selectionState.current;
 
+  // Mouse leave handler
+  const handleMouseLeave = () => {
+    map.getCanvas().style.cursor = "";
+
+    if (currentHoverId !== null) {
+      map.setFeatureState(
+        { source: sourceId, id: currentHoverId },
+        { hover: false }
+      );
+    }
+    currentHoverId = null;
+    popup.remove();
+
+    return { hoverId: currentHoverId };
+  };
+
   // Mouse move handler (hover)
   const handleMouseMove = (e) => {
+    // Interactions are disabled (e.g. an AOI is being drawn) — drop any
+    // highlight, popup and cursor left over from before they were disabled
+    if (areInteractionsDisabled()) {
+      return handleMouseLeave();
+    }
+
     // Check if blocked by higher priority layer
     if (isBlockedByHigherPriorityLayer(map, e.point, layerType, layerConfigs)) {
       return { hoverId: currentHoverId };
@@ -253,24 +279,13 @@ export const createLayerEventHandlers = (config) => {
     return { hoverId: currentHoverId };
   };
 
-  // Mouse leave handler
-  const handleMouseLeave = () => {
-    map.getCanvas().style.cursor = "";
-
-    if (currentHoverId !== null) {
-      map.setFeatureState(
-        { source: sourceId, id: currentHoverId },
-        { hover: false }
-      );
-    }
-    currentHoverId = null;
-    popup.remove();
-
-    return { hoverId: currentHoverId };
-  };
-
   // Click handler
   const handleClick = (e) => {
+    // Ignore clicks while individual feature interactions are disabled
+    if (areInteractionsDisabled()) {
+      return { selectionId: currentSelectionId };
+    }
+
     // Check if blocked by higher priority layer
     if (isBlockedByHigherPriorityLayer(map, e.point, layerType, layerConfigs)) {
       return { selectionId: currentSelectionId };

@@ -101,6 +101,27 @@ const Map = ({
   // Store isTimeSliderPlaying in a ref so it's accessible in event handlers
   const isTimeSliderPlayingRef = useRef(isTimeSliderPlaying);
 
+  // True while an AOI is being drawn or edited. Individual feature
+  // interactions (hover popups and click-to-select) are suppressed then so
+  // clicks on the map only reach MapboxDraw.
+  const aoiDrawingRef = useRef(drawMode === "draw" || drawMode === "edit");
+
+  // Per-layer hover cleanup callbacks, so a highlight or popup already on
+  // screen can be dropped the moment drawing starts
+  const hoverCleanupsRef = useRef([]);
+  const registerHoverCleanup = (cleanup) => {
+    hoverCleanupsRef.current.push(cleanup);
+  };
+  const clearAllHovers = () => {
+    hoverCleanupsRef.current.forEach((cleanup) => {
+      try {
+        cleanup();
+      } catch {
+        // Layer may already be gone
+      }
+    });
+  };
+
   // Update the ref when selectedYear changes
   useEffect(() => {
     selectedYearRef.current = selectedYear;
@@ -110,6 +131,17 @@ const Map = ({
   useEffect(() => {
     isTimeSliderPlayingRef.current = isTimeSliderPlaying;
   }, [isTimeSliderPlaying]);
+
+  // Update the ref when draw mode changes
+  useEffect(() => {
+    const drawing = drawMode === "draw" || drawMode === "edit";
+    aoiDrawingRef.current = drawing;
+
+    // Nothing is hoverable while drawing, so drop any leftover highlight/popup
+    if (drawing) {
+      clearAllHovers();
+    }
+  }, [drawMode]);
 
   // Pass loaded data to parent components
   useEffect(() => {
@@ -956,8 +988,28 @@ const Map = ({
 
         let hoveredDFOId = null;
 
+        // Clear hover highlight, popup and cursor for DFO regions
+        const clearDFOHover = () => {
+          map.current.getCanvas().style.cursor = "";
+
+          if (hoveredDFOId !== null) {
+            map.current.setFeatureState(
+              { source: "dfo-regions", id: hoveredDFOId },
+              { hover: false },
+            );
+            hoveredDFOId = null;
+          }
+
+          dfoPopup.remove();
+        };
+        registerHoverCleanup(clearDFOHover);
+
         // Mouse move handler for hover effect
         map.current.on("mousemove", "dfo-regions-fill", (e) => {
+          if (aoiDrawingRef.current) {
+            clearDFOHover();
+            return;
+          }
           if (e.features.length > 0) {
             const feature = e.features[0];
             map.current.getCanvas().style.cursor = "pointer";
@@ -1007,22 +1059,11 @@ const Map = ({
         });
 
         // Mouse leave handler
-        map.current.on("mouseleave", "dfo-regions-fill", () => {
-          map.current.getCanvas().style.cursor = "";
-
-          if (hoveredDFOId !== null) {
-            map.current.setFeatureState(
-              { source: "dfo-regions", id: hoveredDFOId },
-              { hover: false },
-            );
-            hoveredDFOId = null;
-          }
-
-          dfoPopup.remove();
-        });
+        map.current.on("mouseleave", "dfo-regions-fill", clearDFOHover);
 
         // Click handler for DFO regions
         map.current.on("click", "dfo-regions-fill", (e) => {
+          if (aoiDrawingRef.current) return;
           if (e.features.length > 0) {
             const feature = e.features[0];
 
@@ -1403,6 +1444,7 @@ const Map = ({
             },
             layerConfigs,
             isTimeSliderPlayingRef,
+            interactionsDisabledRef: aoiDrawingRef,
           });
 
           // Register satellite layer event handlers
@@ -1411,10 +1453,17 @@ const Map = ({
             if (result) hoveredHexId = result.hoverId;
           });
 
-          map.current.on("mouseleave", "kelp-hexagons-fill", () => {
+          const clearSatelliteHover = () => {
             const result = satelliteHandlers.handleMouseLeave();
             if (result) hoveredHexId = result.hoverId;
-          });
+          };
+          registerHoverCleanup(clearSatelliteHover);
+
+          map.current.on(
+            "mouseleave",
+            "kelp-hexagons-fill",
+            clearSatelliteHover,
+          );
 
           // Add click handler for satellite hexagons
           map.current.on("click", "kelp-hexagons-fill", (e) => {
@@ -1425,6 +1474,8 @@ const Map = ({
           // Add click handler for basemap to clear all selections
           map.current.on("click", (e) => {
             if (!e.point) return;
+            // Drawing/editing an AOI — leave selections alone
+            if (aoiDrawingRef.current) return;
 
             const layers = [
               "kelp-hexagons-fill",
@@ -1768,6 +1819,7 @@ const Map = ({
               },
               layerConfigs,
               isTimeSliderPlayingRef,
+              interactionsDisabledRef: aoiDrawingRef,
             });
 
             // Register ACO layer event handlers
@@ -1776,10 +1828,13 @@ const Map = ({
               if (result) hoveredACOId = result.hoverId;
             });
 
-            map.current.on("mouseleave", "aco-hexagons-fill", () => {
+            const clearACOHover = () => {
               const result = acoHandlers.handleMouseLeave();
               if (result) hoveredACOId = result.hoverId;
-            });
+            };
+            registerHoverCleanup(clearACOHover);
+
+            map.current.on("mouseleave", "aco-hexagons-fill", clearACOHover);
 
             map.current.on("click", "aco-hexagons-fill", (e) => {
               const result = acoHandlers.handleClick(e);
@@ -2065,6 +2120,7 @@ const Map = ({
               },
               layerConfigs,
               isTimeSliderPlayingRef,
+              interactionsDisabledRef: aoiDrawingRef,
             });
 
             // Register drone layer event handlers
@@ -2072,9 +2128,16 @@ const Map = ({
               droneHandlers.handleMouseMove(e);
             });
 
-            map.current.on("mouseleave", "drone-hexagons-fill", () => {
+            const clearDroneHover = () => {
               droneHandlers.handleMouseLeave();
-            });
+            };
+            registerHoverCleanup(clearDroneHover);
+
+            map.current.on(
+              "mouseleave",
+              "drone-hexagons-fill",
+              clearDroneHover,
+            );
 
             map.current.on("click", "drone-hexagons-fill", (e) => {
               const result = droneHandlers.handleClick(e);
@@ -2237,8 +2300,28 @@ const Map = ({
 
             let hoveredSentinelId = null;
 
+            // Clear hover highlight, popup and cursor for Sentinel hexagons
+            const clearSentinelHover = () => {
+              map.current.getCanvas().style.cursor = "";
+
+              if (hoveredSentinelId !== null) {
+                map.current.setFeatureState(
+                  { source: "sentinel-hexagons", id: hoveredSentinelId },
+                  { hover: false },
+                );
+                hoveredSentinelId = null;
+              }
+
+              sentinelPopup.remove();
+            };
+            registerHoverCleanup(clearSentinelHover);
+
             // Mouse move handler for hover effect
             map.current.on("mousemove", "sentinel-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) {
+                clearSentinelHover();
+                return;
+              }
               if (e.features.length > 0) {
                 const feature = e.features[0];
                 map.current.getCanvas().style.cursor = "pointer";
@@ -2283,22 +2366,15 @@ const Map = ({
             });
 
             // Mouse leave handler
-            map.current.on("mouseleave", "sentinel-hexagons-fill", () => {
-              map.current.getCanvas().style.cursor = "";
-
-              if (hoveredSentinelId !== null) {
-                map.current.setFeatureState(
-                  { source: "sentinel-hexagons", id: hoveredSentinelId },
-                  { hover: false },
-                );
-                hoveredSentinelId = null;
-              }
-
-              sentinelPopup.remove();
-            });
+            map.current.on(
+              "mouseleave",
+              "sentinel-hexagons-fill",
+              clearSentinelHover,
+            );
 
             // Click handler for Sentinel hexagons
             map.current.on("click", "sentinel-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) return;
               if (e.features.length > 0) {
                 const feature = e.features[0];
 
@@ -2453,8 +2529,28 @@ const Map = ({
 
             let hoveredPlanetId = null;
 
+            // Clear hover highlight, popup and cursor for Planet hexagons
+            const clearPlanetHover = () => {
+              map.current.getCanvas().style.cursor = "";
+
+              if (hoveredPlanetId !== null) {
+                map.current.setFeatureState(
+                  { source: "planet-hexagons", id: hoveredPlanetId },
+                  { hover: false },
+                );
+                hoveredPlanetId = null;
+              }
+
+              planetPopup.remove();
+            };
+            registerHoverCleanup(clearPlanetHover);
+
             // Mouse move handler for hover effect
             map.current.on("mousemove", "planet-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) {
+                clearPlanetHover();
+                return;
+              }
               if (e.features.length > 0) {
                 const feature = e.features[0];
                 map.current.getCanvas().style.cursor = "pointer";
@@ -2499,22 +2595,15 @@ const Map = ({
             });
 
             // Mouse leave handler
-            map.current.on("mouseleave", "planet-hexagons-fill", () => {
-              map.current.getCanvas().style.cursor = "";
-
-              if (hoveredPlanetId !== null) {
-                map.current.setFeatureState(
-                  { source: "planet-hexagons", id: hoveredPlanetId },
-                  { hover: false },
-                );
-                hoveredPlanetId = null;
-              }
-
-              planetPopup.remove();
-            });
+            map.current.on(
+              "mouseleave",
+              "planet-hexagons-fill",
+              clearPlanetHover,
+            );
 
             // Click handler for Planet hexagons
             map.current.on("click", "planet-hexagons-fill", (e) => {
+              if (aoiDrawingRef.current) return;
               if (e.features.length > 0) {
                 const feature = e.features[0];
 
