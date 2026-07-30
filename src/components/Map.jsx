@@ -6,7 +6,10 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css";
 import { createColorSteps, getPixelToM2, computePercentileMax } from "../utils/colorScale";
 import { useKelpData } from "../hooks/useKelpData";
-import { createLayerEventHandlers } from "../utils/mapEventHandlers";
+import {
+  createLayerEventHandlers,
+  createSimpleKelpPopupHTML,
+} from "../utils/mapEventHandlers";
 import bbox from "@turf/bbox";
 
 // Set your Mapbox access token
@@ -990,21 +993,21 @@ const Map = ({
             if (!isTimeSliderPlayingRef.current) {
               const props = feature.properties;
               const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
-              const kelpPixels = props[yearKey] || 0;
-              const kelpValueM2 = Math.round(
-                kelpPixels * getPixelToM2("regions"),
-              );
+              const kelpPixels = props[yearKey];
+              const hasData = kelpPixels !== null && kelpPixels !== undefined;
               const percentMapped = props.percentMapped || 0;
               const mgmtAreaId = props.MGMT_A_ID || "Unknown";
 
-              const popupContent = `
-                <div style="font-family: Arial, sans-serif; padding: 4px;">
-                  <strong>DFO Region: ${mgmtAreaId}</strong><br/>
-                  <strong>Year:</strong> ${selectedYearRef.current}<br/>
-                  <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}<br/>
-                  <strong>Percent Mapped:</strong> ${percentMapped.toFixed(1)}%
-                </div>
-              `;
+              const popupContent = createSimpleKelpPopupHTML({
+                title: `DFO Region: ${mgmtAreaId}`,
+                year: selectedYearRef.current,
+                kelpValueM2: hasData
+                  ? kelpPixels * getPixelToM2("regions")
+                  : null,
+                extraRows: [
+                  `<strong>Percent Mapped:</strong> ${percentMapped.toFixed(1)}%`,
+                ],
+              });
 
               dfoPopup
                 .setLngLat(e.lngLat)
@@ -2277,18 +2280,17 @@ const Map = ({
                 // Show popup with hexagon info only if time slider is not playing
                 if (!isTimeSliderPlayingRef.current) {
                   const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
-                  const kelpPixels = feature.properties[yearKey] || 0;
-                  const kelpValueM2 = Math.round(
-                    kelpPixels * getPixelToM2("sentinel"),
-                  );
+                  const kelpPixels = feature.properties[yearKey];
+                  const hasData =
+                    kelpPixels !== null && kelpPixels !== undefined;
 
-                  const popupContent = `
-                    <div style="font-family: Arial, sans-serif; padding: 4px;">
-                      <strong>Sentinel-2 Hexagon</strong><br/>
-                      <strong>Year:</strong> ${selectedYearRef.current}<br/>
-                      <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}
-                    </div>
-                  `;
+                  const popupContent = createSimpleKelpPopupHTML({
+                    title: "Sentinel-2 Hexagon",
+                    year: selectedYearRef.current,
+                    kelpValueM2: hasData
+                      ? kelpPixels * getPixelToM2("sentinel")
+                      : null,
+                  });
 
                   sentinelPopup
                     .setLngLat(e.lngLat)
@@ -2496,18 +2498,17 @@ const Map = ({
                 // Show popup with hexagon info only if time slider is not playing
                 if (!isTimeSliderPlayingRef.current) {
                   const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
-                  const kelpPixels = feature.properties[yearKey] || 0;
-                  const kelpValueM2 = Math.round(
-                    kelpPixels * getPixelToM2("planet"),
-                  );
+                  const kelpPixels = feature.properties[yearKey];
+                  const hasData =
+                    kelpPixels !== null && kelpPixels !== undefined;
 
-                  const popupContent = `
-                    <div style="font-family: Arial, sans-serif; padding: 4px;">
-                      <strong>Planet Hexagon</strong><br/>
-                      <strong>Year:</strong> ${selectedYearRef.current}<br/>
-                      <strong>Kelp (m²):</strong> ${kelpValueM2.toLocaleString()}
-                    </div>
-                  `;
+                  const popupContent = createSimpleKelpPopupHTML({
+                    title: "Planet Hexagon",
+                    year: selectedYearRef.current,
+                    kelpValueM2: hasData
+                      ? kelpPixels * getPixelToM2("planet")
+                      : null,
+                  });
 
                   planetPopup
                     .setLngLat(e.lngLat)
