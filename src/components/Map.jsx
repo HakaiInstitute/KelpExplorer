@@ -29,7 +29,7 @@ const EXTENT_TILESETS = {
     sourceId: 'landsat-extent',
     url: 'mapbox://hakai.mjwiclvtr0wn',
     sourceLayer: 'e5e1e81c4ad6d61db08c', // Landsat_kelp_maxextent_clipped_20260113
-    beforeId: 'kelp-hexagons-fill',
+    beforeId: 'landsat-hexagons-fill',
     minzoom: 4, // Tileset is built for z4-12; no tiles exist below this
   },
   'aco-extent-outline': {
@@ -256,7 +256,7 @@ const Map = ({
 
         // Query all rendered features in the viewport for each layer
         const layerSources = [
-          { layer: 'kelp-hexagons-fill', source: 'kelp-hexagons' },
+          { layer: 'landsat-hexagons-fill', source: 'landsat-hexagons' },
           { layer: 'sentinel-hexagons-fill', source: 'sentinel-hexagons' },
           { layer: 'planet-hexagons-fill', source: 'planet-hexagons' },
           { layer: 'aco-hexagons-fill', source: 'aco-hexagons' },
@@ -294,7 +294,7 @@ const Map = ({
   // Update satellite and sentinel layers when year changes
   useEffect(() => {
     if (!map.current || !isDataLoaded) return;
-    if (!map.current.getLayer('kelp-hexagons-fill')) return;
+    if (!map.current.getLayer('landsat-hexagons-fill')) return;
     if (!map.current._overallMaxKelpValue) return; // Need the max value for color scale
 
     const yearKey = `nKelp_Sum_${selectedYear}`;
@@ -304,14 +304,14 @@ const Map = ({
     const colorSteps = createColorSteps(maxKelp);
 
     // Update fill-color for the new year
-    map.current.setPaintProperty('kelp-hexagons-fill', 'fill-color', [
+    map.current.setPaintProperty('landsat-hexagons-fill', 'fill-color', [
       'step',
       ['coalesce', ['get', yearKey], -1],
       ...colorSteps,
     ]);
 
     // Update opacity to hide null values but show 0 as white for the current year
-    map.current.setPaintProperty('kelp-hexagons-fill', 'fill-opacity', [
+    map.current.setPaintProperty('landsat-hexagons-fill', 'fill-opacity', [
       'case',
       ['<', ['coalesce', ['get', yearKey], -1], 0],
       0, // Transparent for null (coalesced to -1)
@@ -478,14 +478,14 @@ const Map = ({
     try {
       // Toggle satellite layers
       const satelliteVisible = layerVisibility.satellite ? 'visible' : 'none';
-      if (mapInstance.getLayer('kelp-hexagons-fill')) {
-        mapInstance.setLayoutProperty('kelp-hexagons-fill', 'visibility', satelliteVisible);
+      if (mapInstance.getLayer('landsat-hexagons-fill')) {
+        mapInstance.setLayoutProperty('landsat-hexagons-fill', 'visibility', satelliteVisible);
       }
-      if (mapInstance.getLayer('kelp-hexagons-outline')) {
-        mapInstance.setLayoutProperty('kelp-hexagons-outline', 'visibility', satelliteVisible);
+      if (mapInstance.getLayer('landsat-hexagons-outline')) {
+        mapInstance.setLayoutProperty('landsat-hexagons-outline', 'visibility', satelliteVisible);
       }
-      if (mapInstance.getLayer('kelp-hexagons-selected')) {
-        mapInstance.setLayoutProperty('kelp-hexagons-selected', 'visibility', satelliteVisible);
+      if (mapInstance.getLayer('landsat-hexagons-selected')) {
+        mapInstance.setLayoutProperty('landsat-hexagons-selected', 'visibility', satelliteVisible);
       }
 
       // Toggle drone layers
@@ -603,14 +603,14 @@ const Map = ({
 
       // Toggle hexagon layers (only for satellite - shown when hexagons selected AND satellite visible)
       const hexVisible = showHexagons && layerVisibility.satellite ? 'visible' : 'none';
-      if (mapInstance.getLayer('kelp-hexagons-fill')) {
-        mapInstance.setLayoutProperty('kelp-hexagons-fill', 'visibility', hexVisible);
+      if (mapInstance.getLayer('landsat-hexagons-fill')) {
+        mapInstance.setLayoutProperty('landsat-hexagons-fill', 'visibility', hexVisible);
       }
-      if (mapInstance.getLayer('kelp-hexagons-outline')) {
-        mapInstance.setLayoutProperty('kelp-hexagons-outline', 'visibility', hexVisible);
+      if (mapInstance.getLayer('landsat-hexagons-outline')) {
+        mapInstance.setLayoutProperty('landsat-hexagons-outline', 'visibility', hexVisible);
       }
-      if (mapInstance.getLayer('kelp-hexagons-selected')) {
-        mapInstance.setLayoutProperty('kelp-hexagons-selected', 'visibility', hexVisible);
+      if (mapInstance.getLayer('landsat-hexagons-selected')) {
+        mapInstance.setLayoutProperty('landsat-hexagons-selected', 'visibility', hexVisible);
       }
 
       // Toggle DFO regions layers (shown when regions selected AND satellite visible)
@@ -722,7 +722,7 @@ const Map = ({
     }
 
     // Check if layers already exist
-    if (map.current.getSource('kelp-hexagons')) {
+    if (map.current.getSource('landsat-hexagons')) {
       // Layers are already set up. isDataLoaded is owned by the 'dataready'
       // handler that builds them, so there's nothing to mirror back here.
       // Also ensure max value is set if it's missing
@@ -754,7 +754,7 @@ const Map = ({
     const setupLayers = async () => {
       try {
         // Add the GeoJSON source
-        map.current.addSource('kelp-hexagons', {
+        map.current.addSource('landsat-hexagons', {
           type: 'geojson',
           data: kelpData,
         });
@@ -1256,9 +1256,9 @@ const Map = ({
 
           // For the fill-color, treat null as transparent but show 0 as white
           map.current.addLayer({
-            id: 'kelp-hexagons-fill',
+            id: 'landsat-hexagons-fill',
             type: 'fill',
-            source: 'kelp-hexagons',
+            source: 'landsat-hexagons',
             paint: {
               'fill-color': ['step', ['coalesce', ['get', displayYearKey], -1], ...colorSteps],
               'fill-opacity': [
@@ -1272,9 +1272,9 @@ const Map = ({
 
           // Add outline layer for satellite hexagons
           map.current.addLayer({
-            id: 'kelp-hexagons-outline',
+            id: 'landsat-hexagons-outline',
             type: 'line',
-            source: 'kelp-hexagons',
+            source: 'landsat-hexagons',
             paint: {
               'line-color': '#666666',
               'line-width': 0.5,
@@ -1284,9 +1284,9 @@ const Map = ({
 
           // Add a highlight layer for selected hexagons
           map.current.addLayer({
-            id: 'kelp-hexagons-selected',
+            id: 'landsat-hexagons-selected',
             type: 'line',
-            source: 'kelp-hexagons',
+            source: 'landsat-hexagons',
             paint: {
               'line-color': '#ff69b4', // Pink highlight
               'line-width': 1,
@@ -1324,7 +1324,7 @@ const Map = ({
 
           // Layer configurations for priority checking
           const layerConfigs = [
-            { layerType: 'satellite', sourceId: 'kelp-hexagons' },
+            { layerType: 'satellite', sourceId: 'landsat-hexagons' },
             { layerType: 'aco', sourceId: 'aco-hexagons' },
             { layerType: 'drone', sourceId: 'drone-hexagons' },
           ];
@@ -1333,7 +1333,7 @@ const Map = ({
           const satelliteHandlers = createLayerEventHandlers({
             map: map.current,
             layerType: 'satellite',
-            sourceId: 'kelp-hexagons',
+            sourceId: 'landsat-hexagons',
             selectedYearRef,
             popup: hexPopup,
             otherPopups: [acoPopup, dronePopup],
@@ -1385,7 +1385,7 @@ const Map = ({
           });
 
           // Register satellite layer event handlers
-          map.current.on('mousemove', 'kelp-hexagons-fill', (e) => {
+          map.current.on('mousemove', 'landsat-hexagons-fill', (e) => {
             const result = satelliteHandlers.handleMouseMove(e);
             if (result) hoveredHexId = result.hoverId;
           });
@@ -1396,10 +1396,10 @@ const Map = ({
           };
           registerHoverCleanup(clearSatelliteHover);
 
-          map.current.on('mouseleave', 'kelp-hexagons-fill', clearSatelliteHover);
+          map.current.on('mouseleave', 'landsat-hexagons-fill', clearSatelliteHover);
 
           // Add click handler for satellite hexagons
-          map.current.on('click', 'kelp-hexagons-fill', (e) => {
+          map.current.on('click', 'landsat-hexagons-fill', (e) => {
             const result = satelliteHandlers.handleClick(e);
             if (result) selectedHexId = result.selectionId;
           });
@@ -1411,7 +1411,7 @@ const Map = ({
             if (aoiDrawingRef.current) return;
 
             const layers = [
-              'kelp-hexagons-fill',
+              'landsat-hexagons-fill',
               'sentinel-hexagons-fill',
               'planet-hexagons-fill',
               'aco-hexagons-fill',
@@ -1429,7 +1429,7 @@ const Map = ({
             if (features.length === 0) {
               if (selectedHexId !== null) {
                 map.current.setFeatureState(
-                  { source: 'kelp-hexagons', id: selectedHexId },
+                  { source: 'landsat-hexagons', id: selectedHexId },
                   { selected: false }
                 );
                 selectedHexId = null;
@@ -1487,7 +1487,7 @@ const Map = ({
           });
 
           // Update paint property for hover effect
-          map.current.setPaintProperty('kelp-hexagons-fill', 'fill-opacity', [
+          map.current.setPaintProperty('landsat-hexagons-fill', 'fill-opacity', [
             'case',
             ['<', ['coalesce', ['get', displayYearKey], -1], 0], // If null (coalesced to -1)
             0, // Keep transparent
@@ -1669,7 +1669,7 @@ const Map = ({
                   map.current.setFilter('drone-hexagons-hover', ['==', ['get', '_featureId'], -1]);
                   if (hoveredHexId !== null) {
                     map.current.setFeatureState(
-                      { source: 'kelp-hexagons', id: hoveredHexId },
+                      { source: 'landsat-hexagons', id: hoveredHexId },
                       { hover: false }
                     );
                     hoveredHexId = null;
@@ -1681,7 +1681,7 @@ const Map = ({
                 clearOthers: () => {
                   if (selectedHexId !== null) {
                     map.current.setFeatureState(
-                      { source: 'kelp-hexagons', id: selectedHexId },
+                      { source: 'landsat-hexagons', id: selectedHexId },
                       { selected: false }
                     );
                     selectedHexId = null;
@@ -1934,7 +1934,7 @@ const Map = ({
                   }
                   if (hoveredHexId !== null) {
                     map.current.setFeatureState(
-                      { source: 'kelp-hexagons', id: hoveredHexId },
+                      { source: 'landsat-hexagons', id: hoveredHexId },
                       { hover: false }
                     );
                     hoveredHexId = null;
@@ -1946,7 +1946,7 @@ const Map = ({
                 clearOthers: () => {
                   if (selectedHexId !== null) {
                     map.current.setFeatureState(
-                      { source: 'kelp-hexagons', id: selectedHexId },
+                      { source: 'landsat-hexagons', id: selectedHexId },
                       { selected: false }
                     );
                     selectedHexId = null;

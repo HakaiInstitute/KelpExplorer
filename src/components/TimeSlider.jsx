@@ -54,14 +54,14 @@ const TimeSlider = ({
     // Add a small delay to ensure layers are loaded
     const updateMapLayers = () => {
       // Update hexagon fill based on selected year
-      if (map.getLayer('kelp-hexagons-fill')) {
+      if (map.getLayer('landsat-hexagons-fill')) {
         // Update the fill color expression to use the selected year's data
         const yearKey = `nKelp_Sum_${selectedYear}`;
 
         // Create color steps using the utility function
         const colorSteps = createColorSteps(overallMaxKelp);
 
-        map.setPaintProperty('kelp-hexagons-fill', 'fill-color', [
+        map.setPaintProperty('landsat-hexagons-fill', 'fill-color', [
           'step',
           ['get', yearKey],
           ...colorSteps,
