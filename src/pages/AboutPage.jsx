@@ -1,7 +1,7 @@
 import './AboutPage.css';
 
 import { useEffect } from 'react';
-import { Link,useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import ContactForm from '../components/ContactForm';
 import { CONTACT_EMAIL, CONTACT_HASH, CONTACT_MAILTO } from '../utils/contact';

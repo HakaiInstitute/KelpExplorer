@@ -1,23 +1,15 @@
 import CloseIcon from '@mui/icons-material/Close';
 import DownloadIcon from '@mui/icons-material/Download';
-import {
-  Box,
-  CircularProgress,
-  Divider,
-  IconButton,
-  Paper,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, CircularProgress, Divider, IconButton, Paper, Typography } from '@mui/material';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { useCallback,useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { useCallback, useRef, useState } from 'react';
 
 import AOIDataSection from './AOIDataSection';
 import AOIComparisonChart from './charts/AOIComparisonChart';
 import AOIPercentCoverChart from './charts/AOIPercentCoverChart';
 
-/* eslint-disable react/prop-types */
 const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, selectedYear }) => {
   const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
   const [aoiPlanetTrendInfo, setAoiPlanetTrendInfo] = useState(null);
@@ -422,6 +414,21 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
       </Paper>
     </Box>
   );
+};
+
+AOIRightPanel.propTypes = {
+  isOpen: PropTypes.bool,
+  onClose: PropTypes.func.isRequired,
+  aoiAnalysis: PropTypes.shape({
+    landsat: PropTypes.object,
+    sentinel: PropTypes.object,
+    planet: PropTypes.object,
+    drone: PropTypes.object,
+    aco: PropTypes.object,
+  }),
+  aoiLoading: PropTypes.bool,
+  aoiGeojson: PropTypes.object,
+  selectedYear: PropTypes.number,
 };
 
 export default AOIRightPanel;

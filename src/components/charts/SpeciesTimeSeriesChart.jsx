@@ -1,6 +1,7 @@
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import * as d3 from 'd3';
-import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { useEffect, useRef } from 'react';
 
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 
@@ -12,15 +13,8 @@ const SpeciesTimeSeriesChart = ({
   layerMaxKelp = null,
   onTrendInfoChange,
   minYearsForTrend = 5, // Minimum years of data required to show trend line
-  hasSignificantTrend = false, // Whether there's a significant trend (from parent)
 }) => {
   const svgRef = useRef(null);
-  const [trendInfo, setTrendInfo] = useState(null);
-  const [tableData, setTableData] = useState({
-    years: [],
-    dataByYear: [],
-    speciesList: [],
-  });
 
   // Store callback in ref to avoid infinite re-renders
   const onTrendInfoChangeRef = useRef(onTrendInfoChange);
@@ -38,8 +32,6 @@ const SpeciesTimeSeriesChart = ({
         .style('text-anchor', 'middle')
         .style('fill', '#6b7280')
         .text(noDataMessage);
-      setTrendInfo(null);
-      setTableData({ years: [], dataByYear: [], speciesList: [] });
       return;
     }
 
@@ -77,9 +69,6 @@ const SpeciesTimeSeriesChart = ({
       yearData.hasData = hasDataForYear;
       return yearData;
     });
-
-    // Update table data state
-    setTableData({ years, dataByYear, speciesList });
 
     // t-critical values for common df at p=0.05 (two-tailed)
     const tCritical = {
@@ -207,8 +196,6 @@ const SpeciesTimeSeriesChart = ({
       hasAnySignificantTrend: significantTrends.length > 0,
       insufficientData,
     };
-    setTrendInfo(newTrendInfo);
-
     // Call callback if provided (using ref to avoid infinite re-renders)
     if (onTrendInfoChangeRef.current) {
       onTrendInfoChangeRef.current(newTrendInfo);
@@ -552,15 +539,22 @@ const SpeciesTimeSeriesChart = ({
     }
   }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, minYearsForTrend]);
 
-  // Species color scale for legend - use consistent colors from colorScale.js
-  const speciesColorScale = (species) => getSpeciesColor(species);
-
   return (
     <Box>
       {/* Chart */}
       <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
     </Box>
   );
+};
+
+SpeciesTimeSeriesChart.propTypes = {
+  data: PropTypes.arrayOf(PropTypes.object),
+  selectedYear: PropTypes.number,
+  dataSource: PropTypes.string,
+  noDataMessage: PropTypes.string,
+  layerMaxKelp: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  minYearsForTrend: PropTypes.number,
 };
 
 export default SpeciesTimeSeriesChart;

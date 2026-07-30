@@ -1,4 +1,4 @@
-import React, { useEffect, useRef,useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
 import { CONTACT_PATH } from '../utils/contact';
@@ -8,10 +8,14 @@ function Navigation() {
   const menuRef = useRef(null);
   const location = useLocation();
 
-  // Close menu on route change
-  useEffect(() => {
+  // Close the menu on route change. Adjusting state during render (rather than
+  // in an effect) lets React re-render before painting, so the open menu never
+  // flashes on the new page.
+  const [renderedPath, setRenderedPath] = useState(location.pathname);
+  if (location.pathname !== renderedPath) {
+    setRenderedPath(location.pathname);
     setOpen(false);
-  }, [location]);
+  }
 
   // Close menu when clicking outside
   useEffect(() => {

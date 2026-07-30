@@ -1,5 +1,6 @@
 import bbox from '@turf/bbox';
 import * as d3 from 'd3';
+import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 const MAPBOX_TOKEN =
@@ -143,6 +144,16 @@ const AOIMiniMap = ({
       }}
     />
   );
+};
+
+AOIMiniMap.propTypes = {
+  aoiGeojson: PropTypes.shape({
+    features: PropTypes.array,
+  }),
+  geometries: PropTypes.arrayOf(PropTypes.object),
+  hexColor: PropTypes.string,
+  width: PropTypes.number,
+  height: PropTypes.number,
 };
 
 export default AOIMiniMap;

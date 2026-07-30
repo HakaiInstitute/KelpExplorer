@@ -1,7 +1,8 @@
 import { Box, Typography } from '@mui/material';
 import area from '@turf/area';
 import * as d3 from 'd3';
-import { useEffect, useMemo,useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const CLIP_ID = 'clip-aoi-percent';
 
@@ -57,7 +58,6 @@ function extractPercentSeries(sourceData, totalHexArea) {
     .sort((a, b) => a.year - b.year);
 }
 
-/* eslint-disable react/prop-types */
 const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   const svgRef = useRef(null);
   const zoomStateRef = useRef(d3.zoomIdentity);
@@ -78,8 +78,14 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
     return areas;
   }, [aoiAnalysis]);
 
-  const availableSources = SOURCES.filter(
-    (s) => aoiAnalysis[s.key] && aoiAnalysis[s.key].hexCount > 0 && hexAreas[s.key] > 0
+  // Memoized so the chart-building effect below can depend on it without
+  // rebuilding on every render
+  const availableSources = useMemo(
+    () =>
+      SOURCES.filter(
+        (s) => aoiAnalysis?.[s.key] && aoiAnalysis[s.key].hexCount > 0 && hexAreas[s.key] > 0
+      ),
+    [aoiAnalysis, hexAreas]
   );
 
   const [visible, setVisible] = useState(() => {
@@ -332,8 +338,7 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aoiAnalysis, visible, hexAreas]);
+  }, [aoiAnalysis, visible, hexAreas, availableSources, onZoomChange]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
@@ -447,6 +452,17 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
       <svg ref={svgRef} style={{ width: '100%', display: 'block' }} />
     </Box>
   );
+};
+
+AOIPercentCoverChart.propTypes = {
+  aoiAnalysis: PropTypes.shape({
+    landsat: PropTypes.object,
+    planet: PropTypes.object,
+    drone: PropTypes.object,
+    aco: PropTypes.object,
+  }),
+  zoomTransform: PropTypes.object,
+  onZoomChange: PropTypes.func,
 };
 
 export default AOIPercentCoverChart;

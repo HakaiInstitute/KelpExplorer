@@ -1,8 +1,9 @@
 import { Box } from '@mui/material';
 import * as d3 from 'd3';
-import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { useEffect, useRef } from 'react';
 
-import { getKelpColor,getPixelToM2 } from '../../utils/colorScale';
+import { getKelpColor, getPixelToM2 } from '../../utils/colorScale';
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -13,7 +14,6 @@ const LandsatTimeSeriesChart = ({
   layerMaxKelp = null,
 }) => {
   const svgRef = useRef(null);
-  const [trendInfo, setTrendInfo] = useState(null);
 
   // Store callback in ref to avoid infinite re-renders
   const onTrendInfoChangeRef = useRef(onTrendInfoChange);
@@ -90,7 +90,6 @@ const LandsatTimeSeriesChart = ({
       const sumY = dataValues.reduce((a, b) => a + b, 0);
       const sumXY = dataYears.reduce((acc, x, i) => acc + x * dataValues[i], 0);
       const sumX2 = dataYears.reduce((acc, x) => acc + x * x, 0);
-      const sumY2 = dataValues.reduce((acc, y) => acc + y * y, 0);
 
       slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
       intercept = (sumY - slope * sumX) / n;
@@ -356,8 +355,6 @@ const LandsatTimeSeriesChart = ({
       isSignificant: isSignificant,
       hasMissingData: hasMissingData,
     };
-    setTrendInfo(newTrendInfo);
-
     // Call callback if provided (using ref to avoid infinite re-renders)
     if (onTrendInfoChangeRef.current) {
       onTrendInfoChangeRef.current(newTrendInfo);
@@ -370,6 +367,16 @@ const LandsatTimeSeriesChart = ({
       <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
     </Box>
   );
+};
+
+// data holds dynamic `nKelp_Sum_<year>` keys, so it can't be a fixed shape
+LandsatTimeSeriesChart.propTypes = {
+  data: PropTypes.object,
+  selectedYear: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  gradientId: PropTypes.string,
+  dataType: PropTypes.string,
+  layerMaxKelp: PropTypes.number,
 };
 
 export default LandsatTimeSeriesChart;

@@ -1,5 +1,6 @@
 import { Box } from '@mui/material';
 import * as d3 from 'd3';
+import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 import { getSpeciesColor } from '../../utils/colorScale';
@@ -25,20 +26,6 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
   useEffect(() => {
     onTrendInfoChangeRef.current = onTrendInfoChange;
   }, [onTrendInfoChange]);
-
-  useEffect(() => {
-    if (!data?.years?.length) return;
-
-    d3.select(svgRef.current).selectAll('*').remove();
-
-    const isSpeciesData = dataType === 'drone' || dataType === 'aco';
-
-    if (isSpeciesData) {
-      renderStackedAreaChart(data);
-    } else {
-      renderAreaChart(data, dataType);
-    }
-  }, [data, dataType]);
 
   function renderAreaChart(data, dataType) {
     const yearRange =
@@ -485,11 +472,33 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
     }
   }
 
+  useEffect(() => {
+    if (!data?.years?.length) return;
+
+    d3.select(svgRef.current).selectAll('*').remove();
+
+    const isSpeciesData = dataType === 'drone' || dataType === 'aco';
+
+    if (isSpeciesData) {
+      renderStackedAreaChart(data);
+    } else {
+      renderAreaChart(data, dataType);
+    }
+  }, [data, dataType]);
+
   return (
     <Box>
       <svg ref={svgRef} style={{ width: '100%', display: 'block' }}></svg>
     </Box>
   );
+};
+
+AOISummaryChart.propTypes = {
+  data: PropTypes.shape({
+    years: PropTypes.array,
+  }),
+  onTrendInfoChange: PropTypes.func,
+  dataType: PropTypes.string,
 };
 
 /**

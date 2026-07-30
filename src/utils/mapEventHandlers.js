@@ -1,5 +1,3 @@
-import mapboxgl from 'mapbox-gl';
-
 import { getPixelToM2, getSpeciesDisplayName } from './colorScale';
 
 /**
@@ -16,7 +14,7 @@ const LAYER_PRIORITY = {
  * Generate popup HTML for kelp data
  */
 export const createKelpPopupHTML = (config) => {
-  const { layerType, properties, currentYear, totalKelp, species, hasData } = config;
+  const { layerType, currentYear, totalKelp, species, hasData } = config;
 
   const layerStyles = {
     satellite: { bg: '#fff', color: '#08519c', title: 'Kelp Coverage' },

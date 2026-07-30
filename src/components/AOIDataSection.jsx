@@ -1,4 +1,5 @@
 import { Box, Typography } from '@mui/material';
+import PropTypes from 'prop-types';
 
 import { getSpeciesColor } from '../utils/colorScale';
 import AOIMiniMap from './charts/AOIMiniMap';
@@ -12,7 +13,6 @@ export const DATA_SOURCE_COLORS = {
   aco: '#d97706',
 };
 
-/* eslint-disable react/prop-types */
 const AOIDataSection = ({
   title,
   yearRange,
@@ -187,6 +187,26 @@ const AOIDataSection = ({
       />
     </Box>
   );
+};
+
+AOIDataSection.propTypes = {
+  title: PropTypes.string.isRequired,
+  yearRange: PropTypes.string,
+  data: PropTypes.shape({
+    hexCount: PropTypes.number,
+    geometries: PropTypes.arrayOf(PropTypes.object),
+    years: PropTypes.array,
+  }),
+  dataType: PropTypes.oneOf(['landsat', 'sentinel', 'planet', 'drone', 'aco']),
+  selectedYear: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  trendInfo: PropTypes.shape({
+    slope: PropTypes.number,
+    rSquared: PropTypes.number,
+    isSignificant: PropTypes.bool,
+    speciesTrends: PropTypes.object,
+  }),
+  aoiGeojson: PropTypes.object,
 };
 
 export default AOIDataSection;

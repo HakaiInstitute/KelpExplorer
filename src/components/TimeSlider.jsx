@@ -1,9 +1,8 @@
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import SkipNextIcon from '@mui/icons-material/SkipNext';
-import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
 import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/material';
-import { useEffect,useState } from 'react';
+import PropTypes from 'prop-types';
+import { useEffect, useState } from 'react';
 
 import { createColorSteps } from '../utils/colorScale';
 
@@ -18,7 +17,6 @@ const TimeSlider = ({
   dimmed = false,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [availableDroneYears, setAvailableDroneYears] = useState(new Set());
 
   // Notify parent when playing state changes
   useEffect(() => {
@@ -46,14 +44,6 @@ const TimeSlider = ({
   };
 
   const { minYear, maxYear } = getYearRange();
-
-  // Extract years that have drone data
-  useEffect(() => {
-    if (droneKelpData) {
-      const years = new Set(droneKelpData.map((d) => d.year));
-      setAvailableDroneYears(years);
-    }
-  }, [droneKelpData]);
 
   // Update map visualization when year changes
   useEffect(() => {
@@ -232,16 +222,6 @@ const TimeSlider = ({
     setIsPlaying(!isPlaying);
   };
 
-  const handlePrevious = () => {
-    setSelectedYear(Math.max(minYear, selectedYear - 1));
-    setIsPlaying(false);
-  };
-
-  const handleNext = () => {
-    setSelectedYear(Math.min(maxYear, selectedYear + 1));
-    setIsPlaying(false);
-  };
-
   // Dynamic marks based on selected data source
   const getMarks = () => {
     switch (selectedDataSource) {
@@ -402,6 +382,17 @@ const TimeSlider = ({
       {/* Legend for temporal data */}
     </Paper>
   );
+};
+
+TimeSlider.propTypes = {
+  mapRef: PropTypes.shape({ current: PropTypes.object }),
+  droneKelpData: PropTypes.arrayOf(PropTypes.object),
+  selectedYear: PropTypes.number.isRequired,
+  setSelectedYear: PropTypes.func.isRequired,
+  overallMaxKelp: PropTypes.number,
+  selectedDataSource: PropTypes.string,
+  onPlayingChange: PropTypes.func,
+  dimmed: PropTypes.bool,
 };
 
 export default TimeSlider;

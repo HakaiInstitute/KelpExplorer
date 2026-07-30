@@ -1,7 +1,7 @@
 import './DataPage.css';
 
 import { useEffect } from 'react';
-import { Link as RouterLink,useLocation } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 
 const ExternalLinkIcon = () => (
   <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

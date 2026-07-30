@@ -2,9 +2,9 @@ import CheckIcon from '@mui/icons-material/Check';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import PolylineIcon from '@mui/icons-material/Polyline';
-import { Box, Divider,IconButton, Paper, Tooltip } from '@mui/material';
+import { Divider, IconButton, Paper, Tooltip } from '@mui/material';
+import PropTypes from 'prop-types';
 
-/* eslint-disable react/prop-types */
 const AOIDrawToolbar = ({ drawMode, setDrawMode, aoiGeojson, onDelete, onDone }) => {
   const isDrawing = drawMode === 'draw';
   const isEditing = drawMode === 'edit';
@@ -99,6 +99,14 @@ const AOIDrawToolbar = ({ drawMode, setDrawMode, aoiGeojson, onDelete, onDone })
       )}
     </Paper>
   );
+};
+
+AOIDrawToolbar.propTypes = {
+  drawMode: PropTypes.oneOf(['draw', 'edit']),
+  setDrawMode: PropTypes.func.isRequired,
+  aoiGeojson: PropTypes.object,
+  onDelete: PropTypes.func.isRequired,
+  onDone: PropTypes.func.isRequired,
 };
 
 export default AOIDrawToolbar;

@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import * as d3 from 'd3';
-import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const CLIP_ID = 'clip-aoi-comparison';
 
@@ -48,7 +49,6 @@ function extractSeriesData(sourceData) {
     .sort((a, b) => a.year - b.year);
 }
 
-/* eslint-disable react/prop-types */
 const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   const svgRef = useRef(null);
   const zoomStateRef = useRef(d3.zoomIdentity);
@@ -57,9 +57,11 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   const suppressZoomSync = useRef(false);
   const [isZoomed, setIsZoomed] = useState(false);
 
-  // Determine which sources have data
-  const availableSources = SOURCES.filter(
-    (s) => aoiAnalysis[s.key] && aoiAnalysis[s.key].hexCount > 0
+  // Determine which sources have data — memoized so the chart-building effect
+  // below can depend on it without rebuilding on every render
+  const availableSources = useMemo(
+    () => SOURCES.filter((s) => aoiAnalysis?.[s.key] && aoiAnalysis[s.key].hexCount > 0),
+    [aoiAnalysis]
   );
 
   const [visible, setVisible] = useState(() => {
@@ -318,8 +320,7 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aoiAnalysis, visible]);
+  }, [aoiAnalysis, visible, availableSources, onZoomChange]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
@@ -430,6 +431,17 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
       <svg ref={svgRef} style={{ width: '100%', display: 'block' }} />
     </Box>
   );
+};
+
+AOIComparisonChart.propTypes = {
+  aoiAnalysis: PropTypes.shape({
+    landsat: PropTypes.object,
+    planet: PropTypes.object,
+    drone: PropTypes.object,
+    aco: PropTypes.object,
+  }),
+  zoomTransform: PropTypes.object,
+  onZoomChange: PropTypes.func,
 };
 
 export default AOIComparisonChart;

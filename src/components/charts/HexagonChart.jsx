@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types';
+
 import LandsatTimeSeriesChart from './LandsatTimeSeriesChart';
 
 const HexagonChart = ({
@@ -17,6 +19,15 @@ const HexagonChart = ({
       layerMaxKelp={layerMaxKelp}
     />
   );
+};
+
+// selectedHexagon holds dynamic `nKelp_Sum_<year>` keys, so it can't be a fixed shape
+HexagonChart.propTypes = {
+  selectedHexagon: PropTypes.object,
+  selectedYear: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  dataType: PropTypes.string,
+  layerMaxKelp: PropTypes.number,
 };
 
 export default HexagonChart;

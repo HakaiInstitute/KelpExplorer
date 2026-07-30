@@ -3,12 +3,12 @@ import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import bbox from '@turf/bbox';
-import * as d3 from 'd3';
 import mapboxgl from 'mapbox-gl';
+import PropTypes from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 
 import { useKelpData } from '../hooks/useKelpData';
-import { computePercentileMax,createColorSteps, getPixelToM2 } from '../utils/colorScale';
+import { computePercentileMax, createColorSteps, getPixelToM2 } from '../utils/colorScale';
 import { createLayerEventHandlers, createSimpleKelpPopupHTML } from '../utils/mapEventHandlers';
 
 // Set your Mapbox access token
@@ -36,9 +36,9 @@ const Map = ({
   setACOKelpData,
   selectedYear = 2024,
   setOverallMaxKelp,
-  onLayerVisibilityChange,
-  onAggregationChange,
-  onExtentVisibilityChange,
+  onLayerVisibilityChangeRef,
+  onAggregationChangeRef,
+  onExtentVisibilityChangeRef,
   setDroneMaxKelp, // Add this prop
   setACOMaxKelp, // Add this prop
   setRegionMaxKelp, // Add this prop
@@ -50,7 +50,7 @@ const Map = ({
   aoiGeojson = null, // Uploaded AOI polygon GeoJSON
   onRawDataLoaded, // Callback to pass raw GeoJSON data to parent
   drawMode = null, // null | 'draw' | 'edit'
-  setDrawMode, // Callback to change draw mode
+  setDrawMode: _setDrawMode, // Callback to change draw mode
   drawRef, // Ref to store MapboxDraw instance
   onDrawComplete, // Callback when polygon drawing finishes
   onDrawUpdate, // Callback when polygon is edited
@@ -208,16 +208,16 @@ const Map = ({
                     { source: source, id: featureId },
                     { selected: false }
                   );
-                } catch (stateErr) {
+                } catch {
                   // Ignore state setting errors
                 }
               }
             });
-          } catch (queryErr) {
+          } catch {
             // Ignore query errors for layers that might not exist yet
           }
         });
-      } catch (canvasErr) {
+      } catch {
         // Ignore canvas access errors
       }
     }
@@ -396,10 +396,9 @@ const Map = ({
         0.7, // Normal (includes 0)
       ]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedYear, isDataLoaded, layerVisibility]);
-  // Note: acoData/droneData not needed as dependencies - we use Mapbox expressions
-  // that read directly from the source data, no mutation needed
+  }, [selectedYear, isDataLoaded, layerVisibility, acoData, droneData]);
+  // Note: acoData/droneData are only presence guards here - the paint expressions
+  // read directly from the source data, so no mutation is needed
   // layerVisibility is included so paint properties are refreshed when switching to ACO/Drone view
 
   // Layer visibility management
@@ -569,19 +568,19 @@ const Map = ({
 
   // Expose layer visibility controls to parent via callback
   useEffect(() => {
-    if (onLayerVisibilityChange) {
+    if (onLayerVisibilityChangeRef) {
       const handleVisibilityChange = (visibilityState) => {
         setLayerVisibility(visibilityState);
       };
 
       // Store the handler so parent can use it
-      onLayerVisibilityChange.current = handleVisibilityChange;
+      onLayerVisibilityChangeRef.current = handleVisibilityChange;
     }
-  }, [onLayerVisibilityChange]);
+  }, [onLayerVisibilityChangeRef]);
 
   // Expose aggregation controls to parent via callback
   useEffect(() => {
-    if (onAggregationChange) {
+    if (onAggregationChangeRef) {
       const handleAggregationChange = (newAggregation) => {
         setAggregationType(newAggregation);
         // Also update parent state for legend adjustment
@@ -591,21 +590,21 @@ const Map = ({
       };
 
       // Store the handler so parent can use it
-      onAggregationChange.current = handleAggregationChange;
+      onAggregationChangeRef.current = handleAggregationChange;
     }
-  }, [onAggregationChange, setSelectedAggregation]);
+  }, [onAggregationChangeRef, setSelectedAggregation]);
 
   // Expose extent visibility controls to parent via callback
   useEffect(() => {
-    if (onExtentVisibilityChange) {
+    if (onExtentVisibilityChangeRef) {
       const handleExtentVisibilityChange = (visible) => {
         setExtentVisible(visible);
       };
 
       // Store the handler so parent can use it
-      onExtentVisibilityChange.current = handleExtentVisibilityChange;
+      onExtentVisibilityChangeRef.current = handleExtentVisibilityChange;
     }
-  }, [onExtentVisibilityChange]);
+  }, [onExtentVisibilityChangeRef]);
 
   // Update extent layers when extentVisible or layerVisibility changes
   useEffect(() => {
@@ -657,10 +656,8 @@ const Map = ({
 
     // Check if layers already exist
     if (map.current.getSource('kelp-hexagons')) {
-      // Layers already set up, just ensure isDataLoaded is true
-      if (!isDataLoaded) {
-        setIsDataLoaded(true);
-      }
+      // Layers are already set up. isDataLoaded is owned by the 'dataready'
+      // handler that builds them, so there's nothing to mirror back here.
       // Also ensure max value is set if it's missing
       if (!map.current._overallMaxKelpValue || map.current._overallMaxKelpValue === 1) {
         const allLandsatValues = [];
@@ -916,12 +913,12 @@ const Map = ({
 
             // Show popup with region info only if time slider is not playing
             if (!isTimeSliderPlayingRef.current) {
-              const props = feature.properties;
+              const featureProps = feature.properties;
               const yearKey = `nKelp_Sum_${selectedYearRef.current}`;
-              const kelpPixels = props[yearKey];
+              const kelpPixels = featureProps[yearKey];
               const hasData = kelpPixels !== null && kelpPixels !== undefined;
-              const percentMapped = props.percentMapped || 0;
-              const mgmtAreaId = props.MGMT_A_ID || 'Unknown';
+              const percentMapped = featureProps.percentMapped || 0;
+              const mgmtAreaId = featureProps.MGMT_A_ID || 'Unknown';
 
               const popupContent = createSimpleKelpPopupHTML({
                 title: `DFO Region: ${mgmtAreaId}`,
@@ -976,7 +973,18 @@ const Map = ({
     } catch (error) {
       console.error('Error setting up DFO regions layers:', error);
     }
-  }, [dfoRegionsData, isDataLoaded, selectedYear]);
+  }, [
+    dfoRegionsData,
+    isDataLoaded,
+    selectedYear,
+    setRegionMaxKelp,
+    setSelectedACOPolygon,
+    setSelectedDronePolygon,
+    setSelectedHexagon,
+    setSelectedRegion,
+    setShowSidebar,
+    setSidebarType,
+  ]);
 
   // Map initialization effect
   useEffect(() => {
@@ -2465,6 +2473,10 @@ const Map = ({
         map.current = null;
       }
     };
+    // This effect owns the lifetime of the Mapbox instance: it must run exactly
+    // once, and its cleanup destroys the map. Listing the ~18 props it closes
+    // over would tear down and recreate the whole map the moment any one of them
+    // changed identity, so the empty dep array is deliberate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
 
@@ -2609,6 +2621,45 @@ const Map = ({
       />
     </>
   );
+};
+
+const refShape = PropTypes.shape({ current: PropTypes.any });
+
+Map.propTypes = {
+  mapRef: refShape,
+  setMapLoaded: PropTypes.func,
+  setMapError: PropTypes.func,
+  setKelpStats: PropTypes.func,
+  setSelectedHexagon: PropTypes.func,
+  setSelectedDronePolygon: PropTypes.func,
+  setSelectedACOPolygon: PropTypes.func,
+  setSelectedRegion: PropTypes.func,
+  setSidebarType: PropTypes.func,
+  setShowSidebar: PropTypes.func,
+  showSidebar: PropTypes.bool,
+  setDroneKelpData: PropTypes.func,
+  setACOKelpData: PropTypes.func,
+  selectedYear: PropTypes.number,
+  setOverallMaxKelp: PropTypes.func,
+  onLayerVisibilityChangeRef: refShape,
+  onAggregationChangeRef: refShape,
+  onExtentVisibilityChangeRef: refShape,
+  setDroneMaxKelp: PropTypes.func,
+  setACOMaxKelp: PropTypes.func,
+  setRegionMaxKelp: PropTypes.func,
+  setSentinelMaxKelp: PropTypes.func,
+  setPlanetMaxKelp: PropTypes.func,
+  setCurrentZoom: PropTypes.func,
+  setSelectedAggregation: PropTypes.func,
+  isTimeSliderPlaying: PropTypes.bool,
+  aoiGeojson: PropTypes.shape({ features: PropTypes.array }),
+  onRawDataLoaded: PropTypes.func,
+  drawMode: PropTypes.oneOf(['draw', 'edit', null]),
+  setDrawMode: PropTypes.func,
+  drawRef: refShape,
+  onDrawComplete: PropTypes.func,
+  onDrawUpdate: PropTypes.func,
+  onDrawDelete: PropTypes.func,
 };
 
 export default Map;

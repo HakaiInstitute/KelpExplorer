@@ -1,6 +1,6 @@
-/* eslint-disable react/prop-types */
-import { Box, MenuItem,Select, Typography } from '@mui/material';
-import { forwardRef,useImperativeHandle, useState } from 'react';
+import { Box, MenuItem, Select, Typography } from '@mui/material';
+import PropTypes from 'prop-types';
+import { forwardRef, useImperativeHandle, useState } from 'react';
 
 const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   const [selectedLayer, setSelectedLayer] = useState('satellite');
@@ -86,5 +86,9 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
 });
 
 DataTypeToggle.displayName = 'DataTypeToggle';
+
+DataTypeToggle.propTypes = {
+  onLayerVisibilityChange: PropTypes.func,
+};
 
 export default DataTypeToggle;

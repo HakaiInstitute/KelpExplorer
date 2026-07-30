@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { useMemo } from 'react';
 
 import SpeciesTimeSeriesChart from './SpeciesTimeSeriesChart';
@@ -46,6 +47,20 @@ const DroneChart = ({
       hasSignificantTrend={hasSignificantTrend}
     />
   );
+};
+
+DroneChart.propTypes = {
+  selectedDronePolygon: PropTypes.shape({
+    siteName: PropTypes.string,
+    properties: PropTypes.shape({
+      siteName: PropTypes.string,
+    }),
+  }),
+  droneKelpData: PropTypes.arrayOf(PropTypes.object),
+  selectedYear: PropTypes.number,
+  layerMaxKelp: PropTypes.number,
+  onTrendInfoChange: PropTypes.func,
+  hasSignificantTrend: PropTypes.bool,
 };
 
 export default DroneChart;

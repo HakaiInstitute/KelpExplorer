@@ -1,4 +1,5 @@
 import { Box, Paper, Typography } from '@mui/material';
+import PropTypes from 'prop-types';
 
 const TimeRangeIndicator = ({ selectedDataSource, showSidebar }) => {
   // Dynamic year range based on selected data source
@@ -56,6 +57,11 @@ const TimeRangeIndicator = ({ selectedDataSource, showSidebar }) => {
       </Paper>
     </Box>
   );
+};
+
+TimeRangeIndicator.propTypes = {
+  selectedDataSource: PropTypes.string,
+  showSidebar: PropTypes.bool,
 };
 
 export default TimeRangeIndicator;

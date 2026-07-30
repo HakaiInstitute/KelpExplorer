@@ -1,4 +1,4 @@
-import { describe, expect,it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   createColorSteps,
@@ -7,7 +7,6 @@ import {
   getSpeciesColor,
   getSpeciesDisplayName,
   kelpColorScale,
-  SPECIES_COLORS,
 } from './colorScale';
 
 describe('getPixelToM2', () => {

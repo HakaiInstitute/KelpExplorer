@@ -15,12 +15,12 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { useRef,useState } from 'react';
+import PropTypes from 'prop-types';
+import { useRef, useState } from 'react';
 
 import DataTypeToggle from './DataTypeToggle';
 import Legend from './Legend';
 
-/* eslint-disable react/prop-types */
 const LeftSidebar = ({
   selectedYear,
   kelpStats,
@@ -396,6 +396,29 @@ const LeftSidebar = ({
       </Paper>
     </>
   );
+};
+
+LeftSidebar.propTypes = {
+  selectedYear: PropTypes.number,
+  kelpStats: PropTypes.shape({ min: PropTypes.number, max: PropTypes.number }).isRequired,
+  selectedDataSource: PropTypes.string,
+  selectedAggregation: PropTypes.string,
+  currentZoom: PropTypes.number,
+  dataTypeToggleRef: PropTypes.oneOfType([
+    PropTypes.func,
+    PropTypes.shape({ current: PropTypes.any }),
+  ]),
+  layerVisibilityHandlerRef: PropTypes.shape({ current: PropTypes.func }),
+  setSelectedDataSource: PropTypes.func.isRequired,
+  setSelectedHexagon: PropTypes.func.isRequired,
+  setSelectedDronePolygon: PropTypes.func.isRequired,
+  setSelectedACOPolygon: PropTypes.func.isRequired,
+  setSelectedRegion: PropTypes.func.isRequired,
+  setShowSidebar: PropTypes.func.isRequired,
+  onExtentVisibilityChange: PropTypes.func,
+  aoiGeojson: PropTypes.object,
+  setAoiGeojson: PropTypes.func.isRequired,
+  onStartDraw: PropTypes.func,
 };
 
 export default LeftSidebar;

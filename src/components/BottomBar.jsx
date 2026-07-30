@@ -1,12 +1,12 @@
-/* eslint-disable react/prop-types */
 import CloseIcon from '@mui/icons-material/Close';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import { Box, Chip,Divider, IconButton, Paper, Typography } from '@mui/material';
+import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material';
+import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
 
-import { getPixelToM2,getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
+import { getPixelToM2, getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import ACOChart from './charts/ACOChart';
 import DroneChart from './charts/DroneChart';
 import HexagonChart from './charts/HexagonChart';
@@ -202,6 +202,28 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
     </Box>
   </Box>
 );
+
+SpeciesSummaryHeader.propTypes = {
+  selectedYear: PropTypes.number,
+  trendInfo: PropTypes.shape({
+    hasAnySignificantTrend: PropTypes.bool,
+    insufficientData: PropTypes.bool,
+    significantTrends: PropTypes.arrayOf(
+      PropTypes.shape({
+        species: PropTypes.string,
+        slope: PropTypes.number,
+        rSquared: PropTypes.number,
+        pValue: PropTypes.number,
+        trend: PropTypes.string,
+      })
+    ),
+  }),
+  currentYearValue: PropTypes.shape({
+    total: PropTypes.number,
+    species: PropTypes.objectOf(PropTypes.number),
+  }),
+  allSpecies: PropTypes.arrayOf(PropTypes.string).isRequired,
+};
 
 const BottomBar = ({
   showSidebar,
@@ -583,6 +605,28 @@ const BottomBar = ({
   );
 };
 
+BottomBar.propTypes = {
+  showSidebar: PropTypes.bool,
+  sidebarType: PropTypes.oneOf(['hexagon', 'sentinel', 'planet', 'region', 'drone', 'aco', 'aoi']),
+  selectedHexagon: PropTypes.object,
+  selectedDronePolygon: PropTypes.shape({
+    properties: PropTypes.shape({ siteName: PropTypes.string }),
+    siteName: PropTypes.string,
+  }),
+  selectedACOPolygon: PropTypes.shape({ regionName: PropTypes.string }),
+  selectedRegion: PropTypes.object,
+  droneKelpData: PropTypes.arrayOf(PropTypes.object),
+  acoKelpData: PropTypes.arrayOf(PropTypes.object),
+  setShowSidebar: PropTypes.func.isRequired,
+  selectedYear: PropTypes.number,
+  overallMaxKelp: PropTypes.number,
+  droneMaxKelp: PropTypes.number,
+  acoMaxKelp: PropTypes.number,
+  regionMaxKelp: PropTypes.number,
+  sentinelMaxKelp: PropTypes.number,
+  planetMaxKelp: PropTypes.number,
+};
+
 // Small "Insufficient data" label shown below charts when hasMissingData is true
 const InsufficientDataLabel = ({ bottom }) => (
   <Box
@@ -609,5 +653,9 @@ const InsufficientDataLabel = ({ bottom }) => (
     </Typography>
   </Box>
 );
+
+InsufficientDataLabel.propTypes = {
+  bottom: PropTypes.number.isRequired,
+};
 
 export default BottomBar;

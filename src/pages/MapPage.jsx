@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { useEffect,useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import AOIDrawToolbar from '../components/AOIDrawToolbar';
 import AOIRightPanel from '../components/AOIRightPanel';
@@ -48,23 +48,24 @@ function MapPage() {
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
 
-  // Close AOI panel when the polygon is cleared
-  useEffect(() => {
-    if (!aoiGeojson && sidebarType === 'aoi') {
+  // Clearing the polygon closes the AOI panel — it would have nothing to report on
+  const handleAoiGeojsonChange = (geojson) => {
+    setAoiGeojson(geojson);
+    if (!geojson && sidebarType === 'aoi') {
       setShowSidebar(false);
       setSidebarType(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aoiGeojson]);
+  };
 
   // Close whichever panel is open while an AOI is drawn or edited: features
   // can't be selected then, so a detail panel would be stale, and the AOI
   // panel's overlay would swallow clicks meant for the polygon's vertices
-  useEffect(() => {
-    if (drawMode === 'draw' || drawMode === 'edit') {
+  const handleDrawModeChange = (mode) => {
+    setDrawMode(mode);
+    if (mode === 'draw' || mode === 'edit') {
       setShowSidebar(false);
     }
-  }, [drawMode]);
+  };
 
   // Run AOI analysis when aoiGeojson changes
   useEffect(() => {
@@ -105,7 +106,7 @@ function MapPage() {
   };
 
   const handleStartDraw = () => {
-    setDrawMode('draw');
+    handleDrawModeChange('draw');
   };
 
   const handleAoiPanelClose = () => {
@@ -157,7 +158,7 @@ function MapPage() {
           }
         }}
         aoiGeojson={aoiGeojson}
-        setAoiGeojson={setAoiGeojson}
+        setAoiGeojson={handleAoiGeojsonChange}
         onStartDraw={handleStartDraw}
       />
 
@@ -265,7 +266,7 @@ function MapPage() {
       {/* AOI Draw Toolbar */}
       <AOIDrawToolbar
         drawMode={drawMode}
-        setDrawMode={setDrawMode}
+        setDrawMode={handleDrawModeChange}
         aoiGeojson={aoiGeojson}
         onDelete={handleDrawDelete}
         onDone={() => {
@@ -313,9 +314,9 @@ function MapPage() {
         setACOKelpData={setACOKelpData}
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
-        onLayerVisibilityChange={layerVisibilityHandlerRef}
-        onAggregationChange={aggregationHandlerRef}
-        onExtentVisibilityChange={extentVisibilityHandlerRef}
+        onLayerVisibilityChangeRef={layerVisibilityHandlerRef}
+        onAggregationChangeRef={aggregationHandlerRef}
+        onExtentVisibilityChangeRef={extentVisibilityHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
         setRegionMaxKelp={setRegionMaxKelp}
@@ -326,7 +327,7 @@ function MapPage() {
         isTimeSliderPlaying={isTimeSliderPlaying}
         aoiGeojson={aoiGeojson}
         drawMode={drawMode}
-        setDrawMode={setDrawMode}
+        setDrawMode={handleDrawModeChange}
         drawRef={drawRef}
         onDrawComplete={handleDrawComplete}
         onDrawUpdate={handleDrawUpdate}

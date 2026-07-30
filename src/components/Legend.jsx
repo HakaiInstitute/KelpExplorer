@@ -1,10 +1,10 @@
-import { Box, Checkbox, Divider, FormControlLabel, Tooltip,Typography } from '@mui/material';
+import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@mui/material';
+import PropTypes from 'prop-types';
 
 import { kelpColorScale } from '../utils/colorScale';
 
 const Legend = ({
   kelpStats,
-  topOffset = 30,
   selectedDataSource = 'satellite',
   selectedAggregation = 'hexagons',
   selectedYear = 2024,
@@ -386,6 +386,14 @@ const Legend = ({
       </Box>
     </Box>
   );
+};
+
+Legend.propTypes = {
+  kelpStats: PropTypes.shape({ max: PropTypes.number }).isRequired,
+  selectedDataSource: PropTypes.string,
+  selectedAggregation: PropTypes.string,
+  selectedYear: PropTypes.number,
+  onExtentVisibilityChange: PropTypes.func,
 };
 
 export default Legend;
