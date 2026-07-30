@@ -20,6 +20,62 @@ if (!mapboxgl.accessToken || mapboxgl.accessToken === '') {
   console.error('Mapbox access token is not set!');
 }
 
+// Extent boundary outlines are served as Mapbox vector tilesets rather than bundled
+// GeoJSON, so only the tiles for the current viewport and zoom are fetched. Previously
+// these shipped as ~8.6 MB of GeoJSON downloaded on every map load, for layers that
+// start hidden. Adding a source costs nothing until a layer using it becomes visible.
+const EXTENT_TILESETS = {
+  'kelp-extent-outline': {
+    sourceId: 'kelp-extent',
+    url: 'mapbox://hakai.mjwiclvtr0wn',
+    sourceLayer: 'e5e1e81c4ad6d61db08c', // Landsat_kelp_maxextent_clipped_20260113
+    beforeId: 'kelp-hexagons-fill',
+    minzoom: 4, // Tileset is built for z4-12; no tiles exist below this
+  },
+  'drone-extent-outline': {
+    sourceId: 'drone-extent',
+    url: 'mapbox://hakai.418zgd4ak0qd',
+    sourceLayer: '0c6085eacc9b1dbd1ba7', // Drone_Kelp_MaxExtent_Simplified
+    beforeId: 'drone-hexagons-fill',
+    minzoom: 7,
+  },
+};
+
+/**
+ * Add a vector-tile extent outline layer, hidden until the Legend checkbox enables it.
+ * @param {Object} map Mapbox GL map instance
+ * @param {string} layerId Key in EXTENT_TILESETS
+ */
+const addExtentTileLayer = (map, layerId) => {
+  if (map.getLayer(layerId)) return;
+
+  const { sourceId, url, sourceLayer, beforeId, minzoom } = EXTENT_TILESETS[layerId];
+
+  if (!map.getSource(sourceId)) {
+    map.addSource(sourceId, { type: 'vector', url });
+  }
+
+  map.addLayer(
+    {
+      id: layerId,
+      type: 'line',
+      source: sourceId,
+      'source-layer': sourceLayer,
+      minzoom,
+      paint: {
+        'line-color': '#000',
+        'line-width': 1,
+        'line-opacity': 0.6,
+      },
+      layout: {
+        visibility: 'none', // Start hidden; controlled by the Legend checkbox
+      },
+    },
+    // Insert beneath the hexagon fill so the outline appears underneath
+    map.getLayer(beforeId) ? beforeId : undefined
+  );
+};
+
 const Map = ({
   mapRef,
   setMapLoaded,
@@ -617,7 +673,8 @@ const Map = ({
     else if (layerVisibility.sentinel) activeSource = 'sentinel';
     else if (layerVisibility.planet) activeSource = 'planet';
 
-    // Show only the extent layer matching the active data source (if extent is visible)
+    // Show only the extent layer matching the active data source (if extent is visible).
+    // All three are vector-tile layers, so a hidden layer costs no tile requests.
     if (map.current.getLayer('kelp-extent-outline')) {
       map.current.setLayoutProperty(
         'kelp-extent-outline',
@@ -1444,41 +1501,8 @@ const Map = ({
             duration: 0,
           });
 
-          // Load and add kelp extent polygons as persistent background layer
-          try {
-            const kelpExtentResponse = await fetch(
-              `${import.meta.env.BASE_URL}Landsat_kelp_maxextent_clipped_20260113.geojson`
-            );
-            // don't show for now
-            const kelpExtentData = await kelpExtentResponse.json();
-
-            // Add the kelp extent source
-            map.current.addSource('kelp-extent', {
-              type: 'geojson',
-              data: kelpExtentData,
-            });
-
-            // Add outline layer for kelp extent - hidden by default, controlled by checkbox
-            map.current.addLayer(
-              {
-                id: 'kelp-extent-outline',
-                type: 'line',
-                source: 'kelp-extent',
-                paint: {
-                  'line-color': '#000',
-                  'line-width': 1,
-                  'line-opacity': 0.6,
-                },
-                layout: {
-                  visibility: 'none', // Start hidden
-                },
-              },
-              'kelp-hexagons-fill'
-            ); // Insert before the hexagon fill layer so it appears underneath
-          } catch (error) {
-            console.error('Error loading kelp extent data:', error);
-            // Don't set error state as this is optional background data
-          }
+          // Kelp extent outline — vector tileset, hidden until the Legend checkbox enables it
+          addExtentTileLayer(map.current, 'kelp-extent-outline');
 
           // Now that bounds are set, show the map
           setIsDataLoaded(true);
@@ -1989,40 +2013,8 @@ const Map = ({
               if (result) selectedDroneId = result.selectionId;
             });
 
-            // Load and add drone extent polygons
-            try {
-              const droneExtentResponse = await fetch(
-                `${import.meta.env.BASE_URL}Drone_Kelp_MaxExtent_Simplified.json`
-              );
-              const droneExtentData = await droneExtentResponse.json();
-
-              // Add the drone extent source
-              map.current.addSource('drone-extent', {
-                type: 'geojson',
-                data: droneExtentData,
-              });
-
-              // Add outline layer for drone extent - shown when drone layer is visible
-              map.current.addLayer(
-                {
-                  id: 'drone-extent-outline',
-                  type: 'line',
-                  source: 'drone-extent',
-                  paint: {
-                    'line-color': '#000',
-                    'line-width': 1,
-                    'line-opacity': 0.6,
-                  },
-                  layout: {
-                    visibility: 'none', // Start hidden
-                  },
-                },
-                'drone-hexagons-fill'
-              ); // Insert before the hexagon fill layer so it appears underneath
-            } catch (error) {
-              console.error('Error loading drone extent data:', error);
-              // Don't set error state as this is optional background data
-            }
+            // Drone extent outline — vector tileset, hidden until the Legend checkbox enables it
+            addExtentTileLayer(map.current, 'drone-extent-outline');
           } catch (error) {
             console.error('Error loading drone data:', error);
             console.error('Drone error details:', error.message, error.stack);
