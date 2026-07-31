@@ -41,6 +41,8 @@ const LeftSidebar = ({
   aoiGeojson,
   setAoiGeojson,
   onStartDraw,
+  autoScaleToViewport,
+  onAutoScaleChange,
 }) => {
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [aoiError, setAoiError] = useState(null);
@@ -169,6 +171,8 @@ const LeftSidebar = ({
             currentZoom={currentZoom}
             extentVisible={extentVisible}
             onExtentVisibilityChange={onExtentVisibilityChange}
+            autoScaleToViewport={autoScaleToViewport}
+            onAutoScaleChange={onAutoScaleChange}
           />
 
           {/* Data Source Description - Collapsible */}
@@ -425,6 +429,8 @@ LeftSidebar.propTypes = {
   aoiGeojson: PropTypes.object,
   setAoiGeojson: PropTypes.func.isRequired,
   onStartDraw: PropTypes.func,
+  autoScaleToViewport: PropTypes.bool,
+  onAutoScaleChange: PropTypes.func,
 };
 
 export default LeftSidebar;

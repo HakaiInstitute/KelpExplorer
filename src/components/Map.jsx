@@ -8,9 +8,10 @@ import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useKelpData } from '../hooks/useKelpData';
-import { computeSigmaClippedMax, createColorSteps, getPixelToM2 } from '../utils/colorScale';
+import { createColorSteps, getPixelToM2 } from '../utils/colorScale';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { DATA_SOURCES, DEFAULT_VIEW } from '../utils/urlState';
+import { buildViewportIndex, maxInBounds } from '../utils/viewportScale';
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -295,38 +296,37 @@ const setSourceVisibility = (map, sourceId, visible) => {
   });
 };
 
-/** Every yearly value in a single-value source, for the colour-scale max. */
-const collectSingleValues = (data, { firstYear, lastYear }) => {
-  const values = [];
+/**
+ * Year-key suffixes summed per feature: a single-value source has the one bare
+ * `nKelp_Sum_YYYY`, a species source one column per species.
+ */
+const yearKeySuffixes = ({ species }) => (species ? species.map((name) => `_${name}`) : ['']);
 
-  for (let year = firstYear; year <= lastYear; year++) {
-    const yearKey = `nKelp_Sum_${year}`;
-    data.features.forEach((feature) => {
-      const value = feature.properties?.[yearKey];
-      if (value != null) values.push(value);
-    });
-  }
+/**
+ * Indexes a source's features by bbox so the colour scale can be recomputed over
+ * whatever is in view, and records what the rescale needs to push a new maximum
+ * back out: where it lives on the map instance and which setter reports it.
+ * @returns {number} The dataset-wide max, used until the view moves
+ */
+const indexSource = (map, config, data, reportMax) => {
+  const { sourceId, dataType, maxProp, firstYear, lastYear } = config;
+  const index = buildViewportIndex(data.features, {
+    firstYear,
+    lastYear,
+    suffixes: yearKeySuffixes(config),
+  });
+  const globalMax = maxInBounds(index);
 
-  return values;
+  map._scaleIndexes = map._scaleIndexes || {};
+  map._scaleIndexes[sourceId] = { index, globalMax, maxProp, dataType, reportMax };
+
+  return globalMax;
 };
 
-/** Per-feature, per-year species totals for a species source. */
-const collectSpeciesTotals = (data, { species, firstYear, lastYear }) => {
-  const totals = [];
-
-  for (let year = firstYear; year <= lastYear; year++) {
-    data.features.forEach((feature) => {
-      const props = feature.properties || {};
-      let total = 0;
-      species.forEach((name) => {
-        const value = props[`nKelp_Sum_${year}_${name}`];
-        if (value != null) total += value;
-      });
-      if (total > 0) totals.push(total);
-    });
-  }
-
-  return totals;
+/** Current viewport as [west, south, east, north]. */
+const viewportBounds = (map) => {
+  const bounds = map.getBounds();
+  return [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
 };
 
 const Map = ({
@@ -358,6 +358,7 @@ const Map = ({
   initialDataSource = 'landsat', // Data source the map opens on (from the URL)
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
+  autoScaleToViewport = true, // Rescale colour ramps to the features in view
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
   aoiGeojson = null, // Uploaded AOI polygon GeoJSON
   onRawDataLoaded, // Callback to pass raw GeoJSON data to parent
@@ -378,6 +379,8 @@ const Map = ({
   const layersInitializedRef = useRef(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
+  // Bumped whenever a colour scale max changes, to re-trigger the repaint effect
+  const [scaleVersion, setScaleVersion] = useState(0);
 
   useEffect(() => {
     onViewChangeRef.current = onViewChange;
@@ -571,7 +574,7 @@ const Map = ({
       try {
         // One colour scale across all years keeps features comparable as the time
         // slider moves
-        const clippedMax = computeSigmaClippedMax(collectSingleValues(data, config));
+        const clippedMax = indexSource(mapInstance, config, data, reportMax);
         if (!clippedMax) {
           console.warn(
             `${sourceId}: no kelp values found for ${firstYear}-${lastYear}, using a fallback colour scale`
@@ -631,7 +634,7 @@ const Map = ({
           feature.properties._featureId = index + idOffset;
         });
 
-        const clippedMax = computeSigmaClippedMax(collectSpeciesTotals(data, config));
+        const clippedMax = indexSource(mapInstance, config, data, reportMax);
         if (!clippedMax) {
           console.warn(
             `${sourceId}: no kelp values found for ${firstYear}-${lastYear}, using a fallback colour scale`
@@ -744,8 +747,8 @@ const Map = ({
     clearSelectionPanels();
   }, [showSidebar, clearFeatureSelections, clearSelectionPanels]);
 
-  // Rebuild the fill paint of every source when the year changes. Each source's
-  // colour scale maximum is fixed, so only the year key moves.
+  // Rebuild the fill paint of every source when the year changes, or when the
+  // viewport rescale below moves a colour scale maximum.
   useEffect(() => {
     if (!map.current || !isDataLoaded) return;
 
@@ -776,7 +779,51 @@ const Map = ({
         speciesFillPaint(yearKey, species, createColorSteps(maxKelp, dataType))
       );
     });
-  }, [selectedYear, isDataLoaded]);
+  }, [selectedYear, isDataLoaded, scaleVersion]);
+
+  // Rescale the colour ramps to the features currently in view, so the full
+  // colour range is spent on what the user is looking at rather than on a
+  // coastwide spread. The max spans all years of the visible features, which
+  // keeps colours stable while scrubbing the time slider — only panning and
+  // zooming rescale.
+  useEffect(() => {
+    if (!map.current || !isDataLoaded) return undefined;
+
+    const mapInstance = map.current;
+
+    const rescale = () => {
+      const scales = mapInstance._scaleIndexes;
+      if (!scales) return;
+
+      const bounds = autoScaleToViewport ? viewportBounds(mapInstance) : null;
+      let changed = false;
+
+      Object.values(scales).forEach(({ index, globalMax, maxProp, dataType, reportMax }) => {
+        // Nothing in the dataset to scale to, so the build-time fallback stands
+        if (!globalMax) return;
+
+        // A view with no kelp in it has nothing to scale to either — hold the
+        // dataset-wide max rather than blanking the ramp
+        const max = maxInBounds(index, bounds) || globalMax;
+        if (max === mapInstance[maxProp]) return;
+
+        mapInstance[maxProp] = max;
+        reportMax?.(max * getPixelToM2(dataType));
+        changed = true;
+      });
+
+      // Re-triggers the repaint effect above, which reads the maxes just written
+      if (changed) setScaleVersion((version) => version + 1);
+    };
+
+    // Run once so unchecking the control restores the dataset-wide scales, and so
+    // sources built after the last move pick up the current view
+    rescale();
+
+    if (!autoScaleToViewport) return undefined;
+    mapInstance.on('moveend', rescale);
+    return () => mapInstance.off('moveend', rescale);
+  }, [autoScaleToViewport, isDataLoaded, dfoRegionsData]);
 
   // Layer visibility management. Aggregation is folded in here because it also
   // decides whether the Landsat hexagons or the DFO regions are shown — as two
@@ -1463,6 +1510,7 @@ Map.propTypes = {
     zoom: PropTypes.number,
   }),
   onViewChange: PropTypes.func,
+  autoScaleToViewport: PropTypes.bool,
   isTimeSliderPlaying: PropTypes.bool,
   aoiGeojson: PropTypes.shape({ features: PropTypes.array }),
   onRawDataLoaded: PropTypes.func,

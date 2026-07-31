@@ -40,6 +40,7 @@ function MapPage() {
   const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
   const [selectedAggregation, setSelectedAggregation] = useState('hexagons'); // Track aggregation type
+  const [autoScaleToViewport, setAutoScaleToViewport] = useState(true); // Scale colours to the current view
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
   const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
@@ -186,6 +187,8 @@ function MapPage() {
         aoiGeojson={aoiGeojson}
         setAoiGeojson={handleAoiGeojsonChange}
         onStartDraw={handleStartDraw}
+        autoScaleToViewport={autoScaleToViewport}
+        onAutoScaleChange={setAutoScaleToViewport}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -345,6 +348,7 @@ function MapPage() {
         initialDataSource={initialUrlState.dataSource}
         initialView={initialUrlState.view}
         onViewChange={setMapView}
+        autoScaleToViewport={autoScaleToViewport}
         isTimeSliderPlaying={isTimeSliderPlaying}
         aoiGeojson={aoiGeojson}
         drawMode={drawMode}

@@ -43,6 +43,8 @@ const Legend = ({
   selectedYear = 2024,
   extentVisible = false,
   onExtentVisibilityChange,
+  autoScaleToViewport = true,
+  onAutoScaleChange,
 }) => {
   // Matches the dataType the map uses for this source's colour scale
   const colorDataType = selectedAggregation === 'regions' ? 'regions' : selectedDataSource;
@@ -175,6 +177,41 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
+
+        {/* Scale the colour range to the current view rather than the whole coast */}
+        <Tooltip
+          title="Spreads the colour range over the kelp values visible in the current view, so panning and zooming rescales the legend. Uncheck to hold a fixed coastwide scale for comparing regions."
+          arrow
+          placement="top"
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={autoScaleToViewport}
+                onChange={(e) => onAutoScaleChange?.(e.target.checked)}
+                size="small"
+                sx={{
+                  color: 'rgba(0, 0, 0, 0.6)',
+                  '&.Mui-checked': { color: 'primary.main' },
+                }}
+              />
+            }
+            label={
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: '0.75rem',
+                  color: 'text.secondary',
+                  cursor: 'help',
+                  letterSpacing: '0.01em',
+                }}
+              >
+                Scale colours to view
+              </Typography>
+            }
+            sx={{ ml: 0, mt: 0.5 }}
+          />
+        </Tooltip>
       </Box>
 
       <Divider sx={{ my: 0.5, borderColor: 'rgba(0, 0, 0, 0.08)' }} />
@@ -297,6 +334,8 @@ Legend.propTypes = {
   selectedYear: PropTypes.number,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
+  autoScaleToViewport: PropTypes.bool,
+  onAutoScaleChange: PropTypes.func,
 };
 
 export default Legend;

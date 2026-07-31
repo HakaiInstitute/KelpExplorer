@@ -35,6 +35,16 @@ Interactive map visualization of kelp forest data across different scales (coast
   place tick labels on a bar drawn as an even Viridis ramp
 - White = 0 m², yellow starts at fractional pixel values
 - Values in pixels internally, converted to m² for display (1 pixel = 900m²)
+- Scale max is sigma-clipped (mean + N SD) via `computeSigmaClippedMax()`, so the top bucket is open-ended
+
+### Viewport Color Scaling (`src/utils/viewportScale.js`)
+
+- Rescales every source's colour ramp to the features in the current viewport, so the colour range is spent on what the user is looking at
+- `buildViewportIndex(features, config)` indexes each feature once as `{ bbox, values }`, where `values` are that feature's positive totals across all years; `maxInBounds(index, bounds)` sigma-clips over the features whose bbox intersects the view (pass `null` bounds for the whole dataset)
+- `config` is `{ firstYear, lastYear, suffixes }`, built by `indexSource()` in Map.jsx from the `SINGLE_VALUE_SOURCES` / `SPECIES_SOURCES` entry — those tables stay the only place year ranges and species columns are defined
+- Max is taken across **all years**, so colours stay fixed while scrubbing the time slider; only panning/zooming rescales
+- A view containing no kelp falls back to the dataset-wide max rather than rescaling to nothing
+- Controlled by the Legend's "Scale colours to view" checkbox (default: checked) → `autoScaleToViewport` in MapPage
 
 ### Legend (`src/components/Legend.jsx`)
 
@@ -42,6 +52,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Shows appropriate max values per data type
 - Different scales for landsat hexagons vs regions/drone/ACO
 - Checkbox control to show/hide kelp extent boundary layers (default: unchecked/hidden)
+- Checkbox control for viewport colour scaling (default: checked) — `onAutoScaleChange`
 - Displays extent date ranges: landsat (1985-2023), drone (2015-2024), ACO (2020-2024)
 
 ### Sidebars & Panels
@@ -116,6 +127,7 @@ Sources are declared in two tables at the top of `Map.jsx`:
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
     before; with one, that fit is skipped so the URL wins
   - Map reports its view on `moveend`, not `move`, to keep the URL off the animation path
+- **Colour scale maxes**: each source's current max lives on the map object under its table entry's `maxProp` (`_landsatMaxKelp`, `_regionsMaxKelp`, `_sentinelMaxKelp`, `_planetMaxKelp`, `_acoMaxKelp`, `_droneMaxKelp`). `indexSource()` records each source's index, dataset-wide max and `reportMax` setter in `map._scaleIndexes`; the viewport rescale walks that map, writes the new maxes, calls the same `reportMax` the source was built with, then bumps `scaleVersion` to re-trigger the repaint effect
 
 ## Common Development Tasks
 
@@ -155,6 +167,7 @@ loops over both source tables. `TimeSlider.jsx` only moves the year — do not r
 
 - Map: `src/components/Map.jsx`
 - Color utilities: `src/utils/colorScale.js`
+- Viewport color scaling: `src/utils/viewportScale.js`
 - Legend: `src/components/Legend.jsx`
 - Left sidebar: `src/components/LeftSidebar.jsx`
 - Bottom bar: `src/components/BottomBar.jsx`
