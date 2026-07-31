@@ -50,7 +50,6 @@ const Legend = ({
   };
 
   const maxValue = getMaxValue();
-  const showGreaterThan = selectedDataSource === 'landsat' && selectedAggregation === 'hexagons'; // Only show ">" for Landsat hexagons (not sentinel)
 
   // Get appropriate middle value for legend
   const getMiddleValue = () => {
@@ -103,34 +102,6 @@ const Legend = ({
           >
             Kelp Area {selectedYear}
           </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          {/* <Typography
-            variant="subtitle2"
-            sx={{
-              fontSize: "0.875rem",
-              fontWeight: 600,
-              color: "text.primary",
-              letterSpacing: "0.02em",
-            }}
-          >
-            Kelp Area {selectedYear}
-          </Typography> */}
-          {/* Hexagon shape */}
-          {/* <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            style={{ flexShrink: 0, marginLeft: 8 }}
-          >
-            <polygon
-              points="6,12 9,6 15,6 18,12 15,18 9,18"
-              fill={kelpColorScale(0.5)} // Medium value
-              stroke="#000"
-              strokeWidth="0.5"
-              opacity="0.7"
-            />
-          </svg> */}
         </Box>
 
         {/* Gradient bar with reversed Viridis scale - compacted */}
@@ -253,8 +224,8 @@ const Legend = ({
                   letterSpacing: '0.01em',
                 }}
               >
-                {showGreaterThan ? '>' : ''}
-                {maxValue.toLocaleString()}
+                {/* Scale max is sigma-clipped, so the top bucket is open-ended */}
+                {`≥${maxValue.toLocaleString()}`}
               </Typography>
             </Box>
             {/* Add unit label */}

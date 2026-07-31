@@ -20,20 +20,22 @@ import { interpolateViridis } from 'd3-scale-chromatic';
  */
 
 /**
- * Computes the percentile value from an array of kelp values, ignoring zeros.
- * Use this instead of max to cap the color scale at the Nth percentile,
- * spreading the color range across the bulk of the data rather than
- * being pulled toward rare outliers.
+ * Computes a sigma-clipped max from an array of kelp values, ignoring zeros.
+ * Use this instead of max to cap the color scale at mean + N standard deviations,
+ * spreading the color range across the bulk of the data rather than being pulled
+ * toward rare outliers.
  * @param {number[]} values - Array of kelp values
- * @param {number} percentile - Percentile to use as max (0-1), default 0.98
- * @returns {number} - Value at the given percentile (or 0 if no non-zero values)
+ * @param {number} sigma - Number of standard deviations above the mean, default 2
+ * @returns {number} - Clipped max (or 0 if no non-zero values)
  */
-export function computePercentileMax(values, percentile = 0.98) {
+export function computeSigmaClippedMax(values, sigma = 2) {
   const nonZero = values.filter((v) => v > 0);
   if (nonZero.length === 0) return 0;
-  nonZero.sort((a, b) => a - b);
-  const index = Math.min(Math.floor(nonZero.length * percentile), nonZero.length - 1);
-  return nonZero[index];
+  const mean = nonZero.reduce((sum, v) => sum + v, 0) / nonZero.length;
+  const variance = nonZero.reduce((sum, v) => sum + (v - mean) ** 2, 0) / nonZero.length;
+  const max = nonZero.reduce((m, v) => (v > m ? v : m), 0);
+  // Never exceed the actual max
+  return Math.min(mean + sigma * Math.sqrt(variance), max);
 }
 
 /**

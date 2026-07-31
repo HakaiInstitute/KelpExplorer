@@ -8,7 +8,7 @@ import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useKelpData } from '../hooks/useKelpData';
-import { computePercentileMax, createColorSteps, getPixelToM2 } from '../utils/colorScale';
+import { computeSigmaClippedMax, createColorSteps, getPixelToM2 } from '../utils/colorScale';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { DATA_SOURCES, DEFAULT_VIEW } from '../utils/urlState';
 
@@ -295,7 +295,7 @@ const setSourceVisibility = (map, sourceId, visible) => {
   });
 };
 
-/** Every yearly value in a single-value source, for the colour-scale percentile. */
+/** Every yearly value in a single-value source, for the colour-scale max. */
 const collectSingleValues = (data, { firstYear, lastYear }) => {
   const values = [];
 
@@ -571,13 +571,13 @@ const Map = ({
       try {
         // One colour scale across all years keeps features comparable as the time
         // slider moves
-        const percentileMax = computePercentileMax(collectSingleValues(data, config));
-        if (!percentileMax) {
+        const clippedMax = computeSigmaClippedMax(collectSingleValues(data, config));
+        if (!clippedMax) {
           console.warn(
             `${sourceId}: no kelp values found for ${firstYear}-${lastYear}, using a fallback colour scale`
           );
         }
-        const maxKelp = percentileMax || fallbackMax || 1;
+        const maxKelp = clippedMax || fallbackMax || 1;
 
         mapInstance[maxProp] = maxKelp;
         reportMax?.(maxKelp * getPixelToM2(dataType));
@@ -631,13 +631,13 @@ const Map = ({
           feature.properties._featureId = index + idOffset;
         });
 
-        const percentileMax = computePercentileMax(collectSpeciesTotals(data, config));
-        if (!percentileMax) {
+        const clippedMax = computeSigmaClippedMax(collectSpeciesTotals(data, config));
+        if (!clippedMax) {
           console.warn(
             `${sourceId}: no kelp values found for ${firstYear}-${lastYear}, using a fallback colour scale`
           );
         }
-        const maxKelp = percentileMax || 1;
+        const maxKelp = clippedMax || 1;
 
         mapInstance[maxProp] = maxKelp;
         reportMax?.(maxKelp * getPixelToM2(dataType));
