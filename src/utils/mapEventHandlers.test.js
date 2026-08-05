@@ -2,67 +2,111 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   calculateKelpData,
+  createKelpPopupHTML,
   createLayerEventHandlers,
-  createSimpleKelpPopupHTML,
 } from './mapEventHandlers';
 
-describe('createSimpleKelpPopupHTML', () => {
+describe('createKelpPopupHTML', () => {
   it('shows the kelp area when a value exists', () => {
-    const html = createSimpleKelpPopupHTML({
-      title: 'Planet Hexagon',
+    const html = createKelpPopupHTML({
+      layerType: 'planet',
       year: 2025,
       kelpValueM2: 12345.6,
     });
 
-    expect(html).toContain('Planet Hexagon');
+    expect(html).toContain('Planet');
     expect(html).toContain('2025');
-    expect(html).toContain('Kelp (m²):');
-    expect(html).toContain((12346).toLocaleString());
+    expect(html).toContain(`${(12346).toLocaleString()} m²`);
     expect(html).not.toContain('Insufficient data');
   });
 
   it('shows a surveyed-but-empty area as 0 m²', () => {
-    const html = createSimpleKelpPopupHTML({
-      title: 'Planet Hexagon',
+    const html = createKelpPopupHTML({
+      layerType: 'planet',
       year: 2025,
       kelpValueM2: 0,
     });
 
-    expect(html).toContain('Kelp (m²):</strong> 0');
+    expect(html).toContain('0 m²');
     expect(html).not.toContain('Insufficient data');
   });
 
   it('shows insufficient data instead of 0 when the value is null', () => {
-    const html = createSimpleKelpPopupHTML({
-      title: 'Planet Hexagon',
+    const html = createKelpPopupHTML({
+      layerType: 'planet',
       year: 2025,
       kelpValueM2: null,
     });
 
     expect(html).toContain('Insufficient data in 2025');
-    expect(html).not.toContain('Kelp (m²)');
+    expect(html).not.toContain('m²');
   });
 
   it('shows insufficient data when the value is missing entirely', () => {
-    const html = createSimpleKelpPopupHTML({
-      title: 'Sentinel-2 Hexagon',
-      year: 2021,
-    });
+    const html = createKelpPopupHTML({ layerType: 'sentinel', year: 2021 });
 
+    expect(html).toContain('Sentinel-2');
     expect(html).toContain('Insufficient data in 2021');
-    expect(html).not.toContain('Kelp (m²)');
   });
 
   it('renders extra rows alongside a missing value', () => {
-    const html = createSimpleKelpPopupHTML({
-      title: 'DFO Region: 7',
+    const html = createKelpPopupHTML({
+      layerType: 'regions',
+      title: 'DFO Region 7',
       year: 1990,
       kelpValueM2: null,
-      extraRows: ['<strong>Percent Mapped:</strong> 42.0%'],
+      extraRows: ['Percent mapped: 42.0%'],
     });
 
+    expect(html).toContain('DFO Region 7');
     expect(html).toContain('Insufficient data in 1990');
-    expect(html).toContain('Percent Mapped:');
+    expect(html).toContain('Percent mapped: 42.0%');
+  });
+
+  it('lists the species breakdown under the total', () => {
+    const html = createKelpPopupHTML({
+      layerType: 'drone',
+      year: 2024,
+      kelpValueM2: 300,
+      species: ['<i>Macrocystis pyrifera</i>: 300 m²'],
+    });
+
+    expect(html).toContain('300 m²');
+    expect(html).toContain('<i>Macrocystis pyrifera</i>');
+  });
+
+  it('drops the species breakdown when the total rounds to zero', () => {
+    const html = createKelpPopupHTML({
+      layerType: 'drone',
+      year: 2024,
+      kelpValueM2: 0.2,
+      species: ['<i>Macrocystis pyrifera</i>: 0 m²'],
+    });
+
+    expect(html).toContain('0 m²');
+    expect(html).not.toContain('Macrocystis');
+  });
+
+  it('gives each dataset its own accent colour', () => {
+    const accents = ['satellite', 'sentinel', 'planet', 'aco', 'drone', 'regions'].map(
+      (layerType) =>
+        createKelpPopupHTML({ layerType, year: 2024, kelpValueM2: 1 }).match(
+          /border-left: 3px solid (#[0-9a-f]{6})/
+        )[1]
+    );
+
+    expect(new Set(accents).size).toBe(accents.length);
+  });
+
+  it('uses the same layout for every dataset', () => {
+    const shapes = ['satellite', 'drone', 'regions'].map((layerType) =>
+      createKelpPopupHTML({ layerType, year: 2024, kelpValueM2: 1 })
+        .replace(/#[0-9a-f]{6}/g, 'COLOR')
+        .replace(/>[^<>]*·[^<>]*</, '>TITLE<')
+    );
+
+    expect(shapes[1]).toBe(shapes[0]);
+    expect(shapes[2]).toBe(shapes[0]);
   });
 });
 
@@ -223,17 +267,25 @@ describe('createLayerEventHandlers layer configuration', () => {
     ],
   };
 
-  it('renders the popup with a supplied builder instead of the default', () => {
-    const popupBuilder = vi.fn(() => '<p>custom</p>');
-    const { handlers, popup } = setup({ popupBuilder });
-
-    handlers.handleMouseMove(hexEvent);
-
-    expect(popupBuilder).toHaveBeenCalledWith({
-      properties: hexEvent.features[0].properties,
-      year: 2024,
+  it('overrides the popup title and appends extra rows from the feature', () => {
+    const { handlers, popup } = setup({
+      popupTitle: (properties) => `Region ${properties.MGMT_A_ID}`,
+      popupExtraRows: (properties) => [`Percent mapped: ${properties.percentMapped}%`],
     });
-    expect(popup.setHTML).toHaveBeenCalledWith('<p>custom</p>');
+
+    handlers.handleMouseMove({
+      ...hexEvent,
+      features: [
+        {
+          ...hexEvent.features[0],
+          properties: { nKelp_Sum_2024: 100, MGMT_A_ID: '7', percentMapped: 42 },
+        },
+      ],
+    });
+
+    const html = popup.setHTML.mock.calls[0][0];
+    expect(html).toContain('Region 7');
+    expect(html).toContain('Percent mapped: 42%');
   });
 
   it('skips the fly-to when flyToOnSelect is off but still selects', () => {

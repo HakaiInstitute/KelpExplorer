@@ -22,86 +22,61 @@ const LAYER_PRIORITY = {
 const SINGLE_VALUE_LAYER_TYPES = new Set(['satellite', 'sentinel', 'planet', 'regions']);
 
 /**
- * Generate popup HTML for kelp data
+ * Per-dataset popup styling. Every popup uses the same layout; the accent colour
+ * and tint are the only thing that marks which dataset it came from.
  */
-export const createKelpPopupHTML = (config) => {
-  const { layerType, currentYear, totalKelp, species, hasData } = config;
-
-  const layerStyles = {
-    satellite: { bg: '#fff', color: '#08519c', title: 'Kelp Coverage' },
-    drone: { bg: '#fff5f0', color: '#ff6b35', title: 'Drone Survey' },
-    aco: { bg: '#f4ebf4', color: '#8b4789', title: 'Airplane Survey' },
-  };
-
-  const style = layerStyles[layerType] || layerStyles.satellite;
-
-  // If no data exists for this year, show "Insufficient data" message
-  if (!hasData) {
-    return `
-      <div style="padding: 10px; background: ${style.bg};">
-        <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-        <div style="font-size: 14px; color: #666;">Insufficient data in ${currentYear}</div>
-      </div>
-    `;
-  }
-
-  if (layerType === 'satellite') {
-    const areaM2 = Math.round(totalKelp).toLocaleString();
-    return `
-      <div style="padding: 10px; background: ${style.bg};">
-        <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-        <div style="font-size: 18px; font-weight: bold; color: ${style.color}; margin-bottom: 4px;">
-          ${areaM2} m²
-        </div>
-      </div>
-    `;
-  }
-
-  // For drone and ACO layers with species breakdown
-  const areaM2 = Math.round(totalKelp).toLocaleString();
-  // Only show species breakdown if total is > 0 when rounded
-  const showSpeciesBreakdown = Math.round(totalKelp) > 0 && species.length > 0;
-  const speciesBreakdown = showSpeciesBreakdown
-    ? `<div style="font-size: 12px; color: #666;">${species.join('<br>')}</div>`
-    : '';
-
-  return `
-    <div style="padding: 10px; background: ${style.bg};">
-      <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-      <div style="font-size: 18px; font-weight: bold; color: ${style.color}; margin-bottom: 4px;">
-        ${areaM2} m² total
-      </div>
-      ${speciesBreakdown}
-    </div>
-  `;
+const POPUP_STYLES = {
+  satellite: { title: 'Landsat', accent: '#08519c', bg: '#eef4fb' },
+  sentinel: { title: 'Sentinel-2', accent: '#0e7490', bg: '#edf7fa' },
+  planet: { title: 'Planet', accent: '#047857', bg: '#edf8f3' },
+  aco: { title: 'Aircraft Survey', accent: '#8b4789', bg: '#f4ebf4' },
+  drone: { title: 'Drone Survey', accent: '#ff6b35', bg: '#fff5f0' },
+  regions: { title: 'DFO Region', accent: '#475569', bg: '#f1f3f6' },
 };
 
 /**
- * Generate popup HTML for the simple single-value popups used by the
- * Sentinel, Planet and DFO region layers.
+ * Generate popup HTML for kelp data. One layout for every dataset: dataset name
+ * and year, the total area, then any per-species or per-feature detail rows.
  *
- * A missing value (null/undefined) means the area was not surveyed that year,
- * which is different from a surveyed area with no kelp (0 m²), so it is shown
- * as "Insufficient data" instead of "0".
+ * A missing `kelpValueM2` (null/undefined) means the feature was not surveyed
+ * that year, which is different from a surveyed feature with no kelp (0 m²), so
+ * it reads as "Insufficient data" instead of "0".
+ *
+ * @param {Object} config
+ * @param {string} config.layerType Key in POPUP_STYLES
+ * @param {number} config.year Year being displayed
+ * @param {?number} config.kelpValueM2 Total kelp area, or null when not surveyed
+ * @param {string[]} [config.species] Pre-rendered species breakdown rows
+ * @param {string[]} [config.extraRows] Extra detail rows (e.g. percent mapped)
+ * @param {string} [config.title] Overrides the dataset name (e.g. a region id)
  */
-export const createSimpleKelpPopupHTML = (config) => {
-  const { title, year, kelpValueM2, extraRows = [] } = config;
+export const createKelpPopupHTML = (config) => {
+  const { layerType, year, kelpValueM2, species = [], extraRows = [], title } = config;
 
+  const style = POPUP_STYLES[layerType] || POPUP_STYLES.satellite;
   const hasData = kelpValueM2 !== null && kelpValueM2 !== undefined;
-  const valueRow = hasData
-    ? `<strong>Kelp (m²):</strong> ${Math.round(kelpValueM2).toLocaleString()}`
-    : `<span style="color: #666;">Insufficient data in ${year}</span>`;
 
-  const rows = [
-    `<strong>${title}</strong>`,
-    `<strong>Year:</strong> ${year}`,
-    valueRow,
-    ...extraRows,
-  ];
+  const value = hasData
+    ? `<div style="font-size: 18px; font-weight: bold; color: ${style.accent};">
+        ${Math.round(kelpValueM2).toLocaleString()} m²
+      </div>`
+    : `<div style="font-size: 13px; color: #666;">Insufficient data in ${year}</div>`;
+
+  // Species rows are only meaningful once the total rounds to something
+  const detailRows = [...(Math.round(kelpValueM2) > 0 ? species : []), ...extraRows];
+  const detail = detailRows.length
+    ? `<div style="margin-top: 6px; font-size: 12px; color: #666; line-height: 1.5;">
+        ${detailRows.join('<br/>')}
+      </div>`
+    : '';
 
   return `
-    <div style="font-family: Arial, sans-serif; padding: 4px;">
-      ${rows.join('<br/>')}
+    <div style="padding: 8px 10px; background: ${style.bg}; border-left: 3px solid ${style.accent};">
+      <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: ${style.accent};">
+        ${title || style.title} · ${year}
+      </h4>
+      ${value}
+      ${detail}
     </div>
   `;
 };
@@ -187,7 +162,8 @@ export const createLayerEventHandlers = (config) => {
     sourceId,
     selectedYearRef,
     popup,
-    popupBuilder, // Optional ({ properties, year }) => html; defaults to the styled kelp popup
+    popupTitle, // Optional string or (properties) => string; defaults to the dataset name
+    popupExtraRows, // Optional (properties) => string[] of extra popup detail rows
     hoverState,
     selectionState,
     callbacks,
@@ -257,15 +233,20 @@ export const createLayerEventHandlers = (config) => {
       if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
         const properties = feature.properties;
         const currentYear = selectedYearRef.current;
+        const { totalKelp, species, hasData } = calculateKelpData(
+          layerType,
+          properties,
+          currentYear
+        );
 
-        const html = popupBuilder
-          ? popupBuilder({ properties, year: currentYear })
-          : createKelpPopupHTML({
-              layerType,
-              properties,
-              currentYear,
-              ...calculateKelpData(layerType, properties, currentYear),
-            });
+        const html = createKelpPopupHTML({
+          layerType,
+          year: currentYear,
+          kelpValueM2: hasData ? totalKelp : null,
+          species,
+          title: typeof popupTitle === 'function' ? popupTitle(properties) : popupTitle,
+          extraRows: popupExtraRows ? popupExtraRows(properties) : [],
+        });
 
         popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
       }

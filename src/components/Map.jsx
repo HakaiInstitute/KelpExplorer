@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useKelpData } from '../hooks/useKelpData';
 import { computePercentileMax, createColorSteps, getPixelToM2 } from '../utils/colorScale';
-import { createLayerEventHandlers, createSimpleKelpPopupHTML } from '../utils/mapEventHandlers';
+import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -328,23 +328,6 @@ const collectSpeciesTotals = (data, { species, firstYear, lastYear }) => {
   return totals;
 };
 
-/**
- * Build the popup renderer for a single-value source. A missing value is passed
- * through as null so the popup says "insufficient data" rather than "0 m²".
- */
-const singleValuePopupBuilder = ({ title, dataType, extraRows }) => {
-  return ({ properties, year }) => {
-    const value = properties[`nKelp_Sum_${year}`];
-
-    return createSimpleKelpPopupHTML({
-      title: typeof title === 'function' ? title(properties) : title,
-      year,
-      kelpValueM2: value == null ? null : value * getPixelToM2(dataType),
-      extraRows: extraRows ? extraRows(properties) : [],
-    });
-  };
-};
-
 const Map = ({
   mapRef,
   setMapLoaded,
@@ -514,7 +497,7 @@ const Map = ({
    * layer-priority handling.
    */
   const wireSourceInteractions = useCallback(
-    ({ sourceId, layerType, popupBuilder, flyToOnSelect = true, onSelect }) => {
+    ({ sourceId, layerType, popupTitle, popupExtraRows, flyToOnSelect = true, onSelect }) => {
       const mapInstance = map.current;
       const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false });
 
@@ -524,7 +507,8 @@ const Map = ({
         sourceId,
         selectedYearRef,
         popup,
-        popupBuilder,
+        popupTitle,
+        popupExtraRows,
         flyToOnSelect,
         hoverState: { current: null, clearOthers: () => clearSourceHovers(sourceId) },
         selectionState: { current: null, clearOthers: () => clearFeatureSelections(sourceId) },
@@ -557,7 +541,8 @@ const Map = ({
       key,
       data,
       visible = false,
-      popupBuilder,
+      popupTitle,
+      popupExtraRows,
       selectedLineWidth,
       flyToOnSelect,
       fallbackMax,
@@ -600,7 +585,8 @@ const Map = ({
         wireSourceInteractions({
           sourceId,
           layerType: dataType,
-          popupBuilder,
+          popupTitle,
+          popupExtraRows,
           flyToOnSelect,
           onSelect,
         });
@@ -950,13 +936,10 @@ const Map = ({
       flyToOnSelect: false, // Recentring on a whole management area is disorienting
       fallbackMax: map.current[SINGLE_VALUE_SOURCES.landsat.maxProp],
       reportMax: setRegionMaxKelp,
-      popupBuilder: singleValuePopupBuilder({
-        title: (properties) => `DFO Region: ${properties.MGMT_A_ID || 'Unknown'}`,
-        dataType: SINGLE_VALUE_SOURCES.regions.dataType,
-        extraRows: (properties) => [
-          `<strong>Percent Mapped:</strong> ${(properties.percentMapped || 0).toFixed(1)}%`,
-        ],
-      }),
+      popupTitle: (properties) => `DFO Region ${properties.MGMT_A_ID || 'Unknown'}`,
+      popupExtraRows: (properties) => [
+        `Percent mapped: ${(properties.percentMapped || 0).toFixed(1)}%`,
+      ],
       onSelect: (feature) => showSelectionPanel({ region: feature.properties, sidebar: 'region' }),
     });
   }, [dfoRegionsData, isDataLoaded, addSingleValueSource, showSelectionPanel, setRegionMaxKelp]);
@@ -1202,10 +1185,6 @@ const Map = ({
           key: 'sentinel',
           data: sentinelData,
           reportMax: setSentinelMaxKelp,
-          popupBuilder: singleValuePopupBuilder({
-            title: 'Sentinel-2 Hexagon',
-            dataType: SINGLE_VALUE_SOURCES.sentinel.dataType,
-          }),
           onSelect: (feature) =>
             showSelectionPanel({ hexagon: feature.properties, sidebar: 'sentinel' }),
         });
@@ -1214,10 +1193,6 @@ const Map = ({
           key: 'planet',
           data: planetData,
           reportMax: setPlanetMaxKelp,
-          popupBuilder: singleValuePopupBuilder({
-            title: 'Planet Hexagon',
-            dataType: SINGLE_VALUE_SOURCES.planet.dataType,
-          }),
           onSelect: (feature) =>
             showSelectionPanel({ hexagon: feature.properties, sidebar: 'planet' }),
         });
