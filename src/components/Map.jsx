@@ -34,10 +34,10 @@ const EXTENT_TILESETS = {
   },
   'aco-extent-outline': {
     sourceId: 'aco-extent',
-    url: 'mapbox://willmcinnes.27z4zvdf',
-    sourceLayer: 'ACO_MaxExtent_Simplified-dc3m5g',
+    url: 'mapbox://hakai.4uc0i63yai0z',
+    sourceLayer: '6e4f30a04af9a87e77d3', // ACO_MaxExtent_Simplified
     beforeId: 'aco-hexagons-fill',
-    minzoom: 11, // Tileset is built for z11-16; no tiles exist below this
+    minzoom: 5, // Tileset is built for z11-16; no tiles exist below this
   },
   'drone-extent-outline': {
     sourceId: 'drone-extent',
