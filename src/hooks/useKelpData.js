@@ -32,7 +32,7 @@ export const useKelpData = () => {
             fetch(`${import.meta.env.BASE_URL}Drone_kelp_hex_summary20251112-134934.geojson`),
             fetch(`${import.meta.env.BASE_URL}ACO_V5_Hexagons.json`),
             fetch(`${import.meta.env.BASE_URL}Landsat_kelp_extent_DFOSubAreas.json`),
-            fetch(`${import.meta.env.BASE_URL}Planet_Kelp_1kmHex_20270731.geojson`),
+            fetch(`${import.meta.env.BASE_URL}Planet_Kelp_1kmHex_20260805.geojson`),
           ]);
 
         if (
