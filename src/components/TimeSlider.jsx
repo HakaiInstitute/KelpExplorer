@@ -186,13 +186,10 @@ const TimeSlider = ({
     updateMapLayers();
   }, [selectedYear, mapRef, droneKelpData, overallMaxKelp, selectedDataSource]);
 
-  // Constrain selected year when data source changes
+  // Start on the most recent year, and jump there again when the data source changes
   useEffect(() => {
-    if (selectedYear < minYear || selectedYear > maxYear) {
-      // Smoothly transition to a valid year
-      setSelectedYear(Math.max(minYear, Math.min(maxYear, selectedYear)));
-    }
-  }, [selectedDataSource, minYear, maxYear, selectedYear, setSelectedYear]);
+    setSelectedYear(maxYear);
+  }, [selectedDataSource, maxYear, setSelectedYear]);
 
   // Auto-play functionality
   useEffect(() => {
