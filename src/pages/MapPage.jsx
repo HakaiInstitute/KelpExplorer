@@ -9,9 +9,6 @@ import Map from '../components/Map';
 import TimeRangeIndicator from '../components/TimeRangeIndicator';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
-import { getYearRange } from '../utils/yearRanges';
-
-const INITIAL_DATA_SOURCE = 'satellite';
 
 function MapPage() {
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -25,11 +22,9 @@ function MapPage() {
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', 'aco', or 'region'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [acoKelpData, setACOKelpData] = useState(null);
-  const [selectedYear, setSelectedYear] = useState(
-    getYearRange(INITIAL_DATA_SOURCE).maxYear // Start on the latest year the initial source has
-  );
+  const [selectedYear, setSelectedYear] = useState(2023); // Default year within all data ranges
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
-  const [selectedDataSource, setSelectedDataSource] = useState(INITIAL_DATA_SOURCE); // Track selected data source
+  const [selectedDataSource, setSelectedDataSource] = useState('satellite'); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const [regionMaxKelp, setRegionMaxKelp] = useState(0); // Add region max
@@ -52,15 +47,6 @@ function MapPage() {
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
-
-  // Each source covers a different span, so show its latest year. Playback has to
-  // stop too, or the next tick sees the new maxYear and wraps back to minYear
-  const handleDataSourceChange = (dataSource) => {
-    if (dataSource === selectedDataSource) return;
-    setSelectedDataSource(dataSource);
-    setSelectedYear(getYearRange(dataSource).maxYear);
-    setIsTimeSliderPlaying(false);
-  };
 
   // Clearing the polygon closes the AOI panel — it would have nothing to report on
   const handleAoiGeojsonChange = (geojson) => {
@@ -160,7 +146,7 @@ function MapPage() {
         currentZoom={currentZoom}
         dataTypeToggleRef={dataTypeToggleRef}
         layerVisibilityHandlerRef={layerVisibilityHandlerRef}
-        setSelectedDataSource={handleDataSourceChange}
+        setSelectedDataSource={setSelectedDataSource}
         setSelectedHexagon={setSelectedHexagon}
         setSelectedDronePolygon={setSelectedDronePolygon}
         setSelectedACOPolygon={setSelectedACOPolygon}
@@ -306,8 +292,7 @@ function MapPage() {
           setSelectedYear={setSelectedYear}
           overallMaxKelp={overallMaxKelp}
           selectedDataSource={selectedDataSource}
-          isPlaying={isTimeSliderPlaying}
-          setIsPlaying={setIsTimeSliderPlaying}
+          onPlayingChange={setIsTimeSliderPlaying}
           dimmed={isAoiPanelOpen}
         />
       )}

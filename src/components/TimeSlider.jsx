@@ -2,10 +2,9 @@ import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { createColorSteps } from '../utils/colorScale';
-import { getYearRange } from '../utils/yearRanges';
 
 const TimeSlider = ({
   mapRef,
@@ -14,11 +13,37 @@ const TimeSlider = ({
   setSelectedYear,
   overallMaxKelp,
   selectedDataSource, // Add this prop
-  isPlaying,
-  setIsPlaying,
+  onPlayingChange, // Add this prop to notify parent when playing state changes
   dimmed = false,
 }) => {
-  const { minYear, maxYear } = getYearRange(selectedDataSource);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  // Notify parent when playing state changes
+  useEffect(() => {
+    if (onPlayingChange) {
+      onPlayingChange(isPlaying);
+    }
+  }, [isPlaying, onPlayingChange]);
+
+  // Dynamic year range based on selected data source
+  const getYearRange = () => {
+    switch (selectedDataSource) {
+      case 'drone':
+        return { minYear: 2015, maxYear: 2025 };
+      case 'aco':
+        return { minYear: 2020, maxYear: 2024 };
+      case 'sentinel':
+        return { minYear: 2020, maxYear: 2024 };
+      case 'planet':
+        return { minYear: 2021, maxYear: 2025 };
+      case 'satellite':
+      case 'region':
+      default:
+        return { minYear: 1985, maxYear: 2023 };
+    }
+  };
+
+  const { minYear, maxYear } = getYearRange();
 
   // Update map visualization when year changes
   useEffect(() => {
@@ -161,6 +186,14 @@ const TimeSlider = ({
     updateMapLayers();
   }, [selectedYear, mapRef, droneKelpData, overallMaxKelp, selectedDataSource]);
 
+  // Constrain selected year when data source changes
+  useEffect(() => {
+    if (selectedYear < minYear || selectedYear > maxYear) {
+      // Smoothly transition to a valid year
+      setSelectedYear(Math.max(minYear, Math.min(maxYear, selectedYear)));
+    }
+  }, [selectedDataSource, minYear, maxYear, selectedYear, setSelectedYear]);
+
   // Auto-play functionality
   useEffect(() => {
     if (!isPlaying) return;
@@ -176,7 +209,7 @@ const TimeSlider = ({
     }, 500); // Change year every 500ms
 
     return () => clearInterval(interval);
-  }, [isPlaying, maxYear, minYear, setSelectedYear, setIsPlaying]);
+  }, [isPlaying, maxYear, minYear, setSelectedYear]);
 
   const handleYearChange = (event, newValue) => {
     // Ensure the value stays within the allowed range
@@ -358,8 +391,7 @@ TimeSlider.propTypes = {
   setSelectedYear: PropTypes.func.isRequired,
   overallMaxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
-  isPlaying: PropTypes.bool.isRequired,
-  setIsPlaying: PropTypes.func.isRequired,
+  onPlayingChange: PropTypes.func,
   dimmed: PropTypes.bool,
 };
 
