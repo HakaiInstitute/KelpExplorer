@@ -286,11 +286,8 @@ function MapPage() {
       {/* Time Slider — dimmed when AOI panel is open */}
       {mapLoaded && (
         <TimeSlider
-          mapRef={mapRef}
-          droneKelpData={droneKelpData}
           selectedYear={selectedYear}
           setSelectedYear={setSelectedYear}
-          overallMaxKelp={overallMaxKelp}
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
           dimmed={isAoiPanelOpen}

@@ -2,13 +2,24 @@ import { getPixelToM2, getSpeciesDisplayName } from './colorScale';
 
 /**
  * Layer priority for interaction handling
- * Higher priority layers prevent lower priority layers from receiving events
+ * Higher priority layers prevent lower priority layers from receiving events.
+ * The coastal sources share a priority because only one of them is ever visible,
+ * so they never need to block each other.
  */
 const LAYER_PRIORITY = {
   drone: 3,
   aco: 2,
   satellite: 1,
+  sentinel: 1,
+  planet: 1,
+  regions: 1,
 };
+
+/**
+ * Layer types whose features carry one kelp total per year (`nKelp_Sum_YYYY`)
+ * rather than splitting the year across species columns.
+ */
+const SINGLE_VALUE_LAYER_TYPES = new Set(['satellite', 'sentinel', 'planet', 'regions']);
 
 /**
  * Generate popup HTML for kelp data
@@ -99,7 +110,7 @@ export const createSimpleKelpPopupHTML = (config) => {
  * Calculate kelp data for popup display
  */
 export const calculateKelpData = (layerType, properties, currentYear) => {
-  if (layerType === 'satellite' || layerType === 'sentinel') {
+  if (SINGLE_VALUE_LAYER_TYPES.has(layerType)) {
     const yearKey = `nKelp_Sum_${currentYear}`;
     const kelpCount = properties[yearKey];
 
@@ -138,17 +149,20 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
  * Check if a higher priority layer is blocking this layer
  */
 const isBlockedByHigherPriorityLayer = (map, point, currentLayerType, layerConfigs) => {
-  const currentPriority = LAYER_PRIORITY[currentLayerType];
+  const currentPriority = LAYER_PRIORITY[currentLayerType] ?? 0;
 
   for (const config of layerConfigs) {
-    if (LAYER_PRIORITY[config.layerType] <= currentPriority) continue;
+    if ((LAYER_PRIORITY[config.layerType] ?? 0) <= currentPriority) continue;
 
-    const isVisible = map.getLayoutProperty(`${config.sourceId}-fill`, 'visibility') === 'visible';
+    // A source whose data failed to load (or was excluded from the build) has no
+    // layers, and getLayoutProperty throws for unknown layer ids
+    const fillId = `${config.sourceId}-fill`;
+    if (!map.getLayer(fillId)) continue;
+
+    const isVisible = map.getLayoutProperty(fillId, 'visibility') === 'visible';
 
     if (isVisible) {
-      const features = map.queryRenderedFeatures(point, {
-        layers: [`${config.sourceId}-fill`],
-      });
+      const features = map.queryRenderedFeatures(point, { layers: [fillId] });
       if (features.length > 0) {
         return true; // Blocked by higher priority layer
       }
@@ -159,7 +173,12 @@ const isBlockedByHigherPriorityLayer = (map, point, currentLayerType, layerConfi
 };
 
 /**
- * Create event handlers for a map layer
+ * Create event handlers for a map layer.
+ *
+ * Every interactive kelp layer goes through here so they all share the same
+ * guards: higher-priority layers win, hover/selection of other layers is cleared,
+ * popups are suppressed while the time slider plays, and hover/clicks are ignored
+ * while an AOI is being drawn.
  */
 export const createLayerEventHandlers = (config) => {
   const {
@@ -168,13 +187,14 @@ export const createLayerEventHandlers = (config) => {
     sourceId,
     selectedYearRef,
     popup,
-    otherPopups = [],
+    popupBuilder, // Optional ({ properties, year }) => html; defaults to the styled kelp popup
     hoverState,
     selectionState,
     callbacks,
     layerConfigs = [],
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
+    flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
   } = config;
 
   const areInteractionsDisabled = () =>
@@ -210,15 +230,13 @@ export const createLayerEventHandlers = (config) => {
       return { hoverId: currentHoverId };
     }
 
-    map.getCanvas().style.cursor = 'pointer';
-
-    // Hide other popups
-    otherPopups.forEach((p) => p.remove());
-
-    // Clear hover states of other layers
+    // Clear the highlights and popups of other layers first — their teardown
+    // resets the cursor, which would undo the pointer set below
     if (hoverState.clearOthers) {
       hoverState.clearOthers();
     }
+
+    map.getCanvas().style.cursor = 'pointer';
 
     if (e.features.length > 0) {
       // Clear previous hover
@@ -228,7 +246,7 @@ export const createLayerEventHandlers = (config) => {
 
       // Set new hover - all layers now use the same hover mechanism
       const feature = e.features[0];
-      const featureId = feature.properties._featureId || feature.id;
+      const featureId = feature.properties._featureId ?? feature.id;
 
       currentHoverId = featureId;
       if (featureId !== null && featureId !== undefined) {
@@ -239,20 +257,15 @@ export const createLayerEventHandlers = (config) => {
       if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
         const properties = feature.properties;
         const currentYear = selectedYearRef.current;
-        const { totalKelp, species, hasData } = calculateKelpData(
-          layerType,
-          properties,
-          currentYear
-        );
 
-        const html = createKelpPopupHTML({
-          layerType,
-          properties,
-          currentYear,
-          totalKelp,
-          species,
-          hasData,
-        });
+        const html = popupBuilder
+          ? popupBuilder({ properties, year: currentYear })
+          : createKelpPopupHTML({
+              layerType,
+              properties,
+              currentYear,
+              ...calculateKelpData(layerType, properties, currentYear),
+            });
 
         popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
       }
@@ -275,7 +288,7 @@ export const createLayerEventHandlers = (config) => {
 
     if (e.features.length > 0) {
       const feature = e.features[0];
-      const featureId = feature.properties._featureId || feature.id;
+      const featureId = feature.properties._featureId ?? feature.id;
 
       // Clear previous selection
       if (currentSelectionId !== null) {
@@ -291,24 +304,24 @@ export const createLayerEventHandlers = (config) => {
       currentSelectionId = featureId;
       map.setFeatureState({ source: sourceId, id: featureId }, { selected: true });
 
-      // Calculate polygon center
-      const coordinates = feature.geometry.coordinates[0];
-      let sumLng = 0,
-        sumLat = 0;
-      coordinates.forEach((coord) => {
-        sumLng += coord[0];
-        sumLat += coord[1];
-      });
-      const centerLng = sumLng / coordinates.length;
-      const centerLat = sumLat / coordinates.length;
+      // Fly to the polygon centre with a slight upward offset for the bottom chart.
+      // Skipped for MultiPolygons, whose coordinates nest one level deeper.
+      if (flyToOnSelect && feature.geometry?.type === 'Polygon') {
+        const coordinates = feature.geometry.coordinates[0];
+        let sumLng = 0,
+          sumLat = 0;
+        coordinates.forEach((coord) => {
+          sumLng += coord[0];
+          sumLat += coord[1];
+        });
 
-      // Fly to center with slight upward offset for bottom chart
-      map.flyTo({
-        center: [centerLng, centerLat],
-        duration: 1500,
-        essential: true,
-        offset: [0, -50],
-      });
+        map.flyTo({
+          center: [sumLng / coordinates.length, sumLat / coordinates.length],
+          duration: 1500,
+          essential: true,
+          offset: [0, -50],
+        });
+      }
 
       // Call appropriate callback
       if (callbacks.onSelect) {

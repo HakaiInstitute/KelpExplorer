@@ -169,6 +169,115 @@ describe('createLayerEventHandlers interaction suppression', () => {
   });
 });
 
+describe('createLayerEventHandlers layer configuration', () => {
+  const setup = (overrides = {}) => {
+    const canvas = { style: { cursor: '' } };
+    const map = {
+      getCanvas: () => canvas,
+      setFeatureState: vi.fn(),
+      queryRenderedFeatures: vi.fn(() => [{ id: 1 }]),
+      getLayoutProperty: vi.fn(() => 'visible'),
+      getLayer: vi.fn(() => ({})),
+      flyTo: vi.fn(),
+    };
+    const popup = {
+      setLngLat: vi.fn().mockReturnThis(),
+      setHTML: vi.fn().mockReturnThis(),
+      addTo: vi.fn().mockReturnThis(),
+      remove: vi.fn(),
+    };
+    const onSelect = vi.fn();
+    const handlers = createLayerEventHandlers({
+      map,
+      layerType: 'planet',
+      sourceId: 'planet-hexagons',
+      selectedYearRef: { current: 2024 },
+      popup,
+      hoverState: { current: null },
+      selectionState: { current: null },
+      callbacks: { onSelect },
+      ...overrides,
+    });
+
+    return { handlers, map, popup, canvas, onSelect };
+  };
+
+  const hexEvent = {
+    point: { x: 10, y: 10 },
+    lngLat: { lng: -128, lat: 52 },
+    features: [
+      {
+        id: 7,
+        properties: { nKelp_Sum_2024: 100 },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [-128, 52],
+              [-127, 52],
+              [-127, 53],
+            ],
+          ],
+        },
+      },
+    ],
+  };
+
+  it('renders the popup with a supplied builder instead of the default', () => {
+    const popupBuilder = vi.fn(() => '<p>custom</p>');
+    const { handlers, popup } = setup({ popupBuilder });
+
+    handlers.handleMouseMove(hexEvent);
+
+    expect(popupBuilder).toHaveBeenCalledWith({
+      properties: hexEvent.features[0].properties,
+      year: 2024,
+    });
+    expect(popup.setHTML).toHaveBeenCalledWith('<p>custom</p>');
+  });
+
+  it('skips the fly-to when flyToOnSelect is off but still selects', () => {
+    const { handlers, map, onSelect } = setup({ flyToOnSelect: false });
+
+    handlers.handleClick(hexEvent);
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(map.flyTo).not.toHaveBeenCalled();
+  });
+
+  it('ignores a higher-priority layer that was never added', () => {
+    const { handlers, map, popup } = setup({
+      layerConfigs: [{ layerType: 'drone', sourceId: 'drone-hexagons' }],
+    });
+    map.getLayer.mockReturnValue(undefined); // Drone data failed to load
+
+    handlers.handleMouseMove(hexEvent);
+
+    expect(map.getLayoutProperty).not.toHaveBeenCalled();
+    expect(popup.addTo).toHaveBeenCalled();
+  });
+
+  it('lets a visible higher-priority layer block the hover', () => {
+    const { handlers, popup } = setup({
+      layerConfigs: [{ layerType: 'drone', sourceId: 'drone-hexagons' }],
+    });
+
+    handlers.handleMouseMove(hexEvent);
+
+    expect(popup.addTo).not.toHaveBeenCalled();
+  });
+
+  it('clears other layers before setting the pointer cursor', () => {
+    const { handlers, canvas } = setup({
+      hoverState: { current: null, clearOthers: () => (canvas.style.cursor = '') },
+    });
+
+    handlers.handleMouseMove(hexEvent);
+
+    expect(canvas.style.cursor).toBe('pointer');
+  });
+});
+
 describe('calculateKelpData', () => {
   it('flags satellite hexagons with no value for the year as having no data', () => {
     const result = calculateKelpData('satellite', { nKelp_Sum_2016: null }, 2016);
@@ -179,5 +288,15 @@ describe('calculateKelpData', () => {
     const result = calculateKelpData('satellite', { nKelp_Sum_2016: 0 }, 2016);
     expect(result.hasData).toBe(true);
     expect(result.totalKelp).toBe(0);
+  });
+
+  it.each(['sentinel', 'planet'])('reads %s hexagons as a single yearly value', (layerType) => {
+    const result = calculateKelpData(layerType, { nKelp_Sum_2024: 250 }, 2024);
+    expect(result).toEqual({ totalKelp: 250, species: [], hasData: true });
+  });
+
+  it('converts DFO region pixels to m²', () => {
+    const result = calculateKelpData('regions', { nKelp_Sum_2024: 2 }, 2024);
+    expect(result).toEqual({ totalKelp: 1800, species: [], hasData: true });
   });
 });
