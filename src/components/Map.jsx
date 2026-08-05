@@ -32,12 +32,19 @@ const EXTENT_TILESETS = {
     beforeId: 'landsat-hexagons-fill',
     minzoom: 4, // Tileset is built for z4-12; no tiles exist below this
   },
+  'planet-extent-outline': {
+    sourceId: 'planet-extent',
+    url: 'mapbox://hakai.quan819gdqe5',
+    sourceLayer: '1f1e07859b536e6b9649', // planet_footprint
+    beforeId: 'planet-hexagons-fill',
+    minzoom: 5, // Tileset is built for z5-14; no tiles exist below this
+  },
   'aco-extent-outline': {
     sourceId: 'aco-extent',
     url: 'mapbox://hakai.4uc0i63yai0z',
     sourceLayer: '6e4f30a04af9a87e77d3', // ACO_MaxExtent_Simplified
     beforeId: 'aco-hexagons-fill',
-    minzoom: 5, // Tileset is built for z11-16; no tiles exist below this
+    minzoom: 5, // Tileset is built for z5-16; no tiles exist below this
   },
   'drone-extent-outline': {
     sourceId: 'drone-extent',
@@ -684,7 +691,7 @@ const Map = ({
     else if (layerVisibility.planet) activeSource = 'planet';
 
     // Show only the extent layer matching the active data source (if extent is visible).
-    // All three are vector-tile layers, so a hidden layer costs no tile requests.
+    // All are vector-tile layers, so a hidden layer costs no tile requests.
     if (map.current.getLayer('landsat-extent-outline')) {
       map.current.setLayoutProperty(
         'landsat-extent-outline',
@@ -694,18 +701,28 @@ const Map = ({
           : 'none'
       );
     }
-    if (map.current.getLayer('drone-extent-outline')) {
+
+    if (map.current.getLayer('planet-extent-outline')) {
       map.current.setLayoutProperty(
-        'drone-extent-outline',
+        'planet-extent-outline',
         'visibility',
-        extentVisible && activeSource === 'drone' ? 'visible' : 'none'
+        extentVisible && activeSource === 'planet' ? 'visible' : 'none'
       );
     }
+
     if (map.current.getLayer('aco-extent-outline')) {
       map.current.setLayoutProperty(
         'aco-extent-outline',
         'visibility',
         extentVisible && activeSource === 'aco' ? 'visible' : 'none'
+      );
+    }
+
+    if (map.current.getLayer('drone-extent-outline')) {
+      map.current.setLayoutProperty(
+        'drone-extent-outline',
+        'visibility',
+        extentVisible && activeSource === 'drone' ? 'visible' : 'none'
       );
     }
   }, [extentVisible, layerVisibility, isDataLoaded]);
@@ -2424,6 +2441,9 @@ const Map = ({
             console.error('Planet error details:', error.message, error.stack);
             // Don't set error state as this is optional data
           }
+
+          // Outside the try above, same reason as the ACO extent
+          addExtentTileLayer(map.current, 'planet-extent-outline');
         } catch (error) {
           console.error('Error loading kelp data:', error);
           setMapError('Failed to load kelp hexagon data');
