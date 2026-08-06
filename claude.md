@@ -80,12 +80,19 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ## Map Layers
 
-- **Hexagon layers**: `kelp-hexagons-fill`, `sentinel-hexagons-fill`, `planet-hexagons-fill`, `drone-hexagons-fill`, `aco-hexagons-fill`
-- **Region layers**: `dfo-regions-fill` (DFO management areas, alternative to satellite hexagons)
-- **Extent layers**: `kelp-extent-outline`, `drone-extent-outline`, `aco-extent-outline`
+Layer ids are derived from the source id — every source owns `<sourceId>-fill`,
+`<sourceId>-outline`, `<sourceId>-selected` and optionally `<sourceId>-labels`.
+Sources are declared in two tables at the top of `Map.jsx`:
+
+- **`SINGLE_VALUE_SOURCES`** — one kelp total per year (`nKelp_Sum_YYYY`):
+  `landsat-hexagons`, `sentinel-hexagons`, `planet-hexagons`, `dfo-regions`
+- **`SPECIES_SOURCES`** — yearly total split across species columns
+  (`nKelp_Sum_YYYY_Macro`, ...): `aco-hexagons`, `drone-hexagons`
+- **Extent layers**: `landsat-extent-outline`, `planet-extent-outline`, `aco-extent-outline`,
+  `drone-extent-outline` — declared in `EXTENT_TILESETS` (Mapbox vector tilesets, not GeoJSON)
   - Show max extent boundaries across all years
   - Controlled by Legend checkbox (default: hidden)
-  - Independent of data source visibility
+  - Only the one matching the active data source is shown; Sentinel shares the Landsat footprint
 - **AOI layer**: `aoi-polygon-fill`, `aoi-polygon-outline` — static display of uploaded/drawn AOI polygon
   - Removed when MapboxDraw is active (draw/edit mode) to avoid duplication
 
@@ -111,10 +118,18 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Adding New Layers
 
 1. Load data in `src/hooks/useKelpData.js`
-2. Add source and layers in `Map.jsx` dataready event handler
-3. Create event handlers using `createLayerEventHandlers()` in `src/utils/mapEventHandlers.js`
-4. Add visibility toggle in `DataTypeToggle.jsx`
-5. Update state management in `MapPage.jsx` if needed
+2. Add an entry to `SINGLE_VALUE_SOURCES` or `SPECIES_SOURCES` in `Map.jsx`
+3. Call `addSingleValueSource()` / `addSpeciesSource()` from the `dataready` handler — these
+   own the colour scale, layers and event handlers, so the new source picks up the same
+   guards (layer priority, cross-layer hover/selection clearing, AOI-draw suppression) as
+   the rest. Add the source to the `visibleBySource` map in the visibility effect.
+4. Add a priority to `LAYER_PRIORITY` in `src/utils/mapEventHandlers.js` (and to
+   `SINGLE_VALUE_LAYER_TYPES` if it has one value per year)
+5. Add visibility toggle in `DataTypeToggle.jsx`
+6. Update state management in `MapPage.jsx` if needed
+
+Repainting for the selected year is owned by the year-change effect in `Map.jsx`, which
+loops over both source tables. `TimeSlider.jsx` only moves the year — do not repaint there.
 
 ### Adding New Map Controls
 

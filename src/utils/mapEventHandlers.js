@@ -2,95 +2,81 @@ import { getPixelToM2, getSpeciesDisplayName } from './colorScale';
 
 /**
  * Layer priority for interaction handling
- * Higher priority layers prevent lower priority layers from receiving events
+ * Higher priority layers prevent lower priority layers from receiving events.
+ * The coastal sources share a priority because only one of them is ever visible,
+ * so they never need to block each other.
  */
 const LAYER_PRIORITY = {
   drone: 3,
   aco: 2,
   satellite: 1,
+  sentinel: 1,
+  planet: 1,
+  regions: 1,
 };
 
 /**
- * Generate popup HTML for kelp data
+ * Layer types whose features carry one kelp total per year (`nKelp_Sum_YYYY`)
+ * rather than splitting the year across species columns.
+ */
+const SINGLE_VALUE_LAYER_TYPES = new Set(['satellite', 'sentinel', 'planet', 'regions']);
+
+/**
+ * Per-dataset popup styling. Every popup uses the same layout; the accent colour
+ * and tint are the only thing that marks which dataset it came from.
+ */
+const POPUP_STYLES = {
+  satellite: { title: 'Landsat', accent: '#08519c', bg: '#eef4fb' },
+  sentinel: { title: 'Sentinel-2', accent: '#0e7490', bg: '#edf7fa' },
+  planet: { title: 'Planet', accent: '#047857', bg: '#edf8f3' },
+  aco: { title: 'Aircraft Survey', accent: '#8b4789', bg: '#f4ebf4' },
+  drone: { title: 'Drone Survey', accent: '#ff6b35', bg: '#fff5f0' },
+  regions: { title: 'DFO Region', accent: '#475569', bg: '#f1f3f6' },
+};
+
+/**
+ * Generate popup HTML for kelp data. One layout for every dataset: dataset name
+ * and year, the total area, then any per-species or per-feature detail rows.
+ *
+ * A missing `kelpValueM2` (null/undefined) means the feature was not surveyed
+ * that year, which is different from a surveyed feature with no kelp (0 m²), so
+ * it reads as "Insufficient data" instead of "0".
+ *
+ * @param {Object} config
+ * @param {string} config.layerType Key in POPUP_STYLES
+ * @param {number} config.year Year being displayed
+ * @param {?number} config.kelpValueM2 Total kelp area, or null when not surveyed
+ * @param {string[]} [config.species] Pre-rendered species breakdown rows
+ * @param {string[]} [config.extraRows] Extra detail rows (e.g. percent mapped)
+ * @param {string} [config.title] Overrides the dataset name (e.g. a region id)
  */
 export const createKelpPopupHTML = (config) => {
-  const { layerType, currentYear, totalKelp, species, hasData } = config;
+  const { layerType, year, kelpValueM2, species = [], extraRows = [], title } = config;
 
-  const layerStyles = {
-    satellite: { bg: '#fff', color: '#08519c', title: 'Kelp Coverage' },
-    drone: { bg: '#fff5f0', color: '#ff6b35', title: 'Drone Survey' },
-    aco: { bg: '#f4ebf4', color: '#8b4789', title: 'Airplane Survey' },
-  };
+  const style = POPUP_STYLES[layerType] || POPUP_STYLES.satellite;
+  const hasData = kelpValueM2 !== null && kelpValueM2 !== undefined;
 
-  const style = layerStyles[layerType] || layerStyles.satellite;
+  const value = hasData
+    ? `<div style="font-size: 18px; font-weight: bold; color: ${style.accent};">
+        ${Math.round(kelpValueM2).toLocaleString()} m²
+      </div>`
+    : `<div style="font-size: 13px; color: #666;">Insufficient data in ${year}</div>`;
 
-  // If no data exists for this year, show "Insufficient data" message
-  if (!hasData) {
-    return `
-      <div style="padding: 10px; background: ${style.bg};">
-        <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-        <div style="font-size: 14px; color: #666;">Insufficient data in ${currentYear}</div>
-      </div>
-    `;
-  }
-
-  if (layerType === 'satellite') {
-    const areaM2 = Math.round(totalKelp).toLocaleString();
-    return `
-      <div style="padding: 10px; background: ${style.bg};">
-        <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-        <div style="font-size: 18px; font-weight: bold; color: ${style.color}; margin-bottom: 4px;">
-          ${areaM2} m²
-        </div>
-      </div>
-    `;
-  }
-
-  // For drone and ACO layers with species breakdown
-  const areaM2 = Math.round(totalKelp).toLocaleString();
-  // Only show species breakdown if total is > 0 when rounded
-  const showSpeciesBreakdown = Math.round(totalKelp) > 0 && species.length > 0;
-  const speciesBreakdown = showSpeciesBreakdown
-    ? `<div style="font-size: 12px; color: #666;">${species.join('<br>')}</div>`
+  // Species rows are only meaningful once the total rounds to something
+  const detailRows = [...(Math.round(kelpValueM2) > 0 ? species : []), ...extraRows];
+  const detail = detailRows.length
+    ? `<div style="margin-top: 6px; font-size: 12px; color: #666; line-height: 1.5;">
+        ${detailRows.join('<br/>')}
+      </div>`
     : '';
 
   return `
-    <div style="padding: 10px; background: ${style.bg};">
-      <h4 style="margin: 0 0 8px 0; color: ${style.color};">${style.title} ${currentYear}</h4>
-      <div style="font-size: 18px; font-weight: bold; color: ${style.color}; margin-bottom: 4px;">
-        ${areaM2} m² total
-      </div>
-      ${speciesBreakdown}
-    </div>
-  `;
-};
-
-/**
- * Generate popup HTML for the simple single-value popups used by the
- * Sentinel, Planet and DFO region layers.
- *
- * A missing value (null/undefined) means the area was not surveyed that year,
- * which is different from a surveyed area with no kelp (0 m²), so it is shown
- * as "Insufficient data" instead of "0".
- */
-export const createSimpleKelpPopupHTML = (config) => {
-  const { title, year, kelpValueM2, extraRows = [] } = config;
-
-  const hasData = kelpValueM2 !== null && kelpValueM2 !== undefined;
-  const valueRow = hasData
-    ? `<strong>Kelp (m²):</strong> ${Math.round(kelpValueM2).toLocaleString()}`
-    : `<span style="color: #666;">Insufficient data in ${year}</span>`;
-
-  const rows = [
-    `<strong>${title}</strong>`,
-    `<strong>Year:</strong> ${year}`,
-    valueRow,
-    ...extraRows,
-  ];
-
-  return `
-    <div style="font-family: Arial, sans-serif; padding: 4px;">
-      ${rows.join('<br/>')}
+    <div style="padding: 8px 10px; background: ${style.bg}; border-left: 3px solid ${style.accent};">
+      <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: ${style.accent};">
+        ${title || style.title} · ${year}
+      </h4>
+      ${value}
+      ${detail}
     </div>
   `;
 };
@@ -99,7 +85,7 @@ export const createSimpleKelpPopupHTML = (config) => {
  * Calculate kelp data for popup display
  */
 export const calculateKelpData = (layerType, properties, currentYear) => {
-  if (layerType === 'satellite' || layerType === 'sentinel') {
+  if (SINGLE_VALUE_LAYER_TYPES.has(layerType)) {
     const yearKey = `nKelp_Sum_${currentYear}`;
     const kelpCount = properties[yearKey];
 
@@ -138,17 +124,20 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
  * Check if a higher priority layer is blocking this layer
  */
 const isBlockedByHigherPriorityLayer = (map, point, currentLayerType, layerConfigs) => {
-  const currentPriority = LAYER_PRIORITY[currentLayerType];
+  const currentPriority = LAYER_PRIORITY[currentLayerType] ?? 0;
 
   for (const config of layerConfigs) {
-    if (LAYER_PRIORITY[config.layerType] <= currentPriority) continue;
+    if ((LAYER_PRIORITY[config.layerType] ?? 0) <= currentPriority) continue;
 
-    const isVisible = map.getLayoutProperty(`${config.sourceId}-fill`, 'visibility') === 'visible';
+    // A source whose data failed to load (or was excluded from the build) has no
+    // layers, and getLayoutProperty throws for unknown layer ids
+    const fillId = `${config.sourceId}-fill`;
+    if (!map.getLayer(fillId)) continue;
+
+    const isVisible = map.getLayoutProperty(fillId, 'visibility') === 'visible';
 
     if (isVisible) {
-      const features = map.queryRenderedFeatures(point, {
-        layers: [`${config.sourceId}-fill`],
-      });
+      const features = map.queryRenderedFeatures(point, { layers: [fillId] });
       if (features.length > 0) {
         return true; // Blocked by higher priority layer
       }
@@ -159,7 +148,12 @@ const isBlockedByHigherPriorityLayer = (map, point, currentLayerType, layerConfi
 };
 
 /**
- * Create event handlers for a map layer
+ * Create event handlers for a map layer.
+ *
+ * Every interactive kelp layer goes through here so they all share the same
+ * guards: higher-priority layers win, hover/selection of other layers is cleared,
+ * popups are suppressed while the time slider plays, and hover/clicks are ignored
+ * while an AOI is being drawn.
  */
 export const createLayerEventHandlers = (config) => {
   const {
@@ -168,13 +162,15 @@ export const createLayerEventHandlers = (config) => {
     sourceId,
     selectedYearRef,
     popup,
-    otherPopups = [],
+    popupTitle, // Optional string or (properties) => string; defaults to the dataset name
+    popupExtraRows, // Optional (properties) => string[] of extra popup detail rows
     hoverState,
     selectionState,
     callbacks,
     layerConfigs = [],
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
+    flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
   } = config;
 
   const areInteractionsDisabled = () =>
@@ -210,15 +206,13 @@ export const createLayerEventHandlers = (config) => {
       return { hoverId: currentHoverId };
     }
 
-    map.getCanvas().style.cursor = 'pointer';
-
-    // Hide other popups
-    otherPopups.forEach((p) => p.remove());
-
-    // Clear hover states of other layers
+    // Clear the highlights and popups of other layers first — their teardown
+    // resets the cursor, which would undo the pointer set below
     if (hoverState.clearOthers) {
       hoverState.clearOthers();
     }
+
+    map.getCanvas().style.cursor = 'pointer';
 
     if (e.features.length > 0) {
       // Clear previous hover
@@ -228,7 +222,7 @@ export const createLayerEventHandlers = (config) => {
 
       // Set new hover - all layers now use the same hover mechanism
       const feature = e.features[0];
-      const featureId = feature.properties._featureId || feature.id;
+      const featureId = feature.properties._featureId ?? feature.id;
 
       currentHoverId = featureId;
       if (featureId !== null && featureId !== undefined) {
@@ -247,11 +241,11 @@ export const createLayerEventHandlers = (config) => {
 
         const html = createKelpPopupHTML({
           layerType,
-          properties,
-          currentYear,
-          totalKelp,
+          year: currentYear,
+          kelpValueM2: hasData ? totalKelp : null,
           species,
-          hasData,
+          title: typeof popupTitle === 'function' ? popupTitle(properties) : popupTitle,
+          extraRows: popupExtraRows ? popupExtraRows(properties) : [],
         });
 
         popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
@@ -275,7 +269,7 @@ export const createLayerEventHandlers = (config) => {
 
     if (e.features.length > 0) {
       const feature = e.features[0];
-      const featureId = feature.properties._featureId || feature.id;
+      const featureId = feature.properties._featureId ?? feature.id;
 
       // Clear previous selection
       if (currentSelectionId !== null) {
@@ -291,24 +285,24 @@ export const createLayerEventHandlers = (config) => {
       currentSelectionId = featureId;
       map.setFeatureState({ source: sourceId, id: featureId }, { selected: true });
 
-      // Calculate polygon center
-      const coordinates = feature.geometry.coordinates[0];
-      let sumLng = 0,
-        sumLat = 0;
-      coordinates.forEach((coord) => {
-        sumLng += coord[0];
-        sumLat += coord[1];
-      });
-      const centerLng = sumLng / coordinates.length;
-      const centerLat = sumLat / coordinates.length;
+      // Fly to the polygon centre with a slight upward offset for the bottom chart.
+      // Skipped for MultiPolygons, whose coordinates nest one level deeper.
+      if (flyToOnSelect && feature.geometry?.type === 'Polygon') {
+        const coordinates = feature.geometry.coordinates[0];
+        let sumLng = 0,
+          sumLat = 0;
+        coordinates.forEach((coord) => {
+          sumLng += coord[0];
+          sumLat += coord[1];
+        });
 
-      // Fly to center with slight upward offset for bottom chart
-      map.flyTo({
-        center: [centerLng, centerLat],
-        duration: 1500,
-        essential: true,
-        offset: [0, -50],
-      });
+        map.flyTo({
+          center: [sumLng / coordinates.length, sumLat / coordinates.length],
+          duration: 1500,
+          essential: true,
+          offset: [0, -50],
+        });
+      }
 
       // Call appropriate callback
       if (callbacks.onSelect) {

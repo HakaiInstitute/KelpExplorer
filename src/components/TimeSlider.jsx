@@ -4,14 +4,9 @@ import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/materi
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 
-import { createColorSteps } from '../utils/colorScale';
-
 const TimeSlider = ({
-  mapRef,
-  droneKelpData,
   selectedYear,
   setSelectedYear,
-  overallMaxKelp,
   selectedDataSource, // Add this prop
   onPlayingChange, // Add this prop to notify parent when playing state changes
   dimmed = false,
@@ -45,146 +40,9 @@ const TimeSlider = ({
 
   const { minYear, maxYear } = getYearRange();
 
-  // Update map visualization when year changes
-  useEffect(() => {
-    if (!mapRef?.current) return;
-
-    const map = mapRef.current;
-
-    // Add a small delay to ensure layers are loaded
-    const updateMapLayers = () => {
-      // Update hexagon fill based on selected year
-      if (map.getLayer('landsat-hexagons-fill')) {
-        // Update the fill color expression to use the selected year's data
-        const yearKey = `nKelp_Sum_${selectedYear}`;
-
-        // Create color steps using the utility function
-        const colorSteps = createColorSteps(overallMaxKelp);
-
-        map.setPaintProperty('landsat-hexagons-fill', 'fill-color', [
-          'step',
-          ['get', yearKey],
-          ...colorSteps,
-        ]);
-      }
-
-      // Update drone hexagons based on selected year
-      if (map.getLayer('drone-hexagons-fill')) {
-        // Get the source data to update total kelp values
-        const source = map.getSource('drone-hexagons');
-        if (source && source._data) {
-          const droneData = source._data;
-
-          // Calculate total kelp for each feature for the selected year
-          let droneMaxKelp = 0;
-          droneData.features.forEach((feature) => {
-            const props = feature.properties;
-            let totalKelpM2 = 0;
-            let hasData = false;
-
-            // Sum all species for the selected year (values in m²)
-            const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
-            const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
-            const mixedKey = `nKelp_Sum_${selectedYear}_Mixed`;
-
-            if (props[macroKey] !== undefined && props[macroKey] !== null) {
-              totalKelpM2 += props[macroKey];
-              hasData = true;
-            }
-            if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
-              totalKelpM2 += props[nereoKey];
-              hasData = true;
-            }
-            if (props[mixedKey] !== undefined && props[mixedKey] !== null) {
-              totalKelpM2 += props[mixedKey];
-              hasData = true;
-            }
-
-            // Store total in m² (drone data is already in m²)
-            // If no data exists, set to null; otherwise use total (even if 0)
-            props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
-
-            if (hasData && totalKelpM2 > droneMaxKelp) {
-              droneMaxKelp = totalKelpM2;
-            }
-          });
-
-          // Update the source with modified data
-          source.setData(droneData);
-
-          // Create new color scale for drone data (values in m²)
-          if (droneMaxKelp > 0) {
-            const droneColorSteps = createColorSteps(droneMaxKelp, 'drone');
-
-            // Update the drone layer color based on the selected year's total
-            // Use coalesce to handle null values (features without data for this year)
-            map.setPaintProperty('drone-hexagons-fill', 'fill-color', [
-              'step',
-              ['coalesce', ['get', `totalKelp_${selectedYear}`], -1],
-              ...droneColorSteps,
-            ]);
-          }
-        }
-      }
-
-      // Update ACO hexagons based on selected year
-      if (map.getLayer('aco-hexagons-fill')) {
-        // Get the source data to update total kelp values
-        const acoSource = map.getSource('aco-hexagons');
-        if (acoSource && acoSource._data) {
-          const acoData = acoSource._data;
-
-          // Calculate total kelp for each feature for the selected year
-          let acoMaxKelp = 0;
-          acoData.features.forEach((feature) => {
-            const props = feature.properties;
-            let totalKelpM2 = 0;
-            let hasData = false;
-
-            // Sum all species for the selected year (values in m²)
-            const macroKey = `nKelp_Sum_${selectedYear}_Macro`;
-            const nereoKey = `nKelp_Sum_${selectedYear}_Nereo`;
-
-            if (props[macroKey] !== undefined && props[macroKey] !== null) {
-              totalKelpM2 += props[macroKey];
-              hasData = true;
-            }
-            if (props[nereoKey] !== undefined && props[nereoKey] !== null) {
-              totalKelpM2 += props[nereoKey];
-              hasData = true;
-            }
-
-            // Store total in m² (ACO data is already in m²)
-            // If no data exists, set to null; otherwise use total (even if 0)
-            props[`totalKelp_${selectedYear}`] = hasData ? totalKelpM2 : null;
-
-            if (hasData && totalKelpM2 > acoMaxKelp) {
-              acoMaxKelp = totalKelpM2;
-            }
-          });
-
-          // Update the source with modified data
-          acoSource.setData(acoData);
-
-          // Create new color scale for ACO data (values in m²)
-          if (acoMaxKelp > 0) {
-            const acoColorSteps = createColorSteps(acoMaxKelp, 'aco');
-
-            // Update the ACO layer color based on the selected year's total
-            // Use coalesce to handle null values (features without data for this year)
-            map.setPaintProperty('aco-hexagons-fill', 'fill-color', [
-              'step',
-              ['coalesce', ['get', `totalKelp_${selectedYear}`], -1],
-              ...acoColorSteps,
-            ]);
-          }
-        }
-      }
-    };
-
-    // Update map layers
-    updateMapLayers();
-  }, [selectedYear, mapRef, droneKelpData, overallMaxKelp, selectedDataSource]);
+  // Note: repainting the layers for the selected year is owned by Map.jsx, which
+  // does it for every data source off a colour scale fixed across all years. This
+  // component only moves the year.
 
   // Constrain selected year when data source changes
   useEffect(() => {
@@ -385,11 +243,8 @@ const TimeSlider = ({
 };
 
 TimeSlider.propTypes = {
-  mapRef: PropTypes.shape({ current: PropTypes.object }),
-  droneKelpData: PropTypes.arrayOf(PropTypes.object),
   selectedYear: PropTypes.number.isRequired,
   setSelectedYear: PropTypes.func.isRequired,
-  overallMaxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
   onPlayingChange: PropTypes.func,
   dimmed: PropTypes.bool,
