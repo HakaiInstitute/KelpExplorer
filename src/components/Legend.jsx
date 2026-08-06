@@ -229,7 +229,7 @@ const Legend = ({
                     : selectedDataSource === 'sentinel'
                       ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from 2020 to 2024."
                       : selectedDataSource === 'planet'
-                        ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's Central Coast using Planet satellite imagery from 2021 to 2025."
+                        ? "This layer shows the extent of kelp canopy mapped along British Columbia's Central Coast for the selected year using Planet satellite imagery (2021 to 2025)."
                         : selectedDataSource === 'drone'
                           ? 'This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from 2015 to 2025.'
                           : selectedDataSource === 'aco'
@@ -278,7 +278,7 @@ const Legend = ({
             : selectedDataSource === 'sentinel'
               ? '(2020 - 2024)'
               : selectedDataSource === 'planet'
-                ? '(2021 - 2025)'
+                ? `(${selectedYear})`
                 : selectedDataSource === 'drone'
                   ? '(2015 - 2025)'
                   : selectedDataSource === 'aco'

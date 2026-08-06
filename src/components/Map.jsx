@@ -118,10 +118,11 @@ const EXTENT_TILESETS = {
   'planet-extent-outline': {
     dataSources: ['planet'],
     sourceId: 'planet-extent',
-    url: 'mapbox://hakai.quan819gdqe5',
-    sourceLayer: '1f1e07859b536e6b9649', // planet_footprint
+    url: 'mapbox://hakai.j3naqdesxsyf',
+    sourceLayer: '93242e8d9eb013687b6e', // planet_kelp_extent_annual
     beforeId: 'planet-hexagons-fill',
-    minzoom: 5, // Tileset is built for z5-14; no tiles exist below this
+    minzoom: 2, // Tileset is built for z2-12; no tiles exist below this
+    yearField: 'year', // Per-feature year attribute; filtered to the selected year
   },
   'aco-extent-outline': {
     dataSources: ['aco'],
@@ -145,11 +146,12 @@ const EXTENT_TILESETS = {
  * Add a vector-tile extent outline layer, hidden until the Legend checkbox enables it.
  * @param {Object} map Mapbox GL map instance
  * @param {string} layerId Key in EXTENT_TILESETS
+ * @param {number} [year] Current selected year, used to filter tilesets with a `yearField`
  */
-const addExtentTileLayer = (map, layerId) => {
+const addExtentTileLayer = (map, layerId, year) => {
   if (map.getLayer(layerId)) return;
 
-  const { sourceId, url, sourceLayer, beforeId, minzoom } = EXTENT_TILESETS[layerId];
+  const { sourceId, url, sourceLayer, beforeId, minzoom, yearField } = EXTENT_TILESETS[layerId];
 
   if (!map.getSource(sourceId)) {
     map.addSource(sourceId, { type: 'vector', url });
@@ -168,6 +170,7 @@ const addExtentTileLayer = (map, layerId) => {
       source: sourceId,
       'source-layer': sourceLayer,
       minzoom,
+      ...(yearField ? { filter: ['==', ['get', yearField], year] } : {}),
       paint: {
         'line-color': '#000',
         'line-width': 1,
@@ -915,6 +918,18 @@ const Map = ({
     });
   }, [extentVisible, layerVisibility, isDataLoaded]);
 
+  // Outlines built from per-year data carry every year at once, so refilter them
+  // to the selected year. Tilesets without a yearField are single max extents.
+  useEffect(() => {
+    if (!map.current || !isDataLoaded) return;
+
+    Object.entries(EXTENT_TILESETS).forEach(([layerId, { yearField }]) => {
+      if (!yearField || !map.current.getLayer(layerId)) return;
+
+      map.current.setFilter(layerId, ['==', ['get', yearField], selectedYear]);
+    });
+  }, [selectedYear, isDataLoaded]);
+
   // Hand the loaded data to the 'dataready' handler registered at map creation,
   // which is where every source is built the same way.
   useEffect(() => {
@@ -1252,7 +1267,9 @@ const Map = ({
         // Extent outlines last, so each one's beforeId hexagon fill already
         // exists. They stay hidden until the Legend checkbox enables them, and a
         // source whose hexagons failed to load still gets its outline.
-        Object.keys(EXTENT_TILESETS).forEach((layerId) => addExtentTileLayer(map.current, layerId));
+        Object.keys(EXTENT_TILESETS).forEach((layerId) =>
+          addExtentTileLayer(map.current, layerId, selectedYearRef.current)
+        );
 
         // Note: DFO regions are set up in a separate effect that runs after this
         // one (see "Setup DFO regions layers")
