@@ -35,6 +35,8 @@ const LeftSidebar = ({
   setSelectedACOPolygon,
   setSelectedRegion,
   setShowSidebar,
+  initialDataSource,
+  extentVisible,
   onExtentVisibilityChange,
   aoiGeojson,
   setAoiGeojson,
@@ -125,18 +127,19 @@ const LeftSidebar = ({
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle
             ref={dataTypeToggleRef}
+            initialLayer={initialDataSource}
             onLayerVisibilityChange={(visibilityState) => {
               if (layerVisibilityHandlerRef.current) {
                 layerVisibilityHandlerRef.current(visibilityState);
               }
 
-              if (visibilityState.satellite) setSelectedDataSource('satellite');
+              if (visibilityState.landsat) setSelectedDataSource('landsat');
               else if (visibilityState.sentinel) setSelectedDataSource('sentinel');
               else if (visibilityState.planet) setSelectedDataSource('planet');
               else if (visibilityState.drone) setSelectedDataSource('drone');
               else if (visibilityState.aco) setSelectedDataSource('aco');
 
-              if (!visibilityState.satellite) {
+              if (!visibilityState.landsat) {
                 setSelectedHexagon(null);
                 setSelectedRegion(null);
               }
@@ -164,6 +167,7 @@ const LeftSidebar = ({
             selectedAggregation={selectedAggregation}
             selectedYear={selectedYear}
             currentZoom={currentZoom}
+            extentVisible={extentVisible}
             onExtentVisibilityChange={onExtentVisibilityChange}
           />
 
@@ -202,7 +206,7 @@ const LeftSidebar = ({
                 }}
               >
                 About{' '}
-                {selectedDataSource === 'satellite'
+                {selectedDataSource === 'landsat'
                   ? 'Landsat'
                   : selectedDataSource === 'sentinel'
                     ? 'Sentinel'
@@ -225,7 +229,7 @@ const LeftSidebar = ({
                   lineHeight: 1.4,
                 }}
               >
-                {selectedDataSource === 'satellite' && (
+                {selectedDataSource === 'landsat' && (
                   <>
                     Landsat kelp canopy data derived from 30 m resolution satellite imagery are
                     summarized in 10 km² hexagons. These data inform long-term, regional trends in
@@ -415,6 +419,8 @@ LeftSidebar.propTypes = {
   setSelectedACOPolygon: PropTypes.func.isRequired,
   setSelectedRegion: PropTypes.func.isRequired,
   setShowSidebar: PropTypes.func.isRequired,
+  initialDataSource: PropTypes.string,
+  extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
   aoiGeojson: PropTypes.object,
   setAoiGeojson: PropTypes.func.isRequired,

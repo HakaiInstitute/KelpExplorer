@@ -251,7 +251,7 @@ const LandsatTimeSeriesChart = ({
           ? 'planet'
           : dataType === 'regions'
             ? 'regions'
-            : 'satellite'; // landsat or default
+            : 'landsat'; // landsat or default
 
     // Use the layer-wide max kelp value for color scaling
     // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)

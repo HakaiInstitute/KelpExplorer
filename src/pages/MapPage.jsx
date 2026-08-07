@@ -1,5 +1,6 @@
 import { Box } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import AOIDrawToolbar from '../components/AOIDrawToolbar';
 import AOIRightPanel from '../components/AOIRightPanel';
@@ -9,8 +10,14 @@ import Map from '../components/Map';
 import TimeRangeIndicator from '../components/TimeRangeIndicator';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
+import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Only the query string the page opened with seeds state; later edits flow the
+  // other way, from state into the URL
+  const [initialUrlState] = useState(() => parseMapUrlState(searchParams));
+
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState(null);
   const [kelpStats, setKelpStats] = useState({ min: 0, max: 0 });
@@ -24,13 +31,15 @@ function MapPage() {
   const [acoKelpData, setACOKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(2023); // Default year within all data ranges
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
-  const [selectedDataSource, setSelectedDataSource] = useState('satellite'); // Track selected data source
+  const [selectedDataSource, setSelectedDataSource] = useState(initialUrlState.dataSource); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
   const [regionMaxKelp, setRegionMaxKelp] = useState(0); // Add region max
   const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
   const [planetMaxKelp, setPlanetMaxKelp] = useState(0); // Add planet max
-  const [currentZoom, setCurrentZoom] = useState(10); // Track current map zoom level
+  const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
+  const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
+  const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
   const [selectedAggregation, setSelectedAggregation] = useState('hexagons'); // Track aggregation type
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
@@ -47,6 +56,25 @@ function MapPage() {
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
+
+  // Keep the query string in step with the map so the URL is always shareable.
+  // Writes replace the history entry — panning shouldn't fill up the back button.
+  useEffect(() => {
+    const next = applyMapUrlState(searchParams, {
+      dataSource: selectedDataSource,
+      view: mapView,
+      extentVisible,
+    });
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [selectedDataSource, mapView, extentVisible, searchParams, setSearchParams]);
+
+  // Drive the map's extent layers from state rather than straight from the
+  // checkbox, so a URL that asks for them applies once the map is ready
+  useEffect(() => {
+    extentVisibilityHandlerRef.current?.(extentVisible, selectedDataSource);
+  }, [extentVisible, selectedDataSource]);
 
   // Clearing the polygon closes the AOI panel — it would have nothing to report on
   const handleAoiGeojsonChange = (geojson) => {
@@ -125,9 +153,9 @@ function MapPage() {
         return { min: 0, max: sentinelMaxKelp };
       case 'planet':
         return { min: 0, max: planetMaxKelp };
-      case 'satellite':
+      case 'landsat':
       default:
-        // For satellite, use region max if regions aggregation is selected
+        // For Landsat, use region max if regions aggregation is selected
         if (selectedAggregation === 'regions') {
           return { min: 0, max: regionMaxKelp };
         }
@@ -152,11 +180,9 @@ function MapPage() {
         setSelectedACOPolygon={setSelectedACOPolygon}
         setSelectedRegion={setSelectedRegion}
         setShowSidebar={setShowSidebar}
-        onExtentVisibilityChange={(visible, dataSource) => {
-          if (extentVisibilityHandlerRef.current) {
-            extentVisibilityHandlerRef.current(visible, dataSource);
-          }
-        }}
+        initialDataSource={initialUrlState.dataSource}
+        extentVisible={extentVisible}
+        onExtentVisibilityChange={setExtentVisible}
         aoiGeojson={aoiGeojson}
         setAoiGeojson={handleAoiGeojsonChange}
         onStartDraw={handleStartDraw}
@@ -321,6 +347,9 @@ function MapPage() {
         setPlanetMaxKelp={setPlanetMaxKelp}
         setCurrentZoom={setCurrentZoom}
         setSelectedAggregation={setSelectedAggregation}
+        initialDataSource={initialUrlState.dataSource}
+        initialView={initialUrlState.view}
+        onViewChange={setMapView}
         isTimeSliderPlaying={isTimeSliderPlaying}
         aoiGeojson={aoiGeojson}
         drawMode={drawMode}

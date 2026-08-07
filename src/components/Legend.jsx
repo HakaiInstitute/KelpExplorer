@@ -5,9 +5,10 @@ import { kelpColorScale } from '../utils/colorScale';
 
 const Legend = ({
   kelpStats,
-  selectedDataSource = 'satellite',
+  selectedDataSource = 'landsat',
   selectedAggregation = 'hexagons',
   selectedYear = 2024,
+  extentVisible = false,
   onExtentVisibilityChange,
 }) => {
   // Get appropriate max value for legend
@@ -28,10 +29,10 @@ const Legend = ({
         } else {
           return Math.ceil(max / 100) * 100; // Round up to nearest 100
         }
-      case 'satellite':
+      case 'landsat':
       default:
-        // For satellite hexagons, use cutoff value (250,000 m²)
-        // For satellite regions, use actual max value
+        // For Landsat hexagons, use cutoff value (250,000 m²)
+        // For Landsat regions, use actual max value
         if (selectedAggregation === 'regions') {
           // Use actual max for regions, rounded nicely
           if (max > 100000) {
@@ -49,7 +50,7 @@ const Legend = ({
   };
 
   const maxValue = getMaxValue();
-  const showGreaterThan = selectedDataSource === 'satellite' && selectedAggregation === 'hexagons'; // Only show ">" for satellite hexagons (not sentinel)
+  const showGreaterThan = selectedDataSource === 'landsat' && selectedAggregation === 'hexagons'; // Only show ">" for Landsat hexagons (not sentinel)
 
   // Get appropriate middle value for legend
   const getMiddleValue = () => {
@@ -63,7 +64,7 @@ const Legend = ({
       // For drone/ACO/sentinel/planet/regions, show value at 50% of the range
       return Math.round(maxValue * 0.5);
     } else {
-      // For satellite hexagons, use original calculation
+      // For Landsat hexagons, use original calculation
       return Math.round(Math.min(kelpStats.max * 0.03, maxValue * 0.15));
     }
   };
@@ -140,10 +141,10 @@ const Legend = ({
                 width: '100%',
                 height: 18,
                 // Create gradient with reversed Viridis (yellow to purple)
-                // For satellite hexagons: compact scale stopping at 20% of max (where it's mostly purple)
-                // For satellite regions/drone/ACO/sentinel: full scale to actual max with appropriate transformation
+                // For Landsat hexagons: compact scale stopping at 20% of max (where it's mostly purple)
+                // For Landsat regions/drone/ACO/sentinel: full scale to actual max with appropriate transformation
                 background:
-                  selectedDataSource === 'satellite' && selectedAggregation === 'hexagons'
+                  selectedDataSource === 'landsat' && selectedAggregation === 'hexagons'
                     ? `linear-gradient(to right,
                       #ffffff 0%,
                       ${kelpColorScale(0.0001)} 2%,
@@ -289,7 +290,7 @@ const Legend = ({
         <FormControlLabel
           control={
             <Checkbox
-              defaultChecked={false}
+              checked={extentVisible}
               onChange={(e) => {
                 if (onExtentVisibilityChange) {
                   onExtentVisibilityChange(e.target.checked, selectedDataSource);
@@ -322,7 +323,7 @@ const Legend = ({
               </svg>
               <Tooltip
                 title={
-                  selectedDataSource === 'satellite'
+                  selectedDataSource === 'landsat'
                     ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
                     : selectedDataSource === 'sentinel'
                       ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from 2020 to 2024."
@@ -371,7 +372,7 @@ const Legend = ({
             mt: -0.5,
           }}
         >
-          {selectedDataSource === 'satellite'
+          {selectedDataSource === 'landsat'
             ? '(1985 - 2023)'
             : selectedDataSource === 'sentinel'
               ? '(2020 - 2024)'
@@ -393,6 +394,7 @@ Legend.propTypes = {
   selectedDataSource: PropTypes.string,
   selectedAggregation: PropTypes.string,
   selectedYear: PropTypes.number,
+  extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
 };
 

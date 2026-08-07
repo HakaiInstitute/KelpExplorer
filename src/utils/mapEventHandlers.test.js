@@ -88,7 +88,7 @@ describe('createKelpPopupHTML', () => {
   });
 
   it('gives each dataset its own accent colour', () => {
-    const accents = ['satellite', 'sentinel', 'planet', 'aco', 'drone', 'regions'].map(
+    const accents = ['landsat', 'sentinel', 'planet', 'aco', 'drone', 'regions'].map(
       (layerType) =>
         createKelpPopupHTML({ layerType, year: 2024, kelpValueM2: 1 }).match(
           /border-left: 3px solid (#[0-9a-f]{6})/
@@ -99,7 +99,7 @@ describe('createKelpPopupHTML', () => {
   });
 
   it('uses the same layout for every dataset', () => {
-    const shapes = ['satellite', 'drone', 'regions'].map((layerType) =>
+    const shapes = ['landsat', 'drone', 'regions'].map((layerType) =>
       createKelpPopupHTML({ layerType, year: 2024, kelpValueM2: 1 })
         .replace(/#[0-9a-f]{6}/g, 'COLOR')
         .replace(/>[^<>]*·[^<>]*</, '>TITLE<')
@@ -129,7 +129,7 @@ describe('createLayerEventHandlers interaction suppression', () => {
     const onSelect = vi.fn();
     const handlers = createLayerEventHandlers({
       map,
-      layerType: 'satellite',
+      layerType: 'landsat',
       sourceId: 'landsat-hexagons',
       selectedYearRef: { current: 2020 },
       popup,
@@ -331,13 +331,13 @@ describe('createLayerEventHandlers layer configuration', () => {
 });
 
 describe('calculateKelpData', () => {
-  it('flags satellite hexagons with no value for the year as having no data', () => {
-    const result = calculateKelpData('satellite', { nKelp_Sum_2016: null }, 2016);
+  it('flags Landsat hexagons with no value for the year as having no data', () => {
+    const result = calculateKelpData('landsat', { nKelp_Sum_2016: null }, 2016);
     expect(result.hasData).toBe(false);
   });
 
-  it('treats a satellite value of 0 as real data', () => {
-    const result = calculateKelpData('satellite', { nKelp_Sum_2016: 0 }, 2016);
+  it('treats a Landsat value of 0 as real data', () => {
+    const result = calculateKelpData('landsat', { nKelp_Sum_2016: 0 }, 2016);
     expect(result.hasData).toBe(true);
     expect(result.totalKelp).toBe(0);
   });

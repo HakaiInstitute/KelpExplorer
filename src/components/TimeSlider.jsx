@@ -31,7 +31,7 @@ const TimeSlider = ({
         return { minYear: 2020, maxYear: 2024 };
       case 'planet':
         return { minYear: 2021, maxYear: 2025 };
-      case 'satellite':
+      case 'landsat':
       case 'region':
       default:
         return { minYear: 1985, maxYear: 2023 };
@@ -109,7 +109,7 @@ const TimeSlider = ({
           { value: 2024, label: '2024' },
           { value: 2025, label: '2025' },
         ];
-      case 'satellite':
+      case 'landsat':
       case 'region':
       default:
         return [

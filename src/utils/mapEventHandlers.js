@@ -9,7 +9,7 @@ import { getPixelToM2, getSpeciesDisplayName } from './colorScale';
 const LAYER_PRIORITY = {
   drone: 3,
   aco: 2,
-  satellite: 1,
+  landsat: 1,
   sentinel: 1,
   planet: 1,
   regions: 1,
@@ -19,14 +19,14 @@ const LAYER_PRIORITY = {
  * Layer types whose features carry one kelp total per year (`nKelp_Sum_YYYY`)
  * rather than splitting the year across species columns.
  */
-const SINGLE_VALUE_LAYER_TYPES = new Set(['satellite', 'sentinel', 'planet', 'regions']);
+const SINGLE_VALUE_LAYER_TYPES = new Set(['landsat', 'sentinel', 'planet', 'regions']);
 
 /**
  * Per-dataset popup styling. Every popup uses the same layout; the accent colour
  * and tint are the only thing that marks which dataset it came from.
  */
 const POPUP_STYLES = {
-  satellite: { title: 'Landsat', accent: '#08519c', bg: '#eef4fb' },
+  landsat: { title: 'Landsat', accent: '#08519c', bg: '#eef4fb' },
   sentinel: { title: 'Sentinel-2', accent: '#0e7490', bg: '#edf7fa' },
   planet: { title: 'Planet', accent: '#047857', bg: '#edf8f3' },
   aco: { title: 'Aircraft Survey', accent: '#8b4789', bg: '#f4ebf4' },
@@ -53,7 +53,7 @@ const POPUP_STYLES = {
 export const createKelpPopupHTML = (config) => {
   const { layerType, year, kelpValueM2, species = [], extraRows = [], title } = config;
 
-  const style = POPUP_STYLES[layerType] || POPUP_STYLES.satellite;
+  const style = POPUP_STYLES[layerType] || POPUP_STYLES.landsat;
   const hasData = kelpValueM2 !== null && kelpValueM2 !== undefined;
 
   const value = hasData

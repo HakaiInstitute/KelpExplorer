@@ -1,0 +1,62 @@
+/**
+ * Mirrors the map's view state in the query string so a URL can be shared or
+ * reloaded and land on the same data source, place and extent layer.
+ */
+
+// Matches the options in DataTypeToggle — Sentinel is excluded from the build,
+// so a URL naming it would open on an empty map
+export const DATA_SOURCES = ['landsat', 'planet', 'aco', 'drone'];
+
+export const DEFAULT_DATA_SOURCE = 'landsat';
+export const DEFAULT_VIEW = { center: [-128.5, 50.8], zoom: 10 };
+
+// Enough precision to land on the same hexagon without a URL full of digits
+const COORD_DECIMALS = 5;
+const ZOOM_DECIMALS = 2;
+
+const parseNumber = (raw, min, max) => {
+  const value = Number.parseFloat(raw);
+  return Number.isFinite(value) && value >= min && value <= max ? value : null;
+};
+
+/** Reads the map state out of a URLSearchParams, falling back per field */
+export const parseMapUrlState = (params) => {
+  const source = params.get('source');
+  const lng = parseNumber(params.get('lng'), -180, 180);
+  const lat = parseNumber(params.get('lat'), -90, 90);
+  const zoom = parseNumber(params.get('zoom'), 0, 24);
+
+  return {
+    dataSource: DATA_SOURCES.includes(source) ? source : DEFAULT_DATA_SOURCE,
+    // Null when the URL names no position — the map then falls back to fitting
+    // the data, which would otherwise fight a view the URL asked for
+    view:
+      lng === null && lat === null && zoom === null
+        ? null
+        : {
+            center: [lng ?? DEFAULT_VIEW.center[0], lat ?? DEFAULT_VIEW.center[1]],
+            zoom: zoom ?? DEFAULT_VIEW.zoom,
+          },
+    extentVisible: params.get('extent') === '1',
+  };
+};
+
+/** Returns a new URLSearchParams with the map state written onto `params` */
+export const applyMapUrlState = (params, { dataSource, view, extentVisible }) => {
+  const next = new URLSearchParams(params);
+
+  next.set('source', dataSource);
+
+  // Before the map reports its first view there is no position to write
+  if (view) {
+    next.set('lng', view.center[0].toFixed(COORD_DECIMALS));
+    next.set('lat', view.center[1].toFixed(COORD_DECIMALS));
+    next.set('zoom', view.zoom.toFixed(ZOOM_DECIMALS));
+  }
+
+  // Off is the default, so it stays out of the URL
+  if (extentVisible) next.set('extent', '1');
+  else next.delete('extent');
+
+  return next;
+};

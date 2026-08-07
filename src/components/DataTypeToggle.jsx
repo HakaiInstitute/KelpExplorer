@@ -2,8 +2,8 @@ import { Box, MenuItem, Select, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { forwardRef, useImperativeHandle, useState } from 'react';
 
-const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
-  const [selectedLayer, setSelectedLayer] = useState('satellite');
+const DataTypeToggle = forwardRef(({ onLayerVisibilityChange, initialLayer = 'landsat' }, ref) => {
+  const [selectedLayer, setSelectedLayer] = useState(initialLayer);
 
   // Expose methods to parent component
   useImperativeHandle(ref, () => ({
@@ -17,7 +17,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
     // Call the callback to notify parent with complete visibility state
     setTimeout(() => {
       const newVisibility = {
-        satellite: newLayer === 'satellite',
+        landsat: newLayer === 'landsat',
         drone: newLayer === 'drone',
         aco: newLayer === 'aco',
         planet: newLayer === 'planet',
@@ -29,7 +29,7 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange }, ref) => {
   };
 
   const options = [
-    { key: 'satellite', label: 'Landsat' },
+    { key: 'landsat', label: 'Landsat' },
     { key: 'planet', label: 'Planet - Beta' },
     { key: 'aco', label: 'Aircraft' },
     { key: 'drone', label: 'Drone' },
@@ -89,6 +89,7 @@ DataTypeToggle.displayName = 'DataTypeToggle';
 
 DataTypeToggle.propTypes = {
   onLayerVisibilityChange: PropTypes.func,
+  initialLayer: PropTypes.string,
 };
 
 export default DataTypeToggle;

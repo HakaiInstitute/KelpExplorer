@@ -18,7 +18,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Map Component (`src/components/Map.jsx`)
 
 - Main map initialization and layer management
-- Handles five data types: satellite/Landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
+- Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Supports two aggregation types: hexagons and DFO regions
 - Color scales applied via `createColorSteps()` with dataType parameter
 - Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
@@ -38,9 +38,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - Dynamic gradient bar matching map color scale
 - Shows appropriate max values per data type
-- Different scales for satellite hexagons vs regions/drone/ACO
+- Different scales for landsat hexagons vs regions/drone/ACO
 - Checkbox control to show/hide kelp extent boundary layers (default: unchecked/hidden)
-- Displays extent date ranges: satellite (1985-2023), drone (2015-2024), ACO (2020-2024)
+- Displays extent date ranges: landsat (1985-2023), drone (2015-2024), ACO (2020-2024)
 
 ### Sidebars & Panels
 
@@ -104,6 +104,14 @@ Sources are declared in two tables at the top of `Map.jsx`:
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
+- **URL state** (`src/utils/urlState.js`): `?source=&lng=&lat=&zoom=&extent=1` mirrors the
+  active data source, map view and footprint checkbox
+  - MapPage parses the query string once into the initial state, then writes state back on
+    every change with `replace: true` — panning must not fill the history stack
+  - `source` accepts the `DATA_SOURCES` keys only; `extent` is omitted when off
+  - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
+    before; with one, that fit is skipped so the URL wins
+  - Map reports its view on `moveend`, not `move`, to keep the URL off the animation path
 
 ## Common Development Tasks
 
@@ -112,7 +120,7 @@ Sources are declared in two tables at the top of `Map.jsx`:
 1. Edit `src/utils/colorScale.js`:
    - Modify power transformation in `kelpColorScale()` function
    - Update threshold values in `createColorSteps()`
-   - dataTypes: 'satellite', 'drone', 'aco', 'regions', 'sentinel', 'planet'
+   - dataTypes: 'landsat', 'drone', 'aco', 'regions', 'sentinel', 'planet'
 2. Update Legend gradient if needed (`src/components/Legend.jsx`)
 
 ### Adding New Layers
