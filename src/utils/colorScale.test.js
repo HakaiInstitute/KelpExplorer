@@ -1,3 +1,4 @@
+import { interpolateViridis } from 'd3-scale-chromatic';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,6 +8,7 @@ import {
   getSpeciesColor,
   getSpeciesDisplayName,
   kelpColorScale,
+  normalizedValueAtColorPosition,
 } from './colorScale';
 
 describe('getPixelToM2', () => {
@@ -41,24 +43,55 @@ describe('kelpColorScale', () => {
     expect(landsat).not.toBe(drone);
   });
 
-  it('uses the same transformation for sentinel and planet', () => {
-    const sentinel = kelpColorScale(0.5, 'sentinel');
-    const planet = kelpColorScale(0.5, 'planet');
-    expect(sentinel).toBe(planet);
-  });
-
-  it('uses the same transformation for drone, aco, and regions', () => {
-    const drone = kelpColorScale(0.5, 'drone');
-    const aco = kelpColorScale(0.5, 'aco');
-    const regions = kelpColorScale(0.5, 'regions');
-    expect(drone).toBe(aco);
-    expect(aco).toBe(regions);
-  });
+  // Powers are tuned per data type, so only the shape of the ramp is asserted
+  it.each(['landsat', 'sentinel', 'planet', 'drone', 'aco', 'regions'])(
+    'ramps from the yellow to the purple end of viridis for %s',
+    (dataType) => {
+      expect(kelpColorScale(0, dataType)).toBe(interpolateViridis(1));
+      expect(kelpColorScale(1, dataType)).toBe(interpolateViridis(0));
+    }
+  );
 
   it('defaults to landsat when no dataType provided', () => {
     const defaultColor = kelpColorScale(0.5);
     const landsat = kelpColorScale(0.5, 'landsat');
     expect(defaultColor).toBe(landsat);
+  });
+});
+
+describe('normalizedValueAtColorPosition', () => {
+  it('pins the ends of the ramp to the ends of the data range', () => {
+    expect(normalizedValueAtColorPosition(0, 'landsat')).toBeCloseTo(0);
+    expect(normalizedValueAtColorPosition(1, 'landsat')).toBeCloseTo(1);
+  });
+
+  it('inverts kelpColorScale so an even ramp spans all of viridis', () => {
+    // Channels can differ by 1 from rounding in the pow round-trip
+    const channels = (color) => {
+      const rgb = color.startsWith('#')
+        ? [color.slice(1, 3), color.slice(3, 5), color.slice(5, 7)].map((c) => parseInt(c, 16))
+        : color.match(/\d+/g).map(Number);
+      return rgb;
+    };
+
+    for (const dataType of ['landsat', 'drone', 'sentinel']) {
+      for (const position of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+        const value = normalizedValueAtColorPosition(position, dataType);
+        // Sampling the scale at these values walks viridis at an even pace,
+        // regardless of the power the data type uses
+        const actual = channels(kelpColorScale(value, dataType));
+        const expected = channels(interpolateViridis(1 - position));
+        actual.forEach((channel, i) =>
+          expect(Math.abs(channel - expected[i])).toBeLessThanOrEqual(1)
+        );
+      }
+    }
+  });
+
+  it('places the mid colour lower in the data range as the power grows', () => {
+    const landsat = normalizedValueAtColorPosition(0.5, 'landsat'); // power 10
+    const drone = normalizedValueAtColorPosition(0.5, 'drone'); // power 0.5
+    expect(landsat).toBeLessThan(drone);
   });
 });
 

@@ -72,6 +72,31 @@ const STEP_PERCENTAGES = [
 ];
 
 /**
+ * Power applied to the reversed value before sampling Viridis.
+ * Higher powers push more of the colour range into the low end of the data,
+ * which is what landsat data's huge range needs; 0.5 (square root) gives the
+ * other sources a more even yellow/green spread.
+ */
+const COLOR_SCALE_POWERS = {
+  landsat: 10,
+  sentinel: 0.5,
+  planet: 1.0,
+  drone: 0.5,
+  aco: 0.5,
+  regions: 0.5,
+};
+const DEFAULT_COLOR_SCALE_POWER = COLOR_SCALE_POWERS.landsat;
+
+/**
+ * Gets the power transformation exponent for a data type
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @returns {number} - Exponent used by kelpColorScale
+ */
+export function getColorScalePower(dataType = 'landsat') {
+  return COLOR_SCALE_POWERS[dataType] ?? DEFAULT_COLOR_SCALE_POWER;
+}
+
+/**
  * Applies the kelp density color scale transformation
  * @param {number} normalizedValue - Value between 0 and 1
  * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
@@ -81,30 +106,22 @@ export function kelpColorScale(normalizedValue, dataType = 'landsat') {
   // Reverse the value (1 - value) so low values get yellow, high values get purple
   const reversed = 1 - normalizedValue;
 
-  // Apply different transformations based on data type
-  let tNew;
-  switch (dataType) {
-    case 'sentinel':
-    case 'planet':
-      // Sentinel/Planet: use square root for balanced color distribution
-      // This expands the yellow/green range for better visual differentiation
-      tNew = Math.pow(reversed, 0.5);
-      break;
-    case 'drone':
-    case 'aco':
-    case 'regions':
-      // Use square root for more even color distribution (like coastal)
-      // This expands the yellow/green range
-      tNew = Math.pow(reversed, 0.5);
-      break;
-    case 'landsat':
-    default:
-      // Original aggressive transformation for landsat data's huge range
-      tNew = Math.pow(reversed, 10);
-      break;
-  }
+  return interpolateViridis(Math.pow(reversed, getColorScalePower(dataType)));
+}
 
-  return interpolateViridis(tNew);
+/**
+ * Inverse of kelpColorScale: the normalized value (0-1) whose colour sits at
+ * `position` along an evenly spaced Viridis ramp (0 = yellow, 1 = purple).
+ *
+ * USE THIS FOR: placing legend tick labels on a bar drawn as a straight Viridis
+ * ramp, so the labels land where the power transformation actually puts them.
+ *
+ * @param {number} position - Position along the colour ramp, 0 to 1
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @returns {number} - Normalized value between 0 and 1
+ */
+export function normalizedValueAtColorPosition(position, dataType = 'landsat') {
+  return 1 - Math.pow(1 - position, 1 / getColorScalePower(dataType));
 }
 
 /**
