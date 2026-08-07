@@ -14,8 +14,8 @@ import { interpolateViridis } from 'd3-scale-chromatic';
  *   - This function mirrors createColorSteps' bucketing logic to ensure charts match map
  *
  * Both functions use the same:
- *   - Step percentages (LINEAR_STEP_PERCENTAGES for drone/aco/regions, STEP_PERCENTAGES for satellite)
- *   - Color transformation (kelpColorScale with square root for drone/aco, power-10 for satellite)
+ *   - Step percentages (LINEAR_STEP_PERCENTAGES for drone/aco/regions, STEP_PERCENTAGES for landsat)
+ *   - Color transformation (kelpColorScale with square root for drone/aco, power-10 for landsat)
  *   - Threshold rounding (Math.round for consistency)
  */
 
@@ -40,7 +40,7 @@ export function computePercentileMax(values, percentile = 0.98) {
  * Get the pixel to m² conversion factor for a data type.
  * All sources are pre-scaled to m² in their JSON except DFO regions,
  * which remain in Landsat pixels (30m × 30m = 900 m²/pixel).
- * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {number} - Conversion factor (m²/pixel)
  */
 export function getPixelToM2(dataType) {
@@ -72,10 +72,10 @@ const STEP_PERCENTAGES = [
 /**
  * Applies the kelp density color scale transformation
  * @param {number} normalizedValue - Value between 0 and 1
- * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {string} - Hex color from Viridis scale
  */
-export function kelpColorScale(normalizedValue, dataType = 'satellite') {
+export function kelpColorScale(normalizedValue, dataType = 'landsat') {
   // Reverse the value (1 - value) so low values get yellow, high values get purple
   const reversed = 1 - normalizedValue;
 
@@ -95,9 +95,9 @@ export function kelpColorScale(normalizedValue, dataType = 'satellite') {
       // This expands the yellow/green range
       tNew = Math.pow(reversed, 0.5);
       break;
-    case 'satellite':
+    case 'landsat':
     default:
-      // Original aggressive transformation for satellite data's huge range
+      // Original aggressive transformation for landsat data's huge range
       tNew = Math.pow(reversed, 10);
       break;
   }
@@ -119,10 +119,10 @@ export function kelpColorScale(normalizedValue, dataType = 'satellite') {
  *   ]);
  *
  * @param {number} maxKelpValue - Maximum kelp value across ALL years for this data type
- * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {Array} - Array of alternating thresholds and colors for Mapbox step expression
  */
-export function createColorSteps(maxKelpValue, dataType = 'satellite') {
+export function createColorSteps(maxKelpValue, dataType = 'landsat') {
   const colorSteps = [];
 
   // White for exactly 0 pixels (no kelp)
@@ -137,7 +137,7 @@ export function createColorSteps(maxKelpValue, dataType = 'satellite') {
   const stepPercentages =
     dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
+      : STEP_PERCENTAGES; // landsat, sentinel, planet all use STEP_PERCENTAGES
 
   // Collect all thresholds with their colors
   const thresholds = new Map();
@@ -201,10 +201,10 @@ const LINEAR_STEP_PERCENTAGES = [
 
 /**
  * Creates fallback color steps when max value is not available
- * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {Array} - Array of alternating thresholds and colors
  */
-function createFallbackColorSteps(dataType = 'satellite') {
+function createFallbackColorSteps(dataType = 'landsat') {
   const colorSteps = [];
   const fallbackMax = 1000; // Default max for fallback
 
@@ -215,7 +215,7 @@ function createFallbackColorSteps(dataType = 'satellite') {
   const stepPercentages =
     dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
+      : STEP_PERCENTAGES; // landsat, sentinel, planet all use STEP_PERCENTAGES
 
   // Collect all thresholds with their colors
   const thresholds = new Map();
@@ -254,10 +254,10 @@ function createFallbackColorSteps(dataType = 'satellite') {
  *
  * @param {number} value - Kelp value to color
  * @param {number} maxValue - Maximum kelp value (should be same max used for map layer)
- * @param {string} dataType - Type of data: 'satellite', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
  * @returns {string} - Hex color matching the map's color for this value
  */
-export function getKelpColor(value, maxValue, dataType = 'satellite') {
+export function getKelpColor(value, maxValue, dataType = 'landsat') {
   if (value === 0) return '#ffffff'; // White for no kelp
   if (!maxValue || maxValue <= 0) return kelpColorScale(0, dataType); // Yellow if no max
 
@@ -265,7 +265,7 @@ export function getKelpColor(value, maxValue, dataType = 'satellite') {
   const stepPercentages =
     dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
       ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES; // satellite, sentinel, planet all use STEP_PERCENTAGES
+      : STEP_PERCENTAGES; // landsat, sentinel, planet all use STEP_PERCENTAGES
 
   const thresholds = new Map();
 

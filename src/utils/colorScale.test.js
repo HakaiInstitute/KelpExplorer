@@ -15,7 +15,7 @@ describe('getPixelToM2', () => {
   });
 
   it('returns 1 for all pre-scaled data types', () => {
-    expect(getPixelToM2('satellite')).toBe(1);
+    expect(getPixelToM2('landsat')).toBe(1);
     expect(getPixelToM2('sentinel')).toBe(1);
     expect(getPixelToM2('planet')).toBe(1);
     expect(getPixelToM2('drone')).toBe(1);
@@ -25,20 +25,20 @@ describe('getPixelToM2', () => {
 
 describe('kelpColorScale', () => {
   it('returns a valid CSS color string', () => {
-    const color = kelpColorScale(0.5, 'satellite');
+    const color = kelpColorScale(0.5, 'landsat');
     expect(color).toMatch(/^rgb\(|^#/);
   });
 
   it('returns different colors for different normalized values', () => {
-    const low = kelpColorScale(0.1, 'satellite');
-    const high = kelpColorScale(0.9, 'satellite');
+    const low = kelpColorScale(0.1, 'landsat');
+    const high = kelpColorScale(0.9, 'landsat');
     expect(low).not.toBe(high);
   });
 
-  it('returns different colors for satellite vs drone at same value', () => {
-    const satellite = kelpColorScale(0.5, 'satellite');
+  it('returns different colors for landsat vs drone at same value', () => {
+    const landsat = kelpColorScale(0.5, 'landsat');
     const drone = kelpColorScale(0.5, 'drone');
-    expect(satellite).not.toBe(drone);
+    expect(landsat).not.toBe(drone);
   });
 
   it('uses the same transformation for sentinel and planet', () => {
@@ -55,21 +55,21 @@ describe('kelpColorScale', () => {
     expect(aco).toBe(regions);
   });
 
-  it('defaults to satellite when no dataType provided', () => {
+  it('defaults to landsat when no dataType provided', () => {
     const defaultColor = kelpColorScale(0.5);
-    const satellite = kelpColorScale(0.5, 'satellite');
-    expect(defaultColor).toBe(satellite);
+    const landsat = kelpColorScale(0.5, 'landsat');
+    expect(defaultColor).toBe(landsat);
   });
 });
 
 describe('createColorSteps', () => {
   it('starts with white for zero kelp', () => {
-    const steps = createColorSteps(10000, 'satellite');
+    const steps = createColorSteps(10000, 'landsat');
     expect(steps[0]).toBe('#ffffff');
   });
 
   it('returns fallback steps when maxValue is 0', () => {
-    const steps = createColorSteps(0, 'satellite');
+    const steps = createColorSteps(0, 'landsat');
     expect(steps[0]).toBe('#ffffff');
     expect(steps.length).toBeGreaterThan(1);
   });
@@ -81,7 +81,7 @@ describe('createColorSteps', () => {
   });
 
   it('produces thresholds in ascending order', () => {
-    const steps = createColorSteps(50000, 'satellite');
+    const steps = createColorSteps(50000, 'landsat');
     // Steps alternate: color, threshold, color, threshold...
     // First element is the default color, then pairs of [threshold, color]
     const thresholds = [];
@@ -98,19 +98,19 @@ describe('createColorSteps', () => {
     expect(steps).toContain(0.001);
   });
 
-  it('does not include a 0.001 threshold for satellite data', () => {
-    const steps = createColorSteps(50000, 'satellite');
+  it('does not include a 0.001 threshold for landsat data', () => {
+    const steps = createColorSteps(50000, 'landsat');
     expect(steps).not.toContain(0.001);
   });
 });
 
 describe('getKelpColor', () => {
   it('returns white for zero value', () => {
-    expect(getKelpColor(0, 10000, 'satellite')).toBe('#ffffff');
+    expect(getKelpColor(0, 10000, 'landsat')).toBe('#ffffff');
   });
 
   it('returns a color for non-zero values', () => {
-    const color = getKelpColor(5000, 10000, 'satellite');
+    const color = getKelpColor(5000, 10000, 'landsat');
     expect(color).not.toBe('#ffffff');
     expect(color).toMatch(/^rgb\(|^#/);
   });
@@ -118,7 +118,7 @@ describe('getKelpColor', () => {
   it('returns consistent colors with createColorSteps bucketing', () => {
     // A value at 50% of max should get the same color from both functions
     const maxValue = 10000;
-    const dataType = 'satellite';
+    const dataType = 'landsat';
     const steps = createColorSteps(maxValue, dataType);
     const directColor = getKelpColor(5000, maxValue, dataType);
 

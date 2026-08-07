@@ -293,7 +293,7 @@ const BottomBar = ({
       const pixelValue = selectedHexagon[key];
       if (pixelValue === undefined) return null;
       const PIXEL_TO_M2 = getPixelToM2(
-        sidebarType === 'sentinel' ? 'sentinel' : sidebarType === 'planet' ? 'planet' : 'satellite'
+        sidebarType === 'sentinel' ? 'sentinel' : sidebarType === 'planet' ? 'planet' : 'landsat'
       );
       return { total: pixelValue * PIXEL_TO_M2 };
     }
@@ -302,7 +302,7 @@ const BottomBar = ({
       const key = `nKelp_Sum_${selectedYear}`;
       const pixelValue = selectedRegion[key];
       if (pixelValue === undefined) return null;
-      const PIXEL_TO_M2 = getPixelToM2('satellite');
+      const PIXEL_TO_M2 = getPixelToM2('landsat');
       return { total: pixelValue * PIXEL_TO_M2 };
     }
 

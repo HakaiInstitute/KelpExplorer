@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useKelpData } from '../hooks/useKelpData';
 import { computePercentileMax, createColorSteps, getPixelToM2 } from '../utils/colorScale';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
+import { DATA_SOURCES, DEFAULT_VIEW } from '../utils/urlState';
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -31,7 +32,7 @@ if (!mapboxgl.accessToken || mapboxgl.accessToken === '') {
 const SINGLE_VALUE_SOURCES = {
   landsat: {
     sourceId: 'landsat-hexagons',
-    dataType: 'satellite',
+    dataType: 'landsat',
     maxProp: '_landsatMaxKelp',
     firstYear: 1985,
     lastYear: 2023,
@@ -96,7 +97,7 @@ const INTERACTIVE_FILL_LAYERS = LAYER_CONFIGS.map(({ sourceId }) => `${sourceId}
 
 // Precedence used to decide which data source is "active" when resolving which
 // extent outline to show
-const SOURCE_PRECEDENCE = ['drone', 'aco', 'sentinel', 'planet', 'satellite'];
+const SOURCE_PRECEDENCE = ['drone', 'aco', 'sentinel', 'planet', 'landsat'];
 
 /**
  * Extent boundary outlines are served as Mapbox vector tilesets rather than bundled
@@ -107,7 +108,7 @@ const SOURCE_PRECEDENCE = ['drone', 'aco', 'sentinel', 'planet', 'satellite'];
 const EXTENT_TILESETS = {
   'landsat-extent-outline': {
     // Sentinel has no footprint of its own, so it shares the Landsat one
-    dataSources: ['satellite', 'sentinel'],
+    dataSources: ['landsat', 'sentinel'],
     sourceId: 'landsat-extent',
     url: 'mapbox://hakai.mjwiclvtr0wn',
     sourceLayer: 'e5e1e81c4ad6d61db08c', // Landsat_kelp_maxextent_clipped_20260113
@@ -354,6 +355,9 @@ const Map = ({
   setPlanetMaxKelp, // Add this prop
   setCurrentZoom, // Add this prop
   setSelectedAggregation, // Add this prop
+  initialDataSource = 'landsat', // Data source the map opens on (from the URL)
+  initialView = null, // Center/zoom from the URL; null means fit to the data
+  onViewChange, // Reports center/zoom once a pan or zoom settles
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
   aoiGeojson = null, // Uploaded AOI polygon GeoJSON
   onRawDataLoaded, // Callback to pass raw GeoJSON data to parent
@@ -367,9 +371,17 @@ const Map = ({
   const mapContainer = useRef(null);
   const map = useRef(null);
   const initializingRef = useRef(false);
+  // The map is created once, so only the first view matters; the listener is
+  // registered once too, so it reads the current callback through a ref
+  const initialViewRef = useRef(initialView);
+  const onViewChangeRef = useRef(onViewChange);
   const layersInitializedRef = useRef(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
+
+  useEffect(() => {
+    onViewChangeRef.current = onViewChange;
+  }, [onViewChange]);
 
   // Load kelp data using custom hook
   const {
@@ -392,11 +404,11 @@ const Map = ({
 
   // Layer visibility state
   const [layerVisibility, setLayerVisibility] = useState({
-    satellite: true,
-    drone: false,
-    aco: false,
-    sentinel: false,
-    planet: false,
+    landsat: initialDataSource === 'landsat',
+    drone: initialDataSource === 'drone',
+    aco: initialDataSource === 'aco',
+    sentinel: initialDataSource === 'sentinel',
+    planet: initialDataSource === 'planet',
   });
 
   // Aggregation state
@@ -773,11 +785,11 @@ const Map = ({
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
-    const satelliteVisible = Boolean(layerVisibility.satellite);
+    const landsatVisible = Boolean(layerVisibility.landsat);
 
     const visibleBySource = {
-      [SINGLE_VALUE_SOURCES.landsat.sourceId]: satelliteVisible && aggregationType === 'hexagons',
-      [SINGLE_VALUE_SOURCES.regions.sourceId]: satelliteVisible && aggregationType === 'regions',
+      [SINGLE_VALUE_SOURCES.landsat.sourceId]: landsatVisible && aggregationType === 'hexagons',
+      [SINGLE_VALUE_SOURCES.regions.sourceId]: landsatVisible && aggregationType === 'regions',
       [SINGLE_VALUE_SOURCES.sentinel.sourceId]: Boolean(layerVisibility.sentinel),
       [SINGLE_VALUE_SOURCES.planet.sourceId]: Boolean(layerVisibility.planet),
       [SPECIES_SOURCES.aco.sourceId]: Boolean(layerVisibility.aco),
@@ -893,7 +905,7 @@ const Map = ({
   useEffect(() => {
     if (!map.current || !isDataLoaded) return;
 
-    const activeSource = SOURCE_PRECEDENCE.find((key) => layerVisibility[key]) ?? 'satellite';
+    const activeSource = SOURCE_PRECEDENCE.find((key) => layerVisibility[key]) ?? 'landsat';
 
     Object.entries(EXTENT_TILESETS).forEach(([layerId, { dataSources }]) => {
       if (!map.current.getLayer(layerId)) return;
@@ -968,8 +980,8 @@ const Map = ({
           map.current = new mapboxgl.Map({
             container: mapContainer.current,
             style: 'mapbox://styles/hakai/ckwpei0yq08cj15nthgd4ql45',
-            center: [-128.5, 50.8],
-            zoom: 10,
+            center: (initialViewRef.current ?? DEFAULT_VIEW).center,
+            zoom: (initialViewRef.current ?? DEFAULT_VIEW).zoom,
             attributionControl: false,
             preserveDrawingBuffer: true,
             failIfMajorPerformanceCaveat: false,
@@ -1119,6 +1131,14 @@ const Map = ({
         }
       });
 
+      // Report the view once the gesture settles — 'move' would rewrite the URL
+      // on every animation frame
+      map.current.on('moveend', () => {
+        if (!map.current) return;
+        const { lng, lat } = map.current.getCenter();
+        onViewChangeRef.current?.({ center: [lng, lat], zoom: map.current.getZoom() });
+      });
+
       // A click that misses every interactive layer is a click on the basemap,
       // which clears all selections
       map.current.on('click', (e) => {
@@ -1165,15 +1185,18 @@ const Map = ({
           return;
         }
 
-        // Fit the map to the Landsat extent before revealing it
-        const bounds = new mapboxgl.LngLatBounds();
-        kelpData.features.forEach((feature) => {
-          if (feature.geometry.type === 'Polygon') {
-            feature.geometry.coordinates[0].forEach((coord) => bounds.extend(coord));
+        // Fit the map to the Landsat extent before revealing it, unless the URL
+        // asked for a specific view
+        if (!initialViewRef.current) {
+          const bounds = new mapboxgl.LngLatBounds();
+          kelpData.features.forEach((feature) => {
+            if (feature.geometry.type === 'Polygon') {
+              feature.geometry.coordinates[0].forEach((coord) => bounds.extend(coord));
+            }
+          });
+          if (!bounds.isEmpty()) {
+            map.current.fitBounds(bounds, { padding: 50, duration: 0 });
           }
-        });
-        if (!bounds.isEmpty()) {
-          map.current.fitBounds(bounds, { padding: 50, duration: 0 });
         }
 
         // Now that bounds are set, show the map
@@ -1434,6 +1457,12 @@ Map.propTypes = {
   setPlanetMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
   setSelectedAggregation: PropTypes.func,
+  initialDataSource: PropTypes.oneOf(DATA_SOURCES),
+  initialView: PropTypes.shape({
+    center: PropTypes.arrayOf(PropTypes.number),
+    zoom: PropTypes.number,
+  }),
+  onViewChange: PropTypes.func,
   isTimeSliderPlaying: PropTypes.bool,
   aoiGeojson: PropTypes.shape({ features: PropTypes.array }),
   onRawDataLoaded: PropTypes.func,
