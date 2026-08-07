@@ -7,7 +7,6 @@ import AOIRightPanel from '../components/AOIRightPanel';
 import BottomBar from '../components/BottomBar';
 import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
-import TimeRangeIndicator from '../components/TimeRangeIndicator';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
@@ -304,11 +303,6 @@ function MapPage() {
           }
         }}
       />
-
-      {/* Time Range Indicator - hidden when charts are open */}
-      {mapLoaded && (
-        <TimeRangeIndicator selectedDataSource={selectedDataSource} showSidebar={showSidebar} />
-      )}
 
       {/* Time Slider — dimmed when AOI panel is open */}
       {mapLoaded && (
