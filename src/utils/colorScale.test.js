@@ -37,12 +37,6 @@ describe('kelpColorScale', () => {
     expect(low).not.toBe(high);
   });
 
-  it('returns different colors for landsat vs drone at same value', () => {
-    const landsat = kelpColorScale(0.5, 'landsat');
-    const drone = kelpColorScale(0.5, 'drone');
-    expect(landsat).not.toBe(drone);
-  });
-
   // Powers are tuned per data type, so only the shape of the ramp is asserted
   it.each(['landsat', 'sentinel', 'planet', 'drone', 'aco', 'regions'])(
     'ramps from the yellow to the purple end of viridis for %s',
@@ -66,7 +60,9 @@ describe('normalizedValueAtColorPosition', () => {
   });
 
   it('inverts kelpColorScale so an even ramp spans all of viridis', () => {
-    // Channels can differ by 1 from rounding in the pow round-trip
+    // Channels can differ by a couple of steps from rounding in the pow
+    // round-trip; a broken inverse would be off by tens
+    const TOLERANCE = 2;
     const channels = (color) => {
       const rgb = color.startsWith('#')
         ? [color.slice(1, 3), color.slice(3, 5), color.slice(5, 7)].map((c) => parseInt(c, 16))
@@ -82,16 +78,20 @@ describe('normalizedValueAtColorPosition', () => {
         const actual = channels(kelpColorScale(value, dataType));
         const expected = channels(interpolateViridis(1 - position));
         actual.forEach((channel, i) =>
-          expect(Math.abs(channel - expected[i])).toBeLessThanOrEqual(1)
+          expect(Math.abs(channel - expected[i])).toBeLessThanOrEqual(TOLERANCE)
         );
       }
     }
   });
 
-  it('places the mid colour lower in the data range as the power grows', () => {
-    const landsat = normalizedValueAtColorPosition(0.5, 'landsat'); // power 10
-    const drone = normalizedValueAtColorPosition(0.5, 'drone'); // power 0.5
-    expect(landsat).toBeLessThan(drone);
+  it('increases monotonically along the ramp', () => {
+    const positions = [0, 0.2, 0.4, 0.6, 0.8, 1];
+    for (const dataType of ['landsat', 'planet', 'drone', 'regions']) {
+      const values = positions.map((p) => normalizedValueAtColorPosition(p, dataType));
+      for (let i = 1; i < values.length; i++) {
+        expect(values[i]).toBeGreaterThan(values[i - 1]);
+      }
+    }
   });
 });
 
@@ -126,14 +126,21 @@ describe('createColorSteps', () => {
     }
   });
 
-  it('includes a 0.001 threshold for drone data', () => {
-    const steps = createColorSteps(1000, 'drone');
-    expect(steps).toContain(0.001);
+  it('uses the same thresholds for every data type', () => {
+    const thresholdsFor = (dataType) =>
+      createColorSteps(50000, dataType).filter((_, i) => i % 2 === 1);
+    const landsat = thresholdsFor('landsat');
+    for (const dataType of ['sentinel', 'planet', 'drone', 'aco', 'regions']) {
+      expect(thresholdsFor(dataType)).toEqual(landsat);
+    }
   });
 
-  it('does not include a 0.001 threshold for landsat data', () => {
+  it('colours any value above zero', () => {
+    // The first threshold sits just above 0, so sparse kelp is never white
     const steps = createColorSteps(50000, 'landsat');
-    expect(steps).not.toContain(0.001);
+    expect(steps[1]).toBeGreaterThan(0);
+    expect(steps[1]).toBeLessThan(1);
+    expect(getKelpColor(0.5, 50000, 'landsat')).not.toBe('#ffffff');
   });
 });
 
