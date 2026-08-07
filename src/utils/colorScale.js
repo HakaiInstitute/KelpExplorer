@@ -13,27 +13,28 @@ import { interpolateViridis } from 'd3-scale-chromatic';
  *   - Use getKelpColor(value, maxValue, dataType) to get individual colors
  *   - This function mirrors createColorSteps' bucketing logic to ensure charts match map
  *
- * Both functions use the same:
- *   - Step percentages (LINEAR_STEP_PERCENTAGES for drone/aco/regions, STEP_PERCENTAGES for landsat)
- *   - Color transformation (kelpColorScale with square root for drone/aco, power-10 for landsat)
- *   - Threshold rounding (Math.round for consistency)
+ * Both read the same ladder from buildThresholds(), so a chart bar and its hexagon
+ * always land on the same colour. The ladder is identical for every data type;
+ * only the COLOR_SCALE_POWERS entry passed to kelpColorScale differs.
  */
 
 /**
- * Computes the percentile value from an array of kelp values, ignoring zeros.
- * Use this instead of max to cap the color scale at the Nth percentile,
- * spreading the color range across the bulk of the data rather than
- * being pulled toward rare outliers.
+ * Computes a sigma-clipped max from an array of kelp values, ignoring zeros.
+ * Use this instead of max to cap the color scale at mean + N standard deviations,
+ * spreading the color range across the bulk of the data rather than being pulled
+ * toward rare outliers.
  * @param {number[]} values - Array of kelp values
- * @param {number} percentile - Percentile to use as max (0-1), default 0.98
- * @returns {number} - Value at the given percentile (or 0 if no non-zero values)
+ * @param {number} sigma - Number of standard deviations above the mean, default 3
+ * @returns {number} - Clipped max (or 0 if no non-zero values)
  */
-export function computePercentileMax(values, percentile = 0.98) {
+export function computeSigmaClippedMax(values, sigma = 3) {
   const nonZero = values.filter((v) => v > 0);
   if (nonZero.length === 0) return 0;
-  nonZero.sort((a, b) => a - b);
-  const index = Math.min(Math.floor(nonZero.length * percentile), nonZero.length - 1);
-  return nonZero[index];
+  const mean = nonZero.reduce((sum, v) => sum + v, 0) / nonZero.length;
+  const variance = nonZero.reduce((sum, v) => sum + (v - mean) ** 2, 0) / nonZero.length;
+  const max = nonZero.reduce((m, v) => (v > m ? v : m), 0);
+  // Never exceed the actual max
+  return Math.min(mean + sigma * Math.sqrt(variance), max);
 }
 
 /**
@@ -47,27 +48,59 @@ export function getPixelToM2(dataType) {
   return dataType === 'regions' ? 900 : 1;
 }
 
-// Step percentages for creating color thresholds
-// More granular at the low end to distinguish sparse kelp
-const STEP_PERCENTAGES = [
-  0.005, // 0.5%
-  0.01, // 1%
-  0.02, // 2%
-  0.03, // 3%
-  0.05, // 5%
-  0.07, // 7%
-  0.1, // 10%
-  0.15, // 15%
-  0.2, // 20%
-  0.3, // 30%
-  0.4, // 40%
-  0.5, // 50%
-  0.6, // 60%
-  0.7, // 70%
-  0.8, // 80%
-  0.9, // 90%
-  1.0, // 100%
-];
+// Kelp values are quantised into this many equal slices of the scale max before
+// being coloured. Evenly spaced for every source: COLOR_SCALE_POWERS decides
+// where the colours fall, so the ladder itself stays neutral.
+const COLOR_STEP_COUNT = 64;
+// Stands in when a source reports no usable max
+const FALLBACK_MAX = 1000;
+// Any value above zero takes colour, so only exact zeros stay white
+const MIN_COLORED_VALUE = 1e-6;
+
+/**
+ * Builds the [threshold, normalizedValue] ladder shared by the map and the charts.
+ * Keeping one builder is what guarantees a chart bar matches its hexagon.
+ * @param {number} maxKelpValue - Scale max for this data type
+ * @returns {Array<[number, number]>} - Ascending thresholds with their 0-1 position
+ */
+function buildThresholds(maxKelpValue) {
+  const max = maxKelpValue > 0 ? maxKelpValue : FALLBACK_MAX;
+  const thresholds = [[MIN_COLORED_VALUE, 0]];
+
+  for (let i = 1; i <= COLOR_STEP_COUNT; i++) {
+    const fraction = i / COLOR_STEP_COUNT;
+    const threshold = max * fraction;
+    if (threshold > MIN_COLORED_VALUE) thresholds.push([threshold, fraction]);
+  }
+
+  return thresholds;
+}
+
+/**
+ * Power applied to the reversed value before sampling Viridis.
+ * 1 is linear, with colour position proportional to kelp area. Raising it pulls
+ * the low end apart, where these right-skewed distributions keep most of their
+ * hexagons, at the cost of bunching the legend's tick labels toward zero.
+ * See scripts/fit-color-powers.mjs for how each choice spreads the data.
+ */
+const COLOR_SCALE_POWERS = {
+  landsat: 1.5,
+  sentinel: 1.5,
+  planet: 1.5,
+  drone: 1.5,
+  aco: 1.5,
+  regions: 1.5,
+};
+const DEFAULT_COLOR_SCALE_POWER = COLOR_SCALE_POWERS.landsat;
+
+/**
+ * Gets the power transformation exponent for a data type
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @returns {number} - Exponent used by kelpColorScale
+ */
+export function getColorScalePower(dataType = 'landsat') {
+  return COLOR_SCALE_POWERS[dataType] ?? DEFAULT_COLOR_SCALE_POWER;
+}
 
 /**
  * Applies the kelp density color scale transformation
@@ -79,30 +112,22 @@ export function kelpColorScale(normalizedValue, dataType = 'landsat') {
   // Reverse the value (1 - value) so low values get yellow, high values get purple
   const reversed = 1 - normalizedValue;
 
-  // Apply different transformations based on data type
-  let tNew;
-  switch (dataType) {
-    case 'sentinel':
-    case 'planet':
-      // Sentinel/Planet: use square root for balanced color distribution
-      // This expands the yellow/green range for better visual differentiation
-      tNew = Math.pow(reversed, 0.5);
-      break;
-    case 'drone':
-    case 'aco':
-    case 'regions':
-      // Use square root for more even color distribution (like coastal)
-      // This expands the yellow/green range
-      tNew = Math.pow(reversed, 0.5);
-      break;
-    case 'landsat':
-    default:
-      // Original aggressive transformation for landsat data's huge range
-      tNew = Math.pow(reversed, 10);
-      break;
-  }
+  return interpolateViridis(Math.pow(reversed, getColorScalePower(dataType)));
+}
 
-  return interpolateViridis(tNew);
+/**
+ * Inverse of kelpColorScale: the normalized value (0-1) whose colour sits at
+ * `position` along an evenly spaced Viridis ramp (0 = yellow, 1 = purple).
+ *
+ * USE THIS FOR: placing legend tick labels on a bar drawn as a straight Viridis
+ * ramp, so the labels land where the power transformation actually puts them.
+ *
+ * @param {number} position - Position along the colour ramp, 0 to 1
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @returns {number} - Normalized value between 0 and 1
+ */
+export function normalizedValueAtColorPosition(position, dataType = 'landsat') {
+  return 1 - Math.pow(1 - position, 1 / getColorScalePower(dataType));
 }
 
 /**
@@ -123,119 +148,12 @@ export function kelpColorScale(normalizedValue, dataType = 'landsat') {
  * @returns {Array} - Array of alternating thresholds and colors for Mapbox step expression
  */
 export function createColorSteps(maxKelpValue, dataType = 'landsat') {
-  const colorSteps = [];
+  // White for 0 (no kelp) and for the no-data sentinel the map feeds in
+  const colorSteps = ['#ffffff'];
 
-  // White for exactly 0 pixels (no kelp)
-  colorSteps.push('#ffffff');
-
-  if (!maxKelpValue || maxKelpValue <= 0) {
-    // Fallback if max value not available
-    return createFallbackColorSteps(dataType);
-  }
-
-  // Use different step percentages based on data type
-  const stepPercentages =
-    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
-      ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES; // landsat, sentinel, planet all use STEP_PERCENTAGES
-
-  // Collect all thresholds with their colors
-  const thresholds = new Map();
-
-  // First threshold: any value > 0 gets yellow color
-  // For drone/ACO/regions, even fractional pixels should show color
-  if (dataType === 'drone' || dataType === 'aco' || dataType === 'regions') {
-    // 0.001 pixels = ~1m² - use 1% normalized value for yellow
-    thresholds.set(0.001, kelpColorScale(0.01, dataType));
-  }
-
-  // Second threshold: 1 pixel gets bright yellow
-  const firstThresholdValue =
-    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
-      ? 0.01 // Use 1% to get a more yellow color
-      : 1 / maxKelpValue;
-  thresholds.set(1, kelpColorScale(firstThresholdValue, dataType));
-
-  // Add remaining thresholds
-  stepPercentages.forEach((percentage) => {
-    const threshold = Math.round(maxKelpValue * percentage);
-    // Only add if threshold is greater than 1 to avoid duplicates
-    if (threshold > 1) {
-      thresholds.set(threshold, kelpColorScale(percentage, dataType));
-    }
-  });
-
-  // Sort thresholds in ascending order and add to colorSteps
-  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
-  sortedThresholds.forEach(([threshold, color]) => {
+  buildThresholds(maxKelpValue).forEach(([threshold, normalizedValue]) => {
     colorSteps.push(threshold);
-    colorSteps.push(color);
-  });
-
-  return colorSteps;
-}
-
-// Linear step percentages for drone/ACO data
-const LINEAR_STEP_PERCENTAGES = [
-  0.05, // 5%
-  0.1, // 10%
-  0.15, // 15%
-  0.2, // 20%
-  0.25, // 25%
-  0.3, // 30%
-  0.35, // 35%
-  0.4, // 40%
-  0.45, // 45%
-  0.5, // 50%
-  0.55, // 55%
-  0.6, // 60%
-  0.65, // 65%
-  0.7, // 70%
-  0.75, // 75%
-  0.8, // 80%
-  0.85, // 85%
-  0.9, // 90%
-  0.95, // 95%
-  1.0, // 100%
-];
-
-/**
- * Creates fallback color steps when max value is not available
- * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
- * @returns {Array} - Array of alternating thresholds and colors
- */
-function createFallbackColorSteps(dataType = 'landsat') {
-  const colorSteps = [];
-  const fallbackMax = 1000; // Default max for fallback
-
-  // White for exactly 0
-  colorSteps.push('#ffffff');
-
-  // Use appropriate step percentages
-  const stepPercentages =
-    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
-      ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES; // landsat, sentinel, planet all use STEP_PERCENTAGES
-
-  // Collect all thresholds with their colors
-  const thresholds = new Map();
-
-  // 1 pixel gets yellow
-  thresholds.set(1, kelpColorScale(0.001, dataType));
-
-  // Add remaining steps
-  stepPercentages.forEach((percentage) => {
-    const threshold = Math.round(fallbackMax * percentage);
-    if (threshold > 1) {
-      thresholds.set(threshold, kelpColorScale(percentage, dataType));
-    }
-  });
-
-  // Sort thresholds in ascending order and add to colorSteps
-  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
-  sortedThresholds.forEach(([threshold, color]) => {
-    colorSteps.push(threshold);
-    colorSteps.push(color);
+    colorSteps.push(kelpColorScale(normalizedValue, dataType));
   });
 
   return colorSteps;
@@ -258,52 +176,21 @@ function createFallbackColorSteps(dataType = 'landsat') {
  * @returns {string} - Hex color matching the map's color for this value
  */
 export function getKelpColor(value, maxValue, dataType = 'landsat') {
-  if (value === 0) return '#ffffff'; // White for no kelp
-  if (!maxValue || maxValue <= 0) return kelpColorScale(0, dataType); // Yellow if no max
+  // Mirror the map: anything below the first threshold renders white
+  if (!(value >= MIN_COLORED_VALUE)) return '#ffffff';
 
-  // Build the same thresholds array as createColorSteps to ensure exact matching
-  const stepPercentages =
-    dataType === 'drone' || dataType === 'aco' || dataType === 'regions'
-      ? LINEAR_STEP_PERCENTAGES
-      : STEP_PERCENTAGES; // landsat, sentinel, planet all use STEP_PERCENTAGES
+  // In Mapbox step expressions the highest threshold at or below the value wins
+  const thresholds = buildThresholds(maxValue);
+  let normalizedValue = 0;
 
-  const thresholds = new Map();
-
-  // Match the special thresholds from createColorSteps
-  if (dataType === 'drone' || dataType === 'aco' || dataType === 'regions') {
-    thresholds.set(0.001, 0.01); // Map threshold to percentage
-  }
-
-  const firstThresholdValue =
-    dataType === 'drone' || dataType === 'aco' || dataType === 'regions' ? 0.01 : 1 / maxValue;
-  thresholds.set(1, firstThresholdValue);
-
-  // Add the same thresholds as createColorSteps (with rounding)
-  stepPercentages.forEach((percentage) => {
-    const threshold = Math.round(maxValue * percentage);
-    if (threshold > 1) {
-      thresholds.set(threshold, percentage);
-    }
-  });
-
-  // Sort thresholds and find which bucket this value falls into
-  const sortedThresholds = Array.from(thresholds.entries()).sort((a, b) => a[0] - b[0]);
-
-  // In Mapbox step expressions: ["step", input, color0, threshold1, color1, ...]
-  // If input < threshold1, use color0
-  // If threshold1 <= input < threshold2, use color1
-  // So find the highest threshold where value >= threshold
-  let bucketPercentage = firstThresholdValue; // Default
-
-  for (let i = sortedThresholds.length - 1; i >= 0; i--) {
-    const [threshold, percentage] = sortedThresholds[i];
-    if (value >= threshold) {
-      bucketPercentage = percentage;
+  for (let i = thresholds.length - 1; i >= 0; i--) {
+    if (value >= thresholds[i][0]) {
+      normalizedValue = thresholds[i][1];
       break;
     }
   }
 
-  return kelpColorScale(bucketPercentage, dataType);
+  return kelpColorScale(normalizedValue, dataType);
 }
 
 /**

@@ -27,10 +27,12 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Color Scale (`src/utils/colorScale.js`)
 
 - Uses reversed Viridis scale (yellow = low, purple = high)
-- Different transformations by data type:
-  - Satellite/coastal: `Math.pow(reversed, 10)` - aggressive compression for huge value range
-  - Sentinel/Planet: `Math.pow(reversed, 0.5)` - square root for balanced color distribution
-  - Drone/ACO/Regions: `Math.pow(reversed, 0.5)` - square root for even distribution
+- `kelpColorScale()` samples Viridis at `Math.pow(reversed, power)`, where `power`
+  comes from `COLOR_SCALE_POWERS` — one exponent per data type; 1 is linear,
+  higher pulls the low end apart. Scale max is `computeSigmaClippedMax()` at 3σ.
+  `scripts/fit-color-powers.mjs` reports how each exponent spreads each dataset
+- `normalizedValueAtColorPosition()` inverts the transform; the Legend uses it to
+  place tick labels on a bar drawn as an even Viridis ramp
 - White = 0 m², yellow starts at fractional pixel values
 - Values in pixels internally, converted to m² for display (1 pixel = 900m²)
 
@@ -118,10 +120,12 @@ Sources are declared in two tables at the top of `Map.jsx`:
 ### Adjusting Color Scales
 
 1. Edit `src/utils/colorScale.js`:
-   - Modify power transformation in `kelpColorScale()` function
-   - Update threshold values in `createColorSteps()`
+   - Adjust the exponent for that data type in `COLOR_SCALE_POWERS`
+   - `createColorSteps()` and `getKelpColor()` share one `buildThresholds()` ladder,
+     identical for every data type — change `COLOR_STEP_COUNT` to reband, not the
+     per-source branches (there are none)
    - dataTypes: 'landsat', 'drone', 'aco', 'regions', 'sentinel', 'planet'
-2. Update Legend gradient if needed (`src/components/Legend.jsx`)
+2. The map and the Legend both restretch on HMR — no separate gradient to update
 
 ### Adding New Layers
 
@@ -167,7 +171,9 @@ loops over both source tables. `TimeSlider.jsx` only moves the year — do not r
 - `SearchBar.jsx` — removed
 - `charts/LandsatComparisonChart.jsx`, `charts/ACOLandsatComparisonChart.jsx` — replaced by AOIComparisonChart
 - `stats/HexagonStats.jsx`, `stats/DroneStats.jsx`, `stats/ACOStats.jsx` — logic consolidated into BottomBar.jsx
-- `colorScale.js` exports removed: `PIXEL_TO_M2` object, `pixelsToArea()`, `validateColorConsistency()`, `STEP_PERCENTAGES` (now private)
+- `colorScale.js` exports removed: `PIXEL_TO_M2` object, `pixelsToArea()`, `validateColorConsistency()`
+- `colorScale.js` internals removed: `STEP_PERCENTAGES`, `LINEAR_STEP_PERCENTAGES`,
+  `createFallbackColorSteps()` — replaced by the single `buildThresholds()` ladder
 
 ## Important Conventions
 

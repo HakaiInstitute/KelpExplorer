@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { computePercentileMax } from '../utils/colorScale';
+import { computeSigmaClippedMax } from '../utils/colorScale';
 
 /**
  * Custom hook to load and process kelp data from GeoJSON files
@@ -116,7 +116,7 @@ export const useKelpData = () => {
             }
           }
         });
-        const calculatedDroneMax = computePercentileMax(droneTotals);
+        const calculatedDroneMax = computeSigmaClippedMax(droneTotals);
 
         // Process ACO data - extract yearly kelp data for sidebar
         // Also calculate max kelp value across all features and years
@@ -160,7 +160,7 @@ export const useKelpData = () => {
             if (yearTotal > 0) acoTotals.push(yearTotal);
           }
         });
-        const calculatedAcoMax = computePercentileMax(acoTotals);
+        const calculatedAcoMax = computeSigmaClippedMax(acoTotals);
 
         // Process DFO regions data - ensure features have IDs
         if (dfoJson.features) {
