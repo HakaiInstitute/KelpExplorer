@@ -106,11 +106,13 @@ Sources are declared in two tables at the top of `Map.jsx`:
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
-- **URL state** (`src/utils/urlState.js`): `?source=&lng=&lat=&zoom=&extent=1` mirrors the
-  active data source, map view and footprint checkbox
+- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1` mirrors the
+  active data source, selected year, map view and footprint checkbox
   - MapPage parses the query string once into the initial state, then writes state back on
     every change with `replace: true` — panning must not fill the history stack
   - `source` accepts the `DATA_SOURCES` keys only; `extent` is omitted when off
+  - `year` is validated against the widest range any source covers; TimeSlider clamps it to
+    the active source's range and that clamp flows back into the URL
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
     before; with one, that fit is skipped so the URL wins
   - Map reports its view on `moveend`, not `move`, to keep the URL off the animation path

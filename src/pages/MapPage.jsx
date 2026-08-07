@@ -29,7 +29,7 @@ function MapPage() {
   const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', 'aco', or 'region'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [acoKelpData, setACOKelpData] = useState(null);
-  const [selectedYear, setSelectedYear] = useState(2023); // Default year within all data ranges
+  const [selectedYear, setSelectedYear] = useState(initialUrlState.year); // Default year within all data ranges
   const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const [selectedDataSource, setSelectedDataSource] = useState(initialUrlState.dataSource); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
@@ -63,12 +63,13 @@ function MapPage() {
     const next = applyMapUrlState(searchParams, {
       dataSource: selectedDataSource,
       view: mapView,
+      year: selectedYear,
       extentVisible,
     });
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [selectedDataSource, mapView, extentVisible, searchParams, setSearchParams]);
+  }, [selectedDataSource, mapView, selectedYear, extentVisible, searchParams, setSearchParams]);
 
   // Drive the map's extent layers from state rather than straight from the
   // checkbox, so a URL that asks for them applies once the map is ready

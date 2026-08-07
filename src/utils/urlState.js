@@ -1,6 +1,6 @@
 /**
  * Mirrors the map's view state in the query string so a URL can be shared or
- * reloaded and land on the same data source, place and extent layer.
+ * reloaded and land on the same data source, place, year and extent layer.
  */
 
 // Matches the options in DataTypeToggle — Sentinel is excluded from the build,
@@ -9,6 +9,12 @@ export const DATA_SOURCES = ['landsat', 'planet', 'aco', 'drone'];
 
 export const DEFAULT_DATA_SOURCE = 'landsat';
 export const DEFAULT_VIEW = { center: [-128.5, 50.8], zoom: 10 };
+export const DEFAULT_YEAR = 2023;
+
+// Widest range across every data source — TimeSlider clamps to the range of the
+// source actually selected, so this only has to reject nonsense
+const MIN_YEAR = 1985;
+const MAX_YEAR = 2025;
 
 // Enough precision to land on the same hexagon without a URL full of digits
 const COORD_DECIMALS = 5;
@@ -25,9 +31,11 @@ export const parseMapUrlState = (params) => {
   const lng = parseNumber(params.get('lng'), -180, 180);
   const lat = parseNumber(params.get('lat'), -90, 90);
   const zoom = parseNumber(params.get('zoom'), 0, 24);
+  const year = parseNumber(params.get('year'), MIN_YEAR, MAX_YEAR);
 
   return {
     dataSource: DATA_SOURCES.includes(source) ? source : DEFAULT_DATA_SOURCE,
+    year: year === null ? DEFAULT_YEAR : Math.round(year),
     // Null when the URL names no position — the map then falls back to fitting
     // the data, which would otherwise fight a view the URL asked for
     view:
@@ -42,10 +50,11 @@ export const parseMapUrlState = (params) => {
 };
 
 /** Returns a new URLSearchParams with the map state written onto `params` */
-export const applyMapUrlState = (params, { dataSource, view, extentVisible }) => {
+export const applyMapUrlState = (params, { dataSource, view, year, extentVisible }) => {
   const next = new URLSearchParams(params);
 
   next.set('source', dataSource);
+  next.set('year', String(year));
 
   // Before the map reports its first view there is no position to write
   if (view) {
