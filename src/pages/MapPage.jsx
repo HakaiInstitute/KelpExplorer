@@ -9,6 +9,7 @@ import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
+import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -42,6 +43,8 @@ function MapPage() {
   const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
   const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
+  // Year/species coverage per dataset, derived from the loaded GeoJSON
+  const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
   const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
   const mapRef = useRef(null);
   const drawRef = useRef(null); // MapboxDraw instance
@@ -100,12 +103,12 @@ function MapPage() {
     setAoiLoading(true);
     // Use setTimeout to avoid blocking the UI during spatial computation
     const timer = setTimeout(() => {
-      const result = analyzeAOI(aoiGeojson, rawDataRef.current);
+      const result = analyzeAOI(aoiGeojson, rawDataRef.current, dataYears);
       setAoiAnalysis(result);
       setAoiLoading(false);
     }, 0);
     return () => clearTimeout(timer);
-  }, [aoiGeojson]);
+  }, [aoiGeojson, dataYears]);
 
   // Draw callbacks
   const handleDrawComplete = (geojson) => {
@@ -176,6 +179,7 @@ function MapPage() {
         aoiGeojson={aoiGeojson}
         setAoiGeojson={handleAoiGeojsonChange}
         onStartDraw={handleStartDraw}
+        yearCoverage={dataYears[selectedDataSource]}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -195,6 +199,7 @@ function MapPage() {
         acoMaxKelp={acoMaxKelp}
         sentinelMaxKelp={sentinelMaxKelp}
         planetMaxKelp={planetMaxKelp}
+        dataYears={dataYears}
       />
 
       {/* Dimmed overlay when AOI panel is open */}
@@ -275,6 +280,7 @@ function MapPage() {
         aoiLoading={aoiLoading}
         aoiGeojson={aoiGeojson}
         selectedYear={selectedYear}
+        dataYears={dataYears}
       />
 
       {/* AOI Draw Toolbar */}
@@ -300,6 +306,7 @@ function MapPage() {
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
           dimmed={isAoiPanelOpen}
+          yearCoverage={dataYears[selectedDataSource]}
         />
       )}
 
@@ -337,17 +344,11 @@ function MapPage() {
         onDrawComplete={handleDrawComplete}
         onDrawUpdate={handleDrawUpdate}
         onDrawDelete={handleDrawDelete}
-        onRawDataLoaded={(data) => {
+        onRawDataLoaded={(data, loadedYears) => {
           rawDataRef.current = data;
-          // Re-trigger AOI analysis if AOI was uploaded before data loaded
-          if (aoiGeojson && !aoiAnalysis) {
-            setAoiLoading(true);
-            setTimeout(() => {
-              const result = analyzeAOI(aoiGeojson, data);
-              setAoiAnalysis(result);
-              setAoiLoading(false);
-            }, 0);
-          }
+          // Always a fresh object, so the AOI effect re-runs and picks up data
+          // that landed after the polygon did
+          setDataYears(loadedYears ?? { ...DEFAULT_DATA_YEARS });
         }}
       />
 

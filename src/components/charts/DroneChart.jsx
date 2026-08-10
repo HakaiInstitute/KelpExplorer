@@ -10,6 +10,7 @@ const DroneChart = ({
   layerMaxKelp,
   onTrendInfoChange,
   hasSignificantTrend,
+  yearCoverage,
 }) => {
   // Extract siteName with memoization
   const siteName = useMemo(() => {
@@ -32,6 +33,7 @@ const DroneChart = ({
         selectedYear={selectedYear}
         dataSource="drone"
         noDataMessage="No site name available for this hexagon"
+        yearCoverage={yearCoverage}
       />
     );
   }
@@ -45,6 +47,7 @@ const DroneChart = ({
       layerMaxKelp={layerMaxKelp}
       onTrendInfoChange={onTrendInfoChange}
       hasSignificantTrend={hasSignificantTrend}
+      yearCoverage={yearCoverage}
     />
   );
 };
@@ -61,6 +64,11 @@ DroneChart.propTypes = {
   layerMaxKelp: PropTypes.number,
   onTrendInfoChange: PropTypes.func,
   hasSignificantTrend: PropTypes.bool,
+  yearCoverage: PropTypes.shape({
+    years: PropTypes.arrayOf(PropTypes.number),
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default DroneChart;

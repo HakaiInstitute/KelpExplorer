@@ -22,6 +22,7 @@ const AOIDataSection = ({
   onTrendInfoChange,
   trendInfo,
   aoiGeojson,
+  coverage,
 }) => {
   if (!data || data.hexCount === 0) {
     return (
@@ -184,6 +185,7 @@ const AOIDataSection = ({
         selectedYear={selectedYear}
         onTrendInfoChange={onTrendInfoChange}
         dataType={dataType}
+        coverage={coverage}
       />
     </Box>
   );
@@ -207,6 +209,11 @@ AOIDataSection.propTypes = {
     speciesTrends: PropTypes.object,
   }),
   aoiGeojson: PropTypes.object,
+  coverage: PropTypes.shape({
+    years: PropTypes.arrayOf(PropTypes.number),
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default AOIDataSection;

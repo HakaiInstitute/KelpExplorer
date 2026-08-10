@@ -4,12 +4,22 @@ import { Box, CircularProgress, Divider, IconButton, Paper, Typography } from '@
 import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';
 
+import { formatYearRange } from '../utils/datasetYears';
+import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
 import { addResponsibleUsePage } from '../utils/responsibleUse';
 import AOIDataSection from './AOIDataSection';
 import AOIComparisonChart from './charts/AOIComparisonChart';
 import AOIPercentCoverChart from './charts/AOIPercentCoverChart';
 
-const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, selectedYear }) => {
+const AOIRightPanel = ({
+  isOpen,
+  onClose,
+  aoiAnalysis,
+  aoiLoading,
+  aoiGeojson,
+  selectedYear,
+  dataYears = DEFAULT_DATA_YEARS,
+}) => {
   const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
   const [aoiPlanetTrendInfo, setAoiPlanetTrendInfo] = useState(null);
   const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
@@ -234,6 +244,7 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
                 </Box>
                 <AOIComparisonChart
                   aoiAnalysis={aoiAnalysis}
+                  dataYears={dataYears}
                   zoomTransform={syncedZoom}
                   onZoomChange={setSyncedZoom}
                 />
@@ -318,6 +329,7 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
                 </Typography>
                 <AOIPercentCoverChart
                   aoiAnalysis={aoiAnalysis}
+                  dataYears={dataYears}
                   zoomTransform={syncedZoom}
                   onZoomChange={setSyncedZoom}
                 />
@@ -345,7 +357,6 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
               {[
                 {
                   title: 'Landsat Satellite',
-                  yearRange: '1985–2023',
                   data: aoiAnalysis.landsat,
                   dataType: 'landsat',
                   onTrendInfoChange: setAoiLandsatTrendInfo,
@@ -354,7 +365,6 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
                 },
                 {
                   title: 'Planet Satellite',
-                  yearRange: '2021–2025',
                   data: aoiAnalysis.planet,
                   dataType: 'planet',
                   onTrendInfoChange: setAoiPlanetTrendInfo,
@@ -363,7 +373,6 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
                 },
                 {
                   title: 'Drone Survey',
-                  yearRange: '2015–2025',
                   data: aoiAnalysis.drone,
                   dataType: 'drone',
                   onTrendInfoChange: setAoiDroneTrendInfo,
@@ -372,14 +381,13 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
                 },
                 {
                   title: 'Aircraft Survey',
-                  yearRange: '2020–2024',
                   data: aoiAnalysis.aco,
                   dataType: 'aco',
                   onTrendInfoChange: setAoiAcoTrendInfo,
                   trendInfo: aoiAcoTrendInfo,
                   color: '#d97706',
                 },
-              ].map(({ title, yearRange, data, dataType, onTrendInfoChange, trendInfo, color }) => (
+              ].map(({ title, data, dataType, onTrendInfoChange, trendInfo, color }) => (
                 <Box
                   key={dataType}
                   sx={{
@@ -394,13 +402,14 @@ const AOIRightPanel = ({ isOpen, onClose, aoiAnalysis, aoiLoading, aoiGeojson, s
                 >
                   <AOIDataSection
                     title={title}
-                    yearRange={yearRange}
+                    yearRange={formatYearRange(dataYears[dataType])}
                     data={data}
                     dataType={dataType}
                     selectedYear={selectedYear}
                     onTrendInfoChange={onTrendInfoChange}
                     trendInfo={trendInfo}
                     aoiGeojson={aoiGeojson}
+                    coverage={dataYears[dataType]}
                   />
                 </Box>
               ))}
@@ -436,6 +445,7 @@ AOIRightPanel.propTypes = {
   aoiLoading: PropTypes.bool,
   aoiGeojson: PropTypes.object,
   selectedYear: PropTypes.number,
+  dataYears: PropTypes.object,
 };
 
 export default AOIRightPanel;

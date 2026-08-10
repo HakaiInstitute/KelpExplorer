@@ -9,8 +9,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useKelpData } from '../hooks/useKelpData';
 import { computeSigmaClippedMax, createColorSteps } from '../utils/colorScale';
+import { formatYearRange } from '../utils/datasetYears';
+import { DATASETS } from '../utils/dataSources';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
-import { DATA_SOURCES, DEFAULT_VIEW } from '../utils/urlState';
+import { DATA_SOURCES, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -22,62 +24,32 @@ if (!mapboxgl.accessToken || mapboxgl.accessToken === '') {
 }
 
 /**
- * Sources whose features carry a single kelp total per year (`nKelp_Sum_YYYY`).
+ * The map's half of each dataset descriptor. Years and species are deliberately
+ * absent — they come from the coverage derived off the loaded data.
  *
- * `dataType` is the key the colour scale and popup helpers use, `maxProp` is
+ * `dataType` is the key the colour scale and popup helpers use, and `maxProp` is
  * where the colour-scale maximum is stashed on the map instance so the year
- * slider can rebuild the paint expressions, and the year range bounds the values
- * sampled for that maximum.
+ * slider can rebuild the paint expressions.
  */
-const SINGLE_VALUE_SOURCES = {
-  landsat: {
-    sourceId: 'landsat-hexagons',
-    dataType: 'landsat',
-    maxProp: '_landsatMaxKelp',
-    firstYear: 1985,
-    lastYear: 2023,
-  },
-  sentinel: {
-    sourceId: 'sentinel-hexagons',
-    dataType: 'sentinel',
-    maxProp: '_sentinelMaxKelp',
-    firstYear: 2020,
-    lastYear: 2024,
-  },
-  planet: {
-    sourceId: 'planet-hexagons',
-    dataType: 'planet',
-    maxProp: '_planetMaxKelp',
-    firstYear: 2021,
-    lastYear: 2025,
-  },
-};
+const sourcesOfKind = (kind) =>
+  Object.fromEntries(
+    Object.entries(DATASETS)
+      .filter(([, dataset]) => dataset.kind === kind)
+      .map(([key, { sourceId, maxProp, idOffset }]) => [
+        key,
+        { sourceId, maxProp, idOffset, dataType: key },
+      ])
+  );
+
+/** Sources whose features carry a single kelp total per year (`nKelp_Sum_YYYY`). */
+const SINGLE_VALUE_SOURCES = sourcesOfKind('single');
 
 /**
  * Sources whose features split each year across species columns
  * (`nKelp_Sum_YYYY_Macro`, ...). Their features have no usable GeoJSON id, so one
  * is written into `_featureId`; the offsets keep the two sources apart.
  */
-const SPECIES_SOURCES = {
-  aco: {
-    sourceId: 'aco-hexagons',
-    dataType: 'aco',
-    maxProp: '_acoMaxKelp',
-    species: ['Macro', 'Nereo'],
-    firstYear: 2020,
-    lastYear: 2024,
-    idOffset: 3000,
-  },
-  drone: {
-    sourceId: 'drone-hexagons',
-    dataType: 'drone',
-    maxProp: '_droneMaxKelp',
-    species: ['Macro', 'Nereo', 'Mixed'],
-    firstYear: 2015,
-    lastYear: 2025,
-    idOffset: 5000,
-  },
-};
+const SPECIES_SOURCES = sourcesOfKind('species');
 
 // Passed to every layer's handlers so the higher-priority drone/ACO hexagons keep
 // winning hover and clicks where they overlap a coastal hexagon
@@ -289,25 +261,25 @@ const setSourceVisibility = (map, sourceId, visible) => {
 };
 
 /** Every yearly value in a single-value source, for the colour-scale max. */
-const collectSingleValues = (data, { firstYear, lastYear }) => {
+const collectSingleValues = (data, { years }) => {
   const values = [];
 
-  for (let year = firstYear; year <= lastYear; year++) {
+  years.forEach((year) => {
     const yearKey = `nKelp_Sum_${year}`;
     data.features.forEach((feature) => {
       const value = feature.properties?.[yearKey];
       if (value != null) values.push(value);
     });
-  }
+  });
 
   return values;
 };
 
 /** Per-feature, per-year species totals for a species source. */
-const collectSpeciesTotals = (data, { species, firstYear, lastYear }) => {
+const collectSpeciesTotals = (data, { years, species }) => {
   const totals = [];
 
-  for (let year = firstYear; year <= lastYear; year++) {
+  years.forEach((year) => {
     data.features.forEach((feature) => {
       const props = feature.properties || {};
       let total = 0;
@@ -317,7 +289,7 @@ const collectSpeciesTotals = (data, { species, firstYear, lastYear }) => {
       });
       if (total > 0) totals.push(total);
     });
-  }
+  });
 
   return totals;
 };
@@ -335,7 +307,7 @@ const Map = ({
   showSidebar,
   setDroneKelpData,
   setACOKelpData,
-  selectedYear = 2024,
+  selectedYear = DEFAULT_YEAR,
   setOverallMaxKelp,
   onLayerVisibilityChangeRef,
   onExtentVisibilityChangeRef,
@@ -381,6 +353,7 @@ const Map = ({
     planetData,
     parsedDroneData,
     parsedACOData,
+    dataYears,
     loading: dataLoading,
     error: dataError,
   } = useKelpData();
@@ -422,6 +395,10 @@ const Map = ({
   // their own state.
   const selectedIdsRef = useRef({});
   const hoverCleanupsRef = useRef({});
+
+  // Species columns each species source turned out to carry, recorded when the
+  // source is built so the year-change repaint can rebuild its paint expressions
+  const sourceSpeciesRef = useRef({});
 
   /** Drop the hover highlight and popup of one source. */
   const clearSourceHover = useCallback((sourceId) => {
@@ -491,7 +468,15 @@ const Map = ({
    * layer-priority handling.
    */
   const wireSourceInteractions = useCallback(
-    ({ sourceId, layerType, popupTitle, popupExtraRows, flyToOnSelect = true, onSelect }) => {
+    ({
+      sourceId,
+      layerType,
+      species,
+      popupTitle,
+      popupExtraRows,
+      flyToOnSelect = true,
+      onSelect,
+    }) => {
       const mapInstance = map.current;
       const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false });
 
@@ -499,6 +484,7 @@ const Map = ({
         map: mapInstance,
         layerType,
         sourceId,
+        species,
         selectedYearRef,
         popup,
         popupTitle,
@@ -534,6 +520,7 @@ const Map = ({
     ({
       key,
       data,
+      coverage,
       visible = false,
       popupTitle,
       popupExtraRows,
@@ -544,19 +531,18 @@ const Map = ({
       onSelect,
     }) => {
       const mapInstance = map.current;
-      const config = SINGLE_VALUE_SOURCES[key];
-      const { sourceId, dataType, maxProp, firstYear, lastYear } = config;
+      const { sourceId, dataType, maxProp } = SINGLE_VALUE_SOURCES[key];
 
-      if (!mapInstance || !data?.features) return false;
+      if (!mapInstance || !data?.features || !coverage?.years?.length) return false;
       if (mapInstance.getSource(sourceId)) return true; // Already built
 
       try {
         // One colour scale across all years keeps features comparable as the time
         // slider moves
-        const clippedMax = computeSigmaClippedMax(collectSingleValues(data, config));
+        const clippedMax = computeSigmaClippedMax(collectSingleValues(data, coverage));
         if (!clippedMax) {
           console.warn(
-            `${sourceId}: no kelp values found for ${firstYear}-${lastYear}, using a fallback colour scale`
+            `${sourceId}: no kelp values found for ${formatYearRange(coverage)}, using a fallback colour scale`
           );
         }
         const maxKelp = clippedMax || fallbackMax || 1;
@@ -598,12 +584,12 @@ const Map = ({
    * totals are split across species columns.
    */
   const addSpeciesSource = useCallback(
-    ({ key, data, labelField, reportMax, onSelect }) => {
+    ({ key, data, coverage, labelField, reportMax, onSelect }) => {
       const mapInstance = map.current;
-      const config = SPECIES_SOURCES[key];
-      const { sourceId, dataType, maxProp, species, firstYear, lastYear, idOffset } = config;
+      const { sourceId, dataType, maxProp, idOffset } = SPECIES_SOURCES[key];
+      const species = coverage?.species ?? [];
 
-      if (!mapInstance || !data?.features) return false;
+      if (!mapInstance || !data?.features || !species.length) return false;
       if (mapInstance.getSource(sourceId)) return true; // Already built
 
       try {
@@ -613,10 +599,12 @@ const Map = ({
           feature.properties._featureId = index + idOffset;
         });
 
-        const clippedMax = computeSigmaClippedMax(collectSpeciesTotals(data, config));
+        sourceSpeciesRef.current[key] = species;
+
+        const clippedMax = computeSigmaClippedMax(collectSpeciesTotals(data, coverage));
         if (!clippedMax) {
           console.warn(
-            `${sourceId}: no kelp values found for ${firstYear}-${lastYear}, using a fallback colour scale`
+            `${sourceId}: no kelp values found for ${formatYearRange(coverage)}, using a fallback colour scale`
           );
         }
         const maxKelp = clippedMax || 1;
@@ -660,7 +648,7 @@ const Map = ({
           });
         }
 
-        wireSourceInteractions({ sourceId, layerType: dataType, onSelect });
+        wireSourceInteractions({ sourceId, layerType: dataType, species, onSelect });
         return true;
       } catch (error) {
         console.error(`Error setting up the ${sourceId} layers:`, error);
@@ -707,9 +695,18 @@ const Map = ({
   // Pass raw GeoJSON data to parent for AOI analysis
   useEffect(() => {
     if (requiredDataReady && onRawDataLoaded) {
-      onRawDataLoaded({ kelpData, sentinelData, planetData, droneData, acoData });
+      onRawDataLoaded({ kelpData, sentinelData, planetData, droneData, acoData }, dataYears);
     }
-  }, [requiredDataReady, kelpData, sentinelData, planetData, droneData, acoData, onRawDataLoaded]);
+  }, [
+    requiredDataReady,
+    kelpData,
+    sentinelData,
+    planetData,
+    droneData,
+    acoData,
+    dataYears,
+    onRawDataLoaded,
+  ]);
 
   // Handle data loading errors
   useEffect(() => {
@@ -749,9 +746,10 @@ const Map = ({
       applyFillPaint(sourceId, singleValueFillPaint(yearKey, createColorSteps(maxKelp, dataType)));
     });
 
-    Object.values(SPECIES_SOURCES).forEach(({ sourceId, dataType, maxProp, species }) => {
+    Object.entries(SPECIES_SOURCES).forEach(([key, { sourceId, dataType, maxProp }]) => {
       const maxKelp = mapInstance[maxProp];
-      if (!maxKelp) return;
+      const species = sourceSpeciesRef.current[key];
+      if (!maxKelp || !species) return;
 
       applyFillPaint(
         sourceId,
@@ -884,7 +882,7 @@ const Map = ({
     if (!requiredDataReady || layersInitializedRef.current) return;
 
     layersInitializedRef.current = true;
-    map.current._sourceData = { kelpData, sentinelData, planetData, droneData, acoData };
+    map.current._sourceData = { kelpData, sentinelData, planetData, droneData, acoData, dataYears };
     map.current.fire('dataready');
   }, [
     requiredDataReady,
@@ -893,6 +891,7 @@ const Map = ({
     planetData,
     droneData,
     acoData,
+    dataYears,
     dataLoading,
     isMapReady,
   ]);
@@ -1099,7 +1098,7 @@ const Map = ({
 
       // Listen for custom dataready event to setup layers
       map.current.on('dataready', () => {
-        const { kelpData, sentinelData, planetData, droneData, acoData } =
+        const { kelpData, sentinelData, planetData, droneData, acoData, dataYears } =
           map.current._sourceData ?? {};
 
         if (!kelpData || !planetData || !acoData || !droneData) {
@@ -1111,6 +1110,7 @@ const Map = ({
         const landsatReady = addSingleValueSource({
           key: 'landsat',
           data: kelpData,
+          coverage: dataYears.landsat,
           visible: true,
           reportMax: (maxKelpM2) => {
             setOverallMaxKelp(maxKelpM2);
@@ -1148,6 +1148,7 @@ const Map = ({
         addSingleValueSource({
           key: 'sentinel',
           data: sentinelData,
+          coverage: dataYears.sentinel,
           reportMax: setSentinelMaxKelp,
           onSelect: (feature) =>
             showSelectionPanel({ hexagon: feature.properties, sidebar: 'sentinel' }),
@@ -1156,6 +1157,7 @@ const Map = ({
         addSingleValueSource({
           key: 'planet',
           data: planetData,
+          coverage: dataYears.planet,
           reportMax: setPlanetMaxKelp,
           onSelect: (feature) =>
             showSelectionPanel({ hexagon: feature.properties, sidebar: 'planet' }),
@@ -1164,6 +1166,7 @@ const Map = ({
         addSpeciesSource({
           key: 'aco',
           data: acoData,
+          coverage: dataYears.aco,
           reportMax: setACOMaxKelp,
           onSelect: (feature) =>
             showSelectionPanel({
@@ -1178,6 +1181,7 @@ const Map = ({
         addSpeciesSource({
           key: 'drone',
           data: droneData,
+          coverage: dataYears.drone,
           labelField: 'name',
           reportMax: setDroneMaxKelp,
           onSelect: (feature) =>
@@ -1212,6 +1216,7 @@ const Map = ({
       layersInitializedRef.current = false;
       hoverCleanupsRef.current = {};
       selectedIdsRef.current = {};
+      sourceSpeciesRef.current = {};
       if (map.current) {
         map.current.remove();
         map.current = null;

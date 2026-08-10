@@ -18,6 +18,7 @@ import {
 import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
 
+import { formatYearRange } from '../utils/datasetYears';
 import DataTypeToggle from './DataTypeToggle';
 import Legend from './Legend';
 
@@ -39,6 +40,7 @@ const LeftSidebar = ({
   aoiGeojson,
   setAoiGeojson,
   onStartDraw,
+  yearCoverage,
 }) => {
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [aoiError, setAoiError] = useState(null);
@@ -165,6 +167,7 @@ const LeftSidebar = ({
             currentZoom={currentZoom}
             extentVisible={extentVisible}
             onExtentVisibilityChange={onExtentVisibilityChange}
+            yearCoverage={yearCoverage}
           />
 
           {/* Data Source Description - Collapsible */}
@@ -236,17 +239,17 @@ const LeftSidebar = ({
                 {selectedDataSource === 'sentinel' && (
                   <>
                     Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite
-                    imagery are summarized within 4 km² hexagons. These data inform recent trends
-                    (2015-onwards) in kelp forest canopy extent. Small, sparse and fringing kelp
-                    beds may not be detected with these data.
+                    imagery are summarized within 4 km² hexagons. These data inform recent trends{' '}
+                    {formatYearRange(yearCoverage, 'parens')} in kelp forest canopy extent. Small,
+                    sparse and fringing kelp beds may not be detected with these data.
                   </>
                 )}
                 {selectedDataSource === 'planet' && (
                   <>
                     Planet kelp canopy extent data derived from 3 m resolution satellite imagery are
                     summarized within 1 km² hexagons. These data cover the Central Coast of British
-                    Columbia from 2021 onwards. Small, sparse and fringing kelp beds may not be
-                    detected with these data.
+                    Columbia from {yearCoverage?.firstYear} onwards. Small, sparse and fringing kelp
+                    beds may not be detected with these data.
                     <br />
                     <br />
                     <em>
@@ -262,7 +265,7 @@ const LeftSidebar = ({
                   <>
                     Aircraft kelp canopy extent data derived from 0.1 m resolution fixed-wing
                     imagery are summarized within 1 km² hexagons. The data show species-level kelp
-                    forest distribution between 2020-2024.
+                    forest distribution between {formatYearRange(yearCoverage)}.
                     <br />
                     <em>Not all regions were surveyed each year.</em>
                   </>
@@ -271,7 +274,7 @@ const LeftSidebar = ({
                   <>
                     Drone kelp canopy extent data derived from &lt;0.05 m resolution imagery
                     summarized at the site level. The data show annual species-level kelp forest
-                    distribution from 2015-present.
+                    distribution from {yearCoverage?.firstYear}-present.
                     <br />
                     <em>Annual surveys at monitoring sites started in different years.</em>
                   </>
@@ -419,6 +422,10 @@ LeftSidebar.propTypes = {
   aoiGeojson: PropTypes.object,
   setAoiGeojson: PropTypes.func.isRequired,
   onStartDraw: PropTypes.func,
+  yearCoverage: PropTypes.shape({
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default LeftSidebar;

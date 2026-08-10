@@ -1,6 +1,8 @@
 import bbox from '@turf/bbox';
 import booleanIntersects from '@turf/boolean-intersects';
 
+import { DEFAULT_DATA_YEARS } from './dataSources';
+
 /**
  * Find all features from a GeoJSON dataset that intersect the AOI polygon.
  * Uses bbox pre-filtering for performance.
@@ -30,11 +32,13 @@ function findIntersectingFeatures(aoiFeature, dataset) {
  * Aggregate Landsat or Sentinel hexagon data across intersecting features.
  * Both use the same property pattern: nKelp_Sum_{year}
  * Landsat values are pre-scaled to m². Sentinel values are already in m².
+ *
+ * Iterates coverage.years rather than a range — derived year lists may have gaps.
  */
-function aggregateSimpleData(features, yearStart, yearEnd) {
+function aggregateSimpleData(features, coverage) {
   const yearData = [];
 
-  for (let year = yearStart; year <= yearEnd; year++) {
+  for (const year of coverage?.years ?? []) {
     const key = `nKelp_Sum_${year}`;
     const values = [];
 
@@ -66,11 +70,14 @@ function aggregateSimpleData(features, yearStart, yearEnd) {
 /**
  * Aggregate species-level data (drone/ACO) across intersecting features.
  * Properties follow: nKelp_Sum_{year}_{species}
+ *
+ * Years and species both come off the coverage.
  */
-function aggregateSpeciesData(features, yearStart, yearEnd, speciesList) {
+function aggregateSpeciesData(features, coverage) {
   const yearData = [];
+  const speciesList = coverage?.species ?? [];
 
-  for (let year = yearStart; year <= yearEnd; year++) {
+  for (const year of coverage?.years ?? []) {
     for (const species of speciesList) {
       const key = `nKelp_Sum_${year}_${species}`;
       const values = [];
@@ -107,9 +114,14 @@ function aggregateSpeciesData(features, yearStart, yearEnd, speciesList) {
  *
  * @param {Object} aoiGeojson - GeoJSON FeatureCollection with polygon(s)
  * @param {Object} datasets - { kelpData, sentinelData, planetData, droneData, acoData } raw GeoJSON
+ * @param {Object} dataYears - coverage per dataset id, from useKelpData
  * @returns {Object} Analysis results per data source
  */
-export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, planetData, droneData, acoData }) {
+export function analyzeAOI(
+  aoiGeojson,
+  { kelpData, sentinelData, planetData, droneData, acoData },
+  dataYears = DEFAULT_DATA_YEARS
+) {
   // Use the first feature as the AOI polygon
   const aoiFeature = aoiGeojson.features[0];
   if (!aoiFeature) {
@@ -128,27 +140,27 @@ export function analyzeAOI(aoiGeojson, { kelpData, sentinelData, planetData, dro
 
   return {
     landsat: {
-      years: aggregateSimpleData(landsatFeatures, 1985, 2023),
+      years: aggregateSimpleData(landsatFeatures, dataYears?.landsat),
       hexCount: landsatFeatures.length,
       geometries: extractGeometries(landsatFeatures),
     },
     sentinel: {
-      years: aggregateSimpleData(sentinelFeatures, 2020, 2024),
+      years: aggregateSimpleData(sentinelFeatures, dataYears?.sentinel),
       hexCount: sentinelFeatures.length,
       geometries: extractGeometries(sentinelFeatures),
     },
     planet: {
-      years: aggregateSimpleData(planetFeatures, 2021, 2025),
+      years: aggregateSimpleData(planetFeatures, dataYears?.planet),
       hexCount: planetFeatures.length,
       geometries: extractGeometries(planetFeatures),
     },
     drone: {
-      years: aggregateSpeciesData(droneFeatures, 2015, 2025, ['Macro', 'Nereo', 'Mixed']),
+      years: aggregateSpeciesData(droneFeatures, dataYears?.drone),
       hexCount: droneFeatures.length,
       geometries: extractGeometries(droneFeatures),
     },
     aco: {
-      years: aggregateSpeciesData(acoFeatures, 2020, 2024, ['Macro', 'Nereo']),
+      years: aggregateSpeciesData(acoFeatures, dataYears?.aco),
       hexCount: acoFeatures.length,
       geometries: extractGeometries(acoFeatures),
     },

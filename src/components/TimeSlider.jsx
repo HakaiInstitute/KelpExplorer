@@ -4,10 +4,14 @@ import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/materi
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 
+import { yearTicks } from '../utils/datasetYears';
+import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
+
 const TimeSlider = ({
   selectedYear,
   setSelectedYear,
-  selectedDataSource, // Add this prop
+  // Coverage of the active data source, derived from its data
+  yearCoverage = DEFAULT_DATA_YEARS.landsat,
   onPlayingChange, // Add this prop to notify parent when playing state changes
   dimmed = false,
 }) => {
@@ -20,24 +24,9 @@ const TimeSlider = ({
     }
   }, [isPlaying, onPlayingChange]);
 
-  // Dynamic year range based on selected data source
-  const getYearRange = () => {
-    switch (selectedDataSource) {
-      case 'drone':
-        return { minYear: 2015, maxYear: 2025 };
-      case 'aco':
-        return { minYear: 2020, maxYear: 2024 };
-      case 'sentinel':
-        return { minYear: 2020, maxYear: 2024 };
-      case 'planet':
-        return { minYear: 2021, maxYear: 2025 };
-      case 'landsat':
-      default:
-        return { minYear: 1985, maxYear: 2023 };
-    }
-  };
-
-  const { minYear, maxYear } = getYearRange();
+  // A coverage with no bounds would leave the slider with no range at all
+  const minYear = yearCoverage.firstYear ?? DEFAULT_DATA_YEARS.landsat.firstYear;
+  const maxYear = yearCoverage.lastYear ?? DEFAULT_DATA_YEARS.landsat.lastYear;
 
   // Note: repainting the layers for the selected year is owned by Map.jsx, which
   // does it for every data source off a colour scale fixed across all years. This
@@ -49,7 +38,7 @@ const TimeSlider = ({
       // Smoothly transition to a valid year
       setSelectedYear(Math.max(minYear, Math.min(maxYear, selectedYear)));
     }
-  }, [selectedDataSource, minYear, maxYear, selectedYear, setSelectedYear]);
+  }, [minYear, maxYear, selectedYear, setSelectedYear]);
 
   // Auto-play functionality
   useEffect(() => {
@@ -79,52 +68,7 @@ const TimeSlider = ({
     setIsPlaying(!isPlaying);
   };
 
-  // Dynamic marks based on selected data source
-  const getMarks = () => {
-    switch (selectedDataSource) {
-      case 'drone':
-        return [
-          { value: 2015, label: '2015' },
-          { value: 2017, label: '2017' },
-          { value: 2019, label: '2019' },
-          { value: 2021, label: '2021' },
-          { value: 2023, label: '2023' },
-          { value: 2025, label: '2025' },
-        ];
-      case 'aco':
-      case 'sentinel':
-        return [
-          { value: 2020, label: '2020' },
-          { value: 2021, label: '2021' },
-          { value: 2022, label: '2022' },
-          { value: 2023, label: '2023' },
-          { value: 2024, label: '2024' },
-        ];
-      case 'planet':
-        return [
-          { value: 2021, label: '2021' },
-          { value: 2022, label: '2022' },
-          { value: 2023, label: '2023' },
-          { value: 2024, label: '2024' },
-          { value: 2025, label: '2025' },
-        ];
-      case 'landsat':
-      default:
-        return [
-          { value: 1985, label: '1985' },
-          { value: 1990, label: '1990' },
-          { value: 1995, label: '1995' },
-          { value: 2000, label: '2000' },
-          { value: 2005, label: '2005' },
-          { value: 2010, label: '2010' },
-          { value: 2015, label: '2015' },
-          { value: 2020, label: '2020' },
-          { value: 2023, label: '2023' },
-        ];
-    }
-  };
-
-  const marks = getMarks();
+  const marks = yearTicks(minYear, maxYear).map((value) => ({ value, label: String(value) }));
 
   function getAriaValueText(value) {
     return `Year ${value}`;
@@ -243,7 +187,10 @@ const TimeSlider = ({
 TimeSlider.propTypes = {
   selectedYear: PropTypes.number.isRequired,
   setSelectedYear: PropTypes.func.isRequired,
-  selectedDataSource: PropTypes.string,
+  yearCoverage: PropTypes.shape({
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
   onPlayingChange: PropTypes.func,
   dimmed: PropTypes.bool,
 };

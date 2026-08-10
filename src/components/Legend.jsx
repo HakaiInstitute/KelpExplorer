@@ -2,6 +2,8 @@ import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@
 import PropTypes from 'prop-types';
 
 import { kelpColorScale, normalizedValueAtColorPosition } from '../utils/colorScale';
+import { formatYearRange } from '../utils/datasetYears';
+import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
 const GRADIENT_SAMPLES = 32;
@@ -28,6 +30,23 @@ const buildGradient = (dataType) => {
   return `linear-gradient(to right, ${stops.join(', ')})`;
 };
 
+// Per-source footprint blurb; the year range is filled in from the loaded data
+const FOOTPRINT_TOOLTIPS = {
+  landsat: (range) =>
+    `This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from ${range}.`,
+  sentinel: (range) =>
+    `This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from ${range}.`,
+  planet: (range) =>
+    `This layer shows the maximum extent of kelp canopy mapped along British Columbia's Central Coast using Planet satellite imagery from ${range}.`,
+  drone: (range) =>
+    `This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from ${range}.`,
+  aco: (range) =>
+    `This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using aircraft imagery from ${range}.`,
+};
+
+const FOOTPRINT_TOOLTIP_FALLBACK =
+  "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline.";
+
 /** Rounds the axis max up to a readable number */
 const roundMax = (max) => {
   if (max > 100000) return Math.ceil(max / 10000) * 10000;
@@ -39,12 +58,18 @@ const roundMax = (max) => {
 const Legend = ({
   kelpStats,
   selectedDataSource = 'landsat',
-  selectedYear = 2024,
+  selectedYear = DEFAULT_YEAR,
   extentVisible = false,
   onExtentVisibilityChange,
+  yearCoverage = null,
 }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
   const maxValue = roundMax(kelpStats.max || 1);
+
+  const proseRange = formatYearRange(yearCoverage, 'prose');
+  const buildTooltip = FOOTPRINT_TOOLTIPS[selectedDataSource];
+  const footprintTooltip =
+    proseRange && buildTooltip ? buildTooltip(proseRange) : FOOTPRINT_TOOLTIP_FALLBACK;
 
   const ticks = TICK_POSITIONS.map((position) => ({
     position,
@@ -218,23 +243,7 @@ const Legend = ({
                   opacity="0.6"
                 />
               </svg>
-              <Tooltip
-                title={
-                  selectedDataSource === 'landsat'
-                    ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
-                    : selectedDataSource === 'sentinel'
-                      ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from 2020 to 2024."
-                      : selectedDataSource === 'planet'
-                        ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's Central Coast using Planet satellite imagery from 2021 to 2025."
-                        : selectedDataSource === 'drone'
-                          ? 'This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from 2015 to 2025.'
-                          : selectedDataSource === 'aco'
-                            ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using aircraft imagery from 2020 to 2024."
-                            : "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline."
-                }
-                arrow
-                placement="top"
-              >
+              <Tooltip title={footprintTooltip} arrow placement="top">
                 <Typography
                   variant="subtitle2"
                   sx={{
@@ -269,17 +278,7 @@ const Legend = ({
             mt: -0.5,
           }}
         >
-          {selectedDataSource === 'landsat'
-            ? '(1985 - 2023)'
-            : selectedDataSource === 'sentinel'
-              ? '(2020 - 2024)'
-              : selectedDataSource === 'planet'
-                ? '(2021 - 2025)'
-                : selectedDataSource === 'drone'
-                  ? '(2015 - 2025)'
-                  : selectedDataSource === 'aco'
-                    ? '(2020 - 2024)'
-                    : '(1985 - 2023)'}
+          {formatYearRange(yearCoverage, 'parens')}
         </Typography>
       </Box>
     </Box>
@@ -292,6 +291,10 @@ Legend.propTypes = {
   selectedYear: PropTypes.number,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
+  yearCoverage: PropTypes.shape({
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default Legend;

@@ -4,6 +4,8 @@ import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
+import { yearTicks } from '../../utils/datasetYears';
+import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
@@ -13,6 +15,7 @@ const SpeciesTimeSeriesChart = ({
   layerMaxKelp = null,
   onTrendInfoChange,
   minYearsForTrend = 5, // Minimum years of data required to show trend line
+  yearCoverage = null,
 }) => {
   const svgRef = useRef(null);
 
@@ -41,13 +44,12 @@ const SpeciesTimeSeriesChart = ({
     // Get species list from data
     const speciesList = [...new Set(data.map((d) => d.species))].sort();
 
-    // Dynamic year range based on data source (matches timeline slider)
-    const minYear = dataSource === 'aco' ? 2020 : 2015;
-    const maxYear = dataSource === 'aco' ? 2024 : 2025;
-    const years = [];
-    for (let year = minYear; year <= maxYear; year++) {
-      years.push(year);
-    }
+    // Year axis comes from the dataset's derived coverage; the static fallback
+    // only covers a render before the GeoJSON has loaded
+    const coverage = yearCoverage?.years?.length
+      ? yearCoverage
+      : (DEFAULT_DATA_YEARS[dataSource] ?? DEFAULT_DATA_YEARS.drone);
+    const years = coverage.years;
 
     // Restructure data for stacking with complete year range
     // Track whether data exists for each year (to distinguish "surveyed with 0" from "not surveyed")
@@ -230,15 +232,7 @@ const SpeciesTimeSeriesChart = ({
     const maxKelpForColor = layerMaxKelp > 0 ? layerMaxKelp : localMax;
 
     // Add X axis - use same tick values as TimeSlider for alignment
-    const getTickValues = () => {
-      if (dataSource === 'aco') {
-        return [2020, 2021, 2022, 2023, 2024];
-      } else {
-        return [2015, 2017, 2019, 2021, 2023, 2025];
-      }
-    };
-
-    const tickValues = getTickValues();
+    const tickValues = yearTicks(coverage.firstYear, coverage.lastYear);
     svg
       .append('g')
       .attr('transform', `translate(0,${height})`)
@@ -514,7 +508,7 @@ const SpeciesTimeSeriesChart = ({
     });
 
     // Add vertical line for selected year
-    if (selectedYear && selectedYear >= minYear && selectedYear <= maxYear) {
+    if (selectedYear && years.includes(selectedYear)) {
       svg
         .append('line')
         .attr('x1', xScale(selectedYear) + xScale.bandwidth() / 2)
@@ -537,7 +531,7 @@ const SpeciesTimeSeriesChart = ({
         .attr('fill', '#000000')
         .text(selectedYear);
     }
-  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, minYearsForTrend]);
+  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, minYearsForTrend, yearCoverage]);
 
   return (
     <Box>
@@ -555,6 +549,11 @@ SpeciesTimeSeriesChart.propTypes = {
   layerMaxKelp: PropTypes.number,
   onTrendInfoChange: PropTypes.func,
   minYearsForTrend: PropTypes.number,
+  yearCoverage: PropTypes.shape({
+    years: PropTypes.arrayOf(PropTypes.number),
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default SpeciesTimeSeriesChart;

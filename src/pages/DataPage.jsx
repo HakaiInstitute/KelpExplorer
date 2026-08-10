@@ -3,6 +3,12 @@ import './DataPage.css';
 import { useEffect } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
+import { formatYearRange } from '../utils/datasetYears';
+import { DATASETS } from '../utils/dataSources';
+
+// This page loads no kelp data, so the static fallbacks are the year source
+const datasetRange = (key) => formatYearRange(DATASETS[key].fallbackYears);
+
 const ExternalLinkIcon = () => (
   <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
     <path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 7.414V10a1 1 0 102 0V4a1 1 0 00-1-1h-5z" />
@@ -76,7 +82,7 @@ const DataPage = () => {
       metadata: [
         { label: 'Resolution', value: 'Moderate (30-meter pixels)' },
         { label: 'Coverage', value: 'Central and North Coast (Coastwide coming soon)' },
-        { label: 'Temporal Range', value: 'Annual (1985–2023)' },
+        { label: 'Temporal Range', value: `Annual (${datasetRange('landsat')})` },
         {
           label: 'Representation',
           value: 'Raster of kelp detections as percentage of satellite passes',
@@ -126,7 +132,7 @@ const DataPage = () => {
       metadata: [
         { label: 'Resolution', value: 'High (3 m)' },
         { label: 'Coverage', value: 'Central Coast (coast-wide coming soon)' },
-        { label: 'Temporal Range', value: '2021–2025' },
+        { label: 'Temporal Range', value: datasetRange('planet') },
         { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
       ],
       description:
@@ -157,7 +163,7 @@ const DataPage = () => {
       metadata: [
         { label: 'Resolution', value: 'High (10-20cm scale)' },
         { label: 'Coverage', value: 'Regional coastal surveys' },
-        { label: 'Temporal Range', value: 'Annual data 2020-2024' },
+        { label: 'Temporal Range', value: `Annual data ${datasetRange('aco')}` },
         { label: 'Representation', value: 'Polygons of kelp extents' },
         { label: 'Data Type', value: 'File Geodatabase Feature Class (available upon request)' },
       ],
@@ -200,7 +206,7 @@ const DataPage = () => {
       metadata: [
         { label: 'Resolution', value: 'Ultra-high (centimeter-scale)' },
         { label: 'Coverage', value: '11 small sites on the Central Coast of BC' },
-        { label: 'Temporal Range', value: 'Annual Data 2015 - 2025' },
+        { label: 'Temporal Range', value: `Annual Data ${datasetRange('drone')}` },
         { label: 'Representation', value: 'Polygons of kelp extents' },
         { label: 'Data Type', value: 'File Geodatabase Feature Class' },
       ],
