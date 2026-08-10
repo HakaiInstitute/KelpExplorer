@@ -15,7 +15,7 @@ export const DATASETS = {
     sourceId: 'landsat-hexagons',
     maxProp: '_landsatMaxKelp',
     kind: 'single',
-    fallbackYears: { firstYear: 1985, lastYear: 2024 },
+    fallbackYears: { firstYear: 1984, lastYear: 2025 },
   },
   sentinel: {
     label: 'Sentinel',
