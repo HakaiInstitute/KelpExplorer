@@ -4,26 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   createColorSteps,
   getKelpColor,
-  getPixelToM2,
   getSpeciesColor,
   getSpeciesDisplayName,
   kelpColorScale,
   normalizedValueAtColorPosition,
 } from './colorScale';
-
-describe('getPixelToM2', () => {
-  it('returns 900 for regions (DFO pixel conversion)', () => {
-    expect(getPixelToM2('regions')).toBe(900);
-  });
-
-  it('returns 1 for all pre-scaled data types', () => {
-    expect(getPixelToM2('landsat')).toBe(1);
-    expect(getPixelToM2('sentinel')).toBe(1);
-    expect(getPixelToM2('planet')).toBe(1);
-    expect(getPixelToM2('drone')).toBe(1);
-    expect(getPixelToM2('aco')).toBe(1);
-  });
-});
 
 describe('kelpColorScale', () => {
   it('returns a valid CSS color string', () => {
@@ -38,7 +23,7 @@ describe('kelpColorScale', () => {
   });
 
   // Powers are tuned per data type, so only the shape of the ramp is asserted
-  it.each(['landsat', 'sentinel', 'planet', 'drone', 'aco', 'regions'])(
+  it.each(['landsat', 'sentinel', 'planet', 'drone', 'aco'])(
     'ramps from the yellow to the purple end of viridis for %s',
     (dataType) => {
       expect(kelpColorScale(0, dataType)).toBe(interpolateViridis(1));
@@ -86,7 +71,7 @@ describe('normalizedValueAtColorPosition', () => {
 
   it('increases monotonically along the ramp', () => {
     const positions = [0, 0.2, 0.4, 0.6, 0.8, 1];
-    for (const dataType of ['landsat', 'planet', 'drone', 'regions']) {
+    for (const dataType of ['landsat', 'planet', 'drone', 'aco']) {
       const values = positions.map((p) => normalizedValueAtColorPosition(p, dataType));
       for (let i = 1; i < values.length; i++) {
         expect(values[i]).toBeGreaterThan(values[i - 1]);
@@ -130,7 +115,7 @@ describe('createColorSteps', () => {
     const thresholdsFor = (dataType) =>
       createColorSteps(50000, dataType).filter((_, i) => i % 2 === 1);
     const landsat = thresholdsFor('landsat');
-    for (const dataType of ['sentinel', 'planet', 'drone', 'aco', 'regions']) {
+    for (const dataType of ['sentinel', 'planet', 'drone', 'aco']) {
       expect(thresholdsFor(dataType)).toEqual(landsat);
     }
   });

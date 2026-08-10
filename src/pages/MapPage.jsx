@@ -23,9 +23,8 @@ function MapPage() {
   const [selectedHexagon, setSelectedHexagon] = useState(null);
   const [selectedDronePolygon, setSelectedDronePolygon] = useState(null);
   const [selectedACOPolygon, setSelectedACOPolygon] = useState(null);
-  const [selectedRegion, setSelectedRegion] = useState(null);
   const [showSidebar, setShowSidebar] = useState(false);
-  const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', 'aco', or 'region'
+  const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', or 'aco'
   const [droneKelpData, setDroneKelpData] = useState(null);
   const [acoKelpData, setACOKelpData] = useState(null);
   const [selectedYear, setSelectedYear] = useState(initialUrlState.year); // Default year within all data ranges
@@ -33,13 +32,11 @@ function MapPage() {
   const [selectedDataSource, setSelectedDataSource] = useState(initialUrlState.dataSource); // Track selected data source
   const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
   const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
-  const [regionMaxKelp, setRegionMaxKelp] = useState(0); // Add region max
   const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
   const [planetMaxKelp, setPlanetMaxKelp] = useState(0); // Add planet max
   const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
   const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
-  const [selectedAggregation, setSelectedAggregation] = useState('hexagons'); // Track aggregation type
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
   const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
@@ -50,7 +47,6 @@ function MapPage() {
   const drawRef = useRef(null); // MapboxDraw instance
   const layerVisibilityHandlerRef = useRef(null);
   const dataTypeToggleRef = useRef(null);
-  const aggregationHandlerRef = useRef(null);
   const extentVisibilityHandlerRef = useRef(null);
 
   // Derived state
@@ -142,7 +138,7 @@ function MapPage() {
     setSidebarType(null);
   };
 
-  // Calculate appropriate stats based on selected data source and aggregation
+  // Calculate appropriate stats based on selected data source
   const getAdjustedStats = () => {
     switch (selectedDataSource) {
       case 'drone':
@@ -155,10 +151,6 @@ function MapPage() {
         return { min: 0, max: planetMaxKelp };
       case 'landsat':
       default:
-        // For Landsat, use region max if regions aggregation is selected
-        if (selectedAggregation === 'regions') {
-          return { min: 0, max: regionMaxKelp };
-        }
         return kelpStats;
     }
   };
@@ -170,7 +162,6 @@ function MapPage() {
         selectedYear={selectedYear}
         kelpStats={getAdjustedStats()}
         selectedDataSource={selectedDataSource}
-        selectedAggregation={selectedAggregation}
         currentZoom={currentZoom}
         dataTypeToggleRef={dataTypeToggleRef}
         layerVisibilityHandlerRef={layerVisibilityHandlerRef}
@@ -178,7 +169,6 @@ function MapPage() {
         setSelectedHexagon={setSelectedHexagon}
         setSelectedDronePolygon={setSelectedDronePolygon}
         setSelectedACOPolygon={setSelectedACOPolygon}
-        setSelectedRegion={setSelectedRegion}
         setShowSidebar={setShowSidebar}
         initialDataSource={initialUrlState.dataSource}
         extentVisible={extentVisible}
@@ -195,7 +185,6 @@ function MapPage() {
         selectedHexagon={selectedHexagon}
         selectedDronePolygon={selectedDronePolygon}
         selectedACOPolygon={selectedACOPolygon}
-        selectedRegion={selectedRegion}
         droneKelpData={droneKelpData}
         acoKelpData={acoKelpData}
         setShowSidebar={setShowSidebar}
@@ -204,7 +193,6 @@ function MapPage() {
         overallMaxKelp={overallMaxKelp}
         droneMaxKelp={droneMaxKelp}
         acoMaxKelp={acoMaxKelp}
-        regionMaxKelp={regionMaxKelp}
         sentinelMaxKelp={sentinelMaxKelp}
         planetMaxKelp={planetMaxKelp}
       />
@@ -324,7 +312,6 @@ function MapPage() {
         setSelectedHexagon={setSelectedHexagon}
         setSelectedDronePolygon={setSelectedDronePolygon}
         setSelectedACOPolygon={setSelectedACOPolygon}
-        setSelectedRegion={setSelectedRegion}
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
         showSidebar={showSidebar}
@@ -333,15 +320,12 @@ function MapPage() {
         selectedYear={selectedYear}
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChangeRef={layerVisibilityHandlerRef}
-        onAggregationChangeRef={aggregationHandlerRef}
         onExtentVisibilityChangeRef={extentVisibilityHandlerRef}
         setDroneMaxKelp={setDroneMaxKelp}
         setACOMaxKelp={setACOMaxKelp}
-        setRegionMaxKelp={setRegionMaxKelp}
         setSentinelMaxKelp={setSentinelMaxKelp}
         setPlanetMaxKelp={setPlanetMaxKelp}
         setCurrentZoom={setCurrentZoom}
-        setSelectedAggregation={setSelectedAggregation}
         initialDataSource={initialUrlState.dataSource}
         initialView={initialUrlState.view}
         onViewChange={setMapView}

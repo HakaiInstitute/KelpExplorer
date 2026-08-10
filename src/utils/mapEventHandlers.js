@@ -1,4 +1,4 @@
-import { getPixelToM2, getSpeciesDisplayName } from './colorScale';
+import { getSpeciesDisplayName } from './colorScale';
 
 /**
  * Layer priority for interaction handling
@@ -12,14 +12,13 @@ const LAYER_PRIORITY = {
   landsat: 1,
   sentinel: 1,
   planet: 1,
-  regions: 1,
 };
 
 /**
  * Layer types whose features carry one kelp total per year (`nKelp_Sum_YYYY`)
  * rather than splitting the year across species columns.
  */
-const SINGLE_VALUE_LAYER_TYPES = new Set(['landsat', 'sentinel', 'planet', 'regions']);
+const SINGLE_VALUE_LAYER_TYPES = new Set(['landsat', 'sentinel', 'planet']);
 
 /**
  * Per-dataset popup styling. Every popup uses the same layout; the accent colour
@@ -31,7 +30,6 @@ const POPUP_STYLES = {
   planet: { title: 'Planet', accent: '#047857', bg: '#edf8f3' },
   aco: { title: 'Aircraft Survey', accent: '#8b4789', bg: '#f4ebf4' },
   drone: { title: 'Drone Survey', accent: '#ff6b35', bg: '#fff5f0' },
-  regions: { title: 'DFO Region', accent: '#475569', bg: '#f1f3f6' },
 };
 
 /**
@@ -48,7 +46,7 @@ const POPUP_STYLES = {
  * @param {?number} config.kelpValueM2 Total kelp area, or null when not surveyed
  * @param {string[]} [config.species] Pre-rendered species breakdown rows
  * @param {string[]} [config.extraRows] Extra detail rows (e.g. percent mapped)
- * @param {string} [config.title] Overrides the dataset name (e.g. a region id)
+ * @param {string} [config.title] Overrides the dataset name
  */
 export const createKelpPopupHTML = (config) => {
   const { layerType, year, kelpValueM2, species = [], extraRows = [], title } = config;
@@ -94,8 +92,7 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
       return { totalKelp: 0, species: [], hasData: false };
     }
 
-    const areaM2 = kelpCount * getPixelToM2(layerType); // Convert pixels to m²
-    return { totalKelp: areaM2, species: [], hasData: true };
+    return { totalKelp: kelpCount, species: [], hasData: true };
   }
 
   // For drone and ACO layers

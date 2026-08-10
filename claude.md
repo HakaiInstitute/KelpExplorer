@@ -19,7 +19,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - Main map initialization and layer management
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
-- Supports two aggregation types: hexagons and DFO regions
+- Every source is aggregated into hexagons
 - Color scales applied via `createColorSteps()` with dataType parameter
 - Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
 - AOI static layer skipped when `drawMode === "draw" || drawMode === "edit"` to avoid conflict with MapboxDraw layers
@@ -33,21 +33,21 @@ Interactive map visualization of kelp forest data across different scales (coast
   `scripts/fit-color-powers.mjs` reports how each exponent spreads each dataset
 - `normalizedValueAtColorPosition()` inverts the transform; the Legend uses it to
   place tick labels on a bar drawn as an even Viridis ramp
-- White = 0 m², yellow starts at fractional pixel values
-- Values in pixels internally, converted to m² for display (1 pixel = 900m²)
+- White = 0 m², yellow starts just above it
+- Values are m² end to end — no unit conversion anywhere in the pipeline
 
 ### Legend (`src/components/Legend.jsx`)
 
 - Dynamic gradient bar matching map color scale
 - Shows appropriate max values per data type
-- Different scales for landsat hexagons vs regions/drone/ACO
+- Different scales for landsat hexagons vs drone/ACO
 - Checkbox control to show/hide kelp extent boundary layers (default: unchecked/hidden)
 - Displays extent date ranges: landsat (1985-2023), drone (2015-2024), ACO (2020-2024)
 
 ### Sidebars & Panels
 
 - **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), legend with extent boundary control, AOI upload/draw buttons
-- **BottomBar**: Detail panels for selected hexagons/regions, trend analysis with linear regression
+- **BottomBar**: Detail panels for selected hexagons, trend analysis with linear regression
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
@@ -65,7 +65,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Uses distinct species colors (not viridis): red (#ef4444), blue (#3b82f6), green (#10b981), orange (#f59e0b)
   - Shows species legend below chart for drone/ACO data
   - Pattern intentionally differs from satellite charts to show species breakdown
-- **HexagonChart/SubareasChart**: Satellite data charts with single bars colored by viridis scale (matches hex colors on map)
+- **HexagonChart**: Satellite data chart with single bars colored by viridis scale (matches hex colors on map)
 - **DroneChart/ACOChart**: Wrapper components that use SpeciesTimeSeriesChart
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
@@ -77,8 +77,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **Planet**: 1km hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2021-2025), file: `Planet_Kelp_1kmHex_20260520.json`
 - **Drone**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m², 2015-2025)
 - **ACO (Airplane)**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo` properties (m², 2020-2024)
-- **DFO Regions**: Polygons with `nKelp_Sum_YYYY` properties (pixels, need 900× conversion)
-- **Conversion**: All hexagon sources are pre-scaled to m² in JSON. Only DFO regions remain in pixels (1 pixel = 900 m²)
+- **Conversion**: Every source is pre-scaled to m² in its JSON, so no pixel conversion is applied
 
 ## Map Layers
 
@@ -87,7 +86,7 @@ Layer ids are derived from the source id — every source owns `<sourceId>-fill`
 Sources are declared in two tables at the top of `Map.jsx`:
 
 - **`SINGLE_VALUE_SOURCES`** — one kelp total per year (`nKelp_Sum_YYYY`):
-  `landsat-hexagons`, `sentinel-hexagons`, `planet-hexagons`, `dfo-regions`
+  `landsat-hexagons`, `sentinel-hexagons`, `planet-hexagons`
 - **`SPECIES_SOURCES`** — yearly total split across species columns
   (`nKelp_Sum_YYYY_Macro`, ...): `aco-hexagons`, `drone-hexagons`
 - **Extent layers**: `landsat-extent-outline`, `planet-extent-outline`, `aco-extent-outline`,
@@ -100,7 +99,7 @@ Sources are declared in two tables at the top of `Map.jsx`:
 
 ## State Management Patterns
 
-- **Layer visibility**: Callback refs pattern via `onLayerVisibilityChange`, `onAggregationChange`, `onExtentVisibilityChange`
+- **Layer visibility**: Callback refs pattern via `onLayerVisibilityChange`, `onExtentVisibilityChange`
 - **Feature selection**: Feature state API for hover/selection highlighting
 - **Year changes**: Update paint properties dynamically without recreating layers
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
@@ -126,7 +125,7 @@ Sources are declared in two tables at the top of `Map.jsx`:
    - `createColorSteps()` and `getKelpColor()` share one `buildThresholds()` ladder,
      identical for every data type — change `COLOR_STEP_COUNT` to reband, not the
      per-source branches (there are none)
-   - dataTypes: 'landsat', 'drone', 'aco', 'regions', 'sentinel', 'planet'
+   - dataTypes: 'landsat', 'drone', 'aco', 'sentinel', 'planet'
 2. The map and the Legend both restretch on HMR — no separate gradient to update
 
 ### Adding New Layers
@@ -170,19 +169,22 @@ loops over both source tables. `TimeSlider.jsx` only moves the year — do not r
 ## Removed Components (no longer in codebase)
 
 - `DataAggregationToggle.jsx` — replaced by DataTypeToggle Select dropdown
+- `charts/SubareasChart.jsx` — removed with the Landsat DFO regions dataset, which was never
+  reachable from the UI. The `dfo-regions` source, `regions` dataType, `aggregationType` state
+  and every `selectedRegion`/`regionMaxKelp` prop went with it
 - `SearchBar.jsx` — removed
 - `charts/LandsatComparisonChart.jsx`, `charts/ACOLandsatComparisonChart.jsx` — replaced by AOIComparisonChart
 - `stats/HexagonStats.jsx`, `stats/DroneStats.jsx`, `stats/ACOStats.jsx` — logic consolidated into BottomBar.jsx
-- `colorScale.js` exports removed: `PIXEL_TO_M2` object, `pixelsToArea()`, `validateColorConsistency()`
+- `colorScale.js` exports removed: `PIXEL_TO_M2` object, `getPixelToM2()`, `pixelsToArea()`,
+  `validateColorConsistency()` — every source is pre-scaled to m², so there is nothing to convert
 - `colorScale.js` internals removed: `STEP_PERCENTAGES`, `LINEAR_STEP_PERCENTAGES`,
   `createFallbackColorSteps()` — replaced by the single `buildThresholds()` ladder
 
 ## Important Conventions
 
 - **Always pass correct `dataType`** parameter to color scale functions
-- **Color scales**: Work with normalized values (0-1) internally, then convert to pixel thresholds
-- **Pixel-to-m² conversion**: Use `getPixelToM2(dataType)` from colorScale.js — returns 900 for regions, 1 for all others (pre-scaled to m²). `PIXEL_TO_M2` object removed; use `getPixelToM2()` function instead
-- **Data values**: Mapbox uses pixel values for thresholds, UI displays m²
+- **Color scales**: Work with normalized values (0-1) internally, then convert to m² thresholds
+- **No unit conversion**: Every source ships pre-scaled to m², so values pass through untouched from JSON to map thresholds to UI. A source arriving in raw pixels would need a conversion step reintroduced
 - **Feature states**: Used for hover/selection highlighting (`hover: true/false`, `selected: true/false`)
 - **Year changes**: Update paint properties dynamically, don't recreate layers
 - **Extent layers**: All default to `visibility: "none"`, controlled only by Legend checkbox

@@ -3,7 +3,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
-import { getKelpColor, getPixelToM2 } from '../../utils/colorScale';
+import { getKelpColor } from '../../utils/colorScale';
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -27,12 +27,10 @@ const LandsatTimeSeriesChart = ({
     // Clear previous chart
     d3.select(svgRef.current).selectAll('*').remove();
 
-    // Extract time series data and convert pixels to m²
+    // Extract time series data. Every source ships pre-scaled to m².
     const years = [];
     const values = [];
     const hasData = []; // Track which years have actual data vs missing
-    // Get conversion factor based on data type (Landsat = 900m²/pixel, Sentinel = 100m²/pixel)
-    const PIXEL_TO_M2 = getPixelToM2(dataType);
 
     // Determine year range based on data type (matches dynamic timeline slider)
     const yearRange =
@@ -47,7 +45,7 @@ const LandsatTimeSeriesChart = ({
       const key = `nKelp_Sum_${year}`;
       years.push(year);
       if (data[key] !== undefined) {
-        values.push(data[key] * PIXEL_TO_M2);
+        values.push(data[key]);
         hasData.push(true);
       } else {
         values.push(null); // Use null for missing data
@@ -245,13 +243,7 @@ const LandsatTimeSeriesChart = ({
 
     // Determine dataType string for color scale (map component dataType to colorScale dataType)
     const colorDataType =
-      dataType === 'sentinel'
-        ? 'sentinel'
-        : dataType === 'planet'
-          ? 'planet'
-          : dataType === 'regions'
-            ? 'regions'
-            : 'landsat'; // landsat or default
+      dataType === 'sentinel' ? 'sentinel' : dataType === 'planet' ? 'planet' : 'landsat'; // landsat or default
 
     // Use the layer-wide max kelp value for color scaling
     // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)
@@ -273,8 +265,8 @@ const LandsatTimeSeriesChart = ({
       .attr('height', (d, i) => (hasData[i] ? height - yScale(d) : height))
       .attr('fill', (d, i) => {
         if (!hasData[i]) return 'none';
-        // Values are in m² (Landsat is pre-scaled, others converted via PIXEL_TO_M2)
-        // Use the layer-wide max for color scaling to match map hexagon colors
+        // Values are in m². Use the layer-wide max for color scaling to match
+        // map hexagon colors
         return getKelpColor(values[i], maxKelpForColor, colorDataType);
       })
       .attr('stroke', (d, i) => (hasData[i] ? 'none' : 'black'))

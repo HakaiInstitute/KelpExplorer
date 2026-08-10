@@ -37,17 +37,6 @@ export function computeSigmaClippedMax(values, sigma = 3) {
   return Math.min(mean + sigma * Math.sqrt(variance), max);
 }
 
-/**
- * Get the pixel to m² conversion factor for a data type.
- * All sources are pre-scaled to m² in their JSON except DFO regions,
- * which remain in Landsat pixels (30m × 30m = 900 m²/pixel).
- * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
- * @returns {number} - Conversion factor (m²/pixel)
- */
-export function getPixelToM2(dataType) {
-  return dataType === 'regions' ? 900 : 1;
-}
-
 // Kelp values are quantised into this many equal slices of the scale max before
 // being coloured. Evenly spaced for every source: COLOR_SCALE_POWERS decides
 // where the colours fall, so the ladder itself stays neutral.
@@ -89,13 +78,12 @@ const COLOR_SCALE_POWERS = {
   planet: 1.5,
   drone: 1.5,
   aco: 1.5,
-  regions: 1.5,
 };
 const DEFAULT_COLOR_SCALE_POWER = COLOR_SCALE_POWERS.landsat;
 
 /**
  * Gets the power transformation exponent for a data type
- * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'planet', 'aco', or 'drone'
  * @returns {number} - Exponent used by kelpColorScale
  */
 export function getColorScalePower(dataType = 'landsat') {
@@ -105,7 +93,7 @@ export function getColorScalePower(dataType = 'landsat') {
 /**
  * Applies the kelp density color scale transformation
  * @param {number} normalizedValue - Value between 0 and 1
- * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'planet', 'aco', or 'drone'
  * @returns {string} - Hex color from Viridis scale
  */
 export function kelpColorScale(normalizedValue, dataType = 'landsat') {
@@ -123,7 +111,7 @@ export function kelpColorScale(normalizedValue, dataType = 'landsat') {
  * ramp, so the labels land where the power transformation actually puts them.
  *
  * @param {number} position - Position along the colour ramp, 0 to 1
- * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'planet', 'aco', or 'drone'
  * @returns {number} - Normalized value between 0 and 1
  */
 export function normalizedValueAtColorPosition(position, dataType = 'landsat') {
@@ -144,7 +132,7 @@ export function normalizedValueAtColorPosition(position, dataType = 'landsat') {
  *   ]);
  *
  * @param {number} maxKelpValue - Maximum kelp value across ALL years for this data type
- * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'planet', 'aco', or 'drone'
  * @returns {Array} - Array of alternating thresholds and colors for Mapbox step expression
  */
 export function createColorSteps(maxKelpValue, dataType = 'landsat') {
@@ -172,7 +160,7 @@ export function createColorSteps(maxKelpValue, dataType = 'landsat') {
  *
  * @param {number} value - Kelp value to color
  * @param {number} maxValue - Maximum kelp value (should be same max used for map layer)
- * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'drone', 'aco', or 'regions'
+ * @param {string} dataType - Type of data: 'landsat', 'sentinel', 'planet', 'aco', or 'drone'
  * @returns {string} - Hex color matching the map's color for this value
  */
 export function getKelpColor(value, maxValue, dataType = 'landsat') {

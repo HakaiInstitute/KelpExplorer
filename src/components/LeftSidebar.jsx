@@ -25,7 +25,6 @@ const LeftSidebar = ({
   selectedYear,
   kelpStats,
   selectedDataSource,
-  selectedAggregation,
   currentZoom,
   dataTypeToggleRef,
   layerVisibilityHandlerRef,
@@ -33,7 +32,6 @@ const LeftSidebar = ({
   setSelectedHexagon,
   setSelectedDronePolygon,
   setSelectedACOPolygon,
-  setSelectedRegion,
   setShowSidebar,
   initialDataSource,
   extentVisible,
@@ -141,7 +139,6 @@ const LeftSidebar = ({
 
               if (!visibilityState.landsat) {
                 setSelectedHexagon(null);
-                setSelectedRegion(null);
               }
               if (!visibilityState.sentinel) {
                 setSelectedHexagon(null);
@@ -164,7 +161,6 @@ const LeftSidebar = ({
           <Legend
             kelpStats={kelpStats}
             selectedDataSource={selectedDataSource}
-            selectedAggregation={selectedAggregation}
             selectedYear={selectedYear}
             currentZoom={currentZoom}
             extentVisible={extentVisible}
@@ -406,7 +402,6 @@ LeftSidebar.propTypes = {
   selectedYear: PropTypes.number,
   kelpStats: PropTypes.shape({ min: PropTypes.number, max: PropTypes.number }).isRequired,
   selectedDataSource: PropTypes.string,
-  selectedAggregation: PropTypes.string,
   currentZoom: PropTypes.number,
   dataTypeToggleRef: PropTypes.oneOfType([
     PropTypes.func,
@@ -417,7 +412,6 @@ LeftSidebar.propTypes = {
   setSelectedHexagon: PropTypes.func.isRequired,
   setSelectedDronePolygon: PropTypes.func.isRequired,
   setSelectedACOPolygon: PropTypes.func.isRequired,
-  setSelectedRegion: PropTypes.func.isRequired,
   setShowSidebar: PropTypes.func.isRequired,
   initialDataSource: PropTypes.string,
   extentVisible: PropTypes.bool,
