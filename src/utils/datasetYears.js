@@ -57,8 +57,10 @@ export function extractYearCoverage(featureCollection) {
 /**
  * Evenly spaced axis ticks across a range, always including firstYear and lastYear.
  *
- * Picks the smallest step that fits within maxTicks. When lastYear is off the
- * step grid it is appended anyway, and any tick that would crowd it is dropped.
+ * Picks the smallest step that fits within maxTicks. The grid runs backwards from
+ * lastYear so a span the step does not divide leaves its slack in the leading gap,
+ * never as a wide gap against lastYear. firstYear is then pinned on, dropping the
+ * tick that would crowd its label.
  *
  * @param {number|null} firstYear - Start of the range
  * @param {number|null} lastYear - End of the range
@@ -71,15 +73,15 @@ export function yearTicks(firstYear, lastYear, maxTicks = 9) {
 
   const build = (step) => {
     const ticks = [];
-    for (let year = firstYear; year <= lastYear; year += step) ticks.push(year);
+    for (let year = lastYear; year > firstYear; year -= step) ticks.push(year);
+    ticks.reverse();
 
-    if (ticks[ticks.length - 1] !== lastYear) {
-      // Drop the penultimate label so it cannot collide with lastYear
-      while (ticks.length && lastYear - ticks[ticks.length - 1] <= 1) ticks.pop();
-      ticks.push(lastYear);
+    // A yearly axis labels every year, so its neighbouring labels are not crowding
+    if (step > 1) {
+      while (ticks.length > 1 && ticks[0] - firstYear <= 1) ticks.shift();
     }
 
-    return ticks;
+    return [firstYear, ...ticks];
   };
 
   for (const step of TICK_STEPS) {
