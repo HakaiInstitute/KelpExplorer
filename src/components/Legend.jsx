@@ -39,20 +39,16 @@ const roundMax = (max) => {
 const Legend = ({
   kelpStats,
   selectedDataSource = 'landsat',
-  selectedAggregation = 'hexagons',
   selectedYear = 2024,
   extentVisible = false,
   onExtentVisibilityChange,
 }) => {
-  // Matches the dataType the map uses for this source's colour scale
-  const colorDataType = selectedAggregation === 'regions' ? 'regions' : selectedDataSource;
-
   // The map scales every source to its sigma-clipped max, so the bar does too
   const maxValue = roundMax(kelpStats.max || 1);
 
   const ticks = TICK_POSITIONS.map((position) => ({
     position,
-    value: Math.round(maxValue * normalizedValueAtColorPosition(position, colorDataType)),
+    value: Math.round(maxValue * normalizedValueAtColorPosition(position, selectedDataSource)),
   }));
 
   return (
@@ -98,7 +94,7 @@ const Legend = ({
               sx={{
                 width: '100%',
                 height: 18,
-                background: buildGradient(colorDataType),
+                background: buildGradient(selectedDataSource),
                 border: '1px solid rgba(0, 0, 0, 0.15)',
                 borderRadius: 1,
               }}
@@ -293,7 +289,6 @@ const Legend = ({
 Legend.propTypes = {
   kelpStats: PropTypes.shape({ max: PropTypes.number }).isRequired,
   selectedDataSource: PropTypes.string,
-  selectedAggregation: PropTypes.string,
   selectedYear: PropTypes.number,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,

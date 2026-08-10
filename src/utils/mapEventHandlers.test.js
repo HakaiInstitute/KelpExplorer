@@ -51,14 +51,14 @@ describe('createKelpPopupHTML', () => {
 
   it('renders extra rows alongside a missing value', () => {
     const html = createKelpPopupHTML({
-      layerType: 'regions',
-      title: 'DFO Region 7',
+      layerType: 'landsat',
+      title: 'Hexagon 7',
       year: 1990,
       kelpValueM2: null,
       extraRows: ['Percent mapped: 42.0%'],
     });
 
-    expect(html).toContain('DFO Region 7');
+    expect(html).toContain('Hexagon 7');
     expect(html).toContain('Insufficient data in 1990');
     expect(html).toContain('Percent mapped: 42.0%');
   });
@@ -88,7 +88,7 @@ describe('createKelpPopupHTML', () => {
   });
 
   it('gives each dataset its own accent colour', () => {
-    const accents = ['landsat', 'sentinel', 'planet', 'aco', 'drone', 'regions'].map(
+    const accents = ['landsat', 'sentinel', 'planet', 'aco', 'drone'].map(
       (layerType) =>
         createKelpPopupHTML({ layerType, year: 2024, kelpValueM2: 1 }).match(
           /border-left: 3px solid (#[0-9a-f]{6})/
@@ -99,7 +99,7 @@ describe('createKelpPopupHTML', () => {
   });
 
   it('uses the same layout for every dataset', () => {
-    const shapes = ['landsat', 'drone', 'regions'].map((layerType) =>
+    const shapes = ['landsat', 'drone', 'aco'].map((layerType) =>
       createKelpPopupHTML({ layerType, year: 2024, kelpValueM2: 1 })
         .replace(/#[0-9a-f]{6}/g, 'COLOR')
         .replace(/>[^<>]*·[^<>]*</, '>TITLE<')
@@ -269,7 +269,7 @@ describe('createLayerEventHandlers layer configuration', () => {
 
   it('overrides the popup title and appends extra rows from the feature', () => {
     const { handlers, popup } = setup({
-      popupTitle: (properties) => `Region ${properties.MGMT_A_ID}`,
+      popupTitle: (properties) => `Hexagon ${properties.hexId}`,
       popupExtraRows: (properties) => [`Percent mapped: ${properties.percentMapped}%`],
     });
 
@@ -278,13 +278,13 @@ describe('createLayerEventHandlers layer configuration', () => {
       features: [
         {
           ...hexEvent.features[0],
-          properties: { nKelp_Sum_2024: 100, MGMT_A_ID: '7', percentMapped: 42 },
+          properties: { nKelp_Sum_2024: 100, hexId: '7', percentMapped: 42 },
         },
       ],
     });
 
     const html = popup.setHTML.mock.calls[0][0];
-    expect(html).toContain('Region 7');
+    expect(html).toContain('Hexagon 7');
     expect(html).toContain('Percent mapped: 42%');
   });
 
@@ -345,10 +345,5 @@ describe('calculateKelpData', () => {
   it.each(['sentinel', 'planet'])('reads %s hexagons as a single yearly value', (layerType) => {
     const result = calculateKelpData(layerType, { nKelp_Sum_2024: 250 }, 2024);
     expect(result).toEqual({ totalKelp: 250, species: [], hasData: true });
-  });
-
-  it('converts DFO region pixels to m²', () => {
-    const result = calculateKelpData('regions', { nKelp_Sum_2024: 2 }, 2024);
-    expect(result).toEqual({ totalKelp: 1800, species: [], hasData: true });
   });
 });

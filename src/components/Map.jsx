@@ -8,7 +8,7 @@ import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useKelpData } from '../hooks/useKelpData';
-import { computeSigmaClippedMax, createColorSteps, getPixelToM2 } from '../utils/colorScale';
+import { computeSigmaClippedMax, createColorSteps } from '../utils/colorScale';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { DATA_SOURCES, DEFAULT_VIEW } from '../utils/urlState';
 
@@ -51,13 +51,6 @@ const SINGLE_VALUE_SOURCES = {
     firstYear: 2021,
     lastYear: 2025,
   },
-  regions: {
-    sourceId: 'dfo-regions',
-    dataType: 'regions',
-    maxProp: '_regionsMaxKelp',
-    firstYear: 1985,
-    lastYear: 2024,
-  },
 };
 
 /**
@@ -87,7 +80,7 @@ const SPECIES_SOURCES = {
 };
 
 // Passed to every layer's handlers so the higher-priority drone/ACO hexagons keep
-// winning hover and clicks where they overlap a coastal hexagon or region
+// winning hover and clicks where they overlap a coastal hexagon
 const LAYER_CONFIGS = [
   ...Object.values(SINGLE_VALUE_SOURCES),
   ...Object.values(SPECIES_SOURCES),
@@ -337,7 +330,6 @@ const Map = ({
   setSelectedHexagon,
   setSelectedDronePolygon,
   setSelectedACOPolygon,
-  setSelectedRegion,
   setSidebarType,
   setShowSidebar,
   showSidebar,
@@ -346,15 +338,12 @@ const Map = ({
   selectedYear = 2024,
   setOverallMaxKelp,
   onLayerVisibilityChangeRef,
-  onAggregationChangeRef,
   onExtentVisibilityChangeRef,
   setDroneMaxKelp, // Add this prop
   setACOMaxKelp, // Add this prop
-  setRegionMaxKelp, // Add this prop
   setSentinelMaxKelp, // Add this prop
   setPlanetMaxKelp, // Add this prop
   setCurrentZoom, // Add this prop
-  setSelectedAggregation, // Add this prop
   initialDataSource = 'landsat', // Data source the map opens on (from the URL)
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
@@ -388,7 +377,6 @@ const Map = ({
     kelpData,
     droneData,
     acoData,
-    dfoRegionsData,
     sentinelData,
     planetData,
     parsedDroneData,
@@ -410,9 +398,6 @@ const Map = ({
     sentinel: initialDataSource === 'sentinel',
     planet: initialDataSource === 'planet',
   });
-
-  // Aggregation state
-  const [aggregationType, setAggregationType] = useState('hexagons');
 
   // Extent visibility state (tracks if checkbox is checked)
   const [extentVisible, setExtentVisible] = useState(false);
@@ -475,8 +460,7 @@ const Map = ({
     setSelectedHexagon(null);
     setSelectedDronePolygon(null);
     setSelectedACOPolygon(null);
-    setSelectedRegion(null);
-  }, [setSelectedACOPolygon, setSelectedDronePolygon, setSelectedHexagon, setSelectedRegion]);
+  }, [setSelectedACOPolygon, setSelectedDronePolygon, setSelectedHexagon]);
 
   /**
    * Open the detail panel for one selection. Only one panel is ever meaningful,
@@ -484,11 +468,10 @@ const Map = ({
    * its siblings to clear.
    */
   const showSelectionPanel = useCallback(
-    ({ hexagon = null, drone = null, aco = null, region = null, sidebar }) => {
+    ({ hexagon = null, drone = null, aco = null, sidebar }) => {
       setSelectedHexagon(hexagon);
       setSelectedDronePolygon(drone);
       setSelectedACOPolygon(aco);
-      setSelectedRegion(region);
       setSidebarType(sidebar);
       setShowSidebar(true);
     },
@@ -496,7 +479,6 @@ const Map = ({
       setSelectedACOPolygon,
       setSelectedDronePolygon,
       setSelectedHexagon,
-      setSelectedRegion,
       setShowSidebar,
       setSidebarType,
     ]
@@ -580,7 +562,7 @@ const Map = ({
         const maxKelp = clippedMax || fallbackMax || 1;
 
         mapInstance[maxProp] = maxKelp;
-        reportMax?.(maxKelp * getPixelToM2(dataType));
+        reportMax?.(maxKelp);
 
         mapInstance.addSource(sourceId, { type: 'geojson', data });
 
@@ -640,7 +622,7 @@ const Map = ({
         const maxKelp = clippedMax || 1;
 
         mapInstance[maxProp] = maxKelp;
-        reportMax?.(maxKelp * getPixelToM2(dataType));
+        reportMax?.(maxKelp);
 
         mapInstance.addSource(sourceId, {
           type: 'geojson',
@@ -778,18 +760,14 @@ const Map = ({
     });
   }, [selectedYear, isDataLoaded]);
 
-  // Layer visibility management. Aggregation is folded in here because it also
-  // decides whether the Landsat hexagons or the DFO regions are shown — as two
-  // separate effects they raced to set the same layers.
+  // Layer visibility management
   useEffect(() => {
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
-    const landsatVisible = Boolean(layerVisibility.landsat);
 
     const visibleBySource = {
-      [SINGLE_VALUE_SOURCES.landsat.sourceId]: landsatVisible && aggregationType === 'hexagons',
-      [SINGLE_VALUE_SOURCES.regions.sourceId]: landsatVisible && aggregationType === 'regions',
+      [SINGLE_VALUE_SOURCES.landsat.sourceId]: Boolean(layerVisibility.landsat),
       [SINGLE_VALUE_SOURCES.sentinel.sourceId]: Boolean(layerVisibility.sentinel),
       [SINGLE_VALUE_SOURCES.planet.sourceId]: Boolean(layerVisibility.planet),
       [SPECIES_SOURCES.aco.sourceId]: Boolean(layerVisibility.aco),
@@ -810,7 +788,7 @@ const Map = ({
     } catch (error) {
       console.error('Error updating layer visibility:', error);
     }
-  }, [layerVisibility, aggregationType, isDataLoaded, clearSourceHover]);
+  }, [layerVisibility, isDataLoaded, clearSourceHover]);
 
   // Auto-pan to drone data when switching to drone view if no drone hexagons are in viewport
   useEffect(() => {
@@ -872,22 +850,6 @@ const Map = ({
     }
   }, [onLayerVisibilityChangeRef]);
 
-  // Expose aggregation controls to parent via callback
-  useEffect(() => {
-    if (onAggregationChangeRef) {
-      const handleAggregationChange = (newAggregation) => {
-        setAggregationType(newAggregation);
-        // Also update parent state for legend adjustment
-        if (setSelectedAggregation) {
-          setSelectedAggregation(newAggregation);
-        }
-      };
-
-      // Store the handler so parent can use it
-      onAggregationChangeRef.current = handleAggregationChange;
-    }
-  }, [onAggregationChangeRef, setSelectedAggregation]);
-
   // Expose extent visibility controls to parent via callback
   useEffect(() => {
     if (onExtentVisibilityChangeRef) {
@@ -934,27 +896,6 @@ const Map = ({
     dataLoading,
     isMapReady,
   ]);
-
-  // Setup DFO regions layers when data is ready. They are an alternative
-  // aggregation of the Landsat data and arrive separately from the hexagons.
-  useEffect(() => {
-    if (!map.current || !dfoRegionsData || !isDataLoaded) return;
-
-    addSingleValueSource({
-      key: 'regions',
-      data: dfoRegionsData,
-      visible: false, // Start hidden (hexagons shown by default)
-      selectedLineWidth: 2, // Regions are large, so a thicker highlight reads better
-      flyToOnSelect: false, // Recentring on a whole management area is disorienting
-      fallbackMax: map.current[SINGLE_VALUE_SOURCES.landsat.maxProp],
-      reportMax: setRegionMaxKelp,
-      popupTitle: (properties) => `DFO Region ${properties.MGMT_A_ID || 'Unknown'}`,
-      popupExtraRows: (properties) => [
-        `Percent mapped: ${(properties.percentMapped || 0).toFixed(1)}%`,
-      ],
-      onSelect: (feature) => showSelectionPanel({ region: feature.properties, sidebar: 'region' }),
-    });
-  }, [dfoRegionsData, isDataLoaded, addSingleValueSource, showSelectionPanel, setRegionMaxKelp]);
 
   // Map initialization effect
   useEffect(() => {
@@ -1253,9 +1194,6 @@ const Map = ({
         // exists. They stay hidden until the Legend checkbox enables them, and a
         // source whose hexagons failed to load still gets its outline.
         Object.keys(EXTENT_TILESETS).forEach((layerId) => addExtentTileLayer(map.current, layerId));
-
-        // Note: DFO regions are set up in a separate effect that runs after this
-        // one (see "Setup DFO regions layers")
       });
 
       // Check if WebGL is supported
@@ -1439,7 +1377,6 @@ Map.propTypes = {
   setSelectedHexagon: PropTypes.func,
   setSelectedDronePolygon: PropTypes.func,
   setSelectedACOPolygon: PropTypes.func,
-  setSelectedRegion: PropTypes.func,
   setSidebarType: PropTypes.func,
   setShowSidebar: PropTypes.func,
   showSidebar: PropTypes.bool,
@@ -1448,15 +1385,12 @@ Map.propTypes = {
   selectedYear: PropTypes.number,
   setOverallMaxKelp: PropTypes.func,
   onLayerVisibilityChangeRef: refShape,
-  onAggregationChangeRef: refShape,
   onExtentVisibilityChangeRef: refShape,
   setDroneMaxKelp: PropTypes.func,
   setACOMaxKelp: PropTypes.func,
-  setRegionMaxKelp: PropTypes.func,
   setSentinelMaxKelp: PropTypes.func,
   setPlanetMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
-  setSelectedAggregation: PropTypes.func,
   initialDataSource: PropTypes.oneOf(DATA_SOURCES),
   initialView: PropTypes.shape({
     center: PropTypes.arrayOf(PropTypes.number),

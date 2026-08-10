@@ -6,11 +6,10 @@ import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material
 import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
 
-import { getPixelToM2, getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
+import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import ACOChart from './charts/ACOChart';
 import DroneChart from './charts/DroneChart';
 import HexagonChart from './charts/HexagonChart';
-import SubareasChart from './charts/SubareasChart';
 
 // Shared header for drone/ACO panels: shows selected year, per-species trend stats, and species value legend
 const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSpecies }) => (
@@ -231,7 +230,6 @@ const BottomBar = ({
   selectedHexagon,
   selectedDronePolygon,
   selectedACOPolygon,
-  selectedRegion,
   droneKelpData,
   acoKelpData,
   setShowSidebar,
@@ -239,13 +237,11 @@ const BottomBar = ({
   overallMaxKelp,
   droneMaxKelp,
   acoMaxKelp,
-  regionMaxKelp,
   sentinelMaxKelp,
   planetMaxKelp,
 }) => {
   const chartRef = useRef(null);
   const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
-  const [regionTrendInfo, setRegionTrendInfo] = useState(null);
   const [droneTrendInfo, setDroneTrendInfo] = useState(null);
   const [acoTrendInfo, setAcoTrendInfo] = useState(null);
 
@@ -256,13 +252,12 @@ const BottomBar = ({
   const getCurrentTrendInfo = () => {
     if (sidebarType === 'hexagon' || sidebarType === 'sentinel' || sidebarType === 'planet')
       return hexagonTrendInfo;
-    if (sidebarType === 'region') return regionTrendInfo;
     if (sidebarType === 'drone') return droneTrendInfo;
     if (sidebarType === 'aco') return acoTrendInfo;
     return null;
   };
 
-  // Helper function to get all species for the selected site/region (across all years)
+  // Helper function to get all species for the selected site (across all years)
   const getAllSpecies = () => {
     if (sidebarType === 'drone' && selectedDronePolygon && droneKelpData) {
       const siteName = selectedDronePolygon.properties?.siteName || selectedDronePolygon.siteName;
@@ -289,21 +284,9 @@ const BottomBar = ({
       (sidebarType === 'hexagon' || sidebarType === 'sentinel' || sidebarType === 'planet') &&
       selectedHexagon
     ) {
-      const key = `nKelp_Sum_${selectedYear}`;
-      const pixelValue = selectedHexagon[key];
-      if (pixelValue === undefined) return null;
-      const PIXEL_TO_M2 = getPixelToM2(
-        sidebarType === 'sentinel' ? 'sentinel' : sidebarType === 'planet' ? 'planet' : 'landsat'
-      );
-      return { total: pixelValue * PIXEL_TO_M2 };
-    }
-
-    if (sidebarType === 'region' && selectedRegion) {
-      const key = `nKelp_Sum_${selectedYear}`;
-      const pixelValue = selectedRegion[key];
-      if (pixelValue === undefined) return null;
-      const PIXEL_TO_M2 = getPixelToM2('landsat');
-      return { total: pixelValue * PIXEL_TO_M2 };
+      const total = selectedHexagon[`nKelp_Sum_${selectedYear}`];
+      if (total === undefined) return null;
+      return { total };
     }
 
     if (sidebarType === 'drone' && selectedDronePolygon && droneKelpData) {
@@ -381,9 +364,7 @@ const BottomBar = ({
                   ? 'Planet satellite data'
                   : sidebarType === 'aco'
                     ? 'Airplane Survey Data'
-                    : sidebarType === 'region'
-                      ? 'Landsat satellite data'
-                      : 'Drone Survey Data'}
+                    : 'Drone Survey Data'}
           </Typography>
           <IconButton
             onClick={() => setShowSidebar(false)}
@@ -401,8 +382,7 @@ const BottomBar = ({
         <Box sx={{ padding: 1.5, overflowY: 'visible', maxHeight: 'none' }}>
           {(sidebarType === 'hexagon' ||
             sidebarType === 'sentinel' ||
-            sidebarType === 'planet' ||
-            sidebarType === 'region') && (
+            sidebarType === 'planet') && (
             <Box
               sx={{
                 display: 'flex',
@@ -545,17 +525,6 @@ const BottomBar = ({
                 {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
             )}
-            {sidebarType === 'region' && selectedRegion && (
-              <Box sx={{ position: 'relative' }}>
-                <SubareasChart
-                  selectedRegion={selectedRegion}
-                  selectedYear={selectedYear}
-                  onTrendInfoChange={setRegionTrendInfo}
-                  layerMaxKelp={regionMaxKelp}
-                />
-                {regionTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
-              </Box>
-            )}
             {sidebarType === 'drone' && selectedDronePolygon && droneKelpData && (
               <>
                 <SpeciesSummaryHeader
@@ -607,14 +576,13 @@ const BottomBar = ({
 
 BottomBar.propTypes = {
   showSidebar: PropTypes.bool,
-  sidebarType: PropTypes.oneOf(['hexagon', 'sentinel', 'planet', 'region', 'drone', 'aco', 'aoi']),
+  sidebarType: PropTypes.oneOf(['hexagon', 'sentinel', 'planet', 'drone', 'aco', 'aoi']),
   selectedHexagon: PropTypes.object,
   selectedDronePolygon: PropTypes.shape({
     properties: PropTypes.shape({ siteName: PropTypes.string }),
     siteName: PropTypes.string,
   }),
   selectedACOPolygon: PropTypes.shape({ regionName: PropTypes.string }),
-  selectedRegion: PropTypes.object,
   droneKelpData: PropTypes.arrayOf(PropTypes.object),
   acoKelpData: PropTypes.arrayOf(PropTypes.object),
   setShowSidebar: PropTypes.func.isRequired,
@@ -622,7 +590,6 @@ BottomBar.propTypes = {
   overallMaxKelp: PropTypes.number,
   droneMaxKelp: PropTypes.number,
   acoMaxKelp: PropTypes.number,
-  regionMaxKelp: PropTypes.number,
   sentinelMaxKelp: PropTypes.number,
   planetMaxKelp: PropTypes.number,
 };
