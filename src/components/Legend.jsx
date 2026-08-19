@@ -2,6 +2,7 @@ import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@
 import PropTypes from 'prop-types';
 
 import { kelpColorScale, normalizedValueAtColorPosition } from '../utils/colorScale';
+import { hasFootprint } from '../utils/extentTilesets';
 
 // Number of samples used to draw the gradient bar
 const GRADIENT_SAMPLES = 32;
@@ -45,6 +46,7 @@ const Legend = ({
 }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
   const maxValue = roundMax(kelpStats.max || 1);
+  const showFootprintControl = hasFootprint(selectedDataSource);
 
   const ticks = TICK_POSITIONS.map((position) => ({
     position,
@@ -175,113 +177,114 @@ const Legend = ({
 
       <Divider sx={{ my: 0.5, borderColor: 'rgba(0, 0, 0, 0.08)' }} />
 
-      {/* Kelp Extent Background Section with Checkbox */}
-      <Box
-        sx={{
-          mb: 0,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        {/* Checkbox to show/hide extent boundary */}
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={extentVisible}
-              onChange={(e) => {
-                if (onExtentVisibilityChange) {
-                  onExtentVisibilityChange(e.target.checked, selectedDataSource);
-                }
-              }}
-              size="small"
+      {/* Footprint control, only for sources that ship a max-extent tileset */}
+      {showFootprintControl && (
+        <>
+          {/* Kelp Extent Background Section with Checkbox */}
+          <Box
+            sx={{
+              mb: 0,
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Checkbox to show/hide extent boundary */}
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={extentVisible}
+                  onChange={(e) => {
+                    if (onExtentVisibilityChange) {
+                      onExtentVisibilityChange(e.target.checked, selectedDataSource);
+                    }
+                  }}
+                  size="small"
+                  sx={{
+                    color: 'rgba(0, 0, 0, 0.6)',
+                    '&.Mui-checked': {
+                      color: 'primary.main',
+                    },
+                  }}
+                />
+              }
+              label={
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    style={{ flexShrink: 0, marginRight: 6 }}
+                  >
+                    <polygon
+                      points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+                      fill="none"
+                      stroke="#000"
+                      strokeWidth="1.5"
+                      opacity="0.6"
+                    />
+                  </svg>
+                  <Tooltip
+                    title={
+                      selectedDataSource === 'landsat'
+                        ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
+                        : selectedDataSource === 'sentinel'
+                          ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from 2020 to 2024."
+                          : selectedDataSource === 'drone'
+                            ? 'This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from 2015 to 2025.'
+                            : selectedDataSource === 'aco'
+                              ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using aircraft imagery from 2020 to 2024."
+                              : "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline."
+                    }
+                    arrow
+                    placement="top"
+                  >
+                    <Typography
+                      variant="subtitle2"
+                      sx={{
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        color: 'text.primary',
+                        letterSpacing: '0.02em',
+                        cursor: 'help',
+                      }}
+                    >
+                      Kelp Forest Footprint
+                    </Typography>
+                  </Tooltip>
+                </Box>
+              }
               sx={{
-                color: 'rgba(0, 0, 0, 0.6)',
-                '&.Mui-checked': {
-                  color: 'primary.main',
-                },
+                ml: 0,
+                mb: 0.5,
               }}
             />
-          }
-          label={
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                style={{ flexShrink: 0, marginRight: 6 }}
-              >
-                <polygon
-                  points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
-                  fill="none"
-                  stroke="#000"
-                  strokeWidth="1.5"
-                  opacity="0.6"
-                />
-              </svg>
-              <Tooltip
-                title={
-                  selectedDataSource === 'landsat'
-                    ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Landsat satellite imagery from 1985 to 2023."
-                    : selectedDataSource === 'sentinel'
-                      ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using Sentinel-2 satellite imagery from 2020 to 2024."
-                      : selectedDataSource === 'planet'
-                        ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's Central Coast using Planet satellite imagery from 2021 to 2025."
-                        : selectedDataSource === 'drone'
-                          ? 'This layer shows the maximum extent of kelp canopy mapped at survey sites using drone imagery from 2015 to 2025.'
-                          : selectedDataSource === 'aco'
-                            ? "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline using aircraft imagery from 2020 to 2024."
-                            : "This layer shows the maximum extent of kelp canopy mapped along British Columbia's coastline."
-                }
-                arrow
-                placement="top"
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    color: 'text.primary',
-                    letterSpacing: '0.02em',
-                    cursor: 'help',
-                  }}
-                >
-                  Kelp Forest Footprint
-                </Typography>
-              </Tooltip>
-            </Box>
-          }
-          sx={{
-            ml: 0,
-            mb: 0.5,
-          }}
-        />
 
-        {/* Date range info - shown when available */}
-        <Typography
-          variant="caption"
-          sx={{
-            fontSize: '0.6875rem',
-            color: 'text.secondary',
-            fontStyle: 'italic',
-            display: 'block',
-            letterSpacing: '0.01em',
-            ml: 4,
-            mt: -0.5,
-          }}
-        >
-          {selectedDataSource === 'landsat'
-            ? '(1985 - 2023)'
-            : selectedDataSource === 'sentinel'
-              ? '(2020 - 2024)'
-              : selectedDataSource === 'planet'
-                ? '(2021 - 2025)'
-                : selectedDataSource === 'drone'
-                  ? '(2015 - 2025)'
-                  : selectedDataSource === 'aco'
-                    ? '(2020 - 2024)'
-                    : '(1985 - 2023)'}
-        </Typography>
-      </Box>
+            {/* Date range info - shown when available */}
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: '0.6875rem',
+                color: 'text.secondary',
+                fontStyle: 'italic',
+                display: 'block',
+                letterSpacing: '0.01em',
+                ml: 4,
+                mt: -0.5,
+              }}
+            >
+              {selectedDataSource === 'landsat'
+                ? '(1985 - 2023)'
+                : selectedDataSource === 'sentinel'
+                  ? '(2020 - 2024)'
+                  : selectedDataSource === 'drone'
+                    ? '(2015 - 2025)'
+                    : selectedDataSource === 'aco'
+                      ? '(2020 - 2024)'
+                      : '(1985 - 2023)'}
+            </Typography>
+          </Box>
+        </>
+      )}
     </Box>
   );
 };
