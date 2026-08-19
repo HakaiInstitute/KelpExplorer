@@ -175,11 +175,11 @@ const Legend = ({
         </Box>
       </Box>
 
+      <Divider sx={{ my: 0.5, borderColor: 'rgba(0, 0, 0, 0.08)' }} />
+
       {/* Footprint control, only for sources that ship a max-extent tileset */}
       {showFootprintControl && (
         <>
-          <Divider sx={{ my: 0.5, borderColor: 'rgba(0, 0, 0, 0.08)' }} />
-
           {/* Kelp Extent Background Section with Checkbox */}
           <Box
             sx={{
