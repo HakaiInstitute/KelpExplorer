@@ -17,6 +17,13 @@ import { fillOpacity } from '../utils/fillOpacity';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { applyMapColorMode } from '../utils/mapTheme';
 import { addNoDataPatterns, NO_DATA_PATTERN } from '../utils/noDataPattern';
+import {
+  annotateTrends,
+  DEFAULT_MAP_MODE,
+  MAP_MODES,
+  TREND_NO_DATA_FILTER,
+  trendFillPaint,
+} from '../utils/trendMap';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
@@ -255,6 +262,8 @@ const Map = ({
   extentVisible = false, // Footprint outline of the active dataset
   setMaxKelp, // Reports (key, m²) once a dataset's colour-scale max is known
   setCurrentZoom,
+  mapMode = DEFAULT_MAP_MODE, // 'annual' shades the selected year; 'trend' the full-record trend
+  setTrendMax, // Reports (key, %/yr) once a source's trend colour scale is known
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
@@ -295,6 +304,12 @@ const Map = ({
 
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
+
+  // Read by the popups and by sources built after the mode was set
+  const mapModeRef = useRef(mapMode);
+
+  // Trend colour-scale max (%/yr) per single-value source
+  const trendMaxRef = useRef({});
 
   // Kelp colour-scale max (m²) per source, fixed across years
   const maxKelpRef = useRef({});
@@ -377,6 +392,7 @@ const Map = ({
       popupTitle,
       popupExtraRows,
       flyToOnSelect = true,
+      trendPeriod,
       onSelect,
     }) => {
       const mapInstance = map.current;
@@ -398,6 +414,8 @@ const Map = ({
         layerConfigs: LAYER_CONFIGS,
         isTimeSliderPlayingRef,
         interactionsDisabledRef: aoiDrawingRef,
+        mapModeRef,
+        trendPeriod,
       });
 
       const fillId = `${sourceId}-fill`;
@@ -441,21 +459,33 @@ const Map = ({
         maxKelpRef.current[key] = maxKelp;
         setMaxKelp?.(key, maxKelp);
 
+        // Written onto the features before the source copies them
+        const trendMax = annotateTrends(data.features, coverage.years);
+        trendMaxRef.current[key] = trendMax;
+        setTrendMax?.(key, trendMax);
+
         mapInstance.addSource(sourceId, { type: 'geojson', data });
 
         addSourceLayers(mapInstance, {
           sourceId,
-          fillPaint: singleValueFillPaint(
-            `nKelp_Sum_${selectedYearRef.current}`,
-            createColorSteps(maxKelp, dataType)
-          ),
-          filter: noDataFilter(`nKelp_Sum_${selectedYearRef.current}`),
+          fillPaint:
+            mapModeRef.current === 'trend'
+              ? trendFillPaint(trendMax)
+              : singleValueFillPaint(
+                  `nKelp_Sum_${selectedYearRef.current}`,
+                  createColorSteps(maxKelp, dataType)
+                ),
+          filter:
+            mapModeRef.current === 'trend'
+              ? TREND_NO_DATA_FILTER
+              : noDataFilter(`nKelp_Sum_${selectedYearRef.current}`),
           visible: dataSourceRef.current === key,
         });
 
         wireSourceInteractions({
           sourceId,
           layerType: dataType,
+          trendPeriod: formatYearRange(coverage),
           onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
         return true;
@@ -464,7 +494,7 @@ const Map = ({
         return false;
       }
     },
-    [setMaxKelp, showSelectionPanel, wireSourceInteractions]
+    [setMaxKelp, setTrendMax, showSelectionPanel, wireSourceInteractions]
   );
 
   /**
@@ -590,9 +620,10 @@ const Map = ({
     clearSelectionPanels();
   }, [showSidebar, clearFeatureSelections, clearSelectionPanels]);
 
-  // Rebuild the fill paint of every source when the year changes. Each source's
-  // colour scale maximum is fixed, so only the year key moves.
+  // Rebuild the fill paint of every source when the year or map mode changes.
+  // Each source's colour scale maximum is fixed, so only the year key moves.
   useEffect(() => {
+    mapModeRef.current = mapMode;
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
@@ -622,10 +653,17 @@ const Map = ({
           );
         }
       } else {
-        applyFillPaint(sourceId, singleValueFillPaint(yearKey, colorSteps), noDataFilter(yearKey));
+        const trendMode = mapMode === 'trend';
+        applyFillPaint(
+          sourceId,
+          trendMode
+            ? trendFillPaint(trendMaxRef.current[key])
+            : singleValueFillPaint(yearKey, colorSteps),
+          trendMode ? TREND_NO_DATA_FILTER : noDataFilter(yearKey)
+        );
       }
     });
-  }, [selectedYear, isDataLoaded]);
+  }, [selectedYear, mapMode, isDataLoaded]);
 
   // Show only the active dataset's layers
   useEffect(() => {
@@ -966,6 +1004,7 @@ const Map = ({
       hoverCleanupsRef.current = {};
       selectedIdsRef.current = {};
       sourceSpeciesRef.current = {};
+      trendMaxRef.current = {};
       maxKelpRef.current = {};
       if (map.current) {
         map.current.remove();
@@ -1137,6 +1176,8 @@ Map.propTypes = {
   extentVisible: PropTypes.bool,
   setMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
+  mapMode: PropTypes.oneOf(MAP_MODES),
+  setTrendMax: PropTypes.func,
   initialView: PropTypes.shape({
     center: PropTypes.arrayOf(PropTypes.number),
     zoom: PropTypes.number,
