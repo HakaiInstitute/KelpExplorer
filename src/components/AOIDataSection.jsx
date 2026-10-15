@@ -2,16 +2,9 @@ import { Box, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 
 import { getSpeciesColor } from '../utils/colorScale';
+import { DATASETS } from '../utils/dataSources';
 import AOIMiniMap from './charts/AOIMiniMap';
 import AOISummaryChart from './charts/AOISummaryChart';
-
-export const DATA_SOURCE_COLORS = {
-  landsat: '#7c3aed',
-  sentinel: '#2563eb',
-  planet: '#0891b2',
-  drone: '#059669',
-  aco: '#d97706',
-};
 
 const AOIDataSection = ({
   title,
@@ -32,7 +25,7 @@ const AOIDataSection = ({
             <AOIMiniMap
               aoiGeojson={aoiGeojson}
               geometries={[]}
-              hexColor={DATA_SOURCE_COLORS[dataType] || '#6b7280'}
+              hexColor={DATASETS[dataType]?.color ?? '#6b7280'}
               width={120}
               height={80}
             />
@@ -61,7 +54,7 @@ const AOIDataSection = ({
     );
   }
 
-  const isSpecies = dataType === 'drone' || dataType === 'aco';
+  const isSpecies = DATASETS[dataType]?.kind === 'species';
   const simpleTrend = !isSpecies ? trendInfo : null;
   const speciesTrends = isSpecies ? trendInfo?.speciesTrends : null;
 
@@ -79,7 +72,7 @@ const AOIDataSection = ({
           <AOIMiniMap
             aoiGeojson={aoiGeojson}
             geometries={data.geometries}
-            hexColor={DATA_SOURCE_COLORS[dataType] || '#6b7280'}
+            hexColor={DATASETS[dataType]?.color ?? '#6b7280'}
             width={180}
             height={120}
           />
@@ -199,7 +192,7 @@ AOIDataSection.propTypes = {
     geometries: PropTypes.arrayOf(PropTypes.object),
     years: PropTypes.array,
   }),
-  dataType: PropTypes.oneOf(['landsat', 'sentinel', 'planet', 'drone', 'aco']),
+  dataType: PropTypes.oneOf(Object.keys(DATASETS)),
   selectedYear: PropTypes.number,
   onTrendInfoChange: PropTypes.func,
   trendInfo: PropTypes.shape({
