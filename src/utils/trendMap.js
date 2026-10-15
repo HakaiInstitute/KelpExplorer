@@ -1,6 +1,6 @@
 /**
- * Trend map mode: shades each hexagon by its full-record kelp trend instead of
- * one year's area. Only sources with one value per year support it.
+ * Trend map mode: shades each hexagon by its kelp trend over a chosen range of
+ * years instead of one year's area. Only sources with one value per year support it.
  */
 
 import { interpolateRdBu } from 'd3';
@@ -28,6 +28,30 @@ const MIN_COLOR_OFFSET = 0.15;
 const COLOR_STOPS = 8;
 
 export const supportsTrendMap = (dataSource) => DATASETS[dataSource]?.kind === 'single';
+
+/**
+ * The years a trend is fitted over: `range` clamped into the coverage and widened
+ * to at least MIN_TREND_YEARS. A null range means the full record.
+ *
+ * @param {?number[]} range - [start, end] as chosen, or null
+ * @param {{firstYear: ?number, lastYear: ?number}} coverage
+ * @returns {?number[]} [start, end], or null when the coverage has no bounds
+ */
+export function resolveTrendRange(range, coverage) {
+  const { firstYear, lastYear } = coverage ?? {};
+  if (!Number.isFinite(firstYear) || !Number.isFinite(lastYear)) return null;
+  if (!range) return [firstYear, lastYear];
+
+  const clamp = (year) => Math.max(firstYear, Math.min(lastYear, year));
+  let start = clamp(range[0]);
+  let end = clamp(range[1]);
+  const minSpan = MIN_TREND_YEARS - 1;
+  if (end - start < minSpan) {
+    end = Math.min(lastYear, start + minSpan);
+    start = Math.max(firstYear, end - minSpan);
+  }
+  return [start, end];
+}
 
 /**
  * Fit a trend to every feature and write the TREND_PROPS onto its properties.

@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
-import { linearTrend } from '../../utils/trend';
+import { linearTrend, MIN_TREND_YEARS } from '../../utils/trend';
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
@@ -15,7 +15,7 @@ const SpeciesTimeSeriesChart = ({
   noDataMessage = 'No data available',
   layerMaxKelp = null,
   onTrendInfoChange,
-  minYearsForTrend = 5, // Minimum years of data required to show trend line
+  minYearsForTrend = MIN_TREND_YEARS, // Minimum years of data required to show trend line
   yearCoverage = null,
 }) => {
   const svgRef = useRef(null);

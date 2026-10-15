@@ -10,7 +10,7 @@ import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
-import { supportsTrendMap } from '../utils/trendMap';
+import { resolveTrendRange, supportsTrendMap } from '../utils/trendMap';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -37,6 +37,7 @@ function MapPage() {
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // 'annual' | 'trend'
   const [trendMax, setTrendMax] = useState({}); // Trend colour-scale max (%/yr) per source
+  const [trendRange, setTrendRange] = useState(initialUrlState.trendRange); // [start, end] or null = full record
   // Year/species coverage per dataset, derived from the loaded GeoJSON
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
   const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
@@ -48,6 +49,8 @@ function MapPage() {
   // The choice survives a switch to a source without trends, and comes back with
   // the next source that has them
   const effectiveMapMode = supportsTrendMap(selectedDataSource) ? mapMode : 'annual';
+  // Likewise the range: kept as chosen, clamped to whichever source is shown
+  const activeTrendRange = resolveTrendRange(trendRange, dataYears[selectedDataSource]);
 
   // Keep the query string in step with the map so the URL is always shareable.
   // Writes replace the history entry — panning shouldn't fill up the back button.
@@ -58,6 +61,7 @@ function MapPage() {
       year: selectedYear,
       extentVisible,
       mapMode: effectiveMapMode,
+      trendRange,
     });
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
@@ -68,6 +72,7 @@ function MapPage() {
     selectedYear,
     extentVisible,
     effectiveMapMode,
+    trendRange,
     searchParams,
     setSearchParams,
   ]);
@@ -75,6 +80,15 @@ function MapPage() {
   const handleTrendMax = useCallback(
     (key, max) => setTrendMax((prev) => ({ ...prev, [key]: max })),
     []
+  );
+
+  // The full record is stored as null so it follows the source and stays out of the URL
+  const handleTrendRangeChange = useCallback(
+    ([start, end]) => {
+      const { firstYear, lastYear } = dataYears[selectedDataSource] ?? {};
+      setTrendRange(start === firstYear && end === lastYear ? null : [start, end]);
+    },
+    [dataYears, selectedDataSource]
   );
 
   const handleMaxKelp = useCallback(
@@ -173,6 +187,7 @@ function MapPage() {
         mapMode={effectiveMapMode}
         onMapModeChange={setMapMode}
         trendMax={trendMax[selectedDataSource]}
+        trendRange={activeTrendRange}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -289,8 +304,11 @@ function MapPage() {
           setSelectedYear={setSelectedYear}
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
-          dimmed={isAoiPanelOpen || effectiveMapMode === 'trend'}
+          dimmed={isAoiPanelOpen}
           yearCoverage={dataYears[selectedDataSource]}
+          mapMode={effectiveMapMode}
+          trendRange={activeTrendRange}
+          setTrendRange={handleTrendRangeChange}
         />
       )}
 
@@ -307,6 +325,7 @@ function MapPage() {
         dataSource={selectedDataSource}
         extentVisible={extentVisible}
         mapMode={effectiveMapMode}
+        trendRange={trendRange}
         setTrendMax={handleTrendMax}
         setMaxKelp={handleMaxKelp}
         setCurrentZoom={setCurrentZoom}

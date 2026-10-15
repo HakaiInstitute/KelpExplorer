@@ -209,7 +209,7 @@ export const createLayerEventHandlers = (config) => {
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
     flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
     mapModeRef, // Ref to 'annual' | 'trend'; trend mode swaps in the trend popup
-    trendPeriod, // Years the trend spans, shown in the trend popup
+    trendPeriod, // () => years the trend currently spans, shown in the trend popup
   } = config;
 
   const areInteractionsDisabled = () =>
@@ -276,7 +276,7 @@ export const createLayerEventHandlers = (config) => {
         if (mapModeRef?.current === 'trend' && properties[TREND_PROPS.status]) {
           popup
             .setLngLat(e.lngLat)
-            .setHTML(createTrendPopupHTML({ layerType, properties, period: trendPeriod }))
+            .setHTML(createTrendPopupHTML({ layerType, properties, period: trendPeriod?.() }))
             .addTo(map);
           return { hoverId: currentHoverId };
         }
