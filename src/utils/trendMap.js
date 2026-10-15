@@ -6,13 +6,13 @@
 import { DATASETS } from './dataSources';
 import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
 import { fillOpacity } from './fillOpacity';
-import { linearTrend, MIN_TREND_YEARS, percentPerYear } from './trend';
+import { mannKendallTrend, MIN_TREND_YEARS, percentPerYear } from './trend';
 
 /** Feature properties written by `annotateTrends` */
 export const TREND_PROPS = {
   status: '_trendStatus', // 'increasing' | 'decreasing' | 'ns' | 'insufficient'
   pct: '_trendPct', // Slope as % of the feature's mean area per year
-  slope: '_trendSlope', // m²/yr
+  slope: '_trendSlope', // Sen's slope, m²/yr
   pValue: '_trendP',
 };
 
@@ -63,13 +63,13 @@ export function annotateTrends(features, years) {
   features.forEach((feature) => {
     const props = feature.properties;
     const points = years.map((year) => ({ year, value: props[`nKelp_Sum_${year}`] }));
-    const trend = linearTrend(points);
+    const trend = mannKendallTrend(points);
     const pct = percentPerYear(points, trend.slope);
 
     let status;
     if (trend.n < MIN_TREND_YEARS) status = 'insufficient';
     else if (!trend.isSignificant) status = 'ns';
-    else status = trend.slope > 0 ? 'increasing' : 'decreasing';
+    else status = trend.tau > 0 ? 'increasing' : 'decreasing';
 
     props[TREND_PROPS.status] = status;
     props[TREND_PROPS.pct] = pct;

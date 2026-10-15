@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
-import { linearTrend, MIN_TREND_YEARS } from '../../utils/trend';
+import { mannKendallTrend, MIN_TREND_YEARS } from '../../utils/trend';
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
@@ -80,7 +80,7 @@ const SpeciesTimeSeriesChart = ({
       const speciesDataPoints = dataByYear.filter((d) =>
         data.some((r) => r.year === d.year && r.species === species)
       );
-      const trendResult = linearTrend(
+      const trendResult = mannKendallTrend(
         speciesDataPoints.map((d) => ({ year: d.year, value: d[species] }))
       );
       const trendText =
@@ -92,7 +92,7 @@ const SpeciesTimeSeriesChart = ({
         slope: trendResult.slope,
         intercept: trendResult.intercept,
         changePerYear: Math.abs(trendResult.slope).toFixed(1),
-        rSquared: trendResult.rSquared,
+        tau: trendResult.tau,
         pValue: trendResult.pValue,
         isSignificant: trendResult.isSignificant,
         yearsWithData: speciesDataPoints.length,
@@ -399,7 +399,7 @@ const SpeciesTimeSeriesChart = ({
         });
     }
 
-    // Draw regression lines for each species with significant trends
+    // Draw trend lines for each species with significant trends
     const lineGenerator = d3
       .line()
       .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
@@ -414,14 +414,14 @@ const SpeciesTimeSeriesChart = ({
         speciesTrend.yearsWithData >= minYearsForTrend &&
         speciesTrend.dataPoints.length >= 2
       ) {
-        const regressionLine = speciesTrend.dataPoints.map((d) => ({
+        const trendLine = speciesTrend.dataPoints.map((d) => ({
           x: d.year,
           y: speciesTrend.slope * d.year + speciesTrend.intercept,
         }));
 
         svg
           .append('path')
-          .datum(regressionLine)
+          .datum(trendLine)
           .attr('fill', 'none')
           .attr('stroke', speciesColorScale(species))
           .attr('stroke-width', 2)

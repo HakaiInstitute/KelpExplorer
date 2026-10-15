@@ -1,61 +1,75 @@
 import { describe, expect, it } from 'vitest';
 
-import { linearTrend, percentPerYear, tTestPValue } from './trend';
+import { mannKendallTrend, normalUpperTail, percentPerYear } from './trend';
 
-describe('tTestPValue', () => {
-  it('matches two-tailed t-table critical values at p = 0.05', () => {
-    expect(tTestPValue(12.706, 1)).toBeCloseTo(0.05, 4);
-    expect(tTestPValue(3.182, 3)).toBeCloseTo(0.05, 4);
-    expect(tTestPValue(2.228, 10)).toBeCloseTo(0.05, 4);
-    expect(tTestPValue(2.042, 30)).toBeCloseTo(0.05, 4);
-  });
+const series = (values, firstYear = 2021) =>
+  values.map((value, i) => ({ year: firstYear + i, value }));
 
-  it('is 1 at t = 0 and symmetric in t', () => {
-    expect(tTestPValue(0, 5)).toBeCloseTo(1, 10);
-    expect(tTestPValue(-2.5, 7)).toBeCloseTo(tTestPValue(2.5, 7), 12);
+describe('normalUpperTail', () => {
+  it('matches standard normal tail probabilities', () => {
+    expect(normalUpperTail(0)).toBeCloseTo(0.5, 7);
+    expect(normalUpperTail(1.959964)).toBeCloseTo(0.025, 6);
+    expect(normalUpperTail(-1.959964)).toBeCloseTo(0.975, 6);
+    expect(normalUpperTail(3)).toBeCloseTo(0.0013499, 6);
   });
 });
 
-describe('linearTrend', () => {
-  it('keeps zero-kelp years in the fit (issue #123, Planet hex 573_476)', () => {
-    const trend = linearTrend([
-      { year: 2021, value: 900 },
-      { year: 2022, value: 0 },
-      { year: 2023, value: 1179 },
-      { year: 2024, value: 3285 },
-      { year: 2025, value: 5976 },
-    ]);
+// Reference values from pymannkendall.original_test
+describe('mannKendallTrend', () => {
+  it('keeps zero-kelp years in the test (issue #123, Planet hex 573_476)', () => {
+    const trend = mannKendallTrend(series([900, 0, 1179, 3285, 5976]));
     expect(trend.n).toBe(5);
-    // scipy.stats.linregress: slope 1343.7, p 0.04523
-    expect(trend.slope).toBeCloseTo(1343.7, 6);
-    expect(trend.pValue).toBeCloseTo(0.04523, 5);
+    expect(trend.tau).toBeCloseTo(0.8, 6);
+    expect(trend.pValue).toBeCloseTo(0.086411, 5);
+    expect(trend.slope).toBeCloseTo(1455.75, 6);
+    // Sen's line passes through (median year, median value)
+    expect(trend.intercept + trend.slope * 2023).toBeCloseTo(1179, 6);
+    // Four rising years out of five is not enough on its own
+    expect(trend.isSignificant).toBe(false);
+  });
+
+  it('finds a steady five-year decline', () => {
+    const trend = mannKendallTrend(series([500, 400, 300, 200, 100]));
+    expect(trend.tau).toBe(-1);
+    expect(trend.pValue).toBeCloseTo(0.027486, 5);
+    expect(trend.slope).toBe(-100);
     expect(trend.isSignificant).toBe(true);
   });
 
-  it('skips null years and needs five observations', () => {
-    const trend = linearTrend([
-      { year: 2021, value: 900 },
-      { year: 2022, value: null },
-      { year: 2023, value: 1179 },
-      { year: 2024, value: 3285 },
-      { year: 2025, value: 5976 },
-    ]);
-    expect(trend.n).toBe(4);
-    expect(trend.isSignificant).toBe(false);
-    expect(trend.regressionLine).toEqual([]);
+  it('corrects the variance for ties, such as runs of zero kelp', () => {
+    const trend = mannKendallTrend(series([0, 0, 0, 5, 0, 7, 9, 0, 12, 15]));
+    expect(trend.tau).toBeCloseTo(0.6, 6);
+    expect(trend.pValue).toBeCloseTo(0.01249, 5);
+    expect(trend.slope).toBeCloseTo(5 / 3, 6);
   });
 
-  it('matches a reference OLS fit', () => {
-    // scipy.stats.linregress([1,2,3,4,5,6], [2,4,5,4,5,7])
-    const trend = linearTrend([2, 4, 5, 4, 5, 7].map((value, i) => ({ year: i + 1, value })));
-    expect(trend.slope).toBeCloseTo(0.7714286, 6);
-    expect(trend.intercept).toBeCloseTo(1.8, 6);
-    expect(trend.rSquared).toBeCloseTo(0.8783101 ** 2, 6);
-    expect(trend.pValue).toBeCloseTo(0.0213116, 6);
+  it('matches a reference fit', () => {
+    const trend = mannKendallTrend(series([2, 4, 5, 4, 5, 7], 1));
+    expect(trend.tau).toBeCloseTo(0.733333, 6);
+    expect(trend.pValue).toBeCloseTo(0.05133, 5);
+    expect(trend.slope).toBe(0.75);
+  });
+
+  it('uses the real year gaps for the slope', () => {
+    const trend = mannKendallTrend([
+      { year: 2000, value: 0 },
+      { year: 2002, value: 20 },
+      { year: 2004, value: 40 },
+      { year: 2006, value: 60 },
+      { year: 2008, value: 80 },
+    ]);
+    expect(trend.slope).toBe(10);
+  });
+
+  it('skips null years and needs five observations', () => {
+    const trend = mannKendallTrend(series([900, null, 1179, 3285, 5976]));
+    expect(trend.n).toBe(4);
+    expect(trend.isSignificant).toBe(false);
+    expect(trend.trendLine).toEqual([]);
   });
 
   it('reports no trend for a flat series', () => {
-    const trend = linearTrend([0, 0, 0, 0, 0].map((value, i) => ({ year: 2020 + i, value })));
+    const trend = mannKendallTrend(series([0, 0, 0, 0, 0]));
     expect(trend.slope).toBe(0);
     expect(trend.pValue).toBe(1);
     expect(trend.isSignificant).toBe(false);

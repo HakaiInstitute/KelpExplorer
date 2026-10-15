@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
-import { linearTrend, percentPerYear } from '../../utils/trend';
+import { mannKendallTrend, percentPerYear } from '../../utils/trend';
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -79,7 +79,7 @@ const LandsatTimeSeriesChart = ({
     const trendPoints = years
       .map((year, i) => ({ year, value: values[i] }))
       .filter((d) => inTrendRange(d.year));
-    const { slope, regressionLine, rSquared, pValue, isSignificant } = linearTrend(trendPoints);
+    const { slope, trendLine, tau, pValue, isSignificant } = mannKendallTrend(trendPoints);
 
     // Set dimensions and margins to align with TimeSlider
     // TimeSlider now has: stacked play button + year (~60px) + gap (8px) + slider padding (16px) = ~84px left
@@ -233,8 +233,8 @@ const LandsatTimeSeriesChart = ({
         d3.selectAll('.d3-tooltip').remove();
       });
 
-    // Add the regression line only if statistically significant
-    if (showTrendLine && regressionLine.length > 1 && isSignificant) {
+    // Add the trend line only if statistically significant
+    if (showTrendLine && trendLine.length > 1 && isSignificant) {
       const lineGenerator = d3
         .line()
         .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
@@ -242,7 +242,7 @@ const LandsatTimeSeriesChart = ({
 
       svg
         .append('path')
-        .datum(regressionLine)
+        .datum(trendLine)
         .attr('fill', 'none')
         .attr('stroke', '#ef4444')
         .attr('stroke-width', 2)
@@ -273,7 +273,7 @@ const LandsatTimeSeriesChart = ({
       slope: slope,
       pctPerYear: percentPerYear(trendPoints, slope),
       changePerYear: changePerYear,
-      rSquared: rSquared,
+      tau: tau,
       pValue: pValue,
       isSignificant: isSignificant,
       hasMissingData: hasMissingData,

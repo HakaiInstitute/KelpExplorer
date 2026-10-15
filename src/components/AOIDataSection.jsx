@@ -129,7 +129,7 @@ const AOIDataSection = ({
                 {Math.round(simpleTrend.slope).toLocaleString()} m²/yr
               </Typography>
               <Typography variant="caption" sx={{ fontSize: '0.6rem', color: 'var(--ink-4)' }}>
-                R²={simpleTrend.rSquared.toFixed(2)}
+                τ={simpleTrend.tau.toFixed(2)}
               </Typography>
             </Box>
           )}
@@ -197,7 +197,7 @@ AOIDataSection.propTypes = {
   onTrendInfoChange: PropTypes.func,
   trendInfo: PropTypes.shape({
     slope: PropTypes.number,
-    rSquared: PropTypes.number,
+    tau: PropTypes.number,
     isSignificant: PropTypes.bool,
     speciesTrends: PropTypes.object,
   }),
