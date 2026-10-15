@@ -32,15 +32,15 @@ describe('linearTrend', () => {
     expect(trend.isSignificant).toBe(true);
   });
 
-  it('skips null years and needs three observations', () => {
+  it('skips null years and needs five observations', () => {
     const trend = linearTrend([
       { year: 2021, value: 900 },
       { year: 2022, value: null },
-      { year: 2023, value: null },
-      { year: 2024, value: undefined },
+      { year: 2023, value: 1179 },
+      { year: 2024, value: 3285 },
       { year: 2025, value: 5976 },
     ]);
-    expect(trend.n).toBe(2);
+    expect(trend.n).toBe(4);
     expect(trend.isSignificant).toBe(false);
     expect(trend.regressionLine).toEqual([]);
   });

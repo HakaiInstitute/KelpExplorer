@@ -20,7 +20,7 @@ describe('annotateTrends', () => {
     const up = feature([900, 0, 1179, 3285, 5976]); // Issue #123 hex
     const down = feature([500, 400, 300, 200, 100]);
     const flat = feature([100, 300, 100, 300, 100]);
-    const sparse = feature([100, null, null, null, 500]);
+    const sparse = feature([100, null, 300, 400, 500]);
 
     annotateTrends([up, down, flat, sparse], YEARS);
 
@@ -60,8 +60,8 @@ describe('resolveTrendRange', () => {
   });
 
   it('widens to the minimum trend length, staying inside the coverage', () => {
-    expect(resolveTrendRange([2000, 2001], landsat)).toEqual([2000, 2002]);
-    expect(resolveTrendRange([2025, 2025], landsat)).toEqual([2023, 2025]);
+    expect(resolveTrendRange([2000, 2001], landsat)).toEqual([2000, 2004]);
+    expect(resolveTrendRange([2024, 2025], landsat)).toEqual([2021, 2025]);
   });
 
   it('is null without a coverage', () => {

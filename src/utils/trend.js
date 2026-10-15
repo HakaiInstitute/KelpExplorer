@@ -5,7 +5,7 @@
  * real observation (surveyed, no kelp) and is kept.
  */
 
-export const MIN_TREND_YEARS = 3;
+export const MIN_TREND_YEARS = 5;
 export const SIGNIFICANCE_LEVEL = 0.05;
 
 const NO_TREND = {

@@ -40,14 +40,14 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - Sidebar "Annual area / Trend" toggle; trend mode shades each single-value hexagon
   (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
-- In trend mode TimeSlider becomes a range slider (min `MIN_TREND_YEARS` = 3 wide) for
+- In trend mode TimeSlider becomes a range slider (min `MIN_TREND_YEARS` = 5 wide) for
   that range. MapPage keeps the choice as `trendRange` (null = full record);
   `resolveTrendRange()` clamps it to each source's coverage
 - `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
   per feature and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`; Map.jsx
   refits and `setData`s a source when the range changes
 - Colour is slope as % of the feature's mean per year on RdBu (red = decreasing,
-  blue = increasing); non-significant (p ≥ 0.05) is grey, < 3 years is transparent
+  blue = increasing); non-significant (p ≥ 0.05) is grey, < 5 years is transparent
 - Scale max is per source and range: 95th percentile of significant |%/yr|, rounded up
 - Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
   for them. Detail-panel and AOI charts still fit the full record
