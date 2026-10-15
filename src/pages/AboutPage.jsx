@@ -189,7 +189,7 @@ const AboutPage = () => {
       'A minimum of five years of data is required to display a trend line. With so few years, only a steady rise or fall in every year is significant; longer records can show a trend through more year-to-year variation.',
       'Trends reflect long-term patterns and may not capture short-term variability or changes that reverse direction partway through the record.',
       'For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.',
-      'The Trend map view colours each satellite hexagon by its trend over the years chosen on the time slider (the full record by default), expressed as a percentage of its mean kelp area per year; hexagons without a significant trend are shown in grey.',
+      'The Trend map view colours each satellite hexagon by its trend over the years chosen on the time slider (the full record by default), expressed as a percentage of its mean kelp area per year; hexagons without a significant trend are shown in grey. Clicking a hexagon in this view shows its trend fitted over the same years.',
     ],
   };
 
