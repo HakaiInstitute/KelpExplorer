@@ -16,9 +16,9 @@ export const EXTENT_TILESETS = {
     dataSources: ['landsat', 'sentinel'],
     sourceId: 'landsat-extent',
     url: 'mapbox://hakai.mjwiclvtr0wn',
-    sourceLayer: 'e5e1e81c4ad6d61db08c', // Landsat_kelp_maxextent_clipped_20260113
+    sourceLayer: 'cqa0oxe1ny1e6qly1v8d', // Landsat_kelp_maxextent_clipped_20260113
     beforeId: 'landsat-hexagons-fill',
-    minzoom: 4, // Tileset is built for z4-12; no tiles exist below this
+    minzoom: 5, // Tileset is built for z5-12; no tiles exist below this
   },
   'aco-extent-outline': {
     dataSources: ['aco'],

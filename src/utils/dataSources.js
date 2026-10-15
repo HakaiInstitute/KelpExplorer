@@ -11,11 +11,11 @@
 export const DATASETS = {
   landsat: {
     label: 'Landsat',
-    file: 'Landsat_kelp_extent_HexagonsV6_NC_CC_Scaled.json',
+    file: 'Landsat_Kelp_10kmHex_20261015.geojson',
     sourceId: 'landsat-hexagons',
     maxProp: '_landsatMaxKelp',
     kind: 'single',
-    fallbackYears: { firstYear: 1985, lastYear: 2024 },
+    fallbackYears: { firstYear: 1984, lastYear: 2025 },
   },
   sentinel: {
     label: 'Sentinel',
