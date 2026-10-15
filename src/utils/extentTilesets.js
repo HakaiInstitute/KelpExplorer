@@ -15,7 +15,8 @@ export const EXTENT_TILESETS = {
     // Sentinel has no footprint of its own, so it shares the Landsat one
     dataSources: ['landsat', 'sentinel'],
     sourceId: 'landsat-extent',
-    url: 'mapbox://hakai.mjwiclvtr0wn',
+    // Bump ?v= after replacing the tileset to bust cached TileJSON
+    url: 'mapbox://hakai.mjwiclvtr0wn?v=2',
     sourceLayer: 'cqa0oxe1ny1e6qly1v8d', // Landsat_kelp_maxextent_clipped_20260113
     beforeId: 'landsat-hexagons-fill',
     minzoom: 5, // Tileset is built for z5-12; no tiles exist below this
