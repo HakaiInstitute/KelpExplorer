@@ -4,12 +4,13 @@ import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
-import ACOChart from './charts/ACOChart';
-import DroneChart from './charts/DroneChart';
+import { speciesRecords } from '../utils/datasetYears';
+import { DATASETS } from '../utils/dataSources';
 import HexagonChart from './charts/HexagonChart';
+import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
 // One dataset's derived year coverage, as produced by extractYearCoverage
 const coverageShape = PropTypes.shape({
@@ -235,97 +236,47 @@ SpeciesSummaryHeader.propTypes = {
 const BottomBar = ({
   showSidebar,
   sidebarType,
-  selectedHexagon,
-  selectedDronePolygon,
-  selectedACOPolygon,
-  droneKelpData,
-  acoKelpData,
+  selection,
   setShowSidebar,
   selectedYear,
-  overallMaxKelp,
-  droneMaxKelp,
-  acoMaxKelp,
-  sentinelMaxKelp,
-  planetMaxKelp,
+  maxKelp = {},
   dataYears,
 }) => {
   const chartRef = useRef(null);
-  const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
-  const [droneTrendInfo, setDroneTrendInfo] = useState(null);
-  const [acoTrendInfo, setAcoTrendInfo] = useState(null);
+  const [trendInfo, setTrendInfo] = useState(null);
 
-  // AOI data is now shown in AOIRightPanel — skip rendering for AOI
-  if (!showSidebar || sidebarType === 'aoi') return null;
+  const dataset = DATASETS[sidebarType];
+  const coverage = dataYears?.[sidebarType];
+  const properties = selection?.key === sidebarType ? selection.properties : null;
+  const isSpecies = dataset?.kind === 'species';
 
-  // Helper function to get current trend info based on sidebar type
-  const getCurrentTrendInfo = () => {
-    if (sidebarType === 'hexagon' || sidebarType === 'sentinel' || sidebarType === 'planet')
-      return hexagonTrendInfo;
-    if (sidebarType === 'drone') return droneTrendInfo;
-    if (sidebarType === 'aco') return acoTrendInfo;
-    return null;
-  };
+  // Memoized so the chart's effect doesn't re-run on every render
+  const records = useMemo(
+    () => (isSpecies ? speciesRecords(properties, coverage) : []),
+    [isSpecies, properties, coverage]
+  );
 
-  // Helper function to get all species for the selected site (across all years)
-  const getAllSpecies = () => {
-    if (sidebarType === 'drone' && selectedDronePolygon && droneKelpData) {
-      const siteName = selectedDronePolygon.properties?.siteName || selectedDronePolygon.siteName;
-      if (!siteName) return [];
-      const siteData = droneKelpData.filter((d) => d.siteName === siteName);
-      const speciesSet = new Set(siteData.map((d) => d.species));
-      return Array.from(speciesSet);
-    }
+  // AOI data is shown in AOIRightPanel
+  if (!showSidebar || !dataset || !properties) return null;
 
-    if (sidebarType === 'aco' && selectedACOPolygon && acoKelpData) {
-      const regionData = acoKelpData.filter((d) => d.Regn_name === selectedACOPolygon.regionName);
-      const speciesSet = new Set(regionData.map((d) => d.species));
-      return Array.from(speciesSet);
-    }
+  const allSpecies = [...new Set(records.map((d) => d.species))];
 
-    return [];
-  };
-
-  // Helper function to get current year's value for selected hexagon
+  // The selected year's total (single-value) or per-species values
   const getCurrentYearValue = () => {
     if (!selectedYear) return null;
 
-    if (
-      (sidebarType === 'hexagon' || sidebarType === 'sentinel' || sidebarType === 'planet') &&
-      selectedHexagon
-    ) {
-      const total = selectedHexagon[`nKelp_Sum_${selectedYear}`];
+    if (!isSpecies) {
+      const total = properties[`nKelp_Sum_${selectedYear}`];
       if (total === undefined) return null;
       return { total };
     }
 
-    if (sidebarType === 'drone' && selectedDronePolygon && droneKelpData) {
-      const siteName = selectedDronePolygon.properties?.siteName || selectedDronePolygon.siteName;
-      if (!siteName) return null;
-      const yearData = droneKelpData.filter(
-        (d) => d.siteName === siteName && d.year === selectedYear
-      );
-      if (yearData.length === 0) return null;
-      const speciesValues = {};
-      yearData.forEach((d) => {
-        speciesValues[d.species] = d.avg_area;
-      });
-      return { species: speciesValues };
-    }
-
-    if (sidebarType === 'aco' && selectedACOPolygon && acoKelpData) {
-      const yearData = acoKelpData.filter(
-        (d) => d.Regn_name === selectedACOPolygon.regionName && d.year === selectedYear
-      );
-      if (yearData.length === 0) return null;
-      const speciesValues = {};
-      yearData.forEach((d) => {
-        speciesValues[d.species] = d.avg_area;
-      });
-      return { species: speciesValues };
-    }
-
-    return null;
+    const yearData = records.filter((d) => d.year === selectedYear);
+    if (yearData.length === 0) return null;
+    return { species: Object.fromEntries(yearData.map((d) => [d.species, d.avg_area])) };
   };
+
+  const getCurrentTrendInfo = () => trendInfo;
 
   return (
     <Box
@@ -365,15 +316,7 @@ const BottomBar = ({
           }}
         >
           <Typography variant="h6" component="h2" sx={{ fontWeight: 600, fontSize: '1rem' }}>
-            {sidebarType === 'hexagon'
-              ? 'Landsat satellite data'
-              : sidebarType === 'sentinel'
-                ? 'Sentinel-2 satellite data'
-                : sidebarType === 'planet'
-                  ? 'Planet satellite data'
-                  : sidebarType === 'aco'
-                    ? 'Airplane Survey Data'
-                    : 'Drone Survey Data'}
+            {dataset.panelTitle}
           </Typography>
           <IconButton
             onClick={() => setShowSidebar(false)}
@@ -389,9 +332,7 @@ const BottomBar = ({
 
         {/* Chart and Stats Content */}
         <Box sx={{ padding: 1.5, overflowY: 'visible', maxHeight: 'none' }}>
-          {(sidebarType === 'hexagon' ||
-            sidebarType === 'sentinel' ||
-            sidebarType === 'planet') && (
+          {!isSpecies && (
             <Box
               sx={{
                 display: 'flex',
@@ -499,87 +440,40 @@ const BottomBar = ({
           )}
 
           <Box ref={chartRef} sx={{ mb: 0 }}>
-            {sidebarType === 'hexagon' && selectedHexagon && (
-              <Box sx={{ position: 'relative' }}>
-                <HexagonChart
-                  selectedHexagon={selectedHexagon}
-                  selectedYear={selectedYear}
-                  onTrendInfoChange={setHexagonTrendInfo}
-                  layerMaxKelp={overallMaxKelp}
-                  yearCoverage={dataYears?.landsat}
-                />
-                {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
-              </Box>
-            )}
-            {sidebarType === 'sentinel' && selectedHexagon && (
-              <Box sx={{ position: 'relative' }}>
-                <HexagonChart
-                  selectedHexagon={selectedHexagon}
-                  selectedYear={selectedYear}
-                  onTrendInfoChange={setHexagonTrendInfo}
-                  dataType="sentinel"
-                  layerMaxKelp={sentinelMaxKelp}
-                  yearCoverage={dataYears?.sentinel}
-                />
-                {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
-              </Box>
-            )}
-            {sidebarType === 'planet' && selectedHexagon && (
-              <Box sx={{ position: 'relative' }}>
-                <HexagonChart
-                  selectedHexagon={selectedHexagon}
-                  selectedYear={selectedYear}
-                  onTrendInfoChange={setHexagonTrendInfo}
-                  dataType="planet"
-                  layerMaxKelp={planetMaxKelp}
-                  yearCoverage={dataYears?.planet}
-                />
-                {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
-              </Box>
-            )}
-            {sidebarType === 'drone' && selectedDronePolygon && droneKelpData && (
+            {isSpecies ? (
               <>
                 <SpeciesSummaryHeader
                   selectedYear={selectedYear}
-                  trendInfo={droneTrendInfo}
+                  trendInfo={trendInfo}
                   currentYearValue={getCurrentYearValue()}
-                  allSpecies={getAllSpecies()}
+                  allSpecies={allSpecies}
                 />
                 <Box sx={{ position: 'relative' }}>
-                  <DroneChart
-                    selectedDronePolygon={selectedDronePolygon}
-                    droneKelpData={droneKelpData}
+                  <SpeciesTimeSeriesChart
+                    data={records}
                     selectedYear={selectedYear}
-                    layerMaxKelp={droneMaxKelp}
-                    onTrendInfoChange={setDroneTrendInfo}
-                    hasSignificantTrend={droneTrendInfo?.hasAnySignificantTrend}
-                    yearCoverage={dataYears?.drone}
+                    dataSource={sidebarType}
+                    noDataMessage="No data available for this location"
+                    layerMaxKelp={maxKelp[sidebarType]}
+                    onTrendInfoChange={setTrendInfo}
+                    hasSignificantTrend={trendInfo?.hasAnySignificantTrend}
+                    yearCoverage={coverage}
                   />
-                  {droneTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
+                  {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
                 </Box>
               </>
-            )}
-            {sidebarType === 'aco' && selectedACOPolygon && acoKelpData && (
-              <>
-                <SpeciesSummaryHeader
+            ) : (
+              <Box sx={{ position: 'relative' }}>
+                <HexagonChart
+                  selectedHexagon={properties}
                   selectedYear={selectedYear}
-                  trendInfo={acoTrendInfo}
-                  currentYearValue={getCurrentYearValue()}
-                  allSpecies={getAllSpecies()}
+                  onTrendInfoChange={setTrendInfo}
+                  dataType={sidebarType}
+                  layerMaxKelp={maxKelp[sidebarType]}
+                  yearCoverage={coverage}
                 />
-                <Box sx={{ position: 'relative' }}>
-                  <ACOChart
-                    selectedACOPolygon={selectedACOPolygon}
-                    acoKelpData={acoKelpData}
-                    selectedYear={selectedYear}
-                    layerMaxKelp={acoMaxKelp}
-                    onTrendInfoChange={setAcoTrendInfo}
-                    hasSignificantTrend={acoTrendInfo?.hasAnySignificantTrend}
-                    yearCoverage={dataYears?.aco}
-                  />
-                  {acoTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-8} />}
-                </Box>
-              </>
+                {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
+              </Box>
             )}
           </Box>
         </Box>
@@ -590,22 +484,12 @@ const BottomBar = ({
 
 BottomBar.propTypes = {
   showSidebar: PropTypes.bool,
-  sidebarType: PropTypes.oneOf(['hexagon', 'sentinel', 'planet', 'drone', 'aco', 'aoi']),
-  selectedHexagon: PropTypes.object,
-  selectedDronePolygon: PropTypes.shape({
-    properties: PropTypes.shape({ siteName: PropTypes.string }),
-    siteName: PropTypes.string,
-  }),
-  selectedACOPolygon: PropTypes.shape({ regionName: PropTypes.string }),
-  droneKelpData: PropTypes.arrayOf(PropTypes.object),
-  acoKelpData: PropTypes.arrayOf(PropTypes.object),
+  sidebarType: PropTypes.oneOf([...Object.keys(DATASETS), 'aoi']),
+  // Properties carry dynamic `nKelp_Sum_<year>` keys, so they can't be a fixed shape
+  selection: PropTypes.shape({ key: PropTypes.string, properties: PropTypes.object }),
   setShowSidebar: PropTypes.func.isRequired,
   selectedYear: PropTypes.number,
-  overallMaxKelp: PropTypes.number,
-  droneMaxKelp: PropTypes.number,
-  acoMaxKelp: PropTypes.number,
-  sentinelMaxKelp: PropTypes.number,
-  planetMaxKelp: PropTypes.number,
+  maxKelp: PropTypes.objectOf(PropTypes.number),
   dataYears: PropTypes.objectOf(coverageShape),
 };
 

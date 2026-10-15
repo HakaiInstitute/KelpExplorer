@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { extractYearCoverage } from './datasetYears';
-import { DATASETS, DEFAULT_DATA_YEARS } from './dataSources';
+import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from './dataSources';
 
 const readDataset = (file) =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../public/${file}`, import.meta.url)), 'utf8'));
@@ -33,6 +33,29 @@ describe('DATASETS fallbacks', () => {
       );
       expect(dataset.sourceId, id).toMatch(/-hexagons$/);
     });
+  });
+});
+
+describe('DATASETS descriptors', () => {
+  // Guard: everything that loops over DATASETS relies on these being present
+  it.each(Object.entries(DATASETS))('%s is complete', (_id, dataset) => {
+    ['name', 'label', 'popupTitle', 'panelTitle'].forEach((field) =>
+      expect(dataset[field], field).toEqual(expect.any(String))
+    );
+    expect(['single', 'species']).toContain(dataset.kind);
+    expect(dataset.priority).toEqual(expect.any(Number));
+    expect(dataset.color).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(dataset.popup.accent).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(dataset.popup.bg).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it('gives every dataset its own source id', () => {
+    const sourceIds = Object.values(DATASETS).map((d) => d.sourceId);
+    expect(new Set(sourceIds).size).toBe(sourceIds.length);
+  });
+
+  it('loads exactly the datasets that ship a file', () => {
+    expect(LOADED_DATASETS).toEqual(withFile.map(([id]) => id));
   });
 });
 

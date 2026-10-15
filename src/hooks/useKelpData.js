@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react';
 
-import { computeSigmaClippedMax } from '../utils/colorScale';
 import { extractYearCoverage } from '../utils/datasetYears';
-import { DATASETS, DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 
 /**
- * Custom hook to load and process kelp data from GeoJSON files
- * @returns {Object} { kelpData, droneData, acoData, sentinelData, parsedDroneData, parsedACOData, dataYears, loading, error }
+ * Fetch every dataset that ships a file, in one batch.
+ *
+ * Features are given ids here so hover and selection work through Mapbox feature
+ * state: single-value features keep any GeoJSON id they have, species features
+ * (whose files ship without a usable one) get `_featureId` for `promoteId`.
+ * Feature state is scoped per source, so ids only need to be unique within one.
+ *
+ * @returns {{datasets: Object<string, Object>, dataYears: Object, loading: boolean, error: ?string}}
+ *   `datasets` is keyed by dataset id; `dataYears` holds each dataset's derived
+ *   coverage, or its fallback when it has no file
  */
 export const useKelpData = () => {
-  const [kelpData, setKelpData] = useState(null);
-  const [droneData, setDroneData] = useState(null);
-  const [acoData, setAcoData] = useState(null);
-  const sentinelData = null;
-  const [planetData, setPlanetData] = useState(null);
-  const [parsedDroneData, setParsedDroneData] = useState([]);
-  const [parsedACOData, setParsedACOData] = useState([]);
-  const [droneMaxKelp, setDroneMaxKelp] = useState(0);
-  const [acoMaxKelp, setAcoMaxKelp] = useState(0);
+  const [datasets, setDatasets] = useState({});
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -27,127 +26,31 @@ export const useKelpData = () => {
       try {
         setLoading(true);
 
-        // Load datasets in parallel (sentinel removed for prod)
-        const [kelpResponse, droneResponse, acoResponse, planetResponse] = await Promise.all([
-          fetch(`${import.meta.env.BASE_URL}${DATASETS.landsat.file}`),
-          fetch(`${import.meta.env.BASE_URL}${DATASETS.drone.file}`),
-          fetch(`${import.meta.env.BASE_URL}${DATASETS.aco.file}`),
-          fetch(`${import.meta.env.BASE_URL}${DATASETS.planet.file}`),
-        ]);
+        const loaded = await Promise.all(
+          LOADED_DATASETS.map(async (key) => {
+            const response = await fetch(`${import.meta.env.BASE_URL}${DATASETS[key].file}`);
+            if (!response.ok) throw new Error(`Failed to fetch ${DATASETS[key].file}`);
+            return [key, await response.json()];
+          })
+        );
 
-        if (!kelpResponse.ok || !droneResponse.ok || !acoResponse.ok || !planetResponse.ok) {
-          throw new Error('Failed to fetch one or more data files');
-        }
-
-        const [kelpJson, droneJson, acoJson, planetJson] = await Promise.all([
-          kelpResponse.json(),
-          droneResponse.json(),
-          acoResponse.json(),
-          planetResponse.json(),
-        ]);
-
-        // Years and species come from the property names, never from a literal
-        const landsatCoverage = extractYearCoverage(kelpJson);
-        const droneCoverage = extractYearCoverage(droneJson);
-        const acoCoverage = extractYearCoverage(acoJson);
-        const planetCoverage = extractYearCoverage(planetJson);
-
-        // Process kelp data - ensure features have IDs
-        if (kelpJson.features) {
-          kelpJson.features.forEach((feature, index) => {
-            if (!feature.id) {
+        loaded.forEach(([key, json]) => {
+          const { kind } = DATASETS[key];
+          json.features?.forEach((feature, index) => {
+            if (kind === 'species') {
+              feature.properties = feature.properties || {};
+              feature.properties._featureId = index;
+            } else if (!feature.id) {
               feature.id = index;
             }
           });
-        }
-
-        // Process drone data - extract yearly kelp data for sidebar
-        // Also calculate max kelp value across all features and years
-        // Include 0 values when property exists to distinguish "surveyed, no kelp" from "not surveyed"
-        const droneDataByYearSite = [];
-        const droneTotals = [];
-        droneJson.features.forEach((feature) => {
-          const props = feature.properties;
-          const siteName = props.siteName;
-
-          if (siteName) {
-            droneCoverage.years.forEach((year) => {
-              let yearTotal = 0;
-
-              droneCoverage.species.forEach((species) => {
-                const value = props[`nKelp_Sum_${year}_${species}`];
-                if (value === undefined || value === null) return;
-
-                droneDataByYearSite.push({
-                  year: year,
-                  siteName: siteName,
-                  species: species,
-                  avg_area: value,
-                });
-                yearTotal += value;
-              });
-
-              if (yearTotal > 0) droneTotals.push(yearTotal);
-            });
-          }
         });
-        const calculatedDroneMax = computeSigmaClippedMax(droneTotals);
 
-        // Process ACO data - extract yearly kelp data for sidebar
-        // Also calculate max kelp value across all features and years
-        // Include 0 values when property exists to distinguish "surveyed, no kelp" from "not surveyed"
-        const acoDataByGrid = [];
-        const acoTotals = [];
-        acoJson.features.forEach((feature) => {
-          const props = feature.properties;
-          const gridId = props.GRID_ID || 'Unknown Grid';
-
-          acoCoverage.years.forEach((year) => {
-            let yearTotal = 0;
-
-            acoCoverage.species.forEach((species) => {
-              const value = props[`nKelp_Sum_${year}_${species}`];
-              if (value === undefined || value === null) return;
-
-              acoDataByGrid.push({
-                year: year,
-                Regn_name: gridId,
-                species: species,
-                avg_area: value,
-                low_data_flag: '',
-              });
-              yearTotal += value;
-            });
-
-            if (yearTotal > 0) acoTotals.push(yearTotal);
-          });
-        });
-        const calculatedAcoMax = computeSigmaClippedMax(acoTotals);
-
-        // Process Planet data - ensure features have IDs
-        if (planetJson.features) {
-          planetJson.features.forEach((feature, index) => {
-            if (!feature.id) {
-              feature.id = index + 7000; // Offset to avoid conflicts
-            }
-          });
-        }
-
-        setKelpData(kelpJson);
-        setDroneData(droneJson);
-        setAcoData(acoJson);
-        setPlanetData(planetJson);
-        setParsedDroneData(droneDataByYearSite);
-        setParsedACOData(acoDataByGrid);
-        setDroneMaxKelp(calculatedDroneMax);
-        setAcoMaxKelp(calculatedAcoMax);
+        // Years and species come from the property names, never from a literal
+        setDatasets(Object.fromEntries(loaded));
         setDataYears({
-          landsat: landsatCoverage,
-          // Sentinel is never fetched, so it keeps its declared fallback
-          sentinel: DEFAULT_DATA_YEARS.sentinel,
-          planet: planetCoverage,
-          drone: droneCoverage,
-          aco: acoCoverage,
+          ...DEFAULT_DATA_YEARS,
+          ...Object.fromEntries(loaded.map(([key, json]) => [key, extractYearCoverage(json)])),
         });
         setLoading(false);
       } catch (err) {
@@ -160,18 +63,5 @@ export const useKelpData = () => {
     loadData();
   }, []);
 
-  return {
-    kelpData,
-    droneData,
-    acoData,
-    sentinelData,
-    planetData,
-    parsedDroneData,
-    parsedACOData,
-    droneMaxKelp,
-    acoMaxKelp,
-    dataYears,
-    loading,
-    error,
-  };
+  return { datasets, dataYears, loading, error };
 };

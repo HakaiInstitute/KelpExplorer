@@ -1,59 +1,99 @@
 /**
- * One descriptor per dataset — the static half of what Map.jsx, the sidebars and
- * the charts need to know about a data source.
+ * One descriptor per dataset — everything the map, sidebars, popups, panels and
+ * charts need to know about a data source. Adding a dataset means adding an
+ * entry here, its file in public/, and its prose (LeftSidebar description and
+ * DataPage section); nothing else names datasets individually.
+ *
+ * - `file`: GeoJSON in public/. A dataset without one is not loaded or offered.
+ * - `kind`: 'single' carries one total per year (`nKelp_Sum_YYYY`); 'species'
+ *   splits each year across species columns (`nKelp_Sum_YYYY_Macro`, ...).
+ * - `name` / `label`: short name in prose, and the data source picker label.
+ * - `popupTitle` / `panelTitle`: hover popup heading and detail panel heading.
+ * - `popup`: hover popup accent and tint. `color`: series colour in AOI charts.
+ * - `priority`: wins hover/click over lower priorities where layers overlap.
+ * - `labelField`: optional property drawn as a text label on each feature.
+ * - `fitOnSelect`: zoom to the dataset when it's picked from far out.
  *
  * `fallbackYears` / `fallbackSpecies` are a rendering safety net: they seed the UI
- * before the GeoJSON has loaded, and they are all Sentinel ever has (it is never
- * fetched). Once a file loads, its derived coverage wins — see
- * `extractYearCoverage` in datasetYears.js. The guard test in dataSources.test.js
- * keeps these in step with the files in public/.
+ * before the GeoJSON has loaded, and they are all a dataset without a `file` ever
+ * has. Once a file loads, its derived coverage wins — see `extractYearCoverage` in
+ * datasetYears.js. The guard tests in dataSources.test.js keep these in step with
+ * the files in public/ and check every entry is complete.
  */
 export const DATASETS = {
   landsat: {
+    name: 'Landsat',
     label: 'Landsat',
+    popupTitle: 'Landsat',
+    panelTitle: 'Landsat satellite data',
     file: 'Landsat_Kelp_10kmHex_20261015.geojson',
     sourceId: 'landsat-hexagons',
-    maxProp: '_landsatMaxKelp',
     kind: 'single',
+    priority: 1,
+    popup: { accent: '#08519c', bg: '#eef4fb' },
+    color: '#7c3aed',
     fallbackYears: { firstYear: 1984, lastYear: 2025 },
   },
   sentinel: {
-    label: 'Sentinel',
+    name: 'Sentinel',
+    label: 'Sentinel - Beta',
+    popupTitle: 'Sentinel-2',
+    panelTitle: 'Sentinel-2 satellite data',
     file: null,
     sourceId: 'sentinel-hexagons',
-    maxProp: '_sentinelMaxKelp',
     kind: 'single',
+    priority: 1,
+    popup: { accent: '#0e7490', bg: '#edf7fa' },
+    color: '#2563eb',
     fallbackYears: { firstYear: 2020, lastYear: 2024 },
   },
   planet: {
+    name: 'Planet',
     label: 'Planet - Beta',
+    popupTitle: 'Planet',
+    panelTitle: 'Planet satellite data',
     file: 'Planet_Kelp_1kmHex_20260805.geojson',
     sourceId: 'planet-hexagons',
-    maxProp: '_planetMaxKelp',
     kind: 'single',
+    priority: 1,
+    popup: { accent: '#047857', bg: '#edf8f3' },
+    color: '#0891b2',
     fallbackYears: { firstYear: 2021, lastYear: 2025 },
   },
   aco: {
+    name: 'Aircraft',
     label: 'Aircraft',
+    popupTitle: 'Aircraft Survey',
+    panelTitle: 'Airplane Survey Data',
     file: 'ACO_V5_Hexagons.json',
     sourceId: 'aco-hexagons',
-    maxProp: '_acoMaxKelp',
     kind: 'species',
-    idOffset: 3000,
+    priority: 2,
+    popup: { accent: '#8b4789', bg: '#f4ebf4' },
+    color: '#d97706',
     fallbackYears: { firstYear: 2020, lastYear: 2024 },
     fallbackSpecies: ['Macro', 'Nereo'],
   },
   drone: {
+    name: 'Drone',
     label: 'Drone',
+    popupTitle: 'Drone Survey',
+    panelTitle: 'Drone Survey Data',
     file: 'Drone_kelp_hex_summary20251112-134934.geojson',
     sourceId: 'drone-hexagons',
-    maxProp: '_droneMaxKelp',
     kind: 'species',
-    idOffset: 5000,
+    priority: 3,
+    popup: { accent: '#ff6b35', bg: '#fff5f0' },
+    color: '#059669',
+    labelField: 'name',
+    fitOnSelect: true,
     fallbackYears: { firstYear: 2015, lastYear: 2025 },
     fallbackSpecies: ['Macro', 'Nereo'],
   },
 };
+
+/** Datasets that ship a file, in picker order — the ones the app loads and offers */
+export const LOADED_DATASETS = Object.keys(DATASETS).filter((key) => DATASETS[key].file);
 
 const yearsBetween = (firstYear, lastYear) =>
   Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);

@@ -3,12 +3,11 @@
  * reloaded and land on the same data source, place, year, extent layer and map mode.
  */
 
-import { DATASETS } from './dataSources';
+import { DATASETS, LOADED_DATASETS } from './dataSources';
 import { DEFAULT_MAP_MODE, MAP_MODES } from './trendMap';
 
-// Matches the options in DataTypeToggle — Sentinel is excluded from the build,
-// so a URL naming it would open on an empty map
-export const DATA_SOURCES = ['landsat', 'planet', 'aco', 'drone'];
+// Only datasets that ship a file — a URL naming another would open on an empty map
+export const DATA_SOURCES = LOADED_DATASETS;
 
 export const DEFAULT_DATA_SOURCE = 'landsat';
 export const DEFAULT_VIEW = { center: [-128.5, 50.8], zoom: 10 };

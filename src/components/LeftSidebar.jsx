@@ -21,23 +21,17 @@ import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
+import { DATASETS } from '../utils/dataSources';
 import { supportsTrendMap } from '../utils/trendMap';
 import DataTypeToggle from './DataTypeToggle';
 import Legend from './Legend';
 
 const LeftSidebar = ({
   selectedYear,
-  kelpStats,
+  maxKelp,
   selectedDataSource,
   currentZoom,
-  dataTypeToggleRef,
-  layerVisibilityHandlerRef,
-  setSelectedDataSource,
-  setSelectedHexagon,
-  setSelectedDronePolygon,
-  setSelectedACOPolygon,
-  setShowSidebar,
-  initialDataSource,
+  onDataSourceChange,
   extentVisible,
   onExtentVisibilityChange,
   aoiGeojson,
@@ -133,39 +127,7 @@ const LeftSidebar = ({
       >
         <Stack spacing={1.5} sx={{ px: 0.5, py: 1 }}>
           {/* Data Type Toggle (Scale) */}
-          <DataTypeToggle
-            ref={dataTypeToggleRef}
-            initialLayer={initialDataSource}
-            onLayerVisibilityChange={(visibilityState) => {
-              if (layerVisibilityHandlerRef.current) {
-                layerVisibilityHandlerRef.current(visibilityState);
-              }
-
-              if (visibilityState.landsat) setSelectedDataSource('landsat');
-              else if (visibilityState.sentinel) setSelectedDataSource('sentinel');
-              else if (visibilityState.planet) setSelectedDataSource('planet');
-              else if (visibilityState.drone) setSelectedDataSource('drone');
-              else if (visibilityState.aco) setSelectedDataSource('aco');
-
-              if (!visibilityState.landsat) {
-                setSelectedHexagon(null);
-              }
-              if (!visibilityState.sentinel) {
-                setSelectedHexagon(null);
-              }
-              if (!visibilityState.planet) {
-                setSelectedHexagon(null);
-              }
-              if (!visibilityState.drone) {
-                setSelectedDronePolygon(null);
-              }
-              if (!visibilityState.aco) {
-                setSelectedACOPolygon(null);
-              }
-
-              setShowSidebar(false);
-            }}
-          />
+          <DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />
 
           {/* Map mode: one year's area, or the full-record trend */}
           <Box sx={{ px: 0.5 }}>
@@ -209,7 +171,7 @@ const LeftSidebar = ({
           <Legend
             mapMode={mapMode}
             trendMax={trendMax}
-            kelpStats={kelpStats}
+            maxKelp={maxKelp}
             selectedDataSource={selectedDataSource}
             selectedYear={selectedYear}
             currentZoom={currentZoom}
@@ -252,19 +214,7 @@ const LeftSidebar = ({
                   color: 'text.secondary',
                 }}
               >
-                About{' '}
-                {selectedDataSource === 'landsat'
-                  ? 'Landsat'
-                  : selectedDataSource === 'sentinel'
-                    ? 'Sentinel'
-                    : selectedDataSource === 'planet'
-                      ? 'Planet'
-                      : selectedDataSource === 'drone'
-                        ? 'Drone'
-                        : selectedDataSource === 'aco'
-                          ? 'Aircraft'
-                          : 'this'}{' '}
-                data
+                About {DATASETS[selectedDataSource]?.name ?? 'this'} data
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -451,20 +401,10 @@ const LeftSidebar = ({
 
 LeftSidebar.propTypes = {
   selectedYear: PropTypes.number,
-  kelpStats: PropTypes.shape({ min: PropTypes.number, max: PropTypes.number }).isRequired,
+  maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
   currentZoom: PropTypes.number,
-  dataTypeToggleRef: PropTypes.oneOfType([
-    PropTypes.func,
-    PropTypes.shape({ current: PropTypes.any }),
-  ]),
-  layerVisibilityHandlerRef: PropTypes.shape({ current: PropTypes.func }),
-  setSelectedDataSource: PropTypes.func.isRequired,
-  setSelectedHexagon: PropTypes.func.isRequired,
-  setSelectedDronePolygon: PropTypes.func.isRequired,
-  setSelectedACOPolygon: PropTypes.func.isRequired,
-  setShowSidebar: PropTypes.func.isRequired,
-  initialDataSource: PropTypes.string,
+  onDataSourceChange: PropTypes.func.isRequired,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
   aoiGeojson: PropTypes.object,
