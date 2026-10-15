@@ -47,7 +47,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Sidebars & Panels
 
 - **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), legend with extent boundary control, AOI upload/draw buttons
-- **BottomBar**: Detail panels for selected hexagons, trend analysis with linear regression
+- **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with linear regression
+  - `sidebarType` is the dataset id; the panel picks HexagonChart or SpeciesTimeSeriesChart by `kind`
+  - Species charts read `speciesRecords(properties, coverage)` straight off the clicked feature
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
@@ -66,7 +68,6 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Shows species legend below chart for drone/ACO data
   - Pattern intentionally differs from satellite charts to show species breakdown
 - **HexagonChart**: Satellite data chart with single bars colored by viridis scale (matches hex colors on map)
-- **DroneChart/ACOChart**: Wrapper components that use SpeciesTimeSeriesChart
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
 
@@ -83,12 +84,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 Layer ids are derived from the source id — every source owns `<sourceId>-fill`,
 `<sourceId>-outline`, `<sourceId>-selected` and optionally `<sourceId>-labels`.
-Sources are declared in two tables at the top of `Map.jsx`:
+Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
 
-- **`SINGLE_VALUE_SOURCES`** — one kelp total per year (`nKelp_Sum_YYYY`):
-  `landsat-hexagons`, `sentinel-hexagons`, `planet-hexagons`
-- **`SPECIES_SOURCES`** — yearly total split across species columns
-  (`nKelp_Sum_YYYY_Macro`, ...): `aco-hexagons`, `drone-hexagons`
+- **`single`** — one kelp total per year (`nKelp_Sum_YYYY`): Landsat, Sentinel, Planet
+- **`species`** — yearly total split across species columns (`nKelp_Sum_YYYY_Macro`, ...):
+  ACO, Drone
 - **Extent layers**: `landsat-extent-outline`, `planet-extent-outline`, `aco-extent-outline`,
   `drone-extent-outline` — declared in `EXTENT_TILESETS` (Mapbox vector tilesets, not GeoJSON)
   - Show max extent boundaries across all years
@@ -99,7 +99,10 @@ Sources are declared in two tables at the top of `Map.jsx`:
 
 ## State Management Patterns
 
-- **Layer visibility**: Callback refs pattern via `onLayerVisibilityChange`, `onExtentVisibilityChange`
+- **Layer visibility**: `dataSource` and `extentVisible` props from MapPage state; Map shows only
+  the active dataset's layers and its footprint
+- **Selection**: one `selection` state (`{ key, properties }`) in MapPage, set by Map on click
+- **Colour-scale max**: Map reports `setMaxKelp(key, m²)`; MapPage keeps a `maxKelp` map
 - **Feature selection**: Feature state API for hover/selection highlighting
 - **Year changes**: Update paint properties dynamically without recreating layers
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
@@ -128,27 +131,20 @@ Sources are declared in two tables at the top of `Map.jsx`:
    - dataTypes: 'landsat', 'drone', 'aco', 'sentinel', 'planet'
 2. The map and the Legend both restretch on HMR — no separate gradient to update
 
-### Adding New Layers
+### Adding a Dataset
 
-1. Load data in `src/hooks/useKelpData.js`
-2. Add an entry to `SINGLE_VALUE_SOURCES` or `SPECIES_SOURCES` in `Map.jsx`
-3. Call `addSingleValueSource()` / `addSpeciesSource()` from the `dataready` handler — these
-   own the colour scale, layers and event handlers, so the new source picks up the same
-   guards (layer priority, cross-layer hover/selection clearing, AOI-draw suppression) as
-   the rest. Add the source to the `visibleBySource` map in the visibility effect.
-4. Add a priority to `LAYER_PRIORITY` in `src/utils/mapEventHandlers.js` (and to
-   `SINGLE_VALUE_LAYER_TYPES` if it has one value per year)
-5. Add visibility toggle in `DataTypeToggle.jsx`
-6. Update state management in `MapPage.jsx` if needed
+1. Put the GeoJSON in `public/` (pre-scaled to m², `nKelp_Sum_YYYY[_Species]` properties)
+2. Add an entry to `DATASETS` in `src/utils/dataSources.js` — the doc comment there lists
+   every field; `dataSources.test.js` fails until it's complete and its fallback years
+   match the file. Entry order is the picker order
+3. Write its prose: a description block in `LeftSidebar.jsx` and a section in `DataPage.jsx`
+4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`
 
-Repainting for the selected year is owned by the year-change effect in `Map.jsx`, which
-loops over both source tables. `TimeSlider.jsx` only moves the year — do not repaint there.
+Loading, layers, picker, URL, popups, detail panel and AOI analysis all loop over
+`DATASETS` — don't add per-dataset branches to them.
 
-### Adding New Map Controls
-
-- Use callback ref pattern through MapPage → component hierarchy
-- Store handler refs in MapPage, expose via useEffect in Map component
-- See extent visibility control as reference implementation
+Repainting for the selected year is owned by the year-change effect in `Map.jsx`.
+`TimeSlider.jsx` only moves the year — do not repaint there.
 
 ## File Locations
 
@@ -162,7 +158,8 @@ loops over both source tables. `TimeSlider.jsx` only moves the year — do not r
 - AOI draw toolbar: `src/components/AOIDrawToolbar.jsx`
 - AOI mini-maps: `src/components/charts/AOIMiniMap.jsx`
 - AOI spatial analysis: `src/utils/aoiAnalysis.js`
-- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, DroneChart, ACOChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
+- Dataset descriptors: `src/utils/dataSources.js`
+- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
 
@@ -175,6 +172,11 @@ loops over both source tables. `TimeSlider.jsx` only moves the year — do not r
 - `SearchBar.jsx` — removed
 - `charts/LandsatComparisonChart.jsx`, `charts/ACOLandsatComparisonChart.jsx` — replaced by AOIComparisonChart
 - `stats/HexagonStats.jsx`, `stats/DroneStats.jsx`, `stats/ACOStats.jsx` — logic consolidated into BottomBar.jsx
+- `charts/DroneChart.jsx`, `charts/ACOChart.jsx` — BottomBar renders SpeciesTimeSeriesChart directly
+- Per-dataset tables `SINGLE_VALUE_SOURCES`/`SPECIES_SOURCES` (Map.jsx), `LAYER_PRIORITY`/
+  `POPUP_STYLES`/`SINGLE_VALUE_LAYER_TYPES` (mapEventHandlers.js), per-source max/selection
+  state and the layer/extent visibility callback refs — all replaced by `DATASETS`
+- `idOffset` — feature state is per source, so feature ids only need to be unique within one
 - `colorScale.js` exports removed: `PIXEL_TO_M2` object, `getPixelToM2()`, `pixelsToArea()`,
   `validateColorConsistency()` — every source is pre-scaled to m², so there is nothing to convert
 - `colorScale.js` internals removed: `STEP_PERCENTAGES`, `LINEAR_STEP_PERCENTAGES`,
@@ -215,11 +217,9 @@ useKelpData hook (data loading)
   ↓
 mapEventHandlers.js (hover, click, popup handlers)
 
-MapPage (callback refs)
-  ↓
-LeftSidebar → Legend → onExtentVisibilityChange
-  ↓
-Map.jsx (layer visibility control)
+MapPage (selectedDataSource, extentVisible state)
+  ↓                    ↓
+LeftSidebar / Legend   Map.jsx (layer visibility control)
 
 AOI Flow:
 LeftSidebar (upload/draw) → MapPage (aoiGeojson state)

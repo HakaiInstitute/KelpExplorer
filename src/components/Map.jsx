@@ -10,10 +10,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useKelpData } from '../hooks/useKelpData';
 import { computeSigmaClippedMax, createColorSteps } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
-import { DATASETS } from '../utils/dataSources';
+import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
-import { DATA_SOURCES, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
+import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
 mapboxgl.accessToken =
@@ -24,46 +24,14 @@ if (!mapboxgl.accessToken || mapboxgl.accessToken === '') {
   console.error('Mapbox access token is not set!');
 }
 
-/**
- * The map's half of each dataset descriptor. Years and species are deliberately
- * absent — they come from the coverage derived off the loaded data.
- *
- * `dataType` is the key the colour scale and popup helpers use, and `maxProp` is
- * where the colour-scale maximum is stashed on the map instance so the year
- * slider can rebuild the paint expressions.
- */
-const sourcesOfKind = (kind) =>
-  Object.fromEntries(
-    Object.entries(DATASETS)
-      .filter(([, dataset]) => dataset.kind === kind)
-      .map(([key, { sourceId, maxProp, idOffset }]) => [
-        key,
-        { sourceId, maxProp, idOffset, dataType: key },
-      ])
-  );
-
-/** Sources whose features carry a single kelp total per year (`nKelp_Sum_YYYY`). */
-const SINGLE_VALUE_SOURCES = sourcesOfKind('single');
-
-/**
- * Sources whose features split each year across species columns
- * (`nKelp_Sum_YYYY_Macro`, ...). Their features have no usable GeoJSON id, so one
- * is written into `_featureId`; the offsets keep the two sources apart.
- */
-const SPECIES_SOURCES = sourcesOfKind('species');
-
-// Passed to every layer's handlers so the higher-priority drone/ACO hexagons keep
-// winning hover and clicks where they overlap a coastal hexagon
-const LAYER_CONFIGS = [
-  ...Object.values(SINGLE_VALUE_SOURCES),
-  ...Object.values(SPECIES_SOURCES),
-].map(({ dataType, sourceId }) => ({ layerType: dataType, sourceId }));
+// Passed to every layer's handlers so higher-priority layers (drone over ACO
+// over the coastal sources) keep winning hover and clicks where they overlap
+const LAYER_CONFIGS = Object.entries(DATASETS).map(([key, { sourceId }]) => ({
+  layerType: key,
+  sourceId,
+}));
 
 const INTERACTIVE_FILL_LAYERS = LAYER_CONFIGS.map(({ sourceId }) => `${sourceId}-fill`);
-
-// Precedence used to decide which data source is "active" when resolving which
-// extent outline to show
-const SOURCE_PRECEDENCE = ['drone', 'aco', 'sentinel', 'planet', 'landsat'];
 
 /**
  * Add a vector-tile extent outline layer, hidden until the Legend checkbox enables it.
@@ -253,29 +221,34 @@ const collectSpeciesTotals = (data, { years, species }) => {
   return totals;
 };
 
+/** Bounds of every polygon in a FeatureCollection */
+const featureBounds = (data) => {
+  const bounds = new mapboxgl.LngLatBounds();
+  data?.features.forEach(({ geometry }) => {
+    const polygons =
+      geometry?.type === 'Polygon'
+        ? [geometry.coordinates]
+        : geometry?.type === 'MultiPolygon'
+          ? geometry.coordinates
+          : [];
+    polygons.forEach((polygon) => polygon[0].forEach((coord) => bounds.extend(coord)));
+  });
+  return bounds;
+};
+
 const Map = ({
   mapRef,
   setMapLoaded,
   setMapError,
-  setKelpStats,
-  setSelectedHexagon,
-  setSelectedDronePolygon,
-  setSelectedACOPolygon,
+  setSelection, // Receives { key, properties } for the clicked feature, or null
   setSidebarType,
   setShowSidebar,
   showSidebar,
-  setDroneKelpData,
-  setACOKelpData,
   selectedYear = DEFAULT_YEAR,
-  setOverallMaxKelp,
-  onLayerVisibilityChangeRef,
-  onExtentVisibilityChangeRef,
-  setDroneMaxKelp, // Add this prop
-  setACOMaxKelp, // Add this prop
-  setSentinelMaxKelp, // Add this prop
-  setPlanetMaxKelp, // Add this prop
-  setCurrentZoom, // Add this prop
-  initialDataSource = 'landsat', // Data source the map opens on (from the URL)
+  dataSource = DEFAULT_DATA_SOURCE, // Dataset whose layers are shown
+  extentVisible = false, // Footprint outline of the active dataset
+  setMaxKelp, // Reports (key, m²) once a dataset's colour-scale max is known
+  setCurrentZoom,
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
@@ -303,42 +276,21 @@ const Map = ({
     onViewChangeRef.current = onViewChange;
   }, [onViewChange]);
 
-  // Load kelp data using custom hook
-  const {
-    kelpData,
-    droneData,
-    acoData,
-    sentinelData,
-    planetData,
-    parsedDroneData,
-    parsedACOData,
-    dataYears,
-    loading: dataLoading,
-    error: dataError,
-  } = useKelpData();
+  // Every dataset with a file is fetched as one batch, so the map waits for all
+  const { datasets, dataYears, loading: dataLoading, error: dataError } = useKelpData();
+  const requiredDataReady = LOADED_DATASETS.every((key) => datasets[key]);
 
-  // Landsat, Planet, ACO and Drone are fetched as one batch, so the map waits for
-  // all four. Sentinel is excluded from the build (useKelpData returns null), so
-  // its layers are skipped rather than treated as a failure.
-  const requiredDataReady = Boolean(kelpData && planetData && acoData && droneData);
+  // Read when sources are built, so each starts with the right visibility
+  const dataSourceRef = useRef(dataSource);
 
-  // Layer visibility state
-  const [layerVisibility, setLayerVisibility] = useState({
-    landsat: initialDataSource === 'landsat',
-    drone: initialDataSource === 'drone',
-    aco: initialDataSource === 'aco',
-    sentinel: initialDataSource === 'sentinel',
-    planet: initialDataSource === 'planet',
-  });
-
-  // Extent visibility state (tracks if checkbox is checked)
-  const [extentVisible, setExtentVisible] = useState(false);
-
-  // Track previous layer visibility to detect when switching to drone
-  const prevLayerVisibilityRef = useRef(layerVisibility);
+  // Track the previous dataset to detect switching to a fitOnSelect one
+  const prevDataSourceRef = useRef(dataSource);
 
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
+
+  // Kelp colour-scale max (m²) per source, fixed across years
+  const maxKelpRef = useRef({});
 
   // Store isTimeSliderPlaying in a ref so it's accessible in event handlers
   const isTimeSliderPlayingRef = useRef(isTimeSliderPlaying);
@@ -391,33 +343,17 @@ const Map = ({
     });
   }, []);
 
-  /** Reset the parent state backing every detail panel. */
-  const clearSelectionPanels = useCallback(() => {
-    setSelectedHexagon(null);
-    setSelectedDronePolygon(null);
-    setSelectedACOPolygon(null);
-  }, [setSelectedACOPolygon, setSelectedDronePolygon, setSelectedHexagon]);
+  /** Reset the parent state backing the detail panel. */
+  const clearSelectionPanels = useCallback(() => setSelection(null), [setSelection]);
 
-  /**
-   * Open the detail panel for one selection. Only one panel is ever meaningful,
-   * so this always resets the others instead of each handler remembering which of
-   * its siblings to clear.
-   */
+  /** Open the detail panel for a feature of one dataset. */
   const showSelectionPanel = useCallback(
-    ({ hexagon = null, drone = null, aco = null, sidebar }) => {
-      setSelectedHexagon(hexagon);
-      setSelectedDronePolygon(drone);
-      setSelectedACOPolygon(aco);
-      setSidebarType(sidebar);
+    (key, properties) => {
+      setSelection({ key, properties });
+      setSidebarType(key);
       setShowSidebar(true);
     },
-    [
-      setSelectedACOPolygon,
-      setSelectedDronePolygon,
-      setSelectedHexagon,
-      setShowSidebar,
-      setSidebarType,
-    ]
+    [setSelection, setShowSidebar, setSidebarType]
   );
 
   /**
@@ -476,21 +412,10 @@ const Map = ({
    * caller can decide whether that source is essential.
    */
   const addSingleValueSource = useCallback(
-    ({
-      key,
-      data,
-      coverage,
-      visible = false,
-      popupTitle,
-      popupExtraRows,
-      selectedLineWidth,
-      flyToOnSelect,
-      fallbackMax,
-      reportMax,
-      onSelect,
-    }) => {
+    ({ key, data, coverage }) => {
       const mapInstance = map.current;
-      const { sourceId, dataType, maxProp } = SINGLE_VALUE_SOURCES[key];
+      const { sourceId } = DATASETS[key];
+      const dataType = key;
 
       if (!mapInstance || !data?.features || !coverage?.years?.length) return false;
       if (mapInstance.getSource(sourceId)) return true; // Already built
@@ -504,10 +429,10 @@ const Map = ({
             `${sourceId}: no kelp values found for ${formatYearRange(coverage)}, using a fallback colour scale`
           );
         }
-        const maxKelp = clippedMax || fallbackMax || 1;
+        const maxKelp = clippedMax || 1;
 
-        mapInstance[maxProp] = maxKelp;
-        reportMax?.(maxKelp);
+        maxKelpRef.current[key] = maxKelp;
+        setMaxKelp?.(key, maxKelp);
 
         mapInstance.addSource(sourceId, { type: 'geojson', data });
 
@@ -517,17 +442,13 @@ const Map = ({
             `nKelp_Sum_${selectedYearRef.current}`,
             createColorSteps(maxKelp, dataType)
           ),
-          visible,
-          selectedLineWidth,
+          visible: dataSourceRef.current === key,
         });
 
         wireSourceInteractions({
           sourceId,
           layerType: dataType,
-          popupTitle,
-          popupExtraRows,
-          flyToOnSelect,
-          onSelect,
+          onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
         return true;
       } catch (error) {
@@ -535,7 +456,7 @@ const Map = ({
         return false;
       }
     },
-    [wireSourceInteractions]
+    [setMaxKelp, showSelectionPanel, wireSourceInteractions]
   );
 
   /**
@@ -543,21 +464,16 @@ const Map = ({
    * totals are split across species columns.
    */
   const addSpeciesSource = useCallback(
-    ({ key, data, coverage, labelField, reportMax, onSelect }) => {
+    ({ key, data, coverage }) => {
       const mapInstance = map.current;
-      const { sourceId, dataType, maxProp, idOffset } = SPECIES_SOURCES[key];
+      const { sourceId, labelField } = DATASETS[key];
+      const dataType = key;
       const species = coverage?.species ?? [];
 
       if (!mapInstance || !data?.features || !species.length) return false;
       if (mapInstance.getSource(sourceId)) return true; // Already built
 
       try {
-        // Feature state needs an id and these files ship without one
-        data.features.forEach((feature, index) => {
-          feature.properties = feature.properties || {};
-          feature.properties._featureId = index + idOffset;
-        });
-
         sourceSpeciesRef.current[key] = species;
 
         const clippedMax = computeSigmaClippedMax(collectSpeciesTotals(data, coverage));
@@ -568,8 +484,8 @@ const Map = ({
         }
         const maxKelp = clippedMax || 1;
 
-        mapInstance[maxProp] = maxKelp;
-        reportMax?.(maxKelp);
+        maxKelpRef.current[key] = maxKelp;
+        setMaxKelp?.(key, maxKelp);
 
         mapInstance.addSource(sourceId, {
           type: 'geojson',
@@ -584,7 +500,7 @@ const Map = ({
             species,
             createColorSteps(maxKelp, dataType)
           ),
-          visible: false, // Start hidden; the data source toggle reveals it
+          visible: dataSourceRef.current === key,
         });
 
         if (labelField) {
@@ -597,7 +513,7 @@ const Map = ({
               'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
               'text-size': 12,
               'text-anchor': 'center',
-              visibility: 'none',
+              visibility: dataSourceRef.current === key ? 'visible' : 'none',
             },
             paint: {
               'text-color': '#ff6b35',
@@ -607,14 +523,19 @@ const Map = ({
           });
         }
 
-        wireSourceInteractions({ sourceId, layerType: dataType, species, onSelect });
+        wireSourceInteractions({
+          sourceId,
+          layerType: dataType,
+          species,
+          onSelect: (feature) => showSelectionPanel(key, feature.properties),
+        });
         return true;
       } catch (error) {
         console.error(`Error setting up the ${sourceId} layers:`, error);
         return false;
       }
     },
-    [wireSourceInteractions]
+    [setMaxKelp, showSelectionPanel, wireSourceInteractions]
   );
 
   // Update the ref when selectedYear changes
@@ -638,34 +559,12 @@ const Map = ({
     }
   }, [drawMode, clearSourceHovers]);
 
-  // Pass loaded data to parent components
-  useEffect(() => {
-    if (parsedDroneData.length > 0) {
-      setDroneKelpData(parsedDroneData);
-    }
-  }, [parsedDroneData, setDroneKelpData]);
-
-  useEffect(() => {
-    if (parsedACOData.length > 0) {
-      setACOKelpData(parsedACOData);
-    }
-  }, [parsedACOData, setACOKelpData]);
-
   // Pass raw GeoJSON data to parent for AOI analysis
   useEffect(() => {
     if (requiredDataReady && onRawDataLoaded) {
-      onRawDataLoaded({ kelpData, sentinelData, planetData, droneData, acoData }, dataYears);
+      onRawDataLoaded(datasets, dataYears);
     }
-  }, [
-    requiredDataReady,
-    kelpData,
-    sentinelData,
-    planetData,
-    droneData,
-    acoData,
-    dataYears,
-    onRawDataLoaded,
-  ]);
+  }, [requiredDataReady, datasets, dataYears, onRawDataLoaded]);
 
   // Handle data loading errors
   useEffect(() => {
@@ -698,44 +597,33 @@ const Map = ({
       mapInstance.setPaintProperty(fillId, 'fill-opacity', fillPaint['fill-opacity']);
     };
 
-    Object.values(SINGLE_VALUE_SOURCES).forEach(({ sourceId, dataType, maxProp }) => {
-      const maxKelp = mapInstance[maxProp];
+    Object.entries(DATASETS).forEach(([key, { sourceId, kind }]) => {
+      const maxKelp = maxKelpRef.current[key];
       if (!maxKelp) return; // Source was never set up, so its colour scale is unknown
+      const colorSteps = createColorSteps(maxKelp, key);
 
-      applyFillPaint(sourceId, singleValueFillPaint(yearKey, createColorSteps(maxKelp, dataType)));
-    });
-
-    Object.entries(SPECIES_SOURCES).forEach(([key, { sourceId, dataType, maxProp }]) => {
-      const maxKelp = mapInstance[maxProp];
-      const species = sourceSpeciesRef.current[key];
-      if (!maxKelp || !species) return;
-
-      applyFillPaint(
-        sourceId,
-        speciesFillPaint(yearKey, species, createColorSteps(maxKelp, dataType))
-      );
+      if (kind === 'species') {
+        const species = sourceSpeciesRef.current[key];
+        if (species) applyFillPaint(sourceId, speciesFillPaint(yearKey, species, colorSteps));
+      } else {
+        applyFillPaint(sourceId, singleValueFillPaint(yearKey, colorSteps));
+      }
     });
   }, [selectedYear, isDataLoaded]);
 
-  // Layer visibility management
+  // Show only the active dataset's layers
   useEffect(() => {
+    dataSourceRef.current = dataSource;
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
-
-    const visibleBySource = {
-      [SINGLE_VALUE_SOURCES.landsat.sourceId]: Boolean(layerVisibility.landsat),
-      [SINGLE_VALUE_SOURCES.sentinel.sourceId]: Boolean(layerVisibility.sentinel),
-      [SINGLE_VALUE_SOURCES.planet.sourceId]: Boolean(layerVisibility.planet),
-      [SPECIES_SOURCES.aco.sourceId]: Boolean(layerVisibility.aco),
-      [SPECIES_SOURCES.drone.sourceId]: Boolean(layerVisibility.drone),
-    };
 
     // Note: extent boundary layers are controlled by the Legend checkbox, not by
     // data source visibility
 
     try {
-      Object.entries(visibleBySource).forEach(([sourceId, visible]) => {
+      Object.entries(DATASETS).forEach(([key, { sourceId }]) => {
+        const visible = key === dataSource;
         setSourceVisibility(mapInstance, sourceId, visible);
 
         // A layer hidden mid-hover never fires mouseleave, so its highlight and
@@ -745,94 +633,45 @@ const Map = ({
     } catch (error) {
       console.error('Error updating layer visibility:', error);
     }
-  }, [layerVisibility, isDataLoaded, clearSourceHover]);
+  }, [dataSource, isDataLoaded, clearSourceHover]);
 
-  // Auto-pan to drone data when switching to drone view if no drone hexagons are in viewport
+  // Zoom to a sparse dataset (drone sites) when it's picked from far out, where
+  // its features would be too small to find
   useEffect(() => {
-    if (!map.current || !isDataLoaded || !droneData) return;
+    if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
-    const prevVisibility = prevLayerVisibilityRef.current;
+    const data = datasets[dataSource];
+    const switchedTo = prevDataSourceRef.current !== dataSource;
+    prevDataSourceRef.current = dataSource;
 
-    // Check if we just switched TO drone (wasn't drone before, is drone now)
-    const switchedToDrone = !prevVisibility.drone && layerVisibility.drone;
-
-    if (switchedToDrone) {
+    if (switchedTo && DATASETS[dataSource]?.fitOnSelect && data) {
       const TRIGGER_ZOOM_THRESHOLD = 8;
       const currentZoom = mapInstance.getZoom();
 
       // Only auto-zoom when quite zoomed out — at zoom >= threshold the user can
-      // already see the drone hexagons and we shouldn't disturb their view.
+      // already see the features and we shouldn't disturb their view.
       if (currentZoom >= TRIGGER_ZOOM_THRESHOLD) return;
 
-      // Calculate the drone data bounds
-      const droneBounds = new mapboxgl.LngLatBounds();
-
-      droneData.features.forEach((feature) => {
-        if (feature.geometry.type === 'Polygon') {
-          feature.geometry.coordinates[0].forEach((coord) => {
-            droneBounds.extend(coord);
-          });
-        } else if (feature.geometry.type === 'MultiPolygon') {
-          feature.geometry.coordinates.forEach((polygon) => {
-            polygon[0].forEach((coord) => {
-              droneBounds.extend(coord);
-            });
-          });
-        }
-      });
-
-      // Zoom to full drone data extent
-      if (!droneBounds.isEmpty()) {
-        mapInstance.fitBounds(droneBounds, {
-          padding: 50,
-          duration: 3000,
-        });
+      const bounds = featureBounds(data);
+      if (!bounds.isEmpty()) {
+        mapInstance.fitBounds(bounds, { padding: 50, duration: 3000 });
       }
     }
-
-    // Update the previous visibility ref
-    prevLayerVisibilityRef.current = layerVisibility;
-  }, [layerVisibility, isDataLoaded, droneData]);
-
-  // Expose layer visibility controls to parent via callback
-  useEffect(() => {
-    if (onLayerVisibilityChangeRef) {
-      const handleVisibilityChange = (visibilityState) => {
-        setLayerVisibility(visibilityState);
-      };
-
-      // Store the handler so parent can use it
-      onLayerVisibilityChangeRef.current = handleVisibilityChange;
-    }
-  }, [onLayerVisibilityChangeRef]);
-
-  // Expose extent visibility controls to parent via callback
-  useEffect(() => {
-    if (onExtentVisibilityChangeRef) {
-      const handleExtentVisibilityChange = (visible) => {
-        setExtentVisible(visible);
-      };
-
-      // Store the handler so parent can use it
-      onExtentVisibilityChangeRef.current = handleExtentVisibilityChange;
-    }
-  }, [onExtentVisibilityChangeRef]);
+  }, [dataSource, isDataLoaded, datasets]);
 
   // Show only the extent outline matching the active data source. All are
   // vector-tile layers, so a hidden one costs no tile requests.
   useEffect(() => {
     if (!map.current || !isDataLoaded) return;
 
-    const activeSource = SOURCE_PRECEDENCE.find((key) => layerVisibility[key]) ?? 'landsat';
-
     Object.entries(EXTENT_TILESETS).forEach(([layerId, { dataSources }]) => {
       if (!map.current.getLayer(layerId)) return;
 
-      const visible = extentVisible && dataSources.includes(activeSource);
+      const visible = extentVisible && dataSources.includes(dataSource);
       map.current.setLayoutProperty(layerId, 'visibility', visible ? 'visible' : 'none');
     });
-  }, [extentVisible, layerVisibility, isDataLoaded]);
+  }, [extentVisible, dataSource, isDataLoaded]);
 
   // Hand the loaded data to the 'dataready' handler registered at map creation,
   // which is where every source is built the same way.
@@ -841,19 +680,9 @@ const Map = ({
     if (!requiredDataReady || layersInitializedRef.current) return;
 
     layersInitializedRef.current = true;
-    map.current._sourceData = { kelpData, sentinelData, planetData, droneData, acoData, dataYears };
+    map.current._sourceData = { datasets, dataYears };
     map.current.fire('dataready');
-  }, [
-    requiredDataReady,
-    kelpData,
-    sentinelData,
-    planetData,
-    droneData,
-    acoData,
-    dataYears,
-    dataLoading,
-    isMapReady,
-  ]);
+  }, [requiredDataReady, datasets, dataYears, dataLoading, isMapReady]);
 
   // Map initialization effect
   useEffect(() => {
@@ -1057,43 +886,30 @@ const Map = ({
 
       // Listen for custom dataready event to setup layers
       map.current.on('dataready', () => {
-        const { kelpData, sentinelData, planetData, droneData, acoData, dataYears } =
-          map.current._sourceData ?? {};
+        const { datasets, dataYears } = map.current._sourceData ?? {};
 
-        if (!kelpData || !planetData || !acoData || !droneData) {
+        if (!datasets || !LOADED_DATASETS.every((key) => datasets[key])) {
           console.error('dataready fired before the required kelp data was available');
           return;
         }
 
-        // Landsat coastal hexagons — the default view, so a failure here is fatal
-        const landsatReady = addSingleValueSource({
-          key: 'landsat',
-          data: kelpData,
-          coverage: dataYears.landsat,
-          visible: true,
-          reportMax: (maxKelpM2) => {
-            setOverallMaxKelp(maxKelpM2);
-            // Landsat hexagon data is already in m² (pre-scaled in JSON)
-            setKelpStats({ min: 0, max: Math.round(maxKelpM2) });
-          },
-          onSelect: (feature) =>
-            showSelectionPanel({ hexagon: feature.properties, sidebar: 'hexagon' }),
-        });
+        const addSource = (key) =>
+          (DATASETS[key].kind === 'species' ? addSpeciesSource : addSingleValueSource)({
+            key,
+            data: datasets[key],
+            coverage: dataYears[key],
+          });
 
-        if (!landsatReady) {
+        // The default dataset frames the map, so a failure here is fatal
+        if (!addSource(DEFAULT_DATA_SOURCE)) {
           setMapError('Failed to setup kelp layers');
           return;
         }
 
-        // Fit the map to the Landsat extent before revealing it, unless the URL
+        // Fit the map to the default dataset before revealing it, unless the URL
         // asked for a specific view
         if (!initialViewRef.current) {
-          const bounds = new mapboxgl.LngLatBounds();
-          kelpData.features.forEach((feature) => {
-            if (feature.geometry.type === 'Polygon') {
-              feature.geometry.coordinates[0].forEach((coord) => bounds.extend(coord));
-            }
-          });
+          const bounds = featureBounds(datasets[DEFAULT_DATA_SOURCE]);
           if (!bounds.isEmpty()) {
             map.current.fitBounds(bounds, { padding: 50, duration: 0 });
           }
@@ -1102,56 +918,7 @@ const Map = ({
         // Now that bounds are set, show the map
         setIsDataLoaded(true);
 
-        // Sentinel is excluded from the build, so missing data is expected here
-        // and addSingleValueSource simply skips it
-        addSingleValueSource({
-          key: 'sentinel',
-          data: sentinelData,
-          coverage: dataYears.sentinel,
-          reportMax: setSentinelMaxKelp,
-          onSelect: (feature) =>
-            showSelectionPanel({ hexagon: feature.properties, sidebar: 'sentinel' }),
-        });
-
-        addSingleValueSource({
-          key: 'planet',
-          data: planetData,
-          coverage: dataYears.planet,
-          reportMax: setPlanetMaxKelp,
-          onSelect: (feature) =>
-            showSelectionPanel({ hexagon: feature.properties, sidebar: 'planet' }),
-        });
-
-        addSpeciesSource({
-          key: 'aco',
-          data: acoData,
-          coverage: dataYears.aco,
-          reportMax: setACOMaxKelp,
-          onSelect: (feature) =>
-            showSelectionPanel({
-              aco: {
-                regionName: feature.properties.GRID_ID || 'Unknown',
-                properties: feature.properties,
-              },
-              sidebar: 'aco',
-            }),
-        });
-
-        addSpeciesSource({
-          key: 'drone',
-          data: droneData,
-          coverage: dataYears.drone,
-          labelField: 'name',
-          reportMax: setDroneMaxKelp,
-          onSelect: (feature) =>
-            showSelectionPanel({
-              drone: {
-                hexId: feature.properties.GRID_ID || feature.properties.id || 'Unknown',
-                properties: feature.properties,
-              },
-              sidebar: 'drone',
-            }),
-        });
+        LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(addSource);
 
         // Extent outlines last, so each one's beforeId hexagon fill already
         // exists. They stay hidden until the Legend checkbox enables them, and a
@@ -1176,6 +943,7 @@ const Map = ({
       hoverCleanupsRef.current = {};
       selectedIdsRef.current = {};
       sourceSpeciesRef.current = {};
+      maxKelpRef.current = {};
       if (map.current) {
         map.current.remove();
         map.current = null;
@@ -1337,25 +1105,15 @@ Map.propTypes = {
   mapRef: refShape,
   setMapLoaded: PropTypes.func,
   setMapError: PropTypes.func,
-  setKelpStats: PropTypes.func,
-  setSelectedHexagon: PropTypes.func,
-  setSelectedDronePolygon: PropTypes.func,
-  setSelectedACOPolygon: PropTypes.func,
+  setSelection: PropTypes.func,
   setSidebarType: PropTypes.func,
   setShowSidebar: PropTypes.func,
   showSidebar: PropTypes.bool,
-  setDroneKelpData: PropTypes.func,
-  setACOKelpData: PropTypes.func,
   selectedYear: PropTypes.number,
-  setOverallMaxKelp: PropTypes.func,
-  onLayerVisibilityChangeRef: refShape,
-  onExtentVisibilityChangeRef: refShape,
-  setDroneMaxKelp: PropTypes.func,
-  setACOMaxKelp: PropTypes.func,
-  setSentinelMaxKelp: PropTypes.func,
-  setPlanetMaxKelp: PropTypes.func,
+  dataSource: PropTypes.oneOf(DATA_SOURCES),
+  extentVisible: PropTypes.bool,
+  setMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
-  initialDataSource: PropTypes.oneOf(DATA_SOURCES),
   initialView: PropTypes.shape({
     center: PropTypes.arrayOf(PropTypes.number),
     zoom: PropTypes.number,

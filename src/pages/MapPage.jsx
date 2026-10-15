@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import AOIDrawToolbar from '../components/AOIDrawToolbar';
@@ -20,21 +20,12 @@ function MapPage() {
 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState(null);
-  const [kelpStats, setKelpStats] = useState({ min: 0, max: 0 });
-  const [selectedHexagon, setSelectedHexagon] = useState(null);
-  const [selectedDronePolygon, setSelectedDronePolygon] = useState(null);
-  const [selectedACOPolygon, setSelectedACOPolygon] = useState(null);
+  const [selection, setSelection] = useState(null); // { key, properties } of the clicked feature
   const [showSidebar, setShowSidebar] = useState(false);
-  const [sidebarType, setSidebarType] = useState(null); // 'hexagon', 'drone', or 'aco'
-  const [droneKelpData, setDroneKelpData] = useState(null);
-  const [acoKelpData, setACOKelpData] = useState(null);
+  const [sidebarType, setSidebarType] = useState(null); // A dataset id, or 'aoi'
   const [selectedYear, setSelectedYear] = useState(initialUrlState.year); // Default year within all data ranges
-  const [overallMaxKelp, setOverallMaxKelp] = useState(0); // Add this state
   const [selectedDataSource, setSelectedDataSource] = useState(initialUrlState.dataSource); // Track selected data source
-  const [droneMaxKelp, setDroneMaxKelp] = useState(0); // Add drone max
-  const [acoMaxKelp, setACOMaxKelp] = useState(0); // Add ACO max
-  const [sentinelMaxKelp, setSentinelMaxKelp] = useState(0); // Add sentinel max
-  const [planetMaxKelp, setPlanetMaxKelp] = useState(0); // Add planet max
+  const [maxKelp, setMaxKelp] = useState({}); // Colour-scale max (m²) per dataset
   const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
   const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
@@ -48,9 +39,6 @@ function MapPage() {
   const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
   const mapRef = useRef(null);
   const drawRef = useRef(null); // MapboxDraw instance
-  const layerVisibilityHandlerRef = useRef(null);
-  const dataTypeToggleRef = useRef(null);
-  const extentVisibilityHandlerRef = useRef(null);
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
@@ -69,11 +57,17 @@ function MapPage() {
     }
   }, [selectedDataSource, mapView, selectedYear, extentVisible, searchParams, setSearchParams]);
 
-  // Drive the map's extent layers from state rather than straight from the
-  // checkbox, so a URL that asks for them applies once the map is ready
-  useEffect(() => {
-    extentVisibilityHandlerRef.current?.(extentVisible, selectedDataSource);
-  }, [extentVisible, selectedDataSource]);
+  const handleMaxKelp = useCallback(
+    (key, max) => setMaxKelp((prev) => ({ ...prev, [key]: max })),
+    []
+  );
+
+  // A new dataset invalidates whatever was selected in the old one
+  const handleDataSourceChange = (key) => {
+    setSelectedDataSource(key);
+    setSelection(null);
+    setShowSidebar(false);
+  };
 
   // Clearing the polygon closes the AOI panel — it would have nothing to report on
   const handleAoiGeojsonChange = (geojson) => {
@@ -141,39 +135,15 @@ function MapPage() {
     setSidebarType(null);
   };
 
-  // Calculate appropriate stats based on selected data source
-  const getAdjustedStats = () => {
-    switch (selectedDataSource) {
-      case 'drone':
-        return { min: 0, max: droneMaxKelp };
-      case 'aco':
-        return { min: 0, max: acoMaxKelp };
-      case 'sentinel':
-        return { min: 0, max: sentinelMaxKelp };
-      case 'planet':
-        return { min: 0, max: planetMaxKelp };
-      case 'landsat':
-      default:
-        return kelpStats;
-    }
-  };
-
   return (
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
       {/* Left Sidebar */}
       <LeftSidebar
         selectedYear={selectedYear}
-        kelpStats={getAdjustedStats()}
+        maxKelp={maxKelp[selectedDataSource]}
         selectedDataSource={selectedDataSource}
         currentZoom={currentZoom}
-        dataTypeToggleRef={dataTypeToggleRef}
-        layerVisibilityHandlerRef={layerVisibilityHandlerRef}
-        setSelectedDataSource={setSelectedDataSource}
-        setSelectedHexagon={setSelectedHexagon}
-        setSelectedDronePolygon={setSelectedDronePolygon}
-        setSelectedACOPolygon={setSelectedACOPolygon}
-        setShowSidebar={setShowSidebar}
-        initialDataSource={initialUrlState.dataSource}
+        onDataSourceChange={handleDataSourceChange}
         extentVisible={extentVisible}
         onExtentVisibilityChange={setExtentVisible}
         aoiGeojson={aoiGeojson}
@@ -186,19 +156,10 @@ function MapPage() {
       <BottomBar
         showSidebar={showSidebar}
         sidebarType={sidebarType}
-        selectedHexagon={selectedHexagon}
-        selectedDronePolygon={selectedDronePolygon}
-        selectedACOPolygon={selectedACOPolygon}
-        droneKelpData={droneKelpData}
-        acoKelpData={acoKelpData}
+        selection={selection}
         setShowSidebar={setShowSidebar}
-        mapRef={mapRef}
         selectedYear={selectedYear}
-        overallMaxKelp={overallMaxKelp}
-        droneMaxKelp={droneMaxKelp}
-        acoMaxKelp={acoMaxKelp}
-        sentinelMaxKelp={sentinelMaxKelp}
-        planetMaxKelp={planetMaxKelp}
+        maxKelp={maxKelp}
         dataYears={dataYears}
       />
 
@@ -315,25 +276,15 @@ function MapPage() {
         mapRef={mapRef}
         setMapLoaded={setMapLoaded}
         setMapError={setMapError}
-        setKelpStats={setKelpStats}
-        setSelectedHexagon={setSelectedHexagon}
-        setSelectedDronePolygon={setSelectedDronePolygon}
-        setSelectedACOPolygon={setSelectedACOPolygon}
+        setSelection={setSelection}
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
         showSidebar={showSidebar}
-        setDroneKelpData={setDroneKelpData}
-        setACOKelpData={setACOKelpData}
         selectedYear={selectedYear}
-        setOverallMaxKelp={setOverallMaxKelp}
-        onLayerVisibilityChangeRef={layerVisibilityHandlerRef}
-        onExtentVisibilityChangeRef={extentVisibilityHandlerRef}
-        setDroneMaxKelp={setDroneMaxKelp}
-        setACOMaxKelp={setACOMaxKelp}
-        setSentinelMaxKelp={setSentinelMaxKelp}
-        setPlanetMaxKelp={setPlanetMaxKelp}
+        dataSource={selectedDataSource}
+        extentVisible={extentVisible}
+        setMaxKelp={handleMaxKelp}
         setCurrentZoom={setCurrentZoom}
-        initialDataSource={initialUrlState.dataSource}
         initialView={initialUrlState.view}
         onViewChange={setMapView}
         isTimeSliderPlaying={isTimeSliderPlaying}

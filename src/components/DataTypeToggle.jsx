@@ -1,40 +1,10 @@
 import { Box, MenuItem, Select, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
-import { forwardRef, useImperativeHandle, useState } from 'react';
 
-const DataTypeToggle = forwardRef(({ onLayerVisibilityChange, initialLayer = 'landsat' }, ref) => {
-  const [selectedLayer, setSelectedLayer] = useState(initialLayer);
+import { DATASETS } from '../utils/dataSources';
+import { DATA_SOURCES } from '../utils/urlState';
 
-  // Expose methods to parent component
-  useImperativeHandle(ref, () => ({
-    getSelectedLayer: () => selectedLayer,
-    setSelectedLayer: (layer) => handleLayerChange(layer),
-  }));
-
-  const handleLayerChange = (newLayer) => {
-    setSelectedLayer(newLayer);
-
-    // Call the callback to notify parent with complete visibility state
-    setTimeout(() => {
-      const newVisibility = {
-        landsat: newLayer === 'landsat',
-        drone: newLayer === 'drone',
-        aco: newLayer === 'aco',
-        planet: newLayer === 'planet',
-      };
-
-      // Send the complete state in one call
-      onLayerVisibilityChange?.(newVisibility);
-    }, 100);
-  };
-
-  const options = [
-    { key: 'landsat', label: 'Landsat' },
-    { key: 'planet', label: 'Planet - Beta' },
-    { key: 'aco', label: 'Aircraft' },
-    { key: 'drone', label: 'Drone' },
-  ];
-
+const DataTypeToggle = ({ value, onChange }) => {
   return (
     <Box sx={{ padding: 0, width: '100%', margin: 0 }}>
       {/* Title */}
@@ -66,8 +36,8 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange, initialLayer = 'la
       </Box>
 
       <Select
-        value={selectedLayer}
-        onChange={(e) => handleLayerChange(e.target.value)}
+        value={value}
+        onChange={(e) => onChange?.(e.target.value)}
         size="small"
         fullWidth
         sx={{
@@ -75,21 +45,19 @@ const DataTypeToggle = forwardRef(({ onLayerVisibilityChange, initialLayer = 'la
           '& .MuiSelect-select': { py: 0.75 },
         }}
       >
-        {options.map((o) => (
-          <MenuItem key={o.key} value={o.key} sx={{ fontSize: '0.8125rem' }}>
-            {o.label}
+        {DATA_SOURCES.map((key) => (
+          <MenuItem key={key} value={key} sx={{ fontSize: '0.8125rem' }}>
+            {DATASETS[key].label}
           </MenuItem>
         ))}
       </Select>
     </Box>
   );
-});
-
-DataTypeToggle.displayName = 'DataTypeToggle';
+};
 
 DataTypeToggle.propTypes = {
-  onLayerVisibilityChange: PropTypes.func,
-  initialLayer: PropTypes.string,
+  value: PropTypes.oneOf(DATA_SOURCES).isRequired,
+  onChange: PropTypes.func,
 };
 
 export default DataTypeToggle;

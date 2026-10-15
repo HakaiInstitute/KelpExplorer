@@ -15,7 +15,7 @@ const HexagonChart = ({
       data={selectedHexagon}
       selectedYear={selectedYear}
       onTrendInfoChange={onTrendInfoChange}
-      gradientId={dataType === 'sentinel' ? 'sentinelGradient' : 'landsatGradient'}
+      gradientId={`${dataType}Gradient`}
       dataType={dataType}
       layerMaxKelp={layerMaxKelp}
       yearCoverage={yearCoverage}
