@@ -5,7 +5,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { mergeCoverage } from '../../utils/datasetYears';
-import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
+import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
 const CLIP_ID = 'clip-aoi-percent';
 
@@ -17,13 +17,6 @@ function getXTicks(scale) {
   const first = Math.ceil(min / step) * step;
   return d3.range(first, Math.ceil(max), step);
 }
-
-const SOURCES = [
-  { key: 'landsat', label: 'Landsat', color: '#7c3aed' },
-  { key: 'planet', label: 'Planet', color: '#0891b2' },
-  { key: 'drone', label: 'Drone', color: '#059669' },
-  { key: 'aco', label: 'Aircraft', color: '#d97706' },
-];
 
 /**
  * Compute total geographic area (m²) of hex geometries using turf/area.
@@ -78,7 +71,7 @@ const AOIPercentCoverChart = ({
   const hexAreas = useMemo(() => {
     if (!aoiAnalysis) return {};
     const areas = {};
-    SOURCES.forEach((s) => {
+    DATASET_SERIES.forEach((s) => {
       if (aoiAnalysis[s.key]?.geometries) {
         areas[s.key] = computeTotalHexArea(aoiAnalysis[s.key].geometries);
       }
@@ -90,7 +83,7 @@ const AOIPercentCoverChart = ({
   // rebuilding on every render
   const availableSources = useMemo(
     () =>
-      SOURCES.filter(
+      DATASET_SERIES.filter(
         (s) => aoiAnalysis?.[s.key] && aoiAnalysis[s.key].hexCount > 0 && hexAreas[s.key] > 0
       ),
     [aoiAnalysis, hexAreas]
@@ -98,13 +91,13 @@ const AOIPercentCoverChart = ({
 
   // Derived exactly as in AOIComparisonChart — the shared zoom needs one domain
   const xDomain = useMemo(() => {
-    const { firstYear, lastYear } = mergeCoverage(SOURCES.map((s) => dataYears?.[s.key]));
+    const { firstYear, lastYear } = mergeCoverage(DATASET_SERIES.map((s) => dataYears?.[s.key]));
     return Number.isFinite(firstYear) && Number.isFinite(lastYear) ? [firstYear, lastYear] : null;
   }, [dataYears]);
 
   const [visible, setVisible] = useState(() => {
     const init = {};
-    SOURCES.forEach((s) => (init[s.key] = true));
+    DATASET_SERIES.forEach((s) => (init[s.key] = true));
     return init;
   });
 
@@ -381,7 +374,7 @@ const AOIPercentCoverChart = ({
         }}
       >
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-          {SOURCES.map((source) => {
+          {DATASET_SERIES.map((source) => {
             const hasData =
               aoiAnalysis[source.key] &&
               aoiAnalysis[source.key].hexCount > 0 &&
@@ -469,12 +462,7 @@ const AOIPercentCoverChart = ({
 };
 
 AOIPercentCoverChart.propTypes = {
-  aoiAnalysis: PropTypes.shape({
-    landsat: PropTypes.object,
-    planet: PropTypes.object,
-    drone: PropTypes.object,
-    aco: PropTypes.object,
-  }),
+  aoiAnalysis: PropTypes.objectOf(PropTypes.object),
   dataYears: PropTypes.object,
   zoomTransform: PropTypes.object,
   onZoomChange: PropTypes.func,

@@ -149,10 +149,6 @@ const LandsatTimeSeriesChart = ({
       .style('font-size', '12px')
       .text('Kelp Coverage (m²)');
 
-    // Determine dataType string for color scale (map component dataType to colorScale dataType)
-    const colorDataType =
-      dataType === 'sentinel' ? 'sentinel' : dataType === 'planet' ? 'planet' : 'landsat'; // landsat or default
-
     // Use the layer-wide max kelp value for color scaling
     // layerMaxKelp is always in m² (Landsat is pre-scaled, others converted in Map.jsx)
     // This matches how the map colors hexagons - using the max across the entire layer
@@ -175,7 +171,7 @@ const LandsatTimeSeriesChart = ({
         if (!hasData[i]) return 'none';
         // Values are in m². Use the layer-wide max for color scaling to match
         // map hexagon colors
-        return getKelpColor(values[i], maxKelpForColor, colorDataType);
+        return getKelpColor(values[i], maxKelpForColor, dataType);
       })
       .attr('stroke', (d, i) => (hasData[i] ? 'none' : 'black'))
       .attr('stroke-width', (d, i) => (hasData[i] ? 0 : 1))

@@ -5,15 +5,8 @@ import { useEffect, useRef } from 'react';
 
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
+import { DATASETS } from '../../utils/dataSources';
 import { linearTrend } from '../../utils/trend';
-
-const SOURCE_COLORS = {
-  landsat: '#7c3aed',
-  sentinel: '#2563eb',
-  planet: '#0891b2',
-  drone: '#059669',
-  aco: '#d97706',
-};
 
 /** Falls back to the years the rows carry when no coverage is supplied. */
 function resolveCoverage(coverage, rows) {
@@ -29,8 +22,8 @@ function resolveCoverage(coverage, rows) {
 /**
  * AOI Summary Chart
  *
- * Satellite (landsat/sentinel/planet): Area chart showing total kelp coverage (sum) over time.
- * Drone/ACO: Stacked area chart showing total coverage by species over time.
+ * Single-value datasets: Area chart showing total kelp coverage (sum) over time.
+ * Species datasets: Stacked area chart showing total coverage by species over time.
  */
 const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', coverage }) => {
   const svgRef = useRef(null);
@@ -96,7 +89,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .style('font-size', '12px')
       .text('Total Kelp Coverage (m²)');
 
-    const color = SOURCE_COLORS[dataType] || '#6b7280';
+    const color = DATASETS[dataType]?.color ?? '#6b7280';
 
     // Area fill
     const areaGen = d3
@@ -481,7 +474,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
 
     d3.select(svgRef.current).selectAll('*').remove();
 
-    const isSpeciesData = dataType === 'drone' || dataType === 'aco';
+    const isSpeciesData = DATASETS[dataType]?.kind === 'species';
 
     if (isSpeciesData) {
       renderStackedAreaChart(data, coverage);

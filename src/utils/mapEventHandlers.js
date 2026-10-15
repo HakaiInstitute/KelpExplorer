@@ -1,35 +1,18 @@
 import { getSpeciesDisplayName } from './colorScale';
+import { DATASETS } from './dataSources';
+
+const isSingleValue = (layerType) => DATASETS[layerType]?.kind === 'single';
+
+// Higher-priority layers keep hover and clicks where they overlap lower ones
+const layerPriority = (layerType) => DATASETS[layerType]?.priority ?? 0;
 
 /**
- * Layer priority for interaction handling
- * Higher priority layers prevent lower priority layers from receiving events.
- * The coastal sources share a priority because only one of them is ever visible,
- * so they never need to block each other.
- */
-const LAYER_PRIORITY = {
-  drone: 3,
-  aco: 2,
-  landsat: 1,
-  sentinel: 1,
-  planet: 1,
-};
-
-/**
- * Layer types whose features carry one kelp total per year (`nKelp_Sum_YYYY`)
- * rather than splitting the year across species columns.
- */
-const SINGLE_VALUE_LAYER_TYPES = new Set(['landsat', 'sentinel', 'planet']);
-
-/**
- * Per-dataset popup styling. Every popup uses the same layout; the accent colour
+ * Popup heading and colours. Every popup uses the same layout; the accent colour
  * and tint are the only thing that marks which dataset it came from.
  */
-const POPUP_STYLES = {
-  landsat: { title: 'Landsat', accent: '#08519c', bg: '#eef4fb' },
-  sentinel: { title: 'Sentinel-2', accent: '#0e7490', bg: '#edf7fa' },
-  planet: { title: 'Planet', accent: '#047857', bg: '#edf8f3' },
-  aco: { title: 'Aircraft Survey', accent: '#8b4789', bg: '#f4ebf4' },
-  drone: { title: 'Drone Survey', accent: '#ff6b35', bg: '#fff5f0' },
+const popupStyle = (layerType) => {
+  const { popupTitle, popup } = DATASETS[layerType] ?? DATASETS.landsat;
+  return { title: popupTitle, ...popup };
 };
 
 /**
@@ -41,7 +24,7 @@ const POPUP_STYLES = {
  * it reads as "Insufficient data" instead of "0".
  *
  * @param {Object} config
- * @param {string} config.layerType Key in POPUP_STYLES
+ * @param {string} config.layerType Dataset id
  * @param {number} config.year Year being displayed
  * @param {?number} config.kelpValueM2 Total kelp area, or null when not surveyed
  * @param {string[]} [config.species] Pre-rendered species breakdown rows
@@ -51,7 +34,7 @@ const POPUP_STYLES = {
 export const createKelpPopupHTML = (config) => {
   const { layerType, year, kelpValueM2, species = [], extraRows = [], title } = config;
 
-  const style = POPUP_STYLES[layerType] || POPUP_STYLES.landsat;
+  const style = popupStyle(layerType);
   const hasData = kelpValueM2 !== null && kelpValueM2 !== undefined;
 
   const value = hasData
@@ -82,14 +65,14 @@ export const createKelpPopupHTML = (config) => {
 /**
  * Calculate kelp data for popup display.
  *
- * @param {string} layerType Key in POPUP_STYLES
+ * @param {string} layerType Dataset id
  * @param {Object} properties Feature properties
  * @param {number} currentYear Year being displayed
  * @param {string[]} [species] Species columns to sum; ignored by single-value
  *   layers, and derived from the data rather than hardcoded
  */
 export const calculateKelpData = (layerType, properties, currentYear, species = []) => {
-  if (SINGLE_VALUE_LAYER_TYPES.has(layerType)) {
+  if (isSingleValue(layerType)) {
     const yearKey = `nKelp_Sum_${currentYear}`;
     const kelpCount = properties[yearKey];
 
@@ -126,10 +109,10 @@ export const calculateKelpData = (layerType, properties, currentYear, species = 
  * Check if a higher priority layer is blocking this layer
  */
 const isBlockedByHigherPriorityLayer = (map, point, currentLayerType, layerConfigs) => {
-  const currentPriority = LAYER_PRIORITY[currentLayerType] ?? 0;
+  const currentPriority = layerPriority(currentLayerType);
 
   for (const config of layerConfigs) {
-    if ((LAYER_PRIORITY[config.layerType] ?? 0) <= currentPriority) continue;
+    if (layerPriority(config.layerType) <= currentPriority) continue;
 
     // A source whose data failed to load (or was excluded from the build) has no
     // layers, and getLayoutProperty throws for unknown layer ids
@@ -236,6 +219,7 @@ export const createLayerEventHandlers = (config) => {
       if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
         const properties = feature.properties;
         const currentYear = selectedYearRef.current;
+
         const {
           totalKelp,
           species: speciesRows,

@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { mergeCoverage } from '../../utils/datasetYears';
-import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
+import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
 const CLIP_ID = 'clip-aoi-comparison';
 
@@ -17,12 +17,7 @@ function getXTicks(scale) {
   return d3.range(first, Math.ceil(max), step);
 }
 
-const SOURCES = [
-  { key: 'landsat', label: 'Landsat', color: '#7c3aed' },
-  { key: 'planet', label: 'Planet', color: '#0891b2' },
-  { key: 'drone', label: 'Drone', color: '#059669' },
-  { key: 'aco', label: 'Aircraft', color: '#d97706' },
-];
+const SOURCES = DATASET_SERIES;
 
 /**
  * Extracts { year, sum } array from an aoiAnalysis data source.
@@ -449,12 +444,7 @@ const AOIComparisonChart = ({
 };
 
 AOIComparisonChart.propTypes = {
-  aoiAnalysis: PropTypes.shape({
-    landsat: PropTypes.object,
-    planet: PropTypes.object,
-    drone: PropTypes.object,
-    aco: PropTypes.object,
-  }),
+  aoiAnalysis: PropTypes.objectOf(PropTypes.object),
   dataYears: PropTypes.object,
   zoomTransform: PropTypes.object,
   onZoomChange: PropTypes.func,

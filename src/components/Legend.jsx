@@ -57,7 +57,7 @@ const roundMax = (max) => {
 };
 
 const Legend = ({
-  kelpStats,
+  maxKelp = 0,
   selectedDataSource = 'landsat',
   selectedYear = DEFAULT_YEAR,
   extentVisible = false,
@@ -65,7 +65,7 @@ const Legend = ({
   yearCoverage = null,
 }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
-  const maxValue = roundMax(kelpStats.max || 1);
+  const maxValue = roundMax(maxKelp || 1);
   const showFootprintControl = hasFootprint(selectedDataSource);
 
   const proseRange = formatYearRange(yearCoverage, 'prose');
@@ -293,7 +293,7 @@ const Legend = ({
 };
 
 Legend.propTypes = {
-  kelpStats: PropTypes.shape({ max: PropTypes.number }).isRequired,
+  maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
   selectedYear: PropTypes.number,
   extentVisible: PropTypes.bool,
