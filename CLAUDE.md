@@ -96,7 +96,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 ## Data Structure
 
 - **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 1985-2024)
-- **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2020-2024)
+- **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2016-2025)
 - **Planet**: 1km hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2021-2026), file: `Planet_Kelp_1kmHex_20261019.geojson`
 - **Drone**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m², 2015-2025)
 - **ACO (Airplane)**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo` properties (m², 2020-2024)
@@ -116,11 +116,11 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **`single`** — one kelp total per year (`nKelp_Sum_YYYY`): Landsat, Sentinel, Planet
 - **`species`** — yearly total split across species columns (`nKelp_Sum_YYYY_Macro`, ...):
   ACO, Drone
-- **Extent layers**: `landsat-extent-outline`, `planet-extent-outline`, `aco-extent-outline`,
-  `drone-extent-outline` — declared in `EXTENT_TILESETS` (Mapbox vector tilesets, not GeoJSON)
+- **Extent layers**: `landsat-extent-outline`, `s2-extent-outline`, `planet-extent-outline`,
+  `aco-extent-outline`, `drone-extent-outline` — declared in `EXTENT_TILESETS` (Mapbox vector tilesets, not GeoJSON)
   - Show max extent boundaries across all years
   - Controlled by Legend checkbox (default: hidden)
-  - Only the one matching the active data source is shown; Sentinel shares the Landsat footprint
+  - Only the one matching the active data source is shown
 - **AOI layer**: `aoi-polygon-fill`, `aoi-polygon-outline` — static display of uploaded/drawn AOI polygon
   - Removed when MapboxDraw is active (draw/edit mode) to avoid duplication
 

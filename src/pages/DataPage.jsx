@@ -122,6 +122,45 @@ const DataPage = () => {
       },
     },
     {
+      id: 'sentinel-kelp-data',
+      title: 'Sentinel-2-Derived Kelp Data',
+      navLabel: 'Sentinel',
+      eyebrow: 'Satellite · 10 m',
+      isBeta: true,
+      betaNote:
+        'Sentinel-2 data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution.',
+      metadata: [
+        { label: 'Resolution', value: 'Medium (10 m)' },
+        { label: 'Coverage', value: 'British Columbia' },
+        { label: 'Temporal Range', value: datasetRange('sentinel') },
+        { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
+      ],
+      description:
+        'The Sentinel-2 constellation (2A and 2B) collects medium-resolution imagery (10 m) at a coast-wide scale every 2–5 days. These more frequent revisit times provide improved chances of capturing low-tide, cloud-free imagery, filling the gap between the long Landsat record and higher-resolution commercial imagery.',
+      bestFor: [
+        'Regional and coast-wide kelp mapping',
+        'Monitoring recent change in kelp forest extent',
+        'Complementing the longer Landsat record at finer resolution',
+      ],
+      limitations:
+        "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast. At 10 m, fringing and sparse kelp beds are less likely to be detected.",
+      links: [],
+      imageSrc: 'images/sentinel_example.png',
+      imagePlaceholder: 'Sentinel-2 image of kelp',
+      imageCaption:
+        'Sentinel-2 satellite image (10 m) shown in false-colour, with kelp canopy appearing red.',
+      attribution: {
+        text: 'This dataset was produced by the University of Victoria Spectral Lab in partnership with the Nam̓gis First Nation, the Hakai Institute, the UVic Computer Science Lab, and Vertex. For complete data attribution and methodology, refer to the associated metadata record. Funding was provided by the Canadian Space Agency and the Tula Foundation.',
+        logos: [
+          { src: 'images/spectral_logo.png', alt: 'UVic Spectral Lab', darkBg: false },
+          { src: 'images/csa_logo.png', alt: 'Canadian Space Agency', darkBg: false },
+          { src: 'images/namgis_logo.jpg', alt: 'Nam̓gis First Nation', darkBg: false },
+          { src: 'images/hakai_logo.jpg', alt: 'Hakai Institute', darkBg: false },
+          { src: 'images/vertex_logo.png', alt: 'Vertex', darkBg: false },
+        ],
+      },
+    },
+    {
       id: 'planet-kelp-data',
       title: 'Planet-Derived Kelp Data',
       navLabel: 'Planet',
