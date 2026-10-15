@@ -5,7 +5,7 @@ import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
-import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { aoiTitle, DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { addResponsibleUsePage } from '../utils/responsibleUse';
 import AOIDataSection from './AOIDataSection';
 import AOIComparisonChart from './charts/AOIComparisonChart';
@@ -20,10 +20,7 @@ const AOIRightPanel = ({
   selectedYear,
   dataYears = DEFAULT_DATA_YEARS,
 }) => {
-  const [aoiLandsatTrendInfo, setAoiLandsatTrendInfo] = useState(null);
-  const [aoiPlanetTrendInfo, setAoiPlanetTrendInfo] = useState(null);
-  const [aoiDroneTrendInfo, setAoiDroneTrendInfo] = useState(null);
-  const [aoiAcoTrendInfo, setAoiAcoTrendInfo] = useState(null);
+  const [trendInfo, setTrendInfo] = useState({}); // Per dataset id
   const [downloading, setDownloading] = useState(false);
   // Shared zoom transform synced between the two comparison charts
   const [syncedZoom, setSyncedZoom] = useState(null);
@@ -354,45 +351,12 @@ const AOIRightPanel = ({
                 <Box sx={{ flex: 1, height: '1px', backgroundColor: 'rgba(0,0,0,0.1)' }} />
               </Box>
 
-              {[
-                {
-                  title: 'Landsat Satellite',
-                  data: aoiAnalysis.landsat,
-                  dataType: 'landsat',
-                  onTrendInfoChange: setAoiLandsatTrendInfo,
-                  trendInfo: aoiLandsatTrendInfo,
-                  color: '#7c3aed',
-                },
-                {
-                  title: 'Planet Satellite',
-                  data: aoiAnalysis.planet,
-                  dataType: 'planet',
-                  onTrendInfoChange: setAoiPlanetTrendInfo,
-                  trendInfo: aoiPlanetTrendInfo,
-                  color: '#0891b2',
-                },
-                {
-                  title: 'Drone Survey',
-                  data: aoiAnalysis.drone,
-                  dataType: 'drone',
-                  onTrendInfoChange: setAoiDroneTrendInfo,
-                  trendInfo: aoiDroneTrendInfo,
-                  color: '#059669',
-                },
-                {
-                  title: 'Aircraft Survey',
-                  data: aoiAnalysis.aco,
-                  dataType: 'aco',
-                  onTrendInfoChange: setAoiAcoTrendInfo,
-                  trendInfo: aoiAcoTrendInfo,
-                  color: '#d97706',
-                },
-              ].map(({ title, data, dataType, onTrendInfoChange, trendInfo, color }) => (
+              {LOADED_DATASETS.map((dataType) => (
                 <Box
                   key={dataType}
                   sx={{
-                    borderLeft: `3px solid ${color}`,
-                    backgroundColor: `${color}0a`,
+                    borderLeft: `3px solid ${DATASETS[dataType].color}`,
+                    backgroundColor: `${DATASETS[dataType].color}0a`,
                     borderRadius: '0 6px 6px 0',
                     px: 1.5,
                     pt: 1,
@@ -401,13 +365,15 @@ const AOIRightPanel = ({
                   }}
                 >
                   <AOIDataSection
-                    title={title}
+                    title={aoiTitle(dataType)}
                     yearRange={formatYearRange(dataYears[dataType])}
-                    data={data}
+                    data={aoiAnalysis[dataType]}
                     dataType={dataType}
                     selectedYear={selectedYear}
-                    onTrendInfoChange={onTrendInfoChange}
-                    trendInfo={trendInfo}
+                    onTrendInfoChange={(info) =>
+                      setTrendInfo((prev) => ({ ...prev, [dataType]: info }))
+                    }
+                    trendInfo={trendInfo[dataType]}
                     aoiGeojson={aoiGeojson}
                     coverage={dataYears[dataType]}
                   />
@@ -435,13 +401,7 @@ const AOIRightPanel = ({
 AOIRightPanel.propTypes = {
   isOpen: PropTypes.bool,
   onClose: PropTypes.func.isRequired,
-  aoiAnalysis: PropTypes.shape({
-    landsat: PropTypes.object,
-    sentinel: PropTypes.object,
-    planet: PropTypes.object,
-    drone: PropTypes.object,
-    aco: PropTypes.object,
-  }),
+  aoiAnalysis: PropTypes.objectOf(PropTypes.object),
   aoiLoading: PropTypes.bool,
   aoiGeojson: PropTypes.object,
   selectedYear: PropTypes.number,

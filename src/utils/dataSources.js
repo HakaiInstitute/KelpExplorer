@@ -95,6 +95,17 @@ export const DATASETS = {
 /** Datasets that ship a file, in picker order — the ones the app loads and offers */
 export const LOADED_DATASETS = Object.keys(DATASETS).filter((key) => DATASETS[key].file);
 
+/** One series per loaded dataset, for charts that compare them */
+export const DATASET_SERIES = LOADED_DATASETS.map((key) => ({
+  key,
+  label: DATASETS[key].name,
+  color: DATASETS[key].color,
+}));
+
+/** Heading for a dataset's AOI section, e.g. "Planet Satellite" or "Drone Survey" */
+export const aoiTitle = (key) =>
+  `${DATASETS[key].name} ${DATASETS[key].kind === 'species' ? 'Survey' : 'Satellite'}`;
+
 const yearsBetween = (firstYear, lastYear) =>
   Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
 

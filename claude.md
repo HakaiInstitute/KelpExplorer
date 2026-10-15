@@ -56,7 +56,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Uses extracted `SpeciesSummaryHeader` component for shared drone/ACO species trend display
   - Uses extracted `InsufficientDataLabel` component for missing data indicators
 - **AOIRightPanel** (`src/components/AOIRightPanel.jsx`): Right-side slide-in panel (600px wide) for AOI analysis
-  - Shows 5 AOIDataSection components (Landsat, Sentinel, Planet, Drone, ACO) with mini-maps and charts
+  - One AOIDataSection per loaded dataset (`LOADED_DATASETS` order), titled by `aoiTitle()`, with mini-maps and charts
   - Fixed position, z-index 1001, slides in/out with CSS transition
 - **AOIDrawToolbar** (`src/components/AOIDrawToolbar.jsx`): Floating toolbar (top-right) for draw/edit/delete/done
 - **AOIDataSection** (`src/components/AOIDataSection.jsx`): Reusable section showing one data source's mini-map + chart + trend info
@@ -68,6 +68,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Shows species legend below chart for drone/ACO data
   - Pattern intentionally differs from satellite charts to show species breakdown
 - **HexagonChart**: Satellite data chart with single bars colored by viridis scale (matches hex colors on map)
+- AOI charts take their series (label, colour) from `DATASET_SERIES` in `dataSources.js`
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
 
@@ -226,7 +227,7 @@ LeftSidebar (upload/draw) → MapPage (aoiGeojson state)
   ↓                              ↓
 Map.jsx (AOI layer / MapboxDraw)  aoiAnalysis.js (spatial analysis)
                                    ↓
-                              AOIRightPanel → AOIDataSection × 5
+                              AOIRightPanel → AOIDataSection per dataset
                                                ↓
                                          AOIMiniMap + AOISummaryChart
 ```

@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { extractYearCoverage } from './datasetYears';
-import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from './dataSources';
+import {
+  aoiTitle,
+  DATASET_SERIES,
+  DATASETS,
+  DEFAULT_DATA_YEARS,
+  LOADED_DATASETS,
+} from './dataSources';
 
 const readDataset = (file) =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../public/${file}`, import.meta.url)), 'utf8'));
@@ -56,6 +62,12 @@ describe('DATASETS descriptors', () => {
 
   it('loads exactly the datasets that ship a file', () => {
     expect(LOADED_DATASETS).toEqual(withFile.map(([id]) => id));
+    expect(DATASET_SERIES.map((s) => s.key)).toEqual(LOADED_DATASETS);
+  });
+
+  it('titles AOI sections by kind', () => {
+    expect(aoiTitle('planet')).toBe('Planet Satellite');
+    expect(aoiTitle('drone')).toBe('Drone Survey');
   });
 });
 
