@@ -113,11 +113,11 @@ const NoDataSwatch = () => (
   </Box>
 );
 
-const TrendScale = ({ max, yearCoverage }) => (
+const TrendScale = ({ max, range }) => (
   <Box sx={{ mb: 1 }}>
     <Box sx={SECTION_HEADER_SX}>
       <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
-        Kelp Trend {formatYearRange(yearCoverage)}
+        Kelp Trend {range && formatYearRange({ firstYear: range[0], lastYear: range[1] })}
       </Typography>
     </Box>
 
@@ -182,10 +182,7 @@ const TrendScale = ({ max, yearCoverage }) => (
 
 TrendScale.propTypes = {
   max: PropTypes.number.isRequired,
-  yearCoverage: PropTypes.shape({
-    firstYear: PropTypes.number,
-    lastYear: PropTypes.number,
-  }),
+  range: PropTypes.arrayOf(PropTypes.number),
 };
 
 const Legend = ({
@@ -197,6 +194,7 @@ const Legend = ({
   yearCoverage = null,
   mapMode = 'annual',
   trendMax = null,
+  trendRange = null,
 }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
   const maxValue = roundMax(maxKelp || 1);
@@ -221,7 +219,7 @@ const Legend = ({
       }}
     >
       {mapMode === 'trend' && trendMax ? (
-        <TrendScale max={trendMax} yearCoverage={yearCoverage} />
+        <TrendScale max={trendMax} range={trendRange} />
       ) : (
         <Box sx={{ mb: 1 }}>
           <Box
@@ -444,6 +442,7 @@ Legend.propTypes = {
   }),
   mapMode: PropTypes.oneOf(['annual', 'trend']),
   trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
 export default Legend;

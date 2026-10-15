@@ -1,6 +1,6 @@
 /**
  * Mirrors the map's view state in the query string so a URL can be shared or
- * reloaded and land on the same data source, place, year, extent layer and map mode.
+ * reloaded and land on the same data source, place, year, extent layer, map mode and trend range.
  */
 
 import { DATASETS, LOADED_DATASETS } from './dataSources';
@@ -22,6 +22,16 @@ const MAX_YEAR = new Date().getFullYear() + 5;
 // Enough precision to land on the same hexagon without a URL full of digits
 const COORD_DECIMALS = 5;
 const ZOOM_DECIMALS = 2;
+
+// `trend=2000-2025`
+const TREND_RANGE_PATTERN = /^(\d{4})-(\d{4})$/;
+
+const parseTrendRange = (raw) => {
+  const match = TREND_RANGE_PATTERN.exec(raw ?? '');
+  if (!match) return null;
+  const [start, end] = [Number(match[1]), Number(match[2])];
+  return start < end && start >= MIN_YEAR && end <= MAX_YEAR ? [start, end] : null;
+};
 
 const parseNumber = (raw, min, max) => {
   const value = Number.parseFloat(raw);
@@ -50,11 +60,16 @@ export const parseMapUrlState = (params) => {
           },
     extentVisible: params.get('extent') === '1',
     mapMode: MAP_MODES.includes(params.get('mode')) ? params.get('mode') : DEFAULT_MAP_MODE,
+    // Null means the full record of whichever source is shown
+    trendRange: parseTrendRange(params.get('trend')),
   };
 };
 
 /** Returns a new URLSearchParams with the map state written onto `params` */
-export const applyMapUrlState = (params, { dataSource, view, year, extentVisible, mapMode }) => {
+export const applyMapUrlState = (
+  params,
+  { dataSource, view, year, extentVisible, mapMode, trendRange }
+) => {
   const next = new URLSearchParams(params);
 
   next.set('source', dataSource);
@@ -74,6 +89,10 @@ export const applyMapUrlState = (params, { dataSource, view, year, extentVisible
   // Likewise the annual view
   if (mapMode && mapMode !== DEFAULT_MAP_MODE) next.set('mode', mapMode);
   else next.delete('mode');
+
+  // Only meaningful in trend mode; the full record is the default
+  if (mapMode === 'trend' && trendRange) next.set('trend', trendRange.join('-'));
+  else next.delete('trend');
 
   return next;
 };

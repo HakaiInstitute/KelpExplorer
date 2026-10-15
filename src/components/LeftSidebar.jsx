@@ -41,6 +41,7 @@ const LeftSidebar = ({
   mapMode = 'annual',
   onMapModeChange,
   trendMax,
+  trendRange,
 }) => {
   const trendAvailable = supportsTrendMap(selectedDataSource);
 
@@ -171,6 +172,7 @@ const LeftSidebar = ({
           <Legend
             mapMode={mapMode}
             trendMax={trendMax}
+            trendRange={trendRange}
             maxKelp={maxKelp}
             selectedDataSource={selectedDataSource}
             selectedYear={selectedYear}
@@ -417,6 +419,7 @@ LeftSidebar.propTypes = {
   mapMode: PropTypes.oneOf(['annual', 'trend']),
   onMapModeChange: PropTypes.func,
   trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
 export default LeftSidebar;
