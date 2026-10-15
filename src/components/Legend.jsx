@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 
 import { kelpColorScale, normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
+import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -65,6 +66,7 @@ const Legend = ({
 }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
   const maxValue = roundMax(kelpStats.max || 1);
+  const showFootprintControl = hasFootprint(selectedDataSource);
 
   const proseRange = formatYearRange(yearCoverage, 'prose');
   const buildTooltip = FOOTPRINT_TOOLTIPS[selectedDataSource];
@@ -200,87 +202,92 @@ const Legend = ({
 
       <Divider sx={{ my: 0.5, borderColor: 'rgba(0, 0, 0, 0.08)' }} />
 
-      {/* Kelp Extent Background Section with Checkbox */}
-      <Box
-        sx={{
-          mb: 0,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        {/* Checkbox to show/hide extent boundary */}
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={extentVisible}
-              onChange={(e) => {
-                if (onExtentVisibilityChange) {
-                  onExtentVisibilityChange(e.target.checked, selectedDataSource);
-                }
-              }}
-              size="small"
+      {/* Footprint control, only for sources that ship a max-extent tileset */}
+      {showFootprintControl && (
+        <>
+          {/* Kelp Extent Background Section with Checkbox */}
+          <Box
+            sx={{
+              mb: 0,
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Checkbox to show/hide extent boundary */}
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={extentVisible}
+                  onChange={(e) => {
+                    if (onExtentVisibilityChange) {
+                      onExtentVisibilityChange(e.target.checked, selectedDataSource);
+                    }
+                  }}
+                  size="small"
+                  sx={{
+                    color: 'rgba(0, 0, 0, 0.6)',
+                    '&.Mui-checked': {
+                      color: 'primary.main',
+                    },
+                  }}
+                />
+              }
+              label={
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    style={{ flexShrink: 0, marginRight: 6 }}
+                  >
+                    <polygon
+                      points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+                      fill="none"
+                      stroke="#000"
+                      strokeWidth="1.5"
+                      opacity="0.6"
+                    />
+                  </svg>
+                  <Tooltip title={footprintTooltip} arrow placement="top">
+                    <Typography
+                      variant="subtitle2"
+                      sx={{
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        color: 'text.primary',
+                        letterSpacing: '0.02em',
+                        cursor: 'help',
+                      }}
+                    >
+                      Kelp Forest Footprint
+                    </Typography>
+                  </Tooltip>
+                </Box>
+              }
               sx={{
-                color: 'rgba(0, 0, 0, 0.6)',
-                '&.Mui-checked': {
-                  color: 'primary.main',
-                },
+                ml: 0,
+                mb: 0.5,
               }}
             />
-          }
-          label={
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                style={{ flexShrink: 0, marginRight: 6 }}
-              >
-                <polygon
-                  points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
-                  fill="none"
-                  stroke="#000"
-                  strokeWidth="1.5"
-                  opacity="0.6"
-                />
-              </svg>
-              <Tooltip title={footprintTooltip} arrow placement="top">
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    color: 'text.primary',
-                    letterSpacing: '0.02em',
-                    cursor: 'help',
-                  }}
-                >
-                  Kelp Forest Footprint
-                </Typography>
-              </Tooltip>
-            </Box>
-          }
-          sx={{
-            ml: 0,
-            mb: 0.5,
-          }}
-        />
 
-        {/* Date range info - shown when available */}
-        <Typography
-          variant="caption"
-          sx={{
-            fontSize: '0.6875rem',
-            color: 'text.secondary',
-            fontStyle: 'italic',
-            display: 'block',
-            letterSpacing: '0.01em',
-            ml: 4,
-            mt: -0.5,
-          }}
-        >
-          {formatYearRange(yearCoverage, 'parens')}
-        </Typography>
-      </Box>
+            {/* Date range info - shown when available */}
+            <Typography
+              variant="caption"
+              sx={{
+                fontSize: '0.6875rem',
+                color: 'text.secondary',
+                fontStyle: 'italic',
+                display: 'block',
+                letterSpacing: '0.01em',
+                ml: 4,
+                mt: -0.5,
+              }}
+            >
+              {formatYearRange(yearCoverage, 'parens')}
+            </Typography>
+          </Box>
+        </>
+      )}
     </Box>
   );
 };

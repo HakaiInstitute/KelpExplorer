@@ -11,6 +11,7 @@ import { useKelpData } from '../hooks/useKelpData';
 import { computeSigmaClippedMax, createColorSteps } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { DATA_SOURCES, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
@@ -63,48 +64,6 @@ const INTERACTIVE_FILL_LAYERS = LAYER_CONFIGS.map(({ sourceId }) => `${sourceId}
 // Precedence used to decide which data source is "active" when resolving which
 // extent outline to show
 const SOURCE_PRECEDENCE = ['drone', 'aco', 'sentinel', 'planet', 'landsat'];
-
-/**
- * Extent boundary outlines are served as Mapbox vector tilesets rather than bundled
- * GeoJSON, so only the tiles for the current viewport and zoom are fetched. Previously
- * these shipped as ~8.6 MB of GeoJSON downloaded on every map load, for layers that
- * start hidden. Adding a source costs nothing until a layer using it becomes visible.
- */
-const EXTENT_TILESETS = {
-  'landsat-extent-outline': {
-    // Sentinel has no footprint of its own, so it shares the Landsat one
-    dataSources: ['landsat', 'sentinel'],
-    sourceId: 'landsat-extent',
-    url: 'mapbox://hakai.mjwiclvtr0wn',
-    sourceLayer: 'e5e1e81c4ad6d61db08c', // Landsat_kelp_maxextent_clipped_20260113
-    beforeId: 'landsat-hexagons-fill',
-    minzoom: 4, // Tileset is built for z4-12; no tiles exist below this
-  },
-  'planet-extent-outline': {
-    dataSources: ['planet'],
-    sourceId: 'planet-extent',
-    url: 'mapbox://hakai.quan819gdqe5',
-    sourceLayer: '1f1e07859b536e6b9649', // planet_footprint
-    beforeId: 'planet-hexagons-fill',
-    minzoom: 5, // Tileset is built for z5-14; no tiles exist below this
-  },
-  'aco-extent-outline': {
-    dataSources: ['aco'],
-    sourceId: 'aco-extent',
-    url: 'mapbox://hakai.4uc0i63yai0z',
-    sourceLayer: '6e4f30a04af9a87e77d3', // ACO_MaxExtent_Simplified
-    beforeId: 'aco-hexagons-fill',
-    minzoom: 5, // Tileset is built for z5-16; no tiles exist below this
-  },
-  'drone-extent-outline': {
-    dataSources: ['drone'],
-    sourceId: 'drone-extent',
-    url: 'mapbox://hakai.418zgd4ak0qd',
-    sourceLayer: '0c6085eacc9b1dbd1ba7', // Drone_Kelp_MaxExtent_Simplified
-    beforeId: 'drone-hexagons-fill',
-    minzoom: 7,
-  },
-};
 
 /**
  * Add a vector-tile extent outline layer, hidden until the Legend checkbox enables it.
