@@ -71,7 +71,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
 - Scale max is per source and range: 95th percentile of significant |%/yr|, rounded up
 - Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
-  for them. Detail-panel and AOI charts still fit the full record
+  for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
 
 ### Legend (`src/components/Legend.jsx`)
 
