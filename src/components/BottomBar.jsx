@@ -7,7 +7,7 @@ import PropTypes from 'prop-types';
 import { useMemo, useRef, useState } from 'react';
 
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
-import { speciesRecords } from '../utils/datasetYears';
+import { formatYearRange, speciesRecords } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
 import HexagonChart from './charts/HexagonChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
@@ -241,6 +241,7 @@ const BottomBar = ({
   selectedYear,
   maxKelp = {},
   dataYears,
+  trendRange = null, // [start, end] of the trend map's range; null outside trend mode
 }) => {
   const chartRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -367,6 +368,11 @@ const BottomBar = ({
 
               {getCurrentTrendInfo() && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  {trendRange && (
+                    <Typography variant="caption" sx={{ color: '#6b7280', fontSize: '0.75rem' }}>
+                      {formatYearRange({ firstYear: trendRange[0], lastYear: trendRange[1] })}
+                    </Typography>
+                  )}
                   {getCurrentTrendInfo().isSignificant ? (
                     <>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -471,6 +477,7 @@ const BottomBar = ({
                   dataType={sidebarType}
                   layerMaxKelp={maxKelp[sidebarType]}
                   yearCoverage={coverage}
+                  trendRange={trendRange}
                 />
                 {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
@@ -491,6 +498,7 @@ BottomBar.propTypes = {
   selectedYear: PropTypes.number,
   maxKelp: PropTypes.objectOf(PropTypes.number),
   dataYears: PropTypes.objectOf(coverageShape),
+  trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
 // Small "Insufficient data" label shown below charts when hasMissingData is true

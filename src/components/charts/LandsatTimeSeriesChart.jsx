@@ -16,8 +16,11 @@ const LandsatTimeSeriesChart = ({
   dataType = 'landsat',
   layerMaxKelp = null,
   yearCoverage = null,
+  trendRange = null, // [start, end] to fit the trend over; null = every year
 }) => {
   const svgRef = useRef(null);
+  // Primitives, so a new array with the same years doesn't redraw the chart
+  const [trendStart, trendEnd] = trendRange ?? [-Infinity, Infinity];
 
   // Store callback in ref to avoid infinite re-renders
   const onTrendInfoChangeRef = useRef(onTrendInfoChange);
@@ -70,8 +73,9 @@ const LandsatTimeSeriesChart = ({
     });
 
     // Null years were not surveyed; zero is a real observation
+    const inTrendRange = (year) => year >= trendStart && year <= trendEnd;
     const { slope, trendLine, tau, pValue, isSignificant } = mannKendallTrend(
-      years.map((year, i) => ({ year, value: values[i] }))
+      years.map((year, i) => ({ year, value: values[i] })).filter((d) => inTrendRange(d.year))
     );
 
     // Set dimensions and margins to align with TimeSlider
@@ -156,6 +160,12 @@ const LandsatTimeSeriesChart = ({
     const localMax = d3.max(displayValues) || 1;
     const maxKelpForColor = layerMaxKelp > 0 ? layerMaxKelp : localMax;
 
+    // Years outside the trend range fade back
+    const barOpacity = (i) => {
+      if (!hasData[i]) return 0.1;
+      return inTrendRange(years[i]) ? 0.8 : 0.25;
+    };
+
     // Add bars
     svg
       .selectAll('.bar')
@@ -175,7 +185,7 @@ const LandsatTimeSeriesChart = ({
       })
       .attr('stroke', (d, i) => (hasData[i] ? 'none' : 'black'))
       .attr('stroke-width', (d, i) => (hasData[i] ? 0 : 1))
-      .attr('opacity', (d, i) => (hasData[i] ? 0.8 : 0.1))
+      .attr('opacity', (d, i) => barOpacity(i))
       .on('mouseover', function (event, d) {
         const i = displayValues.indexOf(d);
 
@@ -215,7 +225,7 @@ const LandsatTimeSeriesChart = ({
         const i = displayValues.indexOf(d);
         // Only reset opacity for bars with data
         if (hasData[i]) {
-          d3.select(this).attr('opacity', 0.8);
+          d3.select(this).attr('opacity', barOpacity(i));
         }
         d3.selectAll('.d3-tooltip').remove();
       });
@@ -255,7 +265,7 @@ const LandsatTimeSeriesChart = ({
     if (onTrendInfoChangeRef.current) {
       onTrendInfoChangeRef.current(newTrendInfo);
     }
-  }, [data, selectedYear, gradientId, dataType, layerMaxKelp, yearCoverage]);
+  }, [data, selectedYear, gradientId, dataType, layerMaxKelp, yearCoverage, trendStart, trendEnd]);
 
   return (
     <Box>
@@ -278,6 +288,7 @@ LandsatTimeSeriesChart.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
+  trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
 export default LandsatTimeSeriesChart;
