@@ -11,7 +11,7 @@
 const YEAR_KEY = /^nKelp_Sum_(\d{4})(?:_([A-Za-z]+))?$/;
 
 // Steps a year axis is allowed to use, smallest first
-const TICK_STEPS = [1, 2, 5, 10, 20];
+const TICK_STEPS = [1, 2, 3, 5, 10, 20];
 
 const EMPTY_COVERAGE = { years: [], firstYear: null, lastYear: null, species: [] };
 
@@ -57,37 +57,36 @@ export function extractYearCoverage(featureCollection) {
 /**
  * Evenly spaced axis ticks across a range, always including firstYear and lastYear.
  *
- * Picks the smallest step that fits within maxTicks. The grid runs backwards from
- * lastYear so a span the step does not divide leaves its slack in the leading gap,
- * never as a wide gap against lastYear. firstYear is then pinned on, dropping the
- * tick that would crowd its label.
+ * Picks the smallest step that fits within maxTicks and lands exactly on lastYear.
+ * When no such step exists, the smallest fitting step is used: lastYear is appended
+ * off the grid and any tick that would crowd it is dropped.
  *
  * @param {number|null} firstYear - Start of the range
  * @param {number|null} lastYear - End of the range
  * @param {number} maxTicks - Ceiling on how many labels the axis can show
  * @returns {number[]} - Ascending ticks
  */
-export function yearTicks(firstYear, lastYear, maxTicks = 9) {
+export function yearTicks(firstYear, lastYear, maxTicks = 10) {
   if (!Number.isFinite(firstYear) || !Number.isFinite(lastYear)) return [];
   if (lastYear <= firstYear) return [firstYear];
 
   const build = (step) => {
     const ticks = [];
-    for (let year = lastYear; year > firstYear; year -= step) ticks.push(year);
-    ticks.reverse();
+    for (let year = firstYear; year <= lastYear; year += step) ticks.push(year);
 
-    // A yearly axis labels every year, so its neighbouring labels are not crowding
-    if (step > 1) {
-      while (ticks.length > 1 && ticks[0] - firstYear <= 1) ticks.shift();
+    if (ticks[ticks.length - 1] !== lastYear) {
+      // Drop the penultimate label so it cannot collide with lastYear
+      while (ticks.length && lastYear - ticks[ticks.length - 1] <= 1) ticks.pop();
+      ticks.push(lastYear);
     }
 
-    return [firstYear, ...ticks];
+    return ticks;
   };
 
-  for (const step of TICK_STEPS) {
-    const ticks = build(step);
-    if (ticks.length <= maxTicks) return ticks;
-  }
+  const fitting = TICK_STEPS.filter((step) => build(step).length <= maxTicks);
+  const landsOnEnd = fitting.find((step) => (lastYear - firstYear) % step === 0);
+  const step = landsOnEnd ?? fitting[0];
+  if (step !== undefined) return build(step);
 
   return build(TICK_STEPS[TICK_STEPS.length - 1]);
 }
