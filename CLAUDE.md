@@ -56,6 +56,18 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Data colours (Viridis, species, dataset series) are the same in both modes; white
   still means 0 m²
 - Home/Data/About pages are dark in both modes by design; only the header and map page switch
+### Trend Map Mode (`src/utils/trendMap.js`)
+
+- Sidebar "Annual area / Trend" toggle; trend mode shades each single-value hexagon
+  (Landsat, Planet) by its full-record OLS trend instead of one year's area
+- `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
+  per feature at load and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`
+- Colour is slope as % of the feature's mean per year on RdBu (red = decreasing,
+  blue = increasing); non-significant (p ≥ 0.05) is grey, < 5 years is transparent
+  and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
+- Scale max is per source: 95th percentile of significant |%/yr|, rounded up
+- Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
+  for them. TimeSlider is dimmed in trend mode
 
 ### Legend (`src/components/Legend.jsx`)
 
@@ -135,11 +147,11 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
-- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1` mirrors the
-  active data source, selected year, map view and footprint checkbox
+- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&mode=trend` mirrors the
+  active data source, selected year, map view, footprint checkbox and map mode
   - MapPage parses the query string once into the initial state, then writes state back on
     every change with `replace: true` — panning must not fill the history stack
-  - `source` accepts the `DATA_SOURCES` keys only; `extent` is omitted when off
+  - `source` accepts the `DATA_SOURCES` keys only; `extent` and `mode` are omitted at their defaults
   - `year` is validated against the widest range any source covers; TimeSlider clamps it to
     the active source's range and that clamp flows back into the URL
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
@@ -167,11 +179,11 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 3. Write its prose: a description block in `LeftSidebar.jsx` and a section in `DataPage.jsx`
 4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`
 
-Loading, layers, picker, URL, popups, detail panel and AOI analysis all loop over
-`DATASETS` — don't add per-dataset branches to them.
+Loading, layers, picker, URL, popups, detail panel, AOI analysis and trend mode (for
+`single`) all loop over `DATASETS` — don't add per-dataset branches to them.
 
-Repainting for the selected year is owned by the year-change effect in `Map.jsx`.
-`TimeSlider.jsx` only moves the year — do not repaint there.
+Repainting for the selected year and map mode is owned by the year-change effect in
+`Map.jsx`. `TimeSlider.jsx` only moves the year — do not repaint there.
 
 ## File Locations
 
@@ -189,6 +201,7 @@ Repainting for the selected year is owned by the year-change effect in `Map.jsx`
 - Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
+- Trend regression: `src/utils/trend.js`; trend map mode: `src/utils/trendMap.js`
 
 ## Removed Components (no longer in codebase)
 
@@ -245,7 +258,7 @@ useKelpData hook (data loading)
   ↓
 mapEventHandlers.js (hover, click, popup handlers)
 
-MapPage (selectedDataSource, extentVisible state)
+MapPage (selectedDataSource, extentVisible, mapMode state)
   ↓                    ↓
 LeftSidebar / Legend   Map.jsx (layer visibility control)
 

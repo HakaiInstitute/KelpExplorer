@@ -1,9 +1,10 @@
 /**
  * Mirrors the map's view state in the query string so a URL can be shared or
- * reloaded and land on the same data source, place, year and extent layer.
+ * reloaded and land on the same data source, place, year, extent layer and map mode.
  */
 
 import { DATASETS, LOADED_DATASETS } from './dataSources';
+import { DEFAULT_MAP_MODE, MAP_MODES } from './trendMap';
 
 // Only datasets that ship a file — a URL naming another would open on an empty map
 export const DATA_SOURCES = LOADED_DATASETS;
@@ -48,11 +49,12 @@ export const parseMapUrlState = (params) => {
             zoom: zoom ?? DEFAULT_VIEW.zoom,
           },
     extentVisible: params.get('extent') === '1',
+    mapMode: MAP_MODES.includes(params.get('mode')) ? params.get('mode') : DEFAULT_MAP_MODE,
   };
 };
 
 /** Returns a new URLSearchParams with the map state written onto `params` */
-export const applyMapUrlState = (params, { dataSource, view, year, extentVisible }) => {
+export const applyMapUrlState = (params, { dataSource, view, year, extentVisible, mapMode }) => {
   const next = new URLSearchParams(params);
 
   next.set('source', dataSource);
@@ -68,6 +70,10 @@ export const applyMapUrlState = (params, { dataSource, view, year, extentVisible
   // Off is the default, so it stays out of the URL
   if (extentVisible) next.set('extent', '1');
   else next.delete('extent');
+
+  // Likewise the annual view
+  if (mapMode && mapMode !== DEFAULT_MAP_MODE) next.set('mode', mapMode);
+  else next.delete('mode');
 
   return next;
 };
