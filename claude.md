@@ -39,11 +39,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Trend Map Mode (`src/utils/trendMap.js`)
 
 - Sidebar "Annual area / Trend" toggle; trend mode shades each single-value hexagon
-  (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
+  (Landsat, Planet) by its Mann–Kendall trend over a range of years instead of one year's area
 - In trend mode TimeSlider becomes a range slider (min `MIN_TREND_YEARS` = 5 wide) for
   that range. MapPage keeps the choice as `trendRange` (null = full record);
   `resolveTrendRange()` clamps it to each source's coverage
-- `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
+- `annotateTrends()` runs `mannKendallTrend()` (`src/utils/trend.js`, shared with every chart)
   per feature and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`; Map.jsx
   refits and `setData`s a source when the range changes
 - Colour is slope as % of the feature's mean per year on RdBu (red = decreasing,
@@ -63,10 +63,10 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Sidebars & Panels
 
 - **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), legend with extent boundary control, AOI upload/draw buttons
-- **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with linear regression
+- **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with Mann–Kendall and Sen's slope
   - `sidebarType` is the dataset id; the panel picks HexagonChart or SpeciesTimeSeriesChart by `kind`
   - Species charts read `speciesRecords(properties, coverage)` straight off the clicked feature
-  - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
+  - Displays Kendall's τ, p-value, Sen's slope (m²/yr), and trend direction (Increasing/Decreasing)
   - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
   - Uses extracted `SpeciesSummaryHeader` component for shared drone/ACO species trend display
@@ -180,7 +180,7 @@ effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not re
 - Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
-- Trend regression: `src/utils/trend.js`; trend map mode: `src/utils/trendMap.js`
+- Trend test (Mann–Kendall + Sen's slope): `src/utils/trend.js`; trend map mode: `src/utils/trendMap.js`
 
 ## Removed Components (no longer in codebase)
 

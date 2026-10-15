@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
-import { linearTrend } from '../../utils/trend';
+import { mannKendallTrend } from '../../utils/trend';
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -70,7 +70,7 @@ const LandsatTimeSeriesChart = ({
     });
 
     // Null years were not surveyed; zero is a real observation
-    const { slope, regressionLine, rSquared, pValue, isSignificant } = linearTrend(
+    const { slope, trendLine, tau, pValue, isSignificant } = mannKendallTrend(
       years.map((year, i) => ({ year, value: values[i] }))
     );
 
@@ -220,8 +220,8 @@ const LandsatTimeSeriesChart = ({
         d3.selectAll('.d3-tooltip').remove();
       });
 
-    // Add the regression line only if statistically significant
-    if (regressionLine.length > 1 && isSignificant) {
+    // Add the trend line only if statistically significant
+    if (trendLine.length > 1 && isSignificant) {
       const lineGenerator = d3
         .line()
         .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
@@ -229,7 +229,7 @@ const LandsatTimeSeriesChart = ({
 
       svg
         .append('path')
-        .datum(regressionLine)
+        .datum(trendLine)
         .attr('fill', 'none')
         .attr('stroke', '#ef4444')
         .attr('stroke-width', 2)
@@ -246,7 +246,7 @@ const LandsatTimeSeriesChart = ({
       trend: trendText,
       slope: slope,
       changePerYear: changePerYear,
-      rSquared: rSquared,
+      tau: tau,
       pValue: pValue,
       isSignificant: isSignificant,
       hasMissingData: hasMissingData,

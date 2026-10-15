@@ -85,7 +85,7 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Typography variant="caption" sx={{ color: '#374151', fontSize: '0.75rem' }}>
-                    R² = {speciesTrend.rSquared.toFixed(3)}
+                    τ = {speciesTrend.tau.toFixed(2)}
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#374151', fontSize: '0.75rem' }}>
                     p{' '}
@@ -220,7 +220,7 @@ SpeciesSummaryHeader.propTypes = {
       PropTypes.shape({
         species: PropTypes.string,
         slope: PropTypes.number,
-        rSquared: PropTypes.number,
+        tau: PropTypes.number,
         pValue: PropTypes.number,
         trend: PropTypes.string,
       })
@@ -390,7 +390,7 @@ const BottomBar = ({
                           variant="caption"
                           sx={{ color: '#374151', fontSize: '0.75rem' }}
                         >
-                          R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
+                          τ = {getCurrentTrendInfo().tau.toFixed(2)}
                         </Typography>
                         <Typography
                           variant="caption"

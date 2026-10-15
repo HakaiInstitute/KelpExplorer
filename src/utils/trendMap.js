@@ -6,7 +6,7 @@
 import { interpolateRdBu } from 'd3';
 
 import { DATASETS } from './dataSources';
-import { linearTrend, MIN_TREND_YEARS } from './trend';
+import { mannKendallTrend, MIN_TREND_YEARS } from './trend';
 
 export const MAP_MODES = ['annual', 'trend'];
 export const DEFAULT_MAP_MODE = 'annual';
@@ -15,7 +15,7 @@ export const DEFAULT_MAP_MODE = 'annual';
 export const TREND_PROPS = {
   status: '_trendStatus', // 'increasing' | 'decreasing' | 'ns' | 'insufficient'
   pct: '_trendPct', // Slope as % of the feature's mean area per year
-  slope: '_trendSlope', // m²/yr
+  slope: '_trendSlope', // Sen's slope, m²/yr
   pValue: '_trendP',
 };
 
@@ -65,7 +65,7 @@ export function annotateTrends(features, years) {
   features.forEach((feature) => {
     const props = feature.properties;
     const points = years.map((year) => ({ year, value: props[`nKelp_Sum_${year}`] }));
-    const trend = linearTrend(points);
+    const trend = mannKendallTrend(points);
 
     const valid = points.filter((d) => d.value != null);
     const mean = valid.reduce((acc, d) => acc + d.value, 0) / (valid.length || 1);
@@ -74,7 +74,7 @@ export function annotateTrends(features, years) {
     let status;
     if (trend.n < MIN_TREND_YEARS) status = 'insufficient';
     else if (!trend.isSignificant) status = 'ns';
-    else status = trend.slope > 0 ? 'increasing' : 'decreasing';
+    else status = trend.tau > 0 ? 'increasing' : 'decreasing';
 
     props[TREND_PROPS.status] = status;
     props[TREND_PROPS.pct] = pct;

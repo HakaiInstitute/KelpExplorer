@@ -166,28 +166,28 @@ const AboutPage = () => {
     eyebrow: 'Trend analysis',
     title: 'Measuring change over time',
     content:
-      'Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.',
+      "Temporal trends in kelp canopy area are tested with the Mann–Kendall trend test and sized with Sen's slope. For each selected area (hexagon, region, or survey site), Mann–Kendall asks whether kelp area tends to rise or fall from year to year, and Sen's slope estimates the rate of change as the median of the slopes between every pair of years. Both are rank-based, so a single unusually large or small year cannot drive the result.",
     stats: [
       {
         label: 'Slope (m²/yr)',
         description:
-          'The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.',
+          "Sen's slope: the estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.",
       },
       {
-        label: 'R²',
+        label: 'τ',
         description:
-          'The coefficient of determination, representing the proportion of variance in kelp area explained by the linear trend. Values closer to 1 indicate a stronger linear relationship.',
+          "Kendall's tau, from −1 to 1: how consistently kelp area moves in one direction. 1 means every year is higher than all earlier years; −1 means every year is lower.",
       },
       {
         label: 'p-value',
         description:
-          'Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.',
+          'Statistical significance of the Mann–Kendall test. Trends are only displayed when p < 0.05, meaning a pattern this consistent would arise less than 5% of the time if kelp area had no trend.',
       },
     ],
     considerations: [
-      'Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression, while years observed with no kelp count as zero.',
+      'Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the test, while years observed with no kelp count as zero.',
       'A minimum of five years of data is required to display a trend line.',
-      'Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.',
+      'Trends reflect long-term patterns and may not capture short-term variability or changes that reverse direction partway through the record.',
       'For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.',
       'The Trend map view colours each satellite hexagon by its trend over the years chosen on the time slider (the full record by default), expressed as a percentage of its mean kelp area per year; hexagons without a significant trend are shown in grey.',
     ],

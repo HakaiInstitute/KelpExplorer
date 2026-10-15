@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DATASETS } from '../../utils/dataSources';
-import { linearTrend } from '../../utils/trend';
+import { mannKendallTrend } from '../../utils/trend';
 
 /** Falls back to the years the rows carry when no coverage is supplied. */
 function resolveCoverage(coverage, rows) {
@@ -133,24 +133,24 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .attr('fill', color)
       .attr('opacity', 0.6);
 
-    // Regression on sum values; zero is a real observation, null is not surveyed
+    // Trend on sum values; zero is a real observation, null is not surveyed
     const dataPoints = axisYears.map((year) => ({ year, value: byYear.get(year)?.sum ?? null }));
-    const trendInfo = computeRegression(dataPoints);
+    const trendInfo = computeTrend(dataPoints);
 
-    if (trendInfo.isSignificant && trendInfo.regressionLine.length > 1) {
-      const trendLine = d3
+    if (trendInfo.isSignificant && trendInfo.trendLine.length > 1) {
+      const lineGenerator = d3
         .line()
         .x((d) => xScale(d.x))
         .y((d) => yScale(d.y));
 
       svg
         .append('path')
-        .datum(trendInfo.regressionLine)
+        .datum(trendInfo.trendLine)
         .attr('fill', 'none')
         .attr('stroke', trendInfo.slope > 0 ? '#3b82f6' : '#ef4444')
         .attr('stroke-width', 2)
         .attr('stroke-dasharray', '5,5')
-        .attr('d', trendLine)
+        .attr('d', lineGenerator)
         .attr('opacity', 0.7);
     }
 
@@ -429,7 +429,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
         .text(species);
     });
 
-    // Per-species trends on sum values, with regression lines
+    // Per-species trends on sum values, with trend lines
     const speciesTrends = {};
     let hasAnySignificant = false;
 
@@ -438,25 +438,25 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
         .filter((d) => d.species === species && d.sum !== null)
         .map((d) => ({ year: d.year, value: d.sum }));
 
-      const trend = computeRegression(points);
+      const trend = computeTrend(points);
       speciesTrends[species] = trend;
       if (trend.isSignificant) hasAnySignificant = true;
 
-      // Draw regression line in the species color
-      if (trend.isSignificant && trend.regressionLine.length > 1) {
-        const trendLine = d3
+      // Draw trend line in the species color
+      if (trend.isSignificant && trend.trendLine.length > 1) {
+        const lineGenerator = d3
           .line()
           .x((d) => xScale(d.x))
           .y((d) => yScale(d.y));
 
         svg
           .append('path')
-          .datum(trend.regressionLine)
+          .datum(trend.trendLine)
           .attr('fill', 'none')
           .attr('stroke', getSpeciesColor(species))
           .attr('stroke-width', 2)
           .attr('stroke-dasharray', '5,5')
-          .attr('d', trendLine)
+          .attr('d', lineGenerator)
           .attr('opacity', 0.7);
       }
     });
@@ -504,10 +504,10 @@ AOISummaryChart.propTypes = {
 };
 
 /**
- * Linear trend plus the display fields the AOI panel reads
+ * Mann–Kendall trend plus the display fields the AOI panel reads
  */
-function computeRegression(dataPoints) {
-  const trend = linearTrend(dataPoints);
+function computeTrend(dataPoints) {
+  const trend = mannKendallTrend(dataPoints);
   return {
     ...trend,
     trend: trend.slope > 0 ? 'Increasing' : trend.slope < 0 ? 'Decreasing' : 'Stable',
