@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
+import { linearTrend } from '../../utils/trend';
 
 const SOURCE_COLORS = {
   landsat: '#7c3aed',
@@ -139,8 +140,8 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .attr('fill', color)
       .attr('opacity', 0.6);
 
-    // Regression on sum values
-    const dataPoints = chartData.map((d) => ({ year: d.year, value: d.sum }));
+    // Regression on sum values; zero is a real observation, null is not surveyed
+    const dataPoints = axisYears.map((year) => ({ year, value: byYear.get(year)?.sum ?? null }));
     const trendInfo = computeRegression(dataPoints);
 
     if (trendInfo.isSignificant && trendInfo.regressionLine.length > 1) {
@@ -441,7 +442,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
 
     speciesList.forEach((species) => {
       const points = data.years
-        .filter((d) => d.species === species && d.sum !== null && d.sum > 0)
+        .filter((d) => d.species === species && d.sum !== null)
         .map((d) => ({ year: d.year, value: d.sum }));
 
       const trend = computeRegression(points);
@@ -510,93 +511,14 @@ AOISummaryChart.propTypes = {
 };
 
 /**
- * Compute linear regression
+ * Linear trend plus the display fields the AOI panel reads
  */
 function computeRegression(dataPoints) {
-  if (dataPoints.length < 5) {
-    return {
-      slope: 0,
-      intercept: 0,
-      rSquared: 0,
-      pValue: 1,
-      isSignificant: false,
-      regressionLine: [],
-      trend: 'Stable',
-      changePerYear: '0.0',
-    };
-  }
-
-  const years = dataPoints.map((d) => d.year);
-  const values = dataPoints.map((d) => d.value);
-  const n = dataPoints.length;
-  const sumX = years.reduce((a, b) => a + b, 0);
-  const sumY = values.reduce((a, b) => a + b, 0);
-  const sumXY = years.reduce((acc, x, i) => acc + x * values[i], 0);
-  const sumX2 = years.reduce((acc, x) => acc + x * x, 0);
-
-  const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-  const intercept = (sumY - slope * sumX) / n;
-
-  const meanY = sumY / n;
-  const ssTotal = values.reduce((acc, y) => acc + Math.pow(y - meanY, 2), 0);
-  const ssResidual = values.reduce((acc, y, i) => {
-    const predicted = slope * years[i] + intercept;
-    return acc + Math.pow(y - predicted, 2);
-  }, 0);
-  const rSquared = ssTotal > 0 ? 1 - ssResidual / ssTotal : 0;
-
-  const se = Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
-  const tStat = Math.abs(slope / se);
-  const df = n - 2;
-
-  const tCritical = {
-    1: 12.706,
-    2: 4.303,
-    3: 3.182,
-    4: 2.776,
-    5: 2.571,
-    6: 2.447,
-    7: 2.365,
-    8: 2.306,
-    9: 2.262,
-    10: 2.228,
-    15: 2.131,
-    20: 2.086,
-    30: 2.042,
-    40: 2.021,
-    60: 2.0,
-    120: 1.98,
-  };
-
-  let criticalValue = 1.96;
-  if (df <= 10) criticalValue = tCritical[df] || 1.96;
-  else if (df <= 15) criticalValue = tCritical[15];
-  else if (df <= 20) criticalValue = tCritical[20];
-  else if (df <= 30) criticalValue = tCritical[30];
-  else if (df <= 40) criticalValue = tCritical[40];
-
-  const isSignificant = tStat > criticalValue;
-
-  let pValue = 0.1;
-  if (tStat > 4) pValue = 0.001;
-  else if (tStat > 3) pValue = 0.01;
-  else if (tStat > 2.5) pValue = 0.02;
-  else if (tStat > criticalValue) pValue = 0.04;
-
-  const regressionLine = years.map((year) => ({
-    x: year,
-    y: slope * year + intercept,
-  }));
-
+  const trend = linearTrend(dataPoints);
   return {
-    slope,
-    intercept,
-    rSquared,
-    pValue,
-    isSignificant,
-    regressionLine,
-    trend: slope > 0 ? 'Increasing' : slope < 0 ? 'Decreasing' : 'Stable',
-    changePerYear: Math.abs(slope).toFixed(1),
+    ...trend,
+    trend: trend.slope > 0 ? 'Increasing' : trend.slope < 0 ? 'Decreasing' : 'Stable',
+    changePerYear: Math.abs(trend.slope).toFixed(1),
   };
 }
 

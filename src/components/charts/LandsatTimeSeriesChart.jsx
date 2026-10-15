@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
+import { linearTrend } from '../../utils/trend';
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -68,98 +69,10 @@ const LandsatTimeSeriesChart = ({
       return val;
     });
 
-    // Calculate linear regression using only years with data (non-zero, non-null values)
-    const dataPoints = years
-      .map((year, i) => ({ year, value: values[i] }))
-      .filter((d) => d.value !== null && d.value > 0);
-
-    let slope = 0;
-    let intercept = 0;
-    let regressionLine = [];
-    let rSquared = 0;
-    let pValue = 1;
-    let isSignificant = false;
-
-    if (dataPoints.length >= 5) {
-      const dataYears = dataPoints.map((d) => d.year);
-      const dataValues = dataPoints.map((d) => d.value);
-      const n = dataPoints.length;
-      const sumX = dataYears.reduce((a, b) => a + b, 0);
-      const sumY = dataValues.reduce((a, b) => a + b, 0);
-      const sumXY = dataYears.reduce((acc, x, i) => acc + x * dataValues[i], 0);
-      const sumX2 = dataYears.reduce((acc, x) => acc + x * x, 0);
-
-      slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-      intercept = (sumY - slope * sumX) / n;
-
-      // Calculate R-squared
-      const meanY = sumY / n;
-      const ssTotal = dataValues.reduce((acc, y) => acc + Math.pow(y - meanY, 2), 0);
-      const ssResidual = dataValues.reduce((acc, y, i) => {
-        const predicted = slope * dataYears[i] + intercept;
-        return acc + Math.pow(y - predicted, 2);
-      }, 0);
-      rSquared = 1 - ssResidual / ssTotal;
-
-      // Calculate p-value for the slope
-      // Standard error of the slope
-      const se = Math.sqrt(ssResidual / (n - 2)) / Math.sqrt(sumX2 - (sumX * sumX) / n);
-      // t-statistic
-      const tStat = Math.abs(slope / se);
-      // degrees of freedom
-      const df = n - 2;
-
-      // Approximate p-value using t-distribution
-      // For simplicity, using a two-tailed test with critical value approach
-      // t-critical values for common df at p=0.05 (two-tailed)
-      const tCritical = {
-        1: 12.706,
-        2: 4.303,
-        3: 3.182,
-        4: 2.776,
-        5: 2.571,
-        6: 2.447,
-        7: 2.365,
-        8: 2.306,
-        9: 2.262,
-        10: 2.228,
-        15: 2.131,
-        20: 2.086,
-        30: 2.042,
-        40: 2.021,
-        60: 2.0,
-        120: 1.98,
-      };
-
-      // Find closest df for critical value
-      let criticalValue = 1.96; // default for large samples
-      if (df <= 10) {
-        criticalValue = tCritical[df];
-      } else if (df <= 15) {
-        criticalValue = tCritical[15];
-      } else if (df <= 20) {
-        criticalValue = tCritical[20];
-      } else if (df <= 30) {
-        criticalValue = tCritical[30];
-      } else if (df <= 40) {
-        criticalValue = tCritical[40];
-      }
-
-      isSignificant = tStat > criticalValue;
-
-      // Rough p-value approximation based on t-statistic
-      if (tStat > 4) pValue = 0.001;
-      else if (tStat > 3) pValue = 0.01;
-      else if (tStat > 2.5) pValue = 0.02;
-      else if (tStat > criticalValue) pValue = 0.04;
-      else pValue = 0.1;
-
-      // Generate regression line points for years with data
-      regressionLine = dataYears.map((year) => ({
-        x: year,
-        y: slope * year + intercept,
-      }));
-    }
+    // Null years were not surveyed; zero is a real observation
+    const { slope, regressionLine, rSquared, pValue, isSignificant } = linearTrend(
+      years.map((year, i) => ({ year, value: values[i] }))
+    );
 
     // Set dimensions and margins to align with TimeSlider
     // TimeSlider now has: stacked play button + year (~60px) + gap (8px) + slider padding (16px) = ~84px left

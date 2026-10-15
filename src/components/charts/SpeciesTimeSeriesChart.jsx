@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
+import { linearTrend } from '../../utils/trend';
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
@@ -72,95 +73,16 @@ const SpeciesTimeSeriesChart = ({
       return yearData;
     });
 
-    // t-critical values for common df at p=0.05 (two-tailed)
-    const tCritical = {
-      1: 12.706,
-      2: 4.303,
-      3: 3.182,
-      4: 2.776,
-      5: 2.571,
-      6: 2.447,
-      7: 2.365,
-      8: 2.306,
-      9: 2.262,
-      10: 2.228,
-      15: 2.131,
-      20: 2.086,
-      30: 2.042,
-      40: 2.021,
-      60: 2.0,
-      120: 1.98,
-    };
-
-    // Helper function to calculate trend for a given set of values
-    const calculateTrend = (trendYears, trendValues) => {
-      const n = trendYears.length;
-      if (n < 5) {
-        return { slope: 0, intercept: 0, rSquared: 0, pValue: 1, isSignificant: false };
-      }
-
-      const sumX = trendYears.reduce((a, b) => a + b, 0);
-      const sumY = trendValues.reduce((a, b) => a + b, 0);
-      const sumXY = trendYears.reduce((acc, x, i) => acc + x * trendValues[i], 0);
-      const sumX2 = trendYears.reduce((acc, x) => acc + x * x, 0);
-
-      const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-      const intercept = (sumY - slope * sumX) / n;
-
-      // Calculate R-squared
-      const meanY = sumY / n;
-      const ssTotal = trendValues.reduce((acc, y) => acc + Math.pow(y - meanY, 2), 0);
-      const ssResidual = trendValues.reduce((acc, y, i) => {
-        const predicted = slope * trendYears[i] + intercept;
-        return acc + Math.pow(y - predicted, 2);
-      }, 0);
-      const rSquared = ssTotal > 0 ? 1 - ssResidual / ssTotal : 0;
-
-      // Calculate p-value for the slope
-      const df = n - 2;
-      let pValue = 1;
-      let isSignificant = false;
-
-      if (df > 0) {
-        const se = Math.sqrt(ssResidual / df) / Math.sqrt(sumX2 - (sumX * sumX) / n);
-        const tStat = Math.abs(slope / se);
-
-        // Find closest df for critical value
-        let criticalValue = 1.96;
-        if (df <= 10) {
-          criticalValue = tCritical[df];
-        } else if (df <= 15) {
-          criticalValue = tCritical[15];
-        } else if (df <= 20) {
-          criticalValue = tCritical[20];
-        } else if (df <= 30) {
-          criticalValue = tCritical[30];
-        } else if (df <= 40) {
-          criticalValue = tCritical[40];
-        }
-
-        isSignificant = tStat > criticalValue;
-
-        // Rough p-value approximation
-        if (tStat > 4) pValue = 0.001;
-        else if (tStat > 3) pValue = 0.01;
-        else if (tStat > 2.5) pValue = 0.02;
-        else if (tStat > criticalValue) pValue = 0.04;
-        else pValue = 0.1;
-      }
-
-      return { slope, intercept, rSquared, pValue, isSignificant };
-    };
-
     // Calculate trend for each species separately
     const speciesTrends = {};
     speciesList.forEach((species) => {
-      // Get data points where this species has data (value > 0)
-      const speciesDataPoints = dataByYear.filter((d) => d.hasData && d[species] > 0);
-      const trendYears = speciesDataPoints.map((d) => d.year);
-      const trendValues = speciesDataPoints.map((d) => d[species]);
-
-      const trendResult = calculateTrend(trendYears, trendValues);
+      // A record means the species was surveyed that year; zero is a real observation
+      const speciesDataPoints = dataByYear.filter((d) =>
+        data.some((r) => r.year === d.year && r.species === species)
+      );
+      const trendResult = linearTrend(
+        speciesDataPoints.map((d) => ({ year: d.year, value: d[species] }))
+      );
       const trendText =
         trendResult.slope > 0 ? 'Increasing' : trendResult.slope < 0 ? 'Decreasing' : 'Stable';
 
