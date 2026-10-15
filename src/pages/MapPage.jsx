@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import AOIDrawToolbar from '../components/AOIDrawToolbar';
@@ -10,6 +10,7 @@ import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { supportsTrendMap } from '../utils/trendMap';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -43,6 +44,8 @@ function MapPage() {
   const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
   const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
+  const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // 'annual' | 'trend'
+  const [trendMax, setTrendMax] = useState({}); // Trend colour-scale max (%/yr) per source
   // Year/species coverage per dataset, derived from the loaded GeoJSON
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
   const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
@@ -54,6 +57,9 @@ function MapPage() {
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
+  // The choice survives a switch to a source without trends, and comes back with
+  // the next source that has them
+  const effectiveMapMode = supportsTrendMap(selectedDataSource) ? mapMode : 'annual';
 
   // Keep the query string in step with the map so the URL is always shareable.
   // Writes replace the history entry — panning shouldn't fill up the back button.
@@ -63,17 +69,31 @@ function MapPage() {
       view: mapView,
       year: selectedYear,
       extentVisible,
+      mapMode: effectiveMapMode,
     });
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [selectedDataSource, mapView, selectedYear, extentVisible, searchParams, setSearchParams]);
+  }, [
+    selectedDataSource,
+    mapView,
+    selectedYear,
+    extentVisible,
+    effectiveMapMode,
+    searchParams,
+    setSearchParams,
+  ]);
 
   // Drive the map's extent layers from state rather than straight from the
   // checkbox, so a URL that asks for them applies once the map is ready
   useEffect(() => {
     extentVisibilityHandlerRef.current?.(extentVisible, selectedDataSource);
   }, [extentVisible, selectedDataSource]);
+
+  const handleTrendMax = useCallback(
+    (key, max) => setTrendMax((prev) => ({ ...prev, [key]: max })),
+    []
+  );
 
   // Clearing the polygon closes the AOI panel — it would have nothing to report on
   const handleAoiGeojsonChange = (geojson) => {
@@ -180,6 +200,9 @@ function MapPage() {
         setAoiGeojson={handleAoiGeojsonChange}
         onStartDraw={handleStartDraw}
         yearCoverage={dataYears[selectedDataSource]}
+        mapMode={effectiveMapMode}
+        onMapModeChange={setMapMode}
+        trendMax={trendMax[selectedDataSource]}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -305,7 +328,7 @@ function MapPage() {
           setSelectedYear={setSelectedYear}
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
-          dimmed={isAoiPanelOpen}
+          dimmed={isAoiPanelOpen || effectiveMapMode === 'trend'}
           yearCoverage={dataYears[selectedDataSource]}
         />
       )}
@@ -325,6 +348,8 @@ function MapPage() {
         setDroneKelpData={setDroneKelpData}
         setACOKelpData={setACOKelpData}
         selectedYear={selectedYear}
+        mapMode={effectiveMapMode}
+        setTrendMax={handleTrendMax}
         setOverallMaxKelp={setOverallMaxKelp}
         onLayerVisibilityChangeRef={layerVisibilityHandlerRef}
         onExtentVisibilityChangeRef={extentVisibilityHandlerRef}

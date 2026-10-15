@@ -36,6 +36,18 @@ Interactive map visualization of kelp forest data across different scales (coast
 - White = 0 m², yellow starts just above it
 - Values are m² end to end — no unit conversion anywhere in the pipeline
 
+### Trend Map Mode (`src/utils/trendMap.js`)
+
+- Sidebar "Annual area / Trend" toggle; trend mode shades each single-value hexagon
+  (Landsat, Planet) by its full-record OLS trend instead of one year's area
+- `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
+  per feature at load and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`
+- Colour is slope as % of the feature's mean per year on RdBu (red = decreasing,
+  blue = increasing); non-significant (p ≥ 0.05) is grey, < 5 years is transparent
+- Scale max is per source: 95th percentile of significant |%/yr|, rounded up
+- Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
+  for them. TimeSlider is dimmed in trend mode
+
 ### Legend (`src/components/Legend.jsx`)
 
 - Dynamic gradient bar matching map color scale
@@ -105,11 +117,11 @@ Sources are declared in two tables at the top of `Map.jsx`:
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
-- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1` mirrors the
-  active data source, selected year, map view and footprint checkbox
+- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&mode=trend` mirrors the
+  active data source, selected year, map view, footprint checkbox and map mode
   - MapPage parses the query string once into the initial state, then writes state back on
     every change with `replace: true` — panning must not fill the history stack
-  - `source` accepts the `DATA_SOURCES` keys only; `extent` is omitted when off
+  - `source` accepts the `DATA_SOURCES` keys only; `extent` and `mode` are omitted at their defaults
   - `year` is validated against the widest range any source covers; TimeSlider clamps it to
     the active source's range and that clamp flows back into the URL
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
@@ -141,8 +153,8 @@ Sources are declared in two tables at the top of `Map.jsx`:
 5. Add visibility toggle in `DataTypeToggle.jsx`
 6. Update state management in `MapPage.jsx` if needed
 
-Repainting for the selected year is owned by the year-change effect in `Map.jsx`, which
-loops over both source tables. `TimeSlider.jsx` only moves the year — do not repaint there.
+Repainting for the selected year and map mode is owned by the year-change effect in
+`Map.jsx`, which loops over both source tables. `TimeSlider.jsx` only moves the year — do not repaint there.
 
 ### Adding New Map Controls
 
@@ -165,6 +177,7 @@ loops over both source tables. `TimeSlider.jsx` only moves the year — do not r
 - Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, DroneChart, ACOChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
+- Trend regression: `src/utils/trend.js`; trend map mode: `src/utils/trendMap.js`
 
 ## Removed Components (no longer in codebase)
 

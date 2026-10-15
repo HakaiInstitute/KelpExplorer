@@ -13,6 +13,7 @@ import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
+import { annotateTrends, DEFAULT_MAP_MODE, MAP_MODES, trendFillPaint } from '../utils/trendMap';
 import { DATA_SOURCES, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
@@ -275,6 +276,8 @@ const Map = ({
   setSentinelMaxKelp, // Add this prop
   setPlanetMaxKelp, // Add this prop
   setCurrentZoom, // Add this prop
+  mapMode = DEFAULT_MAP_MODE, // 'annual' shades the selected year; 'trend' the full-record trend
+  setTrendMax, // Reports (key, %/yr) once a source's trend colour scale is known
   initialDataSource = 'landsat', // Data source the map opens on (from the URL)
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
@@ -339,6 +342,12 @@ const Map = ({
 
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
+
+  // Read by the popups and by sources built after the mode was set
+  const mapModeRef = useRef(mapMode);
+
+  // Trend colour-scale max (%/yr) per single-value source
+  const trendMaxRef = useRef({});
 
   // Store isTimeSliderPlaying in a ref so it's accessible in event handlers
   const isTimeSliderPlayingRef = useRef(isTimeSliderPlaying);
@@ -434,6 +443,7 @@ const Map = ({
       popupTitle,
       popupExtraRows,
       flyToOnSelect = true,
+      trendPeriod,
       onSelect,
     }) => {
       const mapInstance = map.current;
@@ -455,6 +465,8 @@ const Map = ({
         layerConfigs: LAYER_CONFIGS,
         isTimeSliderPlayingRef,
         interactionsDisabledRef: aoiDrawingRef,
+        mapModeRef,
+        trendPeriod,
       });
 
       const fillId = `${sourceId}-fill`;
@@ -509,14 +521,22 @@ const Map = ({
         mapInstance[maxProp] = maxKelp;
         reportMax?.(maxKelp);
 
+        // Written onto the features before the source copies them
+        const trendMax = annotateTrends(data.features, coverage.years);
+        trendMaxRef.current[key] = trendMax;
+        setTrendMax?.(key, trendMax);
+
         mapInstance.addSource(sourceId, { type: 'geojson', data });
 
         addSourceLayers(mapInstance, {
           sourceId,
-          fillPaint: singleValueFillPaint(
-            `nKelp_Sum_${selectedYearRef.current}`,
-            createColorSteps(maxKelp, dataType)
-          ),
+          fillPaint:
+            mapModeRef.current === 'trend'
+              ? trendFillPaint(trendMax, SINGLE_VALUE_OPACITY)
+              : singleValueFillPaint(
+                  `nKelp_Sum_${selectedYearRef.current}`,
+                  createColorSteps(maxKelp, dataType)
+                ),
           visible,
           selectedLineWidth,
         });
@@ -527,6 +547,7 @@ const Map = ({
           popupTitle,
           popupExtraRows,
           flyToOnSelect,
+          trendPeriod: formatYearRange(coverage),
           onSelect,
         });
         return true;
@@ -535,7 +556,7 @@ const Map = ({
         return false;
       }
     },
-    [wireSourceInteractions]
+    [setTrendMax, wireSourceInteractions]
   );
 
   /**
@@ -682,9 +703,10 @@ const Map = ({
     clearSelectionPanels();
   }, [showSidebar, clearFeatureSelections, clearSelectionPanels]);
 
-  // Rebuild the fill paint of every source when the year changes. Each source's
-  // colour scale maximum is fixed, so only the year key moves.
+  // Rebuild the fill paint of every source when the year or map mode changes.
+  // Each source's colour scale maximum is fixed, so only the year key moves.
   useEffect(() => {
+    mapModeRef.current = mapMode;
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
@@ -698,11 +720,16 @@ const Map = ({
       mapInstance.setPaintProperty(fillId, 'fill-opacity', fillPaint['fill-opacity']);
     };
 
-    Object.values(SINGLE_VALUE_SOURCES).forEach(({ sourceId, dataType, maxProp }) => {
+    Object.entries(SINGLE_VALUE_SOURCES).forEach(([key, { sourceId, dataType, maxProp }]) => {
       const maxKelp = mapInstance[maxProp];
       if (!maxKelp) return; // Source was never set up, so its colour scale is unknown
 
-      applyFillPaint(sourceId, singleValueFillPaint(yearKey, createColorSteps(maxKelp, dataType)));
+      applyFillPaint(
+        sourceId,
+        mapMode === 'trend'
+          ? trendFillPaint(trendMaxRef.current[key], SINGLE_VALUE_OPACITY)
+          : singleValueFillPaint(yearKey, createColorSteps(maxKelp, dataType))
+      );
     });
 
     Object.entries(SPECIES_SOURCES).forEach(([key, { sourceId, dataType, maxProp }]) => {
@@ -715,7 +742,7 @@ const Map = ({
         speciesFillPaint(yearKey, species, createColorSteps(maxKelp, dataType))
       );
     });
-  }, [selectedYear, isDataLoaded]);
+  }, [selectedYear, mapMode, isDataLoaded]);
 
   // Layer visibility management
   useEffect(() => {
@@ -1176,6 +1203,7 @@ const Map = ({
       hoverCleanupsRef.current = {};
       selectedIdsRef.current = {};
       sourceSpeciesRef.current = {};
+      trendMaxRef.current = {};
       if (map.current) {
         map.current.remove();
         map.current = null;
@@ -1355,6 +1383,8 @@ Map.propTypes = {
   setSentinelMaxKelp: PropTypes.func,
   setPlanetMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
+  mapMode: PropTypes.oneOf(MAP_MODES),
+  setTrendMax: PropTypes.func,
   initialDataSource: PropTypes.oneOf(DATA_SOURCES),
   initialView: PropTypes.shape({
     center: PropTypes.arrayOf(PropTypes.number),
