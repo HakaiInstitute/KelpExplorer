@@ -3,18 +3,21 @@
  * reloaded and land on the same data source, place, year and extent layer.
  */
 
+import { DATASETS } from './dataSources';
+
 // Matches the options in DataTypeToggle — Sentinel is excluded from the build,
 // so a URL naming it would open on an empty map
 export const DATA_SOURCES = ['landsat', 'planet', 'aco', 'drone'];
 
 export const DEFAULT_DATA_SOURCE = 'landsat';
 export const DEFAULT_VIEW = { center: [-128.5, 50.8], zoom: 10 };
-export const DEFAULT_YEAR = 2023;
+export const DEFAULT_YEAR = DATASETS[DEFAULT_DATA_SOURCE].fallbackYears.lastYear;
 
-// Widest range across every data source — TimeSlider clamps to the range of the
-// source actually selected, so this only has to reject nonsense
-const MIN_YEAR = 1985;
-const MAX_YEAR = 2025;
+// Structural window only — TimeSlider clamps to the range of the source actually
+// selected, so this just rejects nonsense. A hardcoded upper bound would
+// silently drop a valid year after a data update.
+const MIN_YEAR = 1970;
+const MAX_YEAR = new Date().getFullYear() + 5;
 
 // Enough precision to land on the same hexagon without a URL full of digits
 const COORD_DECIMALS = 5;

@@ -4,6 +4,8 @@ import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 import { getKelpColor } from '../../utils/colorScale';
+import { yearTicks } from '../../utils/datasetYears';
+import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -12,6 +14,7 @@ const LandsatTimeSeriesChart = ({
   gradientId = 'landsatGradient',
   dataType = 'landsat',
   layerMaxKelp = null,
+  yearCoverage = null,
 }) => {
   const svgRef = useRef(null);
 
@@ -28,22 +31,19 @@ const LandsatTimeSeriesChart = ({
     d3.select(svgRef.current).selectAll('*').remove();
 
     // Extract time series data. Every source ships pre-scaled to m².
-    const years = [];
     const values = [];
     const hasData = []; // Track which years have actual data vs missing
 
-    // Determine year range based on data type (matches dynamic timeline slider)
-    const yearRange =
-      dataType === 'sentinel'
-        ? { start: 2020, end: 2024 }
-        : dataType === 'planet'
-          ? { start: 2021, end: 2025 }
-          : { start: 1985, end: 2023 };
+    // Year axis comes from the dataset's derived coverage; the static fallback
+    // only covers a render before the GeoJSON has loaded
+    const coverage = yearCoverage?.years?.length
+      ? yearCoverage
+      : (DEFAULT_DATA_YEARS[dataType] ?? DEFAULT_DATA_YEARS.landsat);
+    const years = coverage.years;
 
-    // Create complete year range, tracking missing data
-    for (let year = yearRange.start; year <= yearRange.end; year++) {
+    // Walk the covered years, tracking missing data
+    years.forEach((year) => {
       const key = `nKelp_Sum_${year}`;
-      years.push(year);
       if (data[key] !== undefined) {
         values.push(data[key]);
         hasData.push(true);
@@ -51,7 +51,7 @@ const LandsatTimeSeriesChart = ({
         values.push(null); // Use null for missing data
         hasData.push(false);
       }
-    }
+    });
 
     // Fill missing values with the next available value (looking forward)
     const displayValues = values.map((val, i) => {
@@ -188,12 +188,7 @@ const LandsatTimeSeriesChart = ({
       .range([height, 0]);
 
     // Add X axis - use same tick values as TimeSlider for alignment
-    const tickValues =
-      dataType === 'sentinel'
-        ? [2020, 2021, 2022, 2023, 2024]
-        : dataType === 'planet'
-          ? [2021, 2022, 2023, 2024, 2025]
-          : [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023];
+    const tickValues = yearTicks(coverage.firstYear, coverage.lastYear);
 
     svg
       .append('g')
@@ -206,7 +201,7 @@ const LandsatTimeSeriesChart = ({
     svg.append('g').call(d3.axisLeft(yScale));
 
     // Add vertical line for selected year
-    if (selectedYear && selectedYear >= yearRange.start && selectedYear <= yearRange.end) {
+    if (selectedYear && years.includes(selectedYear)) {
       svg
         .append('line')
         .attr('x1', xScale(selectedYear) + xScale.bandwidth() / 2)
@@ -351,7 +346,7 @@ const LandsatTimeSeriesChart = ({
     if (onTrendInfoChangeRef.current) {
       onTrendInfoChangeRef.current(newTrendInfo);
     }
-  }, [data, selectedYear, gradientId, dataType, layerMaxKelp]);
+  }, [data, selectedYear, gradientId, dataType, layerMaxKelp, yearCoverage]);
 
   return (
     <Box>
@@ -369,6 +364,11 @@ LandsatTimeSeriesChart.propTypes = {
   gradientId: PropTypes.string,
   dataType: PropTypes.string,
   layerMaxKelp: PropTypes.number,
+  yearCoverage: PropTypes.shape({
+    years: PropTypes.arrayOf(PropTypes.number),
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default LandsatTimeSeriesChart;

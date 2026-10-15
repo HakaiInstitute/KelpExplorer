@@ -4,6 +4,9 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { mergeCoverage } from '../../utils/datasetYears';
+import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
+
 const CLIP_ID = 'clip-aoi-percent';
 
 /** Returns ~8 evenly-spaced integer tick values for the current x scale domain. */
@@ -58,7 +61,12 @@ function extractPercentSeries(sourceData, totalHexArea) {
     .sort((a, b) => a.year - b.year);
 }
 
-const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
+const AOIPercentCoverChart = ({
+  aoiAnalysis,
+  dataYears = DEFAULT_DATA_YEARS,
+  zoomTransform,
+  onZoomChange,
+}) => {
   const svgRef = useRef(null);
   const zoomStateRef = useRef(d3.zoomIdentity);
   const zoomBehaviorRef = useRef(null);
@@ -88,6 +96,12 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
     [aoiAnalysis, hexAreas]
   );
 
+  // Derived exactly as in AOIComparisonChart — the shared zoom needs one domain
+  const xDomain = useMemo(() => {
+    const { firstYear, lastYear } = mergeCoverage(SOURCES.map((s) => dataYears?.[s.key]));
+    return Number.isFinite(firstYear) && Number.isFinite(lastYear) ? [firstYear, lastYear] : null;
+  }, [dataYears]);
+
   const [visible, setVisible] = useState(() => {
     const init = {};
     SOURCES.forEach((s) => (init[s.key] = true));
@@ -105,7 +119,7 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   };
 
   useEffect(() => {
-    if (!aoiAnalysis) return;
+    if (!aoiAnalysis || !xDomain) return;
 
     d3.select(svgRef.current).selectAll('*').remove();
 
@@ -140,7 +154,7 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
       .attr('width', width)
       .attr('height', height);
 
-    const xScale = d3.scaleLinear().domain([1985, 2025]).range([0, width]);
+    const xScale = d3.scaleLinear().domain(xDomain).range([0, width]);
     let currentXScale = xScale;
 
     const maxPct = d3.max(allPoints, (d) => d.pct) || 1;
@@ -338,7 +352,7 @@ const AOIPercentCoverChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-  }, [aoiAnalysis, visible, hexAreas, availableSources, onZoomChange]);
+  }, [aoiAnalysis, visible, hexAreas, availableSources, xDomain, onZoomChange]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
@@ -461,6 +475,7 @@ AOIPercentCoverChart.propTypes = {
     drone: PropTypes.object,
     aco: PropTypes.object,
   }),
+  dataYears: PropTypes.object,
   zoomTransform: PropTypes.object,
   onZoomChange: PropTypes.func,
 };

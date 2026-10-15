@@ -346,4 +346,16 @@ describe('calculateKelpData', () => {
     const result = calculateKelpData(layerType, { nKelp_Sum_2024: 250 }, 2024);
     expect(result).toEqual({ totalKelp: 250, species: [], hasData: true });
   });
+
+  it('sums only the species columns it is given', () => {
+    const properties = { nKelp_Sum_2024_Macro: 100, nKelp_Sum_2024_Nereo: 50 };
+
+    expect(calculateKelpData('drone', properties, 2024, ['Macro', 'Nereo']).totalKelp).toBe(150);
+    expect(calculateKelpData('drone', properties, 2024, ['Macro']).totalKelp).toBe(100);
+  });
+
+  it('reports no data for a species layer with no species list', () => {
+    const result = calculateKelpData('aco', { nKelp_Sum_2024_Macro: 100 }, 2024);
+    expect(result).toEqual({ totalKelp: 0, species: [], hasData: false });
+  });
 });

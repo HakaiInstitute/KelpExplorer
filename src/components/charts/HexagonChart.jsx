@@ -8,6 +8,7 @@ const HexagonChart = ({
   onTrendInfoChange,
   dataType = 'landsat',
   layerMaxKelp,
+  yearCoverage,
 }) => {
   return (
     <LandsatTimeSeriesChart
@@ -17,6 +18,7 @@ const HexagonChart = ({
       gradientId={dataType === 'sentinel' ? 'sentinelGradient' : 'landsatGradient'}
       dataType={dataType}
       layerMaxKelp={layerMaxKelp}
+      yearCoverage={yearCoverage}
     />
   );
 };
@@ -28,6 +30,11 @@ HexagonChart.propTypes = {
   onTrendInfoChange: PropTypes.func,
   dataType: PropTypes.string,
   layerMaxKelp: PropTypes.number,
+  yearCoverage: PropTypes.shape({
+    years: PropTypes.arrayOf(PropTypes.number),
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default HexagonChart;

@@ -11,6 +11,14 @@ import ACOChart from './charts/ACOChart';
 import DroneChart from './charts/DroneChart';
 import HexagonChart from './charts/HexagonChart';
 
+// One dataset's derived year coverage, as produced by extractYearCoverage
+const coverageShape = PropTypes.shape({
+  years: PropTypes.arrayOf(PropTypes.number),
+  firstYear: PropTypes.number,
+  lastYear: PropTypes.number,
+  species: PropTypes.arrayOf(PropTypes.string),
+});
+
 // Shared header for drone/ACO panels: shows selected year, per-species trend stats, and species value legend
 const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSpecies }) => (
   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
@@ -239,6 +247,7 @@ const BottomBar = ({
   acoMaxKelp,
   sentinelMaxKelp,
   planetMaxKelp,
+  dataYears,
 }) => {
   const chartRef = useRef(null);
   const [hexagonTrendInfo, setHexagonTrendInfo] = useState(null);
@@ -497,6 +506,7 @@ const BottomBar = ({
                   selectedYear={selectedYear}
                   onTrendInfoChange={setHexagonTrendInfo}
                   layerMaxKelp={overallMaxKelp}
+                  yearCoverage={dataYears?.landsat}
                 />
                 {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
@@ -509,6 +519,7 @@ const BottomBar = ({
                   onTrendInfoChange={setHexagonTrendInfo}
                   dataType="sentinel"
                   layerMaxKelp={sentinelMaxKelp}
+                  yearCoverage={dataYears?.sentinel}
                 />
                 {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
@@ -521,6 +532,7 @@ const BottomBar = ({
                   onTrendInfoChange={setHexagonTrendInfo}
                   dataType="planet"
                   layerMaxKelp={planetMaxKelp}
+                  yearCoverage={dataYears?.planet}
                 />
                 {hexagonTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
@@ -541,6 +553,7 @@ const BottomBar = ({
                     layerMaxKelp={droneMaxKelp}
                     onTrendInfoChange={setDroneTrendInfo}
                     hasSignificantTrend={droneTrendInfo?.hasAnySignificantTrend}
+                    yearCoverage={dataYears?.drone}
                   />
                   {droneTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
                 </Box>
@@ -562,6 +575,7 @@ const BottomBar = ({
                     layerMaxKelp={acoMaxKelp}
                     onTrendInfoChange={setAcoTrendInfo}
                     hasSignificantTrend={acoTrendInfo?.hasAnySignificantTrend}
+                    yearCoverage={dataYears?.aco}
                   />
                   {acoTrendInfo?.hasMissingData && <InsufficientDataLabel bottom={-8} />}
                 </Box>
@@ -592,6 +606,7 @@ BottomBar.propTypes = {
   acoMaxKelp: PropTypes.number,
   sentinelMaxKelp: PropTypes.number,
   planetMaxKelp: PropTypes.number,
+  dataYears: PropTypes.objectOf(coverageShape),
 };
 
 // Small "Insufficient data" label shown below charts when hasMissingData is true

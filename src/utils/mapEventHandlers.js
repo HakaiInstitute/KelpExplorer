@@ -80,9 +80,15 @@ export const createKelpPopupHTML = (config) => {
 };
 
 /**
- * Calculate kelp data for popup display
+ * Calculate kelp data for popup display.
+ *
+ * @param {string} layerType Key in POPUP_STYLES
+ * @param {Object} properties Feature properties
+ * @param {number} currentYear Year being displayed
+ * @param {string[]} [species] Species columns to sum; ignored by single-value
+ *   layers, and derived from the data rather than hardcoded
  */
-export const calculateKelpData = (layerType, properties, currentYear) => {
+export const calculateKelpData = (layerType, properties, currentYear, species = []) => {
   if (SINGLE_VALUE_LAYER_TYPES.has(layerType)) {
     const yearKey = `nKelp_Sum_${currentYear}`;
     const kelpCount = properties[yearKey];
@@ -97,24 +103,23 @@ export const calculateKelpData = (layerType, properties, currentYear) => {
 
   // For drone and ACO layers
   let totalKelp = 0;
-  const species = [];
+  const speciesRows = [];
   let hasData = false;
-  const keys = layerType === 'drone' ? ['Macro', 'Nereo', 'Mixed'] : ['Macro', 'Nereo'];
 
-  keys.forEach((speciesName) => {
+  species.forEach((speciesName) => {
     const key = `nKelp_Sum_${currentYear}_${speciesName}`;
     if (properties[key] !== null && properties[key] !== undefined) {
       hasData = true;
       totalKelp += properties[key];
       if (properties[key] > 0) {
-        species.push(
+        speciesRows.push(
           `<i>${getSpeciesDisplayName(speciesName)}</i>: ${Math.round(properties[key]).toLocaleString()} m²`
         );
       }
     }
   });
 
-  return { totalKelp, species, hasData };
+  return { totalKelp, species: speciesRows, hasData };
 };
 
 /**
@@ -157,6 +162,7 @@ export const createLayerEventHandlers = (config) => {
     map,
     layerType,
     sourceId,
+    species = [], // Species columns of a species source, derived from its data
     selectedYearRef,
     popup,
     popupTitle, // Optional string or (properties) => string; defaults to the dataset name
@@ -230,17 +236,17 @@ export const createLayerEventHandlers = (config) => {
       if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
         const properties = feature.properties;
         const currentYear = selectedYearRef.current;
-        const { totalKelp, species, hasData } = calculateKelpData(
-          layerType,
-          properties,
-          currentYear
-        );
+        const {
+          totalKelp,
+          species: speciesRows,
+          hasData,
+        } = calculateKelpData(layerType, properties, currentYear, species);
 
         const html = createKelpPopupHTML({
           layerType,
           year: currentYear,
           kelpValueM2: hasData ? totalKelp : null,
-          species,
+          species: speciesRows,
           title: typeof popupTitle === 'function' ? popupTitle(properties) : popupTitle,
           extraRows: popupExtraRows ? popupExtraRows(properties) : [],
         });

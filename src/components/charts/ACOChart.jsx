@@ -10,6 +10,7 @@ const ACOChart = ({
   layerMaxKelp,
   onTrendInfoChange,
   hasSignificantTrend,
+  yearCoverage,
 }) => {
   // Memoize filtered data to prevent infinite re-renders
   const regionData = useMemo(() => {
@@ -28,6 +29,7 @@ const ACOChart = ({
       layerMaxKelp={layerMaxKelp}
       onTrendInfoChange={onTrendInfoChange}
       hasSignificantTrend={hasSignificantTrend}
+      yearCoverage={yearCoverage}
     />
   );
 };
@@ -41,6 +43,11 @@ ACOChart.propTypes = {
   layerMaxKelp: PropTypes.number,
   onTrendInfoChange: PropTypes.func,
   hasSignificantTrend: PropTypes.bool,
+  yearCoverage: PropTypes.shape({
+    years: PropTypes.arrayOf(PropTypes.number),
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 export default ACOChart;

@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 import { getSpeciesColor } from '../../utils/colorScale';
+import { yearTicks } from '../../utils/datasetYears';
 
 const SOURCE_COLORS = {
   landsat: '#7c3aed',
@@ -13,13 +14,24 @@ const SOURCE_COLORS = {
   aco: '#d97706',
 };
 
+/** Falls back to the years the rows carry when no coverage is supplied. */
+function resolveCoverage(coverage, rows) {
+  if (Number.isFinite(coverage?.firstYear) && Number.isFinite(coverage?.lastYear)) return coverage;
+  const years = [...new Set((rows ?? []).map((d) => d.year))].sort((a, b) => a - b);
+  return {
+    years,
+    firstYear: years.length ? years[0] : null,
+    lastYear: years.length ? years[years.length - 1] : null,
+  };
+}
+
 /**
  * AOI Summary Chart
  *
  * Satellite (landsat/sentinel/planet): Area chart showing total kelp coverage (sum) over time.
  * Drone/ACO: Stacked area chart showing total coverage by species over time.
  */
-const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
+const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', coverage }) => {
   const svgRef = useRef(null);
   const onTrendInfoChangeRef = useRef(onTrendInfoChange);
 
@@ -27,21 +39,17 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
     onTrendInfoChangeRef.current = onTrendInfoChange;
   }, [onTrendInfoChange]);
 
-  function renderAreaChart(data, dataType) {
-    const yearRange =
-      dataType === 'landsat' ? { start: 1985, end: 2023 } : { start: 2015, end: 2025 };
+  function renderAreaChart(data, dataType, coverage) {
+    const { years: axisYears, firstYear, lastYear } = resolveCoverage(coverage, data.years);
+    if (!Number.isFinite(firstYear)) return;
 
     // Build data from valid years
     const byYear = new Map();
     data.years.forEach((d) => byYear.set(d.year, d));
 
-    const chartData = [];
-    for (let y = yearRange.start; y <= yearRange.end; y++) {
-      const d = byYear.get(y);
-      if (d && d.sum !== null && d.sum > 0) {
-        chartData.push(d);
-      }
-    }
+    const chartData = axisYears
+      .map((y) => byYear.get(y))
+      .filter((d) => d && d.sum !== null && d.sum > 0);
 
     if (chartData.length === 0) return;
 
@@ -57,7 +65,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
       .append('g')
       .attr('transform', `translate(${margin.left},${margin.top})`);
 
-    const xScale = d3.scaleLinear().domain([yearRange.start, yearRange.end]).range([0, width]);
+    const xScale = d3.scaleLinear().domain([firstYear, lastYear]).range([0, width]);
 
     const maxSum = d3.max(chartData, (d) => d.sum);
     const yScale = d3
@@ -67,10 +75,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
       .range([height, 0]);
 
     // Axes
-    const tickValues =
-      dataType === 'landsat'
-        ? [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023]
-        : [2015, 2017, 2019, 2021, 2023, 2025];
+    const tickValues = yearTicks(firstYear, lastYear);
 
     svg
       .append('g')
@@ -232,8 +237,9 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
     }
   }
 
-  function renderStackedAreaChart(data) {
-    const yearRange = { start: 2015, end: 2025 };
+  function renderStackedAreaChart(data, coverage) {
+    const { firstYear, lastYear } = resolveCoverage(coverage, data.years);
+    if (!Number.isFinite(firstYear)) return;
 
     const speciesList = [...new Set(data.years.map((d) => d.species))].sort();
 
@@ -269,7 +275,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
       .append('g')
       .attr('transform', `translate(${margin.left},${margin.top})`);
 
-    const xScale = d3.scaleLinear().domain([yearRange.start, yearRange.end]).range([0, width]);
+    const xScale = d3.scaleLinear().domain([firstYear, lastYear]).range([0, width]);
 
     // Stack
     const stackGen = d3.stack().keys(speciesList).order(d3.stackOrderNone);
@@ -287,10 +293,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
       .append('g')
       .attr('transform', `translate(0,${height})`)
       .call(
-        d3
-          .axisBottom(xScale)
-          .tickValues([2015, 2017, 2019, 2021, 2023, 2025])
-          .tickFormat(d3.format('d'))
+        d3.axisBottom(xScale).tickValues(yearTicks(firstYear, lastYear)).tickFormat(d3.format('d'))
       )
       .selectAll('text')
       .style('text-anchor', 'middle')
@@ -480,11 +483,11 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat' }) => {
     const isSpeciesData = dataType === 'drone' || dataType === 'aco';
 
     if (isSpeciesData) {
-      renderStackedAreaChart(data);
+      renderStackedAreaChart(data, coverage);
     } else {
-      renderAreaChart(data, dataType);
+      renderAreaChart(data, dataType, coverage);
     }
-  }, [data, dataType]);
+  }, [data, dataType, coverage]);
 
   return (
     <Box>
@@ -499,6 +502,11 @@ AOISummaryChart.propTypes = {
   }),
   onTrendInfoChange: PropTypes.func,
   dataType: PropTypes.string,
+  coverage: PropTypes.shape({
+    years: PropTypes.arrayOf(PropTypes.number),
+    firstYear: PropTypes.number,
+    lastYear: PropTypes.number,
+  }),
 };
 
 /**

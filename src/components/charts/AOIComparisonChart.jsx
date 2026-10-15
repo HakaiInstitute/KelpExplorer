@@ -3,6 +3,9 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { mergeCoverage } from '../../utils/datasetYears';
+import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
+
 const CLIP_ID = 'clip-aoi-comparison';
 
 /** Returns ~8 evenly-spaced integer tick values for the current x scale domain. */
@@ -49,7 +52,12 @@ function extractSeriesData(sourceData) {
     .sort((a, b) => a.year - b.year);
 }
 
-const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
+const AOIComparisonChart = ({
+  aoiAnalysis,
+  dataYears = DEFAULT_DATA_YEARS,
+  zoomTransform,
+  onZoomChange,
+}) => {
   const svgRef = useRef(null);
   const zoomStateRef = useRef(d3.zoomIdentity);
   const zoomBehaviorRef = useRef(null);
@@ -63,6 +71,13 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
     () => SOURCES.filter((s) => aoiAnalysis?.[s.key] && aoiAnalysis[s.key].hexCount > 0),
     [aoiAnalysis]
   );
+
+  // Spans every source the chart can draw — AOIPercentCoverChart derives the
+  // same domain so the two stay in step under the shared zoom
+  const xDomain = useMemo(() => {
+    const { firstYear, lastYear } = mergeCoverage(SOURCES.map((s) => dataYears?.[s.key]));
+    return Number.isFinite(firstYear) && Number.isFinite(lastYear) ? [firstYear, lastYear] : null;
+  }, [dataYears]);
 
   const [visible, setVisible] = useState(() => {
     const init = {};
@@ -81,7 +96,7 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
   };
 
   useEffect(() => {
-    if (!aoiAnalysis) return;
+    if (!aoiAnalysis || !xDomain) return;
 
     d3.select(svgRef.current).selectAll('*').remove();
 
@@ -117,8 +132,8 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
       .attr('width', width)
       .attr('height', height);
 
-    // X: full Landsat range
-    const xScale = d3.scaleLinear().domain([1985, 2025]).range([0, width]);
+    // X: every year any source covers
+    const xScale = d3.scaleLinear().domain(xDomain).range([0, width]);
     // Mutable reference to current (possibly zoomed) x scale for tooltip
     let currentXScale = xScale;
 
@@ -320,7 +335,7 @@ const AOIComparisonChart = ({ aoiAnalysis, zoomTransform, onZoomChange }) => {
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-  }, [aoiAnalysis, visible, availableSources, onZoomChange]);
+  }, [aoiAnalysis, visible, availableSources, xDomain, onZoomChange]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
@@ -440,6 +455,7 @@ AOIComparisonChart.propTypes = {
     drone: PropTypes.object,
     aco: PropTypes.object,
   }),
+  dataYears: PropTypes.object,
   zoomTransform: PropTypes.object,
   onZoomChange: PropTypes.func,
 };
