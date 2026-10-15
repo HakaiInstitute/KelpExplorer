@@ -11,7 +11,7 @@
 export const DATASETS = {
   landsat: {
     label: 'Landsat',
-    file: 'Landsat_Kelp_10kmHex_20260810.geojson',
+    file: 'Landsat_Kelp_10kmHex_20261015.geojson',
     sourceId: 'landsat-hexagons',
     maxProp: '_landsatMaxKelp',
     kind: 'single',
