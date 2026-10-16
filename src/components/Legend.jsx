@@ -122,6 +122,9 @@ const Legend = ({
                 width: '100%',
                 height: 18,
                 background: buildGradient(selectedDataSource),
+                // Size the gradient to the border box, or it repeats under the translucent
+                // border and each end shows the opposite end's colour
+                backgroundOrigin: 'border-box',
                 border: '1px solid var(--line-3)',
                 borderRadius: 1,
               }}
