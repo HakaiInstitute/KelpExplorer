@@ -13,6 +13,7 @@ import { computeSigmaClippedMax, createColorSteps } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
+import { fillOpacity } from '../utils/fillOpacity';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { applyMapColorMode } from '../utils/mapTheme';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
@@ -75,8 +76,8 @@ const addExtentTileLayer = (map, layerId) => {
   );
 };
 
-// Fills are solid so the basemap can't tint them, and have no resting outline;
-// the outline layer only marks the hovered hexagon
+// Fills have no resting outline (opacity: see fillOpacity); the outline layer
+// only marks the hovered hexagon
 const HOVER_OUTLINE_PAINT = {
   'line-color': '#1f2937',
   'line-width': 1.5,
@@ -96,7 +97,7 @@ const singleValueFillPaint = (yearKey, colorSteps) => {
 
   return {
     'fill-color': ['step', value, ...colorSteps],
-    'fill-opacity': ['case', ['<', value, 0], 0, 1], // Transparent for null (coalesced to -1)
+    'fill-opacity': fillOpacity(['>=', value, 0]), // Transparent for null (coalesced to -1)
   };
 };
 
@@ -123,7 +124,7 @@ const speciesFillPaint = (yearKey, species, colorSteps) => {
       ['case', hasData, speciesSumExpression(yearKey, species), -1],
       ...colorSteps,
     ],
-    'fill-opacity': ['case', hasData, 1, 0], // Transparent when not surveyed this year
+    'fill-opacity': fillOpacity(hasData), // Transparent when not surveyed this year
   };
 };
 
