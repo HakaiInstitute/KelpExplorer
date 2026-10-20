@@ -7,7 +7,7 @@ import { interpolateRdBu } from 'd3';
 
 import { DATASETS } from './dataSources';
 import { fillOpacity } from './fillOpacity';
-import { linearTrend, MIN_TREND_YEARS } from './trend';
+import { linearTrend, MIN_TREND_YEARS, percentPerYear } from './trend';
 
 export const MAP_MODES = ['annual', 'trend'];
 export const DEFAULT_MAP_MODE = 'annual';
@@ -70,10 +70,7 @@ export function annotateTrends(features, years) {
     const props = feature.properties;
     const points = years.map((year) => ({ year, value: props[`nKelp_Sum_${year}`] }));
     const trend = linearTrend(points);
-
-    const valid = points.filter((d) => d.value != null);
-    const mean = valid.reduce((acc, d) => acc + d.value, 0) / (valid.length || 1);
-    const pct = mean > 0 ? (100 * trend.slope) / mean : 0;
+    const pct = percentPerYear(points, trend.slope);
 
     let status;
     if (trend.n < MIN_TREND_YEARS) status = 'insufficient';

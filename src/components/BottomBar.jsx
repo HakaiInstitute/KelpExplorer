@@ -401,6 +401,14 @@ const BottomBar = ({
                           {getCurrentTrendInfo().slope > 0 ? '+' : ''}
                           {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
                         </Typography>
+                        <Typography
+                          variant="caption"
+                          title="Slope as % of this hexagon's mean area — what the trend map colours"
+                          sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
+                        >
+                          ({getCurrentTrendInfo().pctPerYear > 0 ? '+' : ''}
+                          {getCurrentTrendInfo().pctPerYear.toFixed(1)} %/yr)
+                        </Typography>
                       </Box>
 
                       <Divider orientation="vertical" flexItem />

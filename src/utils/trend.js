@@ -70,6 +70,18 @@ export function linearTrend(points) {
   };
 }
 
+/**
+ * Slope as % of the mean of the surveyed points per year; 0 when the mean is 0.
+ *
+ * @param {Array<{year: number, value: ?number}>} points
+ * @param {number} slope
+ */
+export function percentPerYear(points, slope) {
+  const valid = points.filter((d) => d.value !== null && d.value !== undefined);
+  const mean = valid.reduce((acc, d) => acc + d.value, 0) / (valid.length || 1);
+  return mean > 0 ? (100 * slope) / mean : 0;
+}
+
 /** Two-tailed p-value for Student's t with `df` degrees of freedom. */
 export function tTestPValue(t, df) {
   return regularizedIncompleteBeta(df / (df + t * t), df / 2, 0.5);
