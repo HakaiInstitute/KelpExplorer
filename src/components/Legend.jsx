@@ -201,6 +201,24 @@ const Legend = ({
             </Typography>
           </Box>
         </Box>
+
+        {/* Hatch drawn by each source's -nodata layer */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+          <Box
+            sx={{
+              width: 24,
+              height: 14,
+              flexShrink: 0,
+              background:
+                'repeating-linear-gradient(-45deg, var(--nodata-hatch) 0 1px, transparent 1px 6px)',
+              border: '1px solid var(--line-3)',
+              borderRadius: 0.5,
+            }}
+          />
+          <Typography variant="caption" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+            Insufficient data
+          </Typography>
+        </Box>
       </Box>
 
       <Divider sx={{ my: 0.5, borderColor: 'var(--line)' }} />
