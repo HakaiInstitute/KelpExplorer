@@ -99,7 +99,7 @@ export const createTrendPopupHTML = ({ layerType, properties, period }) => {
 
   let body;
   if (status === 'increasing' || status === 'decreasing') {
-    const color = status === 'increasing' ? '#3b82f6' : '#ef4444';
+    const color = status === 'increasing' ? 'var(--trend-up)' : 'var(--trend-down)';
     body = `<div style="font-size: 18px; font-weight: bold; color: ${color};">
         ${formatSigned(properties[TREND_PROPS.pct])} %/yr
       </div>

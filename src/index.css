@@ -84,7 +84,7 @@ a:hover {
   --line-control: #d1d5db;
 
   --trend-up: #3b82f6;
-  --trend-down: #d1490c; /* darkened for text on white */
+  --trend-down: #d1490c; /* orange, matching the trend map; darkened for text on white */
   --action: #3b82f6;
   --action-rgb: 59, 130, 246;
   --danger: #ef4444;

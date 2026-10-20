@@ -57,7 +57,7 @@ const roundMax = (max) => {
   return Math.ceil(max / 100) * 100;
 };
 
-/** Red-to-blue bar through the weakest significant colours at the centre */
+/** Orange-to-blue bar through the weakest significant colours at the centre */
 const buildTrendGradient = (max) => {
   const stops = [];
   for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
