@@ -36,6 +36,23 @@ Interactive map visualization of kelp forest data across different scales (coast
 - White = 0 m², yellow starts just above it
 - Values are m² end to end — no unit conversion anywhere in the pipeline
 
+### Trend Map Mode (`src/utils/trendMap.js`)
+
+- Sidebar "Annual area / Trend" toggle; trend mode shades each single-value hexagon
+  (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
+- In trend mode TimeSlider becomes a range slider (min `MIN_TREND_YEARS` = 5 wide) for
+  that range. MapPage keeps the choice as `trendRange` (null = full record);
+  `resolveTrendRange()` clamps it to each source's coverage
+- `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
+  per feature and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`; Map.jsx
+  refits and `setData`s a source when the range changes
+- Colour is slope as % of the feature's mean per year on an orange–blue ramp
+  (`DECREASE_RAMP`/`INCREASE_RAMP`; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`#8c8c8c`), < 5 years is transparent
+  and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
+- Scale max is per source and range: 95th percentile of significant |%/yr|, rounded up
+- Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
+  for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
+
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
 
 - Follows `prefers-color-scheme` until the header toggle (`ColorModeToggle`) is used; the
@@ -53,25 +70,9 @@ Interactive map visualization of kelp forest data across different scales (coast
   (neutral black water, `#262626` land — untinted so the kelp colours read true) and
   the outline/label layers in place — no `setStyle`, so data layers and feature state survive.
   Light paint is read from the live style, so Studio edits still apply
-- Data colours (Viridis, species, dataset series) are the same in both modes; white
+- Data colours (Viridis, trend ramps, species, dataset series) are the same in both modes; white
   still means 0 m²
 - Home/Data/About pages are dark in both modes by design; only the header and map page switch
-### Trend Map Mode (`src/utils/trendMap.js`)
-
-- Sidebar "Annual area / Trend" toggle; trend mode shades each single-value hexagon
-  (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
-- In trend mode TimeSlider becomes a range slider (min `MIN_TREND_YEARS` = 5 wide) for
-  that range. MapPage keeps the choice as `trendRange` (null = full record);
-  `resolveTrendRange()` clamps it to each source's coverage
-- `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
-  per feature and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`; Map.jsx
-  refits and `setData`s a source when the range changes
-- Colour is slope as % of the feature's mean per year on RdBu (red = decreasing,
-  blue = increasing); non-significant (p ≥ 0.05) is grey, < 5 years is transparent
-  and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
-- Scale max is per source and range: 95th percentile of significant |%/yr|, rounded up
-- Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
-  for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
 
 ### Legend (`src/components/Legend.jsx`)
 
@@ -236,7 +237,7 @@ effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not re
 - **Year changes**: Update paint properties dynamically, don't recreate layers
 - **Extent layers**: All default to `visibility: "none"`, controlled only by Legend checkbox
 - **Trend colors**: `--trend-up` blue (#3b82f6) for increasing, `--trend-down` orange (#d1490c) for
-  decreasing; dark mode lifts both (#60a5fa / #ff8a4c)
+  decreasing, matching the trend map ramp; dark mode lifts both (#60a5fa / #ff8a4c)
   - Avoids confusion with viridis scale (yellow-green-cyan-blue-purple)
 - **Chart tooltips**: AOI comparison/percent-cover chart tooltips always position to the left of the cursor to prevent overflow in the constrained 600px AOI panel
 - **Chart color patterns**:

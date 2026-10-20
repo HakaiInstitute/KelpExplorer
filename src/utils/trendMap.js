@@ -3,7 +3,7 @@
  * years instead of one year's area. Only sources with one value per year support it.
  */
 
-import { interpolateRdBu } from 'd3';
+import { interpolateLab, piecewise } from 'd3';
 
 import { DATASETS } from './dataSources';
 import { fillOpacity } from './fillOpacity';
@@ -23,12 +23,13 @@ export const TREND_PROPS = {
 /** Filter for a source's `-nodata` layer in trend mode: too few years to fit */
 export const TREND_NO_DATA_FILTER = ['==', ['get', TREND_PROPS.status], 'insufficient'];
 
-export const NOT_SIGNIFICANT_COLOR = '#c4c4c4';
+export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
 export const FALLBACK_TREND_MAX = 10;
 
-// Significant trends start this far from RdBu's white midpoint so the weakest
-// one still reads as red or blue, not as the grey of a non-significant hex
-const MIN_COLOR_OFFSET = 0.15;
+// Weakest to strongest trend on each side. The weak ends are pale but still
+// clearly orange or blue, so they don't read as the grey of a non-significant hex
+const DECREASE_RAMP = piecewise(interpolateLab, ['#ffc4a6', '#ff6a2b', '#c2410c']);
+const INCREASE_RAMP = piecewise(interpolateLab, ['#b8d4ff', '#4d9fff', '#1d5fc9']);
 const COLOR_STOPS = 8;
 
 export const supportsTrendMap = (dataSource) => DATASETS[dataSource]?.kind === 'single';
@@ -88,10 +89,8 @@ export function annotateTrends(features, years) {
   return roundUpNice(percentile(significantPct, 0.95)) || FALLBACK_TREND_MAX;
 }
 
-const rampColor = (direction, magnitude) => {
-  const offset = MIN_COLOR_OFFSET + (0.5 - MIN_COLOR_OFFSET) * Math.min(magnitude, 1);
-  return interpolateRdBu(direction < 0 ? 0.5 - offset : 0.5 + offset);
-};
+const rampColor = (direction, magnitude) =>
+  (direction < 0 ? DECREASE_RAMP : INCREASE_RAMP)(Math.min(magnitude, 1));
 
 /** Colour for a significant trend; clamps beyond ±maxPct */
 export const trendColor = (pct, maxPct) => rampColor(pct, Math.abs(pct) / maxPct);
