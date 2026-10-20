@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
-import { linearTrend } from '../../utils/trend';
+import { linearTrend, percentPerYear } from '../../utils/trend';
 
 const LandsatTimeSeriesChart = ({
   data,
@@ -74,9 +74,10 @@ const LandsatTimeSeriesChart = ({
 
     // Null years were not surveyed; zero is a real observation
     const inTrendRange = (year) => year >= trendStart && year <= trendEnd;
-    const { slope, regressionLine, rSquared, pValue, isSignificant } = linearTrend(
-      years.map((year, i) => ({ year, value: values[i] })).filter((d) => inTrendRange(d.year))
-    );
+    const trendPoints = years
+      .map((year, i) => ({ year, value: values[i] }))
+      .filter((d) => inTrendRange(d.year));
+    const { slope, regressionLine, rSquared, pValue, isSignificant } = linearTrend(trendPoints);
 
     // Set dimensions and margins to align with TimeSlider
     // TimeSlider now has: stacked play button + year (~60px) + gap (8px) + slider padding (16px) = ~84px left
@@ -255,6 +256,7 @@ const LandsatTimeSeriesChart = ({
     const newTrendInfo = {
       trend: trendText,
       slope: slope,
+      pctPerYear: percentPerYear(trendPoints, slope),
       changePerYear: changePerYear,
       rSquared: rSquared,
       pValue: pValue,
