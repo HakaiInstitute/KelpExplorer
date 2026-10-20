@@ -55,6 +55,14 @@ const AOIComparisonChart = ({
     return init;
   });
 
+  const hasPartialYears = availableSources.some(
+    (s) =>
+      visible[s.key] &&
+      yearlyTotals(aoiAnalysis[s.key]).some(
+        (p) => hasValue(p) && p.hexes < aoiAnalysis[s.key].hexCount
+      )
+  );
+
   const toggleSource = (key) => {
     setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -74,7 +82,12 @@ const AOIComparisonChart = ({
     const seriesMap = {};
     availableSources.forEach((s) => {
       if (visible[s.key]) {
-        seriesMap[s.key] = yearlyTotals(aoiAnalysis[s.key]);
+        const { hexCount } = aoiAnalysis[s.key];
+        seriesMap[s.key] = yearlyTotals(aoiAnalysis[s.key]).map((p) => ({
+          ...p,
+          hexCount,
+          partial: p.hexes < hexCount,
+        }));
       }
     });
 
@@ -167,9 +180,10 @@ const AOIComparisonChart = ({
         .attr('cx', (d) => xScale(d.year))
         .attr('cy', (d) => yScale(d.sum))
         .attr('r', 3)
-        .attr('fill', source.color)
-        .style('stroke', 'var(--chart-gap)')
-        .attr('stroke-width', 1);
+        // Hollow where only some hexagons have data that year
+        .style('fill', (d) => (d.partial ? 'var(--chart-gap)' : source.color))
+        .style('stroke', (d) => (d.partial ? source.color : 'var(--chart-gap)'))
+        .attr('stroke-width', (d) => (d.partial ? 1.5 : 1));
     });
 
     // Interactive tooltip overlay
@@ -190,7 +204,7 @@ const AOIComparisonChart = ({
       if (!points) return;
       points.filter(hasValue).forEach((p) => {
         if (!allByYear.has(p.year)) allByYear.set(p.year, {});
-        allByYear.get(p.year)[source.key] = p.sum;
+        allByYear.get(p.year)[source.key] = p;
       });
     });
     const allYears = Array.from(allByYear.keys()).sort((a, b) => a - b);
@@ -227,10 +241,11 @@ const AOIComparisonChart = ({
 
         const lines = availableSources
           .filter((s) => visible[s.key] && yearData[s.key] !== undefined)
-          .map(
-            (s) =>
-              `<span style="color:${s.color}">●</span> ${s.label}: ${Math.round(yearData[s.key]).toLocaleString()} m²`
-          )
+          .map((s) => {
+            const p = yearData[s.key];
+            const partial = p.partial ? ` (${p.hexes} of ${p.hexCount} hexagons)` : '';
+            return `<span style="color:${s.color}">${p.partial ? '○' : '●'}</span> ${s.label}: ${Math.round(p.sum).toLocaleString()} m²${partial}`;
+          })
           .join('<br/>');
 
         d3.select('body')
@@ -416,6 +431,14 @@ const AOIComparisonChart = ({
       </Box>
 
       <svg ref={svgRef} style={{ width: '100%', display: 'block' }} />
+      {hasPartialYears && (
+        <Typography
+          variant="caption"
+          sx={{ display: 'block', px: 0.5, fontSize: '0.65rem', color: 'var(--ink-3)' }}
+        >
+          ○ Only some hexagons have data that year; the total is a lower bound.
+        </Typography>
+      )}
     </Box>
   );
 };

@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
+import { yearlyTotals } from '../../utils/aoiAnalysis';
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DATASETS } from '../../utils/dataSources';
@@ -18,6 +19,8 @@ function resolveCoverage(coverage, rows) {
     lastYear: years.length ? years[years.length - 1] : null,
   };
 }
+
+const hasSum = (d) => d.sum !== null;
 
 /**
  * AOI Summary Chart
@@ -37,13 +40,14 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
     const { years: axisYears, firstYear, lastYear } = resolveCoverage(coverage, data.years);
     if (!Number.isFinite(firstYear)) return;
 
-    // Build data from valid years
     const byYear = new Map();
     data.years.forEach((d) => byYear.set(d.year, d));
 
-    const chartData = axisYears
-      .map((y) => byYear.get(y))
-      .filter((d) => d && d.sum !== null && d.sum > 0);
+    // Every covered year; null sums become gaps in the line
+    const series = axisYears.map(
+      (year) => byYear.get(year) ?? { year, sum: null, mean: null, count: 0 }
+    );
+    const chartData = series.filter(hasSum);
 
     if (chartData.length === 0) return;
 
@@ -94,6 +98,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
     // Area fill
     const areaGen = d3
       .area()
+      .defined(hasSum)
       .x((d) => xScale(d.year))
       .y0(height)
       .y1((d) => yScale(d.sum))
@@ -101,7 +106,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
 
     svg
       .append('path')
-      .datum(chartData)
+      .datum(series)
       .attr('fill', color)
       .attr('fill-opacity', 0.15)
       .attr('d', areaGen);
@@ -109,19 +114,21 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
     // Line on top
     const lineGen = d3
       .line()
+      .defined(hasSum)
       .x((d) => xScale(d.year))
       .y((d) => yScale(d.sum))
       .curve(d3.curveMonotoneX);
 
     svg
       .append('path')
-      .datum(chartData)
+      .datum(series)
       .attr('fill', 'none')
       .attr('stroke', color)
       .attr('stroke-width', 1.5)
       .attr('d', lineGen);
 
-    // Small dots at data points
+    // Small dots at data points, hollow where only some hexagons have data
+    const isPartial = (d) => d.count < data.hexCount;
     svg
       .selectAll('.data-dot')
       .data(chartData)
@@ -129,9 +136,11 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .append('circle')
       .attr('cx', (d) => xScale(d.year))
       .attr('cy', (d) => yScale(d.sum))
-      .attr('r', 2)
-      .attr('fill', color)
-      .attr('opacity', 0.6);
+      .attr('r', (d) => (isPartial(d) ? 2.5 : 2))
+      .style('fill', (d) => (isPartial(d) ? 'var(--chart-gap)' : color))
+      .attr('stroke', color)
+      .attr('stroke-width', (d) => (isPartial(d) ? 1.2 : 0))
+      .attr('opacity', (d) => (isPartial(d) ? 1 : 0.6));
 
     // Regression on sum values; zero is a real observation, null is not surveyed
     const dataPoints = axisYears.map((year) => ({ year, value: byYear.get(year)?.sum ?? null }));
@@ -210,7 +219,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
             `<strong>${d.year}</strong><br/>` +
               `Total: ${Math.round(d.sum).toLocaleString()} m²<br/>` +
               `Mean/hex: ${Math.round(d.mean).toLocaleString()} m²<br/>` +
-              `Hexagons: ${d.count}`
+              `Hexagons with data: ${d.count} of ${data.hexCount}`
           );
 
         const tooltipNode = d3.select('.d3-tooltip').node();
@@ -237,24 +246,21 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
 
     const speciesList = [...new Set(data.years.map((d) => d.species))].sort();
 
-    // Reshape for d3.stack: { year, Macro: sum, Nereo: sum, ... }
-    const byYear = new Map();
+    // Reshape for d3.stack: { year, Macro: sum, Nereo: sum, ... }. A year with
+    // no species data is a gap; a null species beside reported ones stacks as 0
+    const series = yearlyTotals(data).map(({ year, sum, hexes }) => ({
+      year,
+      hasData: sum !== null,
+      partial: hexes < data.hexCount,
+      hexes,
+    }));
+    const byYear = new Map(series.map((entry) => [entry.year, entry]));
+    speciesList.forEach((s) => series.forEach((entry) => (entry[s] = 0)));
     data.years.forEach((d) => {
-      if (!byYear.has(d.year)) {
-        const entry = { year: d.year };
-        speciesList.forEach((s) => (entry[s] = 0));
-        byYear.set(d.year, entry);
-      }
-      if (d.sum !== null && d.sum > 0) {
-        byYear.get(d.year)[d.species] = d.sum;
-      }
+      if (d.sum !== null) byYear.get(d.year)[d.species] = d.sum;
     });
 
-    // Only keep years where at least one species has data
-    const chartData = Array.from(byYear.values())
-      .filter((d) => speciesList.some((s) => d[s] > 0))
-      .sort((a, b) => a.year - b.year);
-
+    const chartData = series.filter((d) => d.hasData);
     if (chartData.length === 0) return;
 
     const margin = { top: 20, right: 16, bottom: 40, left: 84 };
@@ -273,7 +279,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
 
     // Stack
     const stackGen = d3.stack().keys(speciesList).order(d3.stackOrderNone);
-    const stackedData = stackGen(chartData);
+    const stackedData = stackGen(series);
 
     const maxStacked = d3.max(stackedData, (layer) => d3.max(layer, (d) => d[1])) || 1;
     const yScale = d3
@@ -309,6 +315,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
     // Stacked area layers
     const areaGen = d3
       .area()
+      .defined((d) => d.data.hasData)
       .x((d) => xScale(d.data.year))
       .y0((d) => yScale(d[0]))
       .y1((d) => yScale(d[1]))
@@ -325,6 +332,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       // Thin stroke along top edge for definition
       const topLine = d3
         .line()
+        .defined((d) => d.data.hasData)
         .x((d) => xScale(d.data.year))
         .y((d) => yScale(d[1]))
         .curve(d3.curveMonotoneX);
@@ -338,6 +346,20 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
         .attr('stroke-opacity', 0.8)
         .attr('d', topLine);
     });
+
+    // Hollow marker on top of the stack where only some hexagons have data
+    const stackTop = (d) => speciesList.reduce((acc, s) => acc + d[s], 0);
+    svg
+      .selectAll('.partial-dot')
+      .data(chartData.filter((d) => d.partial))
+      .enter()
+      .append('circle')
+      .attr('cx', (d) => xScale(d.year))
+      .attr('cy', (d) => yScale(stackTop(d)))
+      .attr('r', 2.5)
+      .style('fill', 'var(--chart-gap)')
+      .style('stroke', 'var(--chart-mark)')
+      .attr('stroke-width', 1.2);
 
     // Interactive tooltip overlay
     const bisector = d3.bisector((d) => d.year).left;
@@ -371,7 +393,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
 
         d3.selectAll('.d3-tooltip').remove();
 
-        const total = speciesList.reduce((acc, s) => acc + (d[s] || 0), 0);
+        const total = stackTop(d);
         const speciesHtml = speciesList
           .filter((s) => d[s] > 0)
           .map(
@@ -394,7 +416,8 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
           .html(
             `<strong>${d.year}</strong><br/>` +
               `Total: ${Math.round(total).toLocaleString()} m²<br/>` +
-              speciesHtml
+              speciesHtml +
+              `<br/>Hexagons with data: ${d.hexes} of ${data.hexCount}`
           );
 
         const tooltipNode = d3.select('.d3-tooltip').node();
@@ -493,6 +516,8 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
 AOISummaryChart.propTypes = {
   data: PropTypes.shape({
     years: PropTypes.array,
+    reporting: PropTypes.array,
+    hexCount: PropTypes.number,
   }),
   onTrendInfoChange: PropTypes.func,
   dataType: PropTypes.string,

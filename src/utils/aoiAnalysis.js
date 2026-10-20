@@ -1,3 +1,4 @@
+import area from '@turf/area';
 import bbox from '@turf/bbox';
 import booleanIntersects from '@turf/boolean-intersects';
 
@@ -110,8 +111,31 @@ function aggregateSpeciesData(features, coverage) {
 }
 
 /**
+ * Per year, how many features have a value (any species counts) and their
+ * combined area in m².
+ */
+function reportingByYear(features, coverage) {
+  const areas = features.map((f) => area(f));
+  const suffixes = coverage?.species?.length ? coverage.species.map((s) => `_${s}`) : [''];
+
+  return (coverage?.years ?? []).map((year) => {
+    let hexes = 0;
+    let reportedArea = 0;
+    features.forEach((feature, i) => {
+      const reports = suffixes.some((s) => feature.properties[`nKelp_Sum_${year}${s}`] != null);
+      if (reports) {
+        hexes += 1;
+        reportedArea += areas[i];
+      }
+    });
+    return { year, hexes, area: reportedArea };
+  });
+}
+
+/**
  * Kelp total per year for one analysed source, species summed. `sum` is null
- * for a year with no data so charts can break the line there.
+ * for a year with no data so charts can break the line there. `hexes` and
+ * `area` cover only the hexagons that have data that year.
  */
 export function yearlyTotals(sourceData) {
   const byYear = new Map();
@@ -119,7 +143,14 @@ export function yearlyTotals(sourceData) {
     const prev = byYear.get(year) ?? null;
     byYear.set(year, sum === null ? prev : (prev ?? 0) + sum);
   }
-  return Array.from(byYear, ([year, sum]) => ({ year, sum })).sort((a, b) => a.year - b.year);
+  const reporting = new Map((sourceData?.reporting ?? []).map((r) => [r.year, r]));
+
+  return Array.from(byYear, ([year, sum]) => ({
+    year,
+    sum,
+    hexes: reporting.get(year)?.hexes ?? 0,
+    area: reporting.get(year)?.area ?? 0,
+  })).sort((a, b) => a.year - b.year);
 }
 
 /**
@@ -145,6 +176,7 @@ export function analyzeAOI(aoiGeojson, datasets, dataYears = DEFAULT_DATA_YEARS)
         key,
         {
           years: aggregate(features, dataYears?.[key]),
+          reporting: reportingByYear(features, dataYears?.[key]),
           hexCount: features.length,
           // Just geometries for mini-map rendering (avoids storing full properties)
           geometries: features.map((f) => f.geometry),

@@ -1,5 +1,4 @@
 import { Box, Typography } from '@mui/material';
-import area from '@turf/area';
 import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,23 +19,14 @@ function getXTicks(scale) {
 }
 
 /**
- * Compute total geographic area (m²) of hex geometries using turf/area.
- */
-function computeTotalHexArea(geometries) {
-  if (!geometries?.length) return 0;
-  return geometries.reduce((sum, geom) => sum + area(geom), 0);
-}
-
-/**
  * Extracts { year, pct } array from an aoiAnalysis data source; pct is null
  * for years with no data.
- * pct = (kelp area / total hex footprint area) × 100
+ * pct = (kelp area / area of the hexes with data that year) × 100
  */
-function extractPercentSeries(sourceData, totalHexArea) {
-  if (totalHexArea <= 0) return [];
-  return yearlyTotals(sourceData).map(({ year, sum }) => ({
+function extractPercentSeries(sourceData) {
+  return yearlyTotals(sourceData).map(({ year, sum, area }) => ({
     year,
-    pct: sum === null ? null : (sum / totalHexArea) * 100,
+    pct: sum === null || area <= 0 ? null : (sum / area) * 100,
   }));
 }
 
@@ -55,26 +45,11 @@ const AOIPercentCoverChart = ({
   const suppressZoomSync = useRef(false);
   const [isZoomed, setIsZoomed] = useState(false);
 
-  // Pre-compute hex areas per source (expensive, memoize)
-  const hexAreas = useMemo(() => {
-    if (!aoiAnalysis) return {};
-    const areas = {};
-    DATASET_SERIES.forEach((s) => {
-      if (aoiAnalysis[s.key]?.geometries) {
-        areas[s.key] = computeTotalHexArea(aoiAnalysis[s.key].geometries);
-      }
-    });
-    return areas;
-  }, [aoiAnalysis]);
-
   // Memoized so the chart-building effect below can depend on it without
   // rebuilding on every render
   const availableSources = useMemo(
-    () =>
-      DATASET_SERIES.filter(
-        (s) => aoiAnalysis?.[s.key] && aoiAnalysis[s.key].hexCount > 0 && hexAreas[s.key] > 0
-      ),
-    [aoiAnalysis, hexAreas]
+    () => DATASET_SERIES.filter((s) => aoiAnalysis?.[s.key] && aoiAnalysis[s.key].hexCount > 0),
+    [aoiAnalysis]
   );
 
   // Derived exactly as in AOIComparisonChart — the shared zoom needs one domain
@@ -107,7 +82,7 @@ const AOIPercentCoverChart = ({
     const seriesMap = {};
     availableSources.forEach((s) => {
       if (visible[s.key]) {
-        seriesMap[s.key] = extractPercentSeries(aoiAnalysis[s.key], hexAreas[s.key]);
+        seriesMap[s.key] = extractPercentSeries(aoiAnalysis[s.key]);
       }
     });
 
@@ -335,7 +310,7 @@ const AOIPercentCoverChart = ({
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-  }, [aoiAnalysis, visible, hexAreas, availableSources, xDomain, onZoomChange]);
+  }, [aoiAnalysis, visible, availableSources, xDomain, onZoomChange]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
@@ -365,10 +340,7 @@ const AOIPercentCoverChart = ({
       >
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
           {DATASET_SERIES.map((source) => {
-            const hasData =
-              aoiAnalysis[source.key] &&
-              aoiAnalysis[source.key].hexCount > 0 &&
-              hexAreas[source.key] > 0;
+            const hasData = aoiAnalysis[source.key] && aoiAnalysis[source.key].hexCount > 0;
             if (!hasData) return null;
 
             const isActive = visible[source.key];
