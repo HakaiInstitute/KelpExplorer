@@ -16,6 +16,7 @@ import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { fillOpacity } from '../utils/fillOpacity';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { applyMapColorMode } from '../utils/mapTheme';
+import { addNoDataPatterns, NO_DATA_PATTERN } from '../utils/noDataPattern';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
@@ -85,19 +86,22 @@ const HOVER_OUTLINE_PAINT = {
 };
 
 // Every suffix a source's layers can use, so they can be toggled as a unit
-const SOURCE_LAYER_SUFFIXES = ['fill', 'outline', 'selected', 'labels'];
+const SOURCE_LAYER_SUFFIXES = ['fill', 'nodata', 'outline', 'selected', 'labels'];
+
+// Null is coalesced to -1, below every real value
+const singleValueExpression = (yearKey) => ['coalesce', ['get', yearKey], -1];
 
 /**
  * Fill paint for a source with one value per year. A missing value means the
- * feature was not surveyed that year, which renders transparent rather than as a
- * surveyed-but-empty white hexagon.
+ * feature was not surveyed that year, which renders transparent (and hatched by
+ * the `-nodata` layer) rather than as a surveyed-but-empty white hexagon.
  */
 const singleValueFillPaint = (yearKey, colorSteps) => {
-  const value = ['coalesce', ['get', yearKey], -1];
+  const value = singleValueExpression(yearKey);
 
   return {
     'fill-color': ['step', value, ...colorSteps],
-    'fill-opacity': fillOpacity(['>=', value, 0]), // Transparent for null (coalesced to -1)
+    'fill-opacity': fillOpacity(['>=', value, 0]), // Transparent for null
   };
 };
 
@@ -128,8 +132,14 @@ const speciesFillPaint = (yearKey, species, colorSteps) => {
   };
 };
 
-/** Add the fill/outline/selection-highlight trio that every kelp source shares. */
-const addSourceLayers = (map, { sourceId, fillPaint, visible, selectedLineWidth = 1 }) => {
+/** Filter for the `-nodata` layer: features with no value for the year. */
+const noDataFilter = (yearKey, species) => [
+  '!',
+  species ? speciesHasDataExpression(yearKey, species) : ['>=', singleValueExpression(yearKey), 0],
+];
+
+/** Add the fill/no-data/outline/selection-highlight layers that every kelp source shares. */
+const addSourceLayers = (map, { sourceId, fillPaint, filter, visible, selectedLineWidth = 1 }) => {
   const visibility = visible ? 'visible' : 'none';
 
   map.addLayer({
@@ -137,6 +147,16 @@ const addSourceLayers = (map, { sourceId, fillPaint, visible, selectedLineWidth 
     type: 'fill',
     source: sourceId,
     paint: fillPaint,
+    layout: { visibility },
+  });
+
+  addNoDataPatterns(map);
+  map.addLayer({
+    id: `${sourceId}-nodata`,
+    type: 'fill',
+    source: sourceId,
+    filter,
+    paint: { 'fill-pattern': NO_DATA_PATTERN.light }, // Swapped by applyMapColorMode
     layout: { visibility },
   });
 
@@ -429,6 +449,7 @@ const Map = ({
             `nKelp_Sum_${selectedYearRef.current}`,
             createColorSteps(maxKelp, dataType)
           ),
+          filter: noDataFilter(`nKelp_Sum_${selectedYearRef.current}`),
           visible: dataSourceRef.current === key,
         });
 
@@ -487,6 +508,7 @@ const Map = ({
             species,
             createColorSteps(maxKelp, dataType)
           ),
+          filter: noDataFilter(`nKelp_Sum_${selectedYearRef.current}`, species),
           visible: dataSourceRef.current === key,
         });
 
@@ -576,12 +598,13 @@ const Map = ({
     const mapInstance = map.current;
     const yearKey = `nKelp_Sum_${selectedYear}`;
 
-    const applyFillPaint = (sourceId, fillPaint) => {
+    const applyFillPaint = (sourceId, fillPaint, filter) => {
       const fillId = `${sourceId}-fill`;
       if (!mapInstance.getLayer(fillId)) return;
 
       mapInstance.setPaintProperty(fillId, 'fill-color', fillPaint['fill-color']);
       mapInstance.setPaintProperty(fillId, 'fill-opacity', fillPaint['fill-opacity']);
+      mapInstance.setFilter(`${sourceId}-nodata`, filter);
     };
 
     Object.entries(DATASETS).forEach(([key, { sourceId, kind }]) => {
@@ -591,9 +614,15 @@ const Map = ({
 
       if (kind === 'species') {
         const species = sourceSpeciesRef.current[key];
-        if (species) applyFillPaint(sourceId, speciesFillPaint(yearKey, species, colorSteps));
+        if (species) {
+          applyFillPaint(
+            sourceId,
+            speciesFillPaint(yearKey, species, colorSteps),
+            noDataFilter(yearKey, species)
+          );
+        }
       } else {
-        applyFillPaint(sourceId, singleValueFillPaint(yearKey, colorSteps));
+        applyFillPaint(sourceId, singleValueFillPaint(yearKey, colorSteps), noDataFilter(yearKey));
       }
     });
   }, [selectedYear, isDataLoaded]);

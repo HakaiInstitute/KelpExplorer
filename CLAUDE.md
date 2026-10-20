@@ -105,9 +105,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 ## Map Layers
 
 Layer ids are derived from the source id — every source owns `<sourceId>-fill`,
-`<sourceId>-outline`, `<sourceId>-selected` and optionally `<sourceId>-labels`.
+`<sourceId>-nodata`, `<sourceId>-outline`, `<sourceId>-selected` and optionally `<sourceId>-labels`.
 Fills are solid up to zoom 8, easing to 0.6 by zoom 12 (`fillOpacity()`, `src/utils/fillOpacity.js`;
 0 when not surveyed), with no resting outline;
+`-nodata` hatches the unsurveyed hexagons instead (`noDataFilter()`, re-filtered on year change;
+pattern images in `src/utils/noDataPattern.js`, dark variant swapped by `applyMapColorMode()`);
 `-outline` only draws the hovered hexagon's edge (feature state `hover`).
 Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
 
