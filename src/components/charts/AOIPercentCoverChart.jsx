@@ -209,7 +209,7 @@ const AOIPercentCoverChart = ({
         .attr('cy', (d) => yScale(d.pct))
         .attr('r', 3)
         .attr('fill', source.color)
-        .attr('stroke', 'white')
+        .style('stroke', 'var(--chart-gap)')
         .attr('stroke-width', 1);
     });
 
@@ -218,7 +218,7 @@ const AOIPercentCoverChart = ({
       .append('line')
       .attr('y1', 0)
       .attr('y2', height)
-      .attr('stroke', '#9ca3af')
+      .style('stroke', 'var(--ink-4)')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '3,3')
       .style('display', 'none');
@@ -277,8 +277,8 @@ const AOIPercentCoverChart = ({
           .append('div')
           .attr('class', 'd3-tooltip-pct')
           .style('position', 'absolute')
-          .style('background', 'rgba(0, 0, 0, 0.85)')
-          .style('color', 'white')
+          .style('background', 'var(--tooltip-bg)')
+          .style('color', 'var(--tooltip-ink)')
           .style('padding', '8px 10px')
           .style('border-radius', '4px')
           .style('font-size', '12px')
@@ -429,7 +429,7 @@ const AOIPercentCoverChart = ({
                   variant="caption"
                   sx={{
                     fontSize: '0.7rem',
-                    color: isActive ? '#374151' : '#9ca3af',
+                    color: isActive ? 'var(--ink-2)' : 'var(--ink-4)',
                     fontWeight: isActive ? 600 : 400,
                   }}
                 >
@@ -445,10 +445,10 @@ const AOIPercentCoverChart = ({
             variant="caption"
             sx={{
               fontSize: '0.65rem',
-              color: '#6b7280',
+              color: 'var(--ink-3)',
               cursor: 'pointer',
               userSelect: 'none',
-              '&:hover': { color: '#374151' },
+              '&:hover': { color: 'var(--ink-2)' },
             }}
           >
             Reset zoom

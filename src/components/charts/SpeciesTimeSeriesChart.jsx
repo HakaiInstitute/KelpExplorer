@@ -34,7 +34,7 @@ const SpeciesTimeSeriesChart = ({
         .attr('x', 300)
         .attr('y', 100)
         .style('text-anchor', 'middle')
-        .style('fill', '#6b7280')
+        .style('fill', 'var(--ink-3)')
         .text(noDataMessage);
       return;
     }
@@ -212,7 +212,7 @@ const SpeciesTimeSeriesChart = ({
         .attr('width', xScale.bandwidth())
         .attr('height', height)
         .attr('fill', 'none')
-        .attr('stroke', 'black')
+        .style('stroke', 'var(--chart-mark)')
         .attr('stroke-width', 1)
         .attr('opacity', 0.1)
         .on('mouseover', function (event, d) {
@@ -222,8 +222,8 @@ const SpeciesTimeSeriesChart = ({
             .append('div')
             .attr('class', 'd3-tooltip')
             .style('position', 'absolute')
-            .style('background', 'rgba(0, 0, 0, 0.8)')
-            .style('color', 'white')
+            .style('background', 'var(--tooltip-bg)')
+            .style('color', 'var(--tooltip-ink)')
             .style('padding', '8px')
             .style('border-radius', '4px')
             .style('font-size', '12px')
@@ -261,8 +261,8 @@ const SpeciesTimeSeriesChart = ({
               .attr('y', value > 0 ? yScale(value) : height - zeroBarHeight)
               .attr('width', subScale.bandwidth())
               .attr('height', value > 0 ? height - yScale(value) : zeroBarHeight)
-              .attr('fill', value > 0 ? speciesColorScale(species) : '#e0e0e0')
-              .attr('stroke', value === 0 ? '#999' : 'none')
+              .style('fill', value > 0 ? speciesColorScale(species) : 'var(--chart-zero)')
+              .style('stroke', value === 0 ? 'var(--chart-zero-stroke)' : 'none')
               .attr('stroke-width', value === 0 ? 1 : 0)
               .attr('opacity', 0.8)
               .on('mouseover', function (event) {
@@ -274,8 +274,8 @@ const SpeciesTimeSeriesChart = ({
                   .append('div')
                   .attr('class', 'd3-tooltip')
                   .style('position', 'absolute')
-                  .style('background', 'rgba(0, 0, 0, 0.8)')
-                  .style('color', 'white')
+                  .style('background', 'var(--tooltip-bg)')
+                  .style('color', 'var(--tooltip-ink)')
                   .style('padding', '8px')
                   .style('border-radius', '4px')
                   .style('font-size', '12px')
@@ -331,11 +331,13 @@ const SpeciesTimeSeriesChart = ({
         })
         .attr('fill', (d) => {
           if (!d.hasData) return 'none'; // No survey data - empty bar
-          if (d.total === 0) return '#e0e0e0'; // Surveyed but 0 kelp - light gray bar
+          if (d.total === 0) return 'var(--chart-zero)'; // Surveyed but 0 kelp - light gray bar
           // Color based on total value, matching hexagon colors
           return getKelpColor(d.total, maxKelpForColor, dataSource);
         })
-        .attr('stroke', (d) => (!d.hasData ? 'black' : d.total === 0 ? '#999' : 'none'))
+        .style('stroke', (d) =>
+          !d.hasData ? 'var(--chart-mark)' : d.total === 0 ? 'var(--chart-zero-stroke)' : 'none'
+        )
         .attr('stroke-width', (d) => (!d.hasData ? 1 : d.total === 0 ? 1 : 0))
         .attr('opacity', (d) => (d.hasData ? 0.8 : 0.1))
         .on('mouseover', function (event, d) {
@@ -351,8 +353,8 @@ const SpeciesTimeSeriesChart = ({
             .append('div')
             .attr('class', 'd3-tooltip')
             .style('position', 'absolute')
-            .style('background', 'rgba(0, 0, 0, 0.8)')
-            .style('color', 'white')
+            .style('background', 'var(--tooltip-bg)')
+            .style('color', 'var(--tooltip-ink)')
             .style('padding', '8px')
             .style('border-radius', '4px')
             .style('font-size', '12px')
@@ -437,7 +439,7 @@ const SpeciesTimeSeriesChart = ({
         .attr('x2', xScale(selectedYear) + xScale.bandwidth() / 2)
         .attr('y1', 0)
         .attr('y2', height)
-        .attr('stroke', '#000000')
+        .style('stroke', 'var(--chart-mark)')
         .attr('stroke-width', 1)
         .attr('stroke-dasharray', '5,5')
         .attr('opacity', 0.7);
@@ -450,7 +452,7 @@ const SpeciesTimeSeriesChart = ({
         .attr('text-anchor', 'middle')
         .attr('font-size', '11px')
         .attr('font-weight', '400')
-        .attr('fill', '#000000')
+        .style('fill', 'var(--chart-mark)')
         .text(selectedYear);
     }
   }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, minYearsForTrend, yearCoverage]);

@@ -147,7 +147,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
         .append('path')
         .datum(trendInfo.regressionLine)
         .attr('fill', 'none')
-        .attr('stroke', trendInfo.slope > 0 ? '#3b82f6' : '#ef4444')
+        .style('stroke', trendInfo.slope > 0 ? 'var(--trend-up)' : 'var(--trend-down)')
         .attr('stroke-width', 2)
         .attr('stroke-dasharray', '5,5')
         .attr('d', trendLine)
@@ -161,7 +161,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .append('line')
       .attr('y1', 0)
       .attr('y2', height)
-      .attr('stroke', '#9ca3af')
+      .style('stroke', 'var(--ink-4)')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '3,3')
       .style('display', 'none');
@@ -170,7 +170,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .append('circle')
       .attr('r', 4)
       .attr('fill', color)
-      .attr('stroke', 'white')
+      .style('stroke', 'var(--chart-gap)')
       .attr('stroke-width', 2)
       .style('display', 'none');
 
@@ -199,8 +199,8 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
           .append('div')
           .attr('class', 'd3-tooltip')
           .style('position', 'absolute')
-          .style('background', 'rgba(0, 0, 0, 0.85)')
-          .style('color', 'white')
+          .style('background', 'var(--tooltip-bg)')
+          .style('color', 'var(--tooltip-ink)')
           .style('padding', '8px 10px')
           .style('border-radius', '4px')
           .style('font-size', '12px')
@@ -346,7 +346,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .append('line')
       .attr('y1', 0)
       .attr('y2', height)
-      .attr('stroke', '#9ca3af')
+      .style('stroke', 'var(--ink-4)')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '3,3')
       .style('display', 'none');
@@ -384,8 +384,8 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
           .append('div')
           .attr('class', 'd3-tooltip')
           .style('position', 'absolute')
-          .style('background', 'rgba(0, 0, 0, 0.85)')
-          .style('color', 'white')
+          .style('background', 'var(--tooltip-bg)')
+          .style('color', 'var(--tooltip-ink)')
           .style('padding', '8px 10px')
           .style('border-radius', '4px')
           .style('font-size', '12px')
@@ -425,7 +425,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
         .attr('x', 14)
         .attr('y', 9)
         .style('font-size', '10px')
-        .style('fill', '#374151')
+        .style('fill', 'var(--ink-2)')
         .text(species);
     });
 

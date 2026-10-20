@@ -31,7 +31,10 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
         alignItems: 'center',
       }}
     >
-      <Typography variant="caption" sx={{ color: '#374151', fontSize: '0.7rem', fontWeight: 600 }}>
+      <Typography
+        variant="caption"
+        sx={{ color: 'var(--ink-2)', fontSize: '0.7rem', fontWeight: 600 }}
+      >
         {selectedYear}
       </Typography>
 
@@ -69,12 +72,12 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
                       borderTop: `2px dashed ${getSpeciesColor(speciesTrend.species)}`,
                     }}
                   />
-                  <Typography variant="caption" sx={{ color: '#6b7280', fontSize: '0.7rem' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--ink-3)', fontSize: '0.7rem' }}>
                     slope
                   </Typography>
                   <Typography
                     variant="caption"
-                    sx={{ color: '#374151', fontWeight: 600, fontSize: '0.75rem', ml: 0.5 }}
+                    sx={{ color: 'var(--ink-2)', fontWeight: 600, fontSize: '0.75rem', ml: 0.5 }}
                   >
                     {speciesTrend.slope > 0 ? '+' : ''}
                     {speciesTrend.slope.toFixed(1)} m²/yr
@@ -84,10 +87,10 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
                 <Divider orientation="vertical" flexItem />
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="caption" sx={{ color: '#374151', fontSize: '0.75rem' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>
                     R² = {speciesTrend.rSquared.toFixed(3)}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#374151', fontSize: '0.75rem' }}>
+                  <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>
                     p{' '}
                     {speciesTrend.pValue < 0.001
                       ? '< 0.001'
@@ -120,7 +123,7 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
               {!trendInfo.insufficientData && (
                 <Typography
                   variant="caption"
-                  sx={{ color: '#6b7280', fontSize: '0.75rem', fontStyle: 'italic' }}
+                  sx={{ color: 'var(--ink-3)', fontSize: '0.75rem', fontStyle: 'italic' }}
                 >
                   No significant trend
                 </Typography>
@@ -155,7 +158,7 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
                     variant="caption"
                     sx={{
                       fontSize: '0.7rem',
-                      color: '#374151',
+                      color: 'var(--ink-2)',
                       fontStyle: species !== 'Mixed' ? 'italic' : 'normal',
                     }}
                   >
@@ -166,7 +169,7 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
                   variant="caption"
                   sx={{
                     fontSize: '0.7rem',
-                    color: value !== undefined ? '#6b7280' : '#9ca3af',
+                    color: value !== undefined ? 'var(--ink-3)' : 'var(--ink-4)',
                     fontWeight: 600,
                     fontStyle: value !== undefined ? 'normal' : 'italic',
                   }}
@@ -197,7 +200,7 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
         <Typography
           variant="caption"
           sx={{
-            color: '#9ca3af',
+            color: 'var(--ink-4)',
             fontSize: '0.75rem',
             fontWeight: 600,
             fontStyle: 'italic',
@@ -301,7 +304,7 @@ const BottomBar = ({
           flexDirection: 'column',
           borderRadius: 2,
           overflow: 'hidden',
-          background: 'linear-gradient(to bottom, #ffffff, #fafafa)',
+          background: 'linear-gradient(to bottom, var(--surface), var(--surface-end))',
         }}
       >
         {/* Compact Header */}
@@ -312,7 +315,7 @@ const BottomBar = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid rgba(0, 0, 0, 0.12)',
+            borderBottom: '1px solid var(--line-2)',
           }}
         >
           <Typography variant="h6" component="h2" sx={{ fontWeight: 600, fontSize: '1rem' }}>
@@ -322,7 +325,7 @@ const BottomBar = ({
             onClick={() => setShowSidebar(false)}
             sx={{
               color: 'black',
-              '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' },
+              '&:hover': { backgroundColor: 'var(--surface-muted)' },
             }}
             size="small"
           >
@@ -346,14 +349,14 @@ const BottomBar = ({
               <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                 <Typography
                   variant="caption"
-                  sx={{ color: '#374151', fontSize: '0.7rem', fontWeight: 600 }}
+                  sx={{ color: 'var(--ink-2)', fontSize: '0.7rem', fontWeight: 600 }}
                 >
                   {selectedYear}
                 </Typography>
                 <Typography
                   variant="caption"
                   sx={{
-                    color: getCurrentYearValue() ? '#374151' : '#9ca3af',
+                    color: getCurrentYearValue() ? 'var(--ink-2)' : 'var(--ink-4)',
                     fontSize: '0.85rem',
                     fontWeight: 600,
                     fontStyle: getCurrentYearValue() ? 'normal' : 'italic',
@@ -371,12 +374,20 @@ const BottomBar = ({
                     <>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <Box sx={{ width: 24, height: 0, borderTop: '2px dashed #ef4444' }} />
-                        <Typography variant="caption" sx={{ color: '#6b7280', fontSize: '0.7rem' }}>
+                        <Typography
+                          variant="caption"
+                          sx={{ color: 'var(--ink-3)', fontSize: '0.7rem' }}
+                        >
                           slope
                         </Typography>
                         <Typography
                           variant="caption"
-                          sx={{ color: '#374151', fontWeight: 600, fontSize: '0.75rem', ml: 0.5 }}
+                          sx={{
+                            color: 'var(--ink-2)',
+                            fontWeight: 600,
+                            fontSize: '0.75rem',
+                            ml: 0.5,
+                          }}
                         >
                           {getCurrentTrendInfo().slope > 0 ? '+' : ''}
                           {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
@@ -388,13 +399,13 @@ const BottomBar = ({
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Typography
                           variant="caption"
-                          sx={{ color: '#374151', fontSize: '0.75rem' }}
+                          sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                         >
                           R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
                         </Typography>
                         <Typography
                           variant="caption"
-                          sx={{ color: '#374151', fontSize: '0.75rem' }}
+                          sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                         >
                           p{' '}
                           {getCurrentTrendInfo().pValue < 0.001
@@ -429,7 +440,7 @@ const BottomBar = ({
                   ) : (
                     <Typography
                       variant="caption"
-                      sx={{ color: '#6b7280', fontSize: '0.75rem', fontStyle: 'italic' }}
+                      sx={{ color: 'var(--ink-3)', fontSize: '0.75rem', fontStyle: 'italic' }}
                     >
                       No significant trend
                     </Typography>
@@ -509,12 +520,12 @@ const InsufficientDataLabel = ({ bottom }) => (
       sx={{
         width: 12,
         height: 12,
-        border: '1px solid black',
-        bgcolor: 'white',
+        border: '1px solid var(--chart-mark)',
+        bgcolor: 'var(--surface)',
         opacity: 0.1,
       }}
     />
-    <Typography variant="caption" sx={{ color: '#6b7280', fontSize: '0.7rem' }}>
+    <Typography variant="caption" sx={{ color: 'var(--ink-3)', fontSize: '0.7rem' }}>
       Insufficient data
     </Typography>
   </Box>

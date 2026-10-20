@@ -3,6 +3,8 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
+import { useColorMode } from '../../hooks/useColorMode';
+
 const MAPBOX_TOKEN =
   'pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg';
 
@@ -19,6 +21,7 @@ const AOIMiniMap = ({
   height = 120,
 }) => {
   const svgRef = useRef(null);
+  const { mode } = useColorMode();
 
   useEffect(() => {
     if (!aoiGeojson || !svgRef.current) return;
@@ -75,7 +78,7 @@ const AOIMiniMap = ({
     const pathGen = d3.geoPath().projection(projection);
 
     // Mapbox Static Images API URL with the same padded bbox
-    const staticUrl = `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}&logo=false&attribution=false`;
+    const staticUrl = `https://api.mapbox.com/styles/v1/mapbox/${mode === 'dark' ? 'dark' : 'light'}-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}&logo=false&attribution=false`;
 
     // Basemap image — fetched as data URL so html2canvas can capture it for PDF export
     const imageEl = svg
@@ -114,8 +117,8 @@ const AOIMiniMap = ({
       .append('path')
       .datum(aoiFeature)
       .attr('d', pathGen)
-      .attr('fill', 'rgba(59, 130, 246, 0.08)')
-      .attr('stroke', '#3b82f6')
+      .style('fill', 'rgba(var(--action-rgb), 0.08)')
+      .style('stroke', 'var(--action)')
       .attr('stroke-width', 2)
       .attr('stroke-dasharray', '6,3');
 
@@ -126,9 +129,9 @@ const AOIMiniMap = ({
       .attr('height', height)
       .attr('rx', 4)
       .attr('fill', 'none')
-      .attr('stroke', '#94a3b8')
+      .style('stroke', 'var(--minimap-hex)')
       .attr('stroke-width', 1);
-  }, [aoiGeojson, geometries, hexColor, width, height]);
+  }, [aoiGeojson, geometries, hexColor, width, height, mode]);
 
   return (
     <svg
@@ -140,7 +143,7 @@ const AOIMiniMap = ({
         flexShrink: 0,
         borderRadius: 4,
         overflow: 'hidden',
-        backgroundColor: '#e2e8f0',
+        backgroundColor: 'var(--minimap-bg)',
       }}
     />
   );

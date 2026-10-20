@@ -311,14 +311,15 @@ function MapPage() {
             top: '50%',
             left: '50%',
             transform: 'translate(-50%, -50%)',
-            background: 'white',
+            background: 'var(--surface)',
+            color: 'var(--ink-1)',
             padding: '20px',
             borderRadius: '8px',
             boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
             zIndex: 1002,
           }}
         >
-          <h3 style={{ color: '#ef4444', margin: '0 0 10px 0' }}>Map Error</h3>
+          <h3 style={{ color: 'var(--danger)', margin: '0 0 10px 0' }}>Map Error</h3>
           <p style={{ margin: 0 }}>{mapError}</p>
         </div>
       )}

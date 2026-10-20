@@ -91,7 +91,7 @@ describe('createKelpPopupHTML', () => {
     const accents = ['landsat', 'sentinel', 'planet', 'aco', 'drone'].map(
       (layerType) =>
         createKelpPopupHTML({ layerType, year: 2024, kelpValueM2: 1 }).match(
-          /border-left: 3px solid (#[0-9a-f]{6})/
+          /border-left: 3px solid light-dark\((#[0-9a-f]{6})/
         )[1]
     );
 

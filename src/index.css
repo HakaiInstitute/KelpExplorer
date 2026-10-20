@@ -7,9 +7,8 @@ html {
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  color: #213547;
+  background-color: #ffffff;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -44,7 +43,7 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background-color: #f9f9f9;
   cursor: pointer;
   transition: border-color 0.25s;
 }
@@ -56,15 +55,104 @@ button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+a:hover {
+  color: #747bff;
+}
+
+/*
+ * Colour tokens for the map chrome, header and charts. <html data-theme> is set
+ * before first paint (index.html) and kept in step by ColorModeProvider; the MUI
+ * palette in theme.js carries the same dark values.
+ */
+:root {
+  --surface: #ffffff;
+  --surface-end: #fafafa; /* bottom of the panel gradients */
+  --surface-glass: rgba(255, 255, 255, 0.95);
+  --surface-muted: rgba(0, 0, 0, 0.04);
+  --surface-muted-2: rgba(0, 0, 0, 0.05);
+
+  --ink-1: #1f2937;
+  --ink-2: #374151;
+  --ink-3: #6b7280;
+  --ink-4: #9ca3af;
+  --ink-strong: rgba(0, 0, 0, 0.87);
+  --ink-muted: rgba(0, 0, 0, 0.6);
+
+  --line: rgba(0, 0, 0, 0.08);
+  --line-2: rgba(0, 0, 0, 0.12);
+  --line-3: rgba(0, 0, 0, 0.15);
+  --line-control: #d1d5db;
+
+  --trend-up: #3b82f6;
+  --trend-down: #d1490c; /* darkened for text on white */
+  --action: #3b82f6;
+  --action-rgb: 59, 130, 246;
+  --danger: #ef4444;
+  --danger-rgb: 239, 68, 68;
+
+  --chart-mark: #000000; /* trend lines, no-data outlines, value labels */
+  --chart-zero: #e0e0e0;
+  --chart-zero-stroke: #999999;
+  --chart-gap: #ffffff; /* stroke separating adjacent bars and points */
+  --tooltip-bg: rgba(0, 0, 0, 0.85);
+  --tooltip-ink: #ffffff;
+  --minimap-bg: #e2e8f0;
+  --minimap-hex: #94a3b8;
+
+  --header-bg: rgba(255, 255, 255, 0.98);
+  --brand: #0f766e;
+  --brand-hover: #134e4a;
+  --brand-rgb: 15, 118, 110;
+}
+
+[data-theme='dark'] {
+  /* Neutral, like the basemap: panels sit a step above the #262626 land */
+  --surface: #2c2c2c;
+  --surface-end: #242424;
+  --surface-glass: rgba(44, 44, 44, 0.94);
+  --surface-muted: rgba(255, 255, 255, 0.05);
+  --surface-muted-2: rgba(255, 255, 255, 0.07);
+
+  --ink-1: #f0f0f0;
+  --ink-2: #d6d6d6;
+  --ink-3: #a3a3a3;
+  --ink-4: #7a7a7a;
+  --ink-strong: rgba(240, 240, 240, 0.92);
+  --ink-muted: rgba(240, 240, 240, 0.65);
+
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-3: rgba(255, 255, 255, 0.2);
+  --line-control: #4a4a4a;
+
+  /* Same hues, lifted to hold contrast on the dark surfaces */
+  --trend-up: #60a5fa;
+  --trend-down: #ff8a4c;
+  --action: #60a5fa;
+  --action-rgb: 96, 165, 250;
+  --danger: #f87171;
+  --danger-rgb: 248, 113, 113;
+
+  --chart-mark: #f0f0f0;
+  --chart-zero: #4a4a4a;
+  --chart-zero-stroke: #7a7a7a;
+  --chart-gap: #2c2c2c;
+  --tooltip-bg: rgba(240, 240, 240, 0.96);
+  --tooltip-ink: #1a1a1a;
+  --minimap-bg: #262626;
+  --minimap-hex: #5c5c5c;
+
+  /* The brand seafoam stays as the one accent in the chrome */
+  --header-bg: rgba(26, 26, 26, 0.96);
+  --brand: #5eead4;
+  --brand-hover: #99f6e4;
+  --brand-rgb: 94, 234, 212;
+
+  color: #f0f0f0;
+  background-color: #1a1a1a;
+}
+
+/* :where keeps this as weak as the bare button rule, so MUI classes still win */
+:where([data-theme='dark']) button {
+  background-color: #2c2c2c;
 }

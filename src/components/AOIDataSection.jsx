@@ -33,14 +33,14 @@ const AOIDataSection = ({
           <Box>
             <Typography
               variant="subtitle2"
-              sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
+              sx={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--ink-2)' }}
             >
               {title} ({yearRange})
             </Typography>
             <Typography
               variant="body2"
               sx={{
-                color: '#9ca3af',
+                color: 'var(--ink-4)',
                 fontSize: '0.75rem',
                 fontStyle: 'italic',
                 mt: 0.5,
@@ -89,7 +89,7 @@ const AOIDataSection = ({
           >
             <Typography
               variant="subtitle2"
-              sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
+              sx={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--ink-2)' }}
             >
               {title} ({yearRange})
             </Typography>
@@ -97,8 +97,8 @@ const AOIDataSection = ({
               variant="caption"
               sx={{
                 fontSize: '0.65rem',
-                color: '#6b7280',
-                backgroundColor: 'rgba(0,0,0,0.04)',
+                color: 'var(--ink-3)',
+                backgroundColor: 'var(--surface-muted)',
                 px: 0.75,
                 py: 0.25,
                 borderRadius: 1,
@@ -121,14 +121,14 @@ const AOIDataSection = ({
                 variant="caption"
                 sx={{
                   fontSize: '0.65rem',
-                  color: simpleTrend.slope > 0 ? '#3b82f6' : '#ef4444',
+                  color: simpleTrend.slope > 0 ? 'var(--trend-up)' : 'var(--trend-down)',
                   fontWeight: 600,
                 }}
               >
                 {simpleTrend.slope > 0 ? '+' : ''}
                 {Math.round(simpleTrend.slope).toLocaleString()} m²/yr
               </Typography>
-              <Typography variant="caption" sx={{ fontSize: '0.6rem', color: '#9ca3af' }}>
+              <Typography variant="caption" sx={{ fontSize: '0.6rem', color: 'var(--ink-4)' }}>
                 R²={simpleTrend.rSquared.toFixed(2)}
               </Typography>
             </Box>
@@ -159,7 +159,7 @@ const AOIDataSection = ({
                         variant="caption"
                         sx={{
                           fontSize: '0.6rem',
-                          color: trend.slope > 0 ? '#3b82f6' : '#ef4444',
+                          color: trend.slope > 0 ? 'var(--trend-up)' : 'var(--trend-down)',
                         }}
                       >
                         {species}: {trend.slope > 0 ? '+' : ''}

@@ -21,7 +21,7 @@ const AOIDrawToolbar = ({ drawMode, setDrawMode, aoiGeojson, onDelete, onDone })
         right: 16,
         zIndex: 1000,
         borderRadius: 2,
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        backgroundColor: 'var(--surface-glass)',
         backdropFilter: 'blur(8px)',
         display: 'flex',
         flexDirection: 'column',
@@ -36,9 +36,9 @@ const AOIDrawToolbar = ({ drawMode, setDrawMode, aoiGeojson, onDelete, onDone })
             size="small"
             onClick={() => setDrawMode(isDrawing ? null : 'draw')}
             sx={{
-              color: isDrawing ? '#3b82f6' : '#374151',
-              backgroundColor: isDrawing ? 'rgba(59,130,246,0.1)' : 'transparent',
-              '&:hover': { backgroundColor: 'rgba(59,130,246,0.08)' },
+              color: isDrawing ? 'var(--action)' : 'var(--ink-2)',
+              backgroundColor: isDrawing ? 'rgba(var(--action-rgb), 0.1)' : 'transparent',
+              '&:hover': { backgroundColor: 'rgba(var(--action-rgb), 0.08)' },
             }}
           >
             <PolylineIcon fontSize="small" />
@@ -53,9 +53,9 @@ const AOIDrawToolbar = ({ drawMode, setDrawMode, aoiGeojson, onDelete, onDone })
             size="small"
             onClick={() => setDrawMode(isEditing ? null : 'edit')}
             sx={{
-              color: isEditing ? '#3b82f6' : '#374151',
-              backgroundColor: isEditing ? 'rgba(59,130,246,0.1)' : 'transparent',
-              '&:hover': { backgroundColor: 'rgba(59,130,246,0.08)' },
+              color: isEditing ? 'var(--action)' : 'var(--ink-2)',
+              backgroundColor: isEditing ? 'rgba(var(--action-rgb), 0.1)' : 'transparent',
+              '&:hover': { backgroundColor: 'rgba(var(--action-rgb), 0.08)' },
             }}
           >
             <EditIcon fontSize="small" />
@@ -70,8 +70,8 @@ const AOIDrawToolbar = ({ drawMode, setDrawMode, aoiGeojson, onDelete, onDone })
             size="small"
             onClick={onDelete}
             sx={{
-              color: '#ef4444',
-              '&:hover': { backgroundColor: 'rgba(239,68,68,0.08)' },
+              color: 'var(--danger)',
+              '&:hover': { backgroundColor: 'rgba(var(--danger-rgb), 0.08)' },
             }}
           >
             <DeleteIcon fontSize="small" />
