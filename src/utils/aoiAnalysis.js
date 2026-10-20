@@ -110,6 +110,19 @@ function aggregateSpeciesData(features, coverage) {
 }
 
 /**
+ * Kelp total per year for one analysed source, species summed. `sum` is null
+ * for a year with no data so charts can break the line there.
+ */
+export function yearlyTotals(sourceData) {
+  const byYear = new Map();
+  for (const { year, sum } of sourceData?.years ?? []) {
+    const prev = byYear.get(year) ?? null;
+    byYear.set(year, sum === null ? prev : (prev ?? 0) + sum);
+  }
+  return Array.from(byYear, ([year, sum]) => ({ year, sum })).sort((a, b) => a.year - b.year);
+}
+
+/**
  * Analyze all data sources within an AOI polygon.
  *
  * @param {Object} aoiGeojson - GeoJSON FeatureCollection with polygon(s)

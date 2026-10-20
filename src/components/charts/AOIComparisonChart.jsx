@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { yearlyTotals } from '../../utils/aoiAnalysis';
 import { mergeCoverage } from '../../utils/datasetYears';
 import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
@@ -19,33 +20,7 @@ function getXTicks(scale) {
 
 const SOURCES = DATASET_SERIES;
 
-/**
- * Extracts { year, sum } array from an aoiAnalysis data source.
- * For species data (drone/aco), aggregates sum across all species per year.
- */
-function extractSeriesData(sourceData) {
-  if (!sourceData?.years?.length) return [];
-
-  const hasSpecies = sourceData.years.some((d) => d.species);
-
-  if (!hasSpecies) {
-    return sourceData.years
-      .filter((d) => d.sum !== null && d.sum > 0)
-      .map((d) => ({ year: d.year, sum: d.sum }));
-  }
-
-  // Aggregate species sums per year
-  const byYear = new Map();
-  sourceData.years.forEach((d) => {
-    if (d.sum !== null && d.sum > 0) {
-      byYear.set(d.year, (byYear.get(d.year) || 0) + d.sum);
-    }
-  });
-
-  return Array.from(byYear.entries())
-    .map(([year, sum]) => ({ year, sum }))
-    .sort((a, b) => a.year - b.year);
-}
+const hasValue = (d) => d.sum !== null;
 
 const AOIComparisonChart = ({
   aoiAnalysis,
@@ -99,11 +74,11 @@ const AOIComparisonChart = ({
     const seriesMap = {};
     availableSources.forEach((s) => {
       if (visible[s.key]) {
-        seriesMap[s.key] = extractSeriesData(aoiAnalysis[s.key]);
+        seriesMap[s.key] = yearlyTotals(aoiAnalysis[s.key]);
       }
     });
 
-    const allPoints = Object.values(seriesMap).flat();
+    const allPoints = Object.values(seriesMap).flat().filter(hasValue);
     if (allPoints.length === 0) return;
 
     const margin = { top: 10, right: 16, bottom: 25, left: 84 };
@@ -169,6 +144,7 @@ const AOIComparisonChart = ({
 
       const lineGen = d3
         .line()
+        .defined(hasValue)
         .x((d) => xScale(d.year))
         .y((d) => yScale(d.sum))
         .curve(d3.curveMonotoneX);
@@ -184,7 +160,7 @@ const AOIComparisonChart = ({
 
       chartArea
         .selectAll(`.dot-${source.key}`)
-        .data(points)
+        .data(points.filter(hasValue))
         .enter()
         .append('circle')
         .attr('class', `dot-${source.key}`)
@@ -212,7 +188,7 @@ const AOIComparisonChart = ({
       if (!visible[source.key]) return;
       const points = seriesMap[source.key];
       if (!points) return;
-      points.forEach((p) => {
+      points.filter(hasValue).forEach((p) => {
         if (!allByYear.has(p.year)) allByYear.set(p.year, {});
         allByYear.get(p.year)[source.key] = p.sum;
       });
@@ -316,6 +292,7 @@ const AOIComparisonChart = ({
 
           const newLineGen = d3
             .line()
+            .defined(hasValue)
             .x((d) => currentXScale(d.year))
             .y((d) => yScale(d.sum))
             .curve(d3.curveMonotoneX);

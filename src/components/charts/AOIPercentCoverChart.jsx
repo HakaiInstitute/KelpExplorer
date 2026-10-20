@@ -4,6 +4,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { yearlyTotals } from '../../utils/aoiAnalysis';
 import { mergeCoverage } from '../../utils/datasetYears';
 import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
@@ -27,32 +28,19 @@ function computeTotalHexArea(geometries) {
 }
 
 /**
- * Extracts { year, pct } array from an aoiAnalysis data source.
+ * Extracts { year, pct } array from an aoiAnalysis data source; pct is null
+ * for years with no data.
  * pct = (kelp area / total hex footprint area) × 100
  */
 function extractPercentSeries(sourceData, totalHexArea) {
-  if (!sourceData?.years?.length || totalHexArea <= 0) return [];
-
-  const hasSpecies = sourceData.years.some((d) => d.species);
-
-  if (!hasSpecies) {
-    return sourceData.years
-      .filter((d) => d.sum !== null && d.sum > 0)
-      .map((d) => ({ year: d.year, pct: (d.sum / totalHexArea) * 100 }));
-  }
-
-  // Aggregate species sums per year first
-  const byYear = new Map();
-  sourceData.years.forEach((d) => {
-    if (d.sum !== null && d.sum > 0) {
-      byYear.set(d.year, (byYear.get(d.year) || 0) + d.sum);
-    }
-  });
-
-  return Array.from(byYear.entries())
-    .map(([year, sum]) => ({ year, pct: (sum / totalHexArea) * 100 }))
-    .sort((a, b) => a.year - b.year);
+  if (totalHexArea <= 0) return [];
+  return yearlyTotals(sourceData).map(({ year, sum }) => ({
+    year,
+    pct: sum === null ? null : (sum / totalHexArea) * 100,
+  }));
 }
+
+const hasValue = (d) => d.pct !== null;
 
 const AOIPercentCoverChart = ({
   aoiAnalysis,
@@ -123,7 +111,7 @@ const AOIPercentCoverChart = ({
       }
     });
 
-    const allPoints = Object.values(seriesMap).flat();
+    const allPoints = Object.values(seriesMap).flat().filter(hasValue);
     if (allPoints.length === 0) return;
 
     const margin = { top: 10, right: 16, bottom: 25, left: 84 };
@@ -186,6 +174,7 @@ const AOIPercentCoverChart = ({
 
       const lineGen = d3
         .line()
+        .defined(hasValue)
         .x((d) => xScale(d.year))
         .y((d) => yScale(d.pct))
         .curve(d3.curveMonotoneX);
@@ -201,7 +190,7 @@ const AOIPercentCoverChart = ({
 
       chartArea
         .selectAll(`.dot-${source.key}`)
-        .data(points)
+        .data(points.filter(hasValue))
         .enter()
         .append('circle')
         .attr('class', `dot-${source.key}`)
@@ -228,7 +217,7 @@ const AOIPercentCoverChart = ({
       if (!visible[source.key]) return;
       const points = seriesMap[source.key];
       if (!points) return;
-      points.forEach((p) => {
+      points.filter(hasValue).forEach((p) => {
         if (!allByYear.has(p.year)) allByYear.set(p.year, {});
         allByYear.get(p.year)[source.key] = p.pct;
       });
@@ -332,6 +321,7 @@ const AOIPercentCoverChart = ({
 
           const newLineGen = d3
             .line()
+            .defined(hasValue)
             .x((d) => currentXScale(d.year))
             .y((d) => yScale(d.pct))
             .curve(d3.curveMonotoneX);
