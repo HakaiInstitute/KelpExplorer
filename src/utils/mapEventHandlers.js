@@ -12,8 +12,16 @@ const layerPriority = (layerType) => DATASETS[layerType]?.priority ?? 0;
  */
 const popupStyle = (layerType) => {
   const { popupTitle, popup } = DATASETS[layerType] ?? DATASETS.landsat;
-  return { title: popupTitle, ...popup };
+  // The accents and tints are picked for a white popup; dark mode lifts the
+  // accent and sinks the tint into the dark surface (see .mapboxgl-popup in App.css)
+  return {
+    title: popupTitle,
+    accent: `light-dark(${popup.accent}, color-mix(in srgb, ${popup.accent} 45%, #ffffff))`,
+    bg: `light-dark(${popup.bg}, color-mix(in srgb, ${popup.accent} 18%, #2c2c2c))`,
+  };
 };
+
+const MUTED = 'light-dark(#666, #a3a3a3)';
 
 /**
  * Generate popup HTML for kelp data. One layout for every dataset: dataset name
@@ -41,12 +49,12 @@ export const createKelpPopupHTML = (config) => {
     ? `<div style="font-size: 18px; font-weight: bold; color: ${style.accent};">
         ${Math.round(kelpValueM2).toLocaleString()} m²
       </div>`
-    : `<div style="font-size: 13px; color: #666;">Insufficient data in ${year}</div>`;
+    : `<div style="font-size: 13px; color: ${MUTED};">Insufficient data in ${year}</div>`;
 
   // Species rows are only meaningful once the total rounds to something
   const detailRows = [...(Math.round(kelpValueM2) > 0 ? species : []), ...extraRows];
   const detail = detailRows.length
-    ? `<div style="margin-top: 6px; font-size: 12px; color: #666; line-height: 1.5;">
+    ? `<div style="margin-top: 6px; font-size: 12px; color: ${MUTED}; line-height: 1.5;">
         ${detailRows.join('<br/>')}
       </div>`
     : '';

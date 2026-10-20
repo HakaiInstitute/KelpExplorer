@@ -84,7 +84,7 @@ const TimeSlider = ({
         transform: 'translateX(-50%)',
         padding: '4px 6px',
         borderRadius: 2,
-        background: 'linear-gradient(to bottom, #ffffff, #fafafa)',
+        background: 'linear-gradient(to bottom, var(--surface), var(--surface-end))',
         width: '90%',
         maxWidth: 700,
         zIndex: 1000,
@@ -157,7 +157,7 @@ const TimeSlider = ({
                 display: 'none', // Hide the filled track
               },
               '& .MuiSlider-thumb': {
-                backgroundColor: '#fff',
+                backgroundColor: 'var(--surface)',
                 border: '2px solid currentColor',
                 '&:hover': {
                   boxShadow: '0 0 0 8px rgba(102, 126, 234, 0.16)',

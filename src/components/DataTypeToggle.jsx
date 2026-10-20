@@ -10,7 +10,7 @@ const DataTypeToggle = ({ value, onChange }) => {
       {/* Title */}
       <Box
         sx={{
-          backgroundColor: 'rgba(0, 0, 0, 0.05)',
+          backgroundColor: 'var(--surface-muted-2)',
           padding: '4px 12px',
           marginBottom: '12px',
           marginLeft: '-4px',
@@ -27,7 +27,7 @@ const DataTypeToggle = ({ value, onChange }) => {
           sx={{
             fontSize: '0.875rem',
             fontWeight: 400,
-            color: 'rgba(0, 0, 0, 0.87)',
+            color: 'var(--ink-strong)',
             letterSpacing: '0.02em',
           }}
         >

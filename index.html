@@ -5,6 +5,20 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KelpExplorer</title>
+    <!-- Set the colour mode before first paint; mirrors src/utils/colorMode.js -->
+    <script>
+      (function () {
+        var mode;
+        try {
+          mode = localStorage.getItem('kelp-explorer:color-mode');
+        } catch (e) {}
+        if (mode !== 'light' && mode !== 'dark') {
+          mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.style.colorScheme = mode;
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.png" />
 
     <!-- Google Fonts - Roboto (body) + Fraunces (display) -->

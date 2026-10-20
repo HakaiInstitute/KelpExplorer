@@ -121,7 +121,7 @@ const LandsatTimeSeriesChart = ({
         .attr('x2', xScale(selectedYear) + xScale.bandwidth() / 2)
         .attr('y1', 0)
         .attr('y2', height)
-        .attr('stroke', '#000000')
+        .style('stroke', 'var(--chart-mark)')
         .attr('stroke-width', 1)
         .attr('stroke-dasharray', '5,5')
         .attr('opacity', 0.7);
@@ -134,7 +134,7 @@ const LandsatTimeSeriesChart = ({
         .attr('text-anchor', 'middle')
         .attr('font-size', '11px')
         .attr('font-weight', '400')
-        .attr('fill', '#000000')
+        .style('fill', 'var(--chart-mark)')
         .text(selectedYear);
     }
 
@@ -173,7 +173,7 @@ const LandsatTimeSeriesChart = ({
         // map hexagon colors
         return getKelpColor(values[i], maxKelpForColor, dataType);
       })
-      .attr('stroke', (d, i) => (hasData[i] ? 'none' : 'black'))
+      .style('stroke', (d, i) => (hasData[i] ? 'none' : 'var(--chart-mark)'))
       .attr('stroke-width', (d, i) => (hasData[i] ? 0 : 1))
       .attr('opacity', (d, i) => (hasData[i] ? 0.8 : 0.1))
       .on('mouseover', function (event, d) {
@@ -190,8 +190,8 @@ const LandsatTimeSeriesChart = ({
           .append('div')
           .attr('class', 'd3-tooltip')
           .style('position', 'absolute')
-          .style('background', 'rgba(0, 0, 0, 0.8)')
-          .style('color', 'white')
+          .style('background', 'var(--tooltip-bg)')
+          .style('color', 'var(--tooltip-ink)')
           .style('padding', '8px')
           .style('border-radius', '4px')
           .style('font-size', '12px')

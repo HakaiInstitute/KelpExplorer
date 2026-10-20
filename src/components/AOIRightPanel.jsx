@@ -51,7 +51,7 @@ const AOIRightPanel = ({
       const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--surface)',
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -103,7 +103,7 @@ const AOIRightPanel = ({
           borderTopLeftRadius: 8,
           borderBottomLeftRadius: 8,
           overflow: 'hidden',
-          background: 'linear-gradient(to bottom, #ffffff, #fafafa)',
+          background: 'linear-gradient(to bottom, var(--surface), var(--surface-end))',
         }}
       >
         {/* Header */}
@@ -113,11 +113,14 @@ const AOIRightPanel = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+            borderBottom: '1px solid var(--line)',
             flexShrink: 0,
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.95rem', color: '#1f2937' }}>
+          <Typography
+            variant="h6"
+            sx={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--ink-1)' }}
+          >
             Area of Interest
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -135,7 +138,7 @@ const AOIRightPanel = ({
                   px: 1,
                   py: 0.5,
                   borderRadius: 1,
-                  border: '1px solid rgba(0,0,0,0.12)',
+                  border: '1px solid var(--line-2)',
                 }}
               >
                 {downloading ? (
@@ -145,7 +148,7 @@ const AOIRightPanel = ({
                 )}
                 <Typography
                   variant="caption"
-                  sx={{ fontSize: '0.7rem', fontWeight: 500, color: '#374151' }}
+                  sx={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--ink-2)' }}
                 >
                   {downloading ? 'Generating...' : 'Download PDF'}
                 </Typography>
@@ -186,7 +189,7 @@ const AOIRightPanel = ({
                 >
                   <Typography
                     variant="subtitle2"
-                    sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
+                    sx={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--ink-2)' }}
                   >
                     All Sources Comparison
                   </Typography>
@@ -194,7 +197,7 @@ const AOIRightPanel = ({
                     variant="caption"
                     sx={{
                       fontSize: '0.62rem',
-                      color: '#9ca3af',
+                      color: 'var(--ink-4)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 0.4,
@@ -207,13 +210,13 @@ const AOIRightPanel = ({
                       fill="none"
                       style={{ flexShrink: 0 }}
                     >
-                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1" />
+                      <circle cx="4" cy="4" r="2.8" stroke="var(--ink-4)" strokeWidth="1.1" />
                       <line
                         x1="6.2"
                         y1="6.2"
                         x2="9"
                         y2="9"
-                        stroke="#9ca3af"
+                        stroke="var(--ink-4)"
                         strokeWidth="1.1"
                         strokeLinecap="round"
                       />
@@ -222,7 +225,7 @@ const AOIRightPanel = ({
                         y1="2.5"
                         x2="4"
                         y2="5.5"
-                        stroke="#9ca3af"
+                        stroke="var(--ink-4)"
                         strokeWidth="1"
                         strokeLinecap="round"
                       />
@@ -231,7 +234,7 @@ const AOIRightPanel = ({
                         y1="4"
                         x2="5.5"
                         y2="4"
-                        stroke="#9ca3af"
+                        stroke="var(--ink-4)"
                         strokeWidth="1"
                         strokeLinecap="round"
                       />
@@ -260,7 +263,7 @@ const AOIRightPanel = ({
                 >
                   <Typography
                     variant="subtitle2"
-                    sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#374151' }}
+                    sx={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--ink-2)' }}
                   >
                     Normalized % Cover
                   </Typography>
@@ -268,7 +271,7 @@ const AOIRightPanel = ({
                     variant="caption"
                     sx={{
                       fontSize: '0.62rem',
-                      color: '#9ca3af',
+                      color: 'var(--ink-4)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 0.4,
@@ -281,13 +284,13 @@ const AOIRightPanel = ({
                       fill="none"
                       style={{ flexShrink: 0 }}
                     >
-                      <circle cx="4" cy="4" r="2.8" stroke="#9ca3af" strokeWidth="1.1" />
+                      <circle cx="4" cy="4" r="2.8" stroke="var(--ink-4)" strokeWidth="1.1" />
                       <line
                         x1="6.2"
                         y1="6.2"
                         x2="9"
                         y2="9"
-                        stroke="#9ca3af"
+                        stroke="var(--ink-4)"
                         strokeWidth="1.1"
                         strokeLinecap="round"
                       />
@@ -296,7 +299,7 @@ const AOIRightPanel = ({
                         y1="2.5"
                         x2="4"
                         y2="5.5"
-                        stroke="#9ca3af"
+                        stroke="var(--ink-4)"
                         strokeWidth="1"
                         strokeLinecap="round"
                       />
@@ -305,7 +308,7 @@ const AOIRightPanel = ({
                         y1="4"
                         x2="5.5"
                         y2="4"
-                        stroke="#9ca3af"
+                        stroke="var(--ink-4)"
                         strokeWidth="1"
                         strokeLinecap="round"
                       />
@@ -316,7 +319,7 @@ const AOIRightPanel = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    color: '#6b7280',
+                    color: 'var(--ink-3)',
                     fontSize: '0.65rem',
                     display: 'block',
                     mb: 0.5,
@@ -334,13 +337,13 @@ const AOIRightPanel = ({
 
               {/* Section break */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2.5, mb: 2 }}>
-                <Box sx={{ flex: 1, height: '1px', backgroundColor: 'rgba(0,0,0,0.1)' }} />
+                <Box sx={{ flex: 1, height: '1px', backgroundColor: 'var(--line)' }} />
                 <Typography
                   variant="caption"
                   sx={{
                     fontSize: '0.6rem',
                     fontWeight: 700,
-                    color: '#9ca3af',
+                    color: 'var(--ink-4)',
                     letterSpacing: '0.1em',
                     textTransform: 'uppercase',
                     whiteSpace: 'nowrap',
@@ -348,7 +351,7 @@ const AOIRightPanel = ({
                 >
                   Individual Sources
                 </Typography>
-                <Box sx={{ flex: 1, height: '1px', backgroundColor: 'rgba(0,0,0,0.1)' }} />
+                <Box sx={{ flex: 1, height: '1px', backgroundColor: 'var(--line)' }} />
               </Box>
 
               {LOADED_DATASETS.map((dataType) => (

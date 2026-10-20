@@ -7,12 +7,15 @@ import mapboxgl from 'mapbox-gl';
 import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useColorMode } from '../hooks/useColorMode';
 import { useKelpData } from '../hooks/useKelpData';
 import { computeSigmaClippedMax, createColorSteps } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
+import { fillOpacity } from '../utils/fillOpacity';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
+import { applyMapColorMode } from '../utils/mapTheme';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
@@ -73,15 +76,12 @@ const addExtentTileLayer = (map, layerId) => {
   );
 };
 
-// Fill opacities. The local surveys draw on top of the coastal ones, so they are
-// rendered slightly more solid.
-const SINGLE_VALUE_OPACITY = { base: 0.6, hover: 0.7 };
-const SPECIES_OPACITY = { base: 0.7, hover: 0.85 };
-
-const OUTLINE_PAINT = {
-  'line-color': '#666666',
-  'line-width': 0.5,
-  'line-opacity': 0.3, // Always show the outline, even for null/zero values
+// Fills have no resting outline (opacity: see fillOpacity); the outline layer
+// only marks the hovered hexagon
+const HOVER_OUTLINE_PAINT = {
+  'line-color': '#1f2937',
+  'line-width': 1.5,
+  'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0],
 };
 
 // Every suffix a source's layers can use, so they can be toggled as a unit
@@ -97,14 +97,7 @@ const singleValueFillPaint = (yearKey, colorSteps) => {
 
   return {
     'fill-color': ['step', value, ...colorSteps],
-    'fill-opacity': [
-      'case',
-      ['<', value, 0],
-      0, // Transparent for null (coalesced to -1)
-      ['boolean', ['feature-state', 'hover'], false],
-      SINGLE_VALUE_OPACITY.hover,
-      SINGLE_VALUE_OPACITY.base, // Normal (includes 0)
-    ],
+    'fill-opacity': fillOpacity(['>=', value, 0]), // Transparent for null (coalesced to -1)
   };
 };
 
@@ -131,14 +124,7 @@ const speciesFillPaint = (yearKey, species, colorSteps) => {
       ['case', hasData, speciesSumExpression(yearKey, species), -1],
       ...colorSteps,
     ],
-    'fill-opacity': [
-      'case',
-      ['!', hasData],
-      0, // Transparent when the feature was not surveyed this year
-      ['boolean', ['feature-state', 'hover'], false],
-      SPECIES_OPACITY.hover,
-      SPECIES_OPACITY.base, // Normal (includes 0)
-    ],
+    'fill-opacity': fillOpacity(hasData), // Transparent when not surveyed this year
   };
 };
 
@@ -158,7 +144,7 @@ const addSourceLayers = (map, { sourceId, fillPaint, visible, selectedLineWidth 
     id: `${sourceId}-outline`,
     type: 'line',
     source: sourceId,
-    paint: OUTLINE_PAINT,
+    paint: HOVER_OUTLINE_PAINT,
     layout: { visibility },
   });
 
@@ -271,6 +257,7 @@ const Map = ({
   const layersInitializedRef = useRef(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
+  const { mode: colorMode } = useColorMode();
 
   useEffect(() => {
     onViewChangeRef.current = onViewChange;
@@ -673,6 +660,13 @@ const Map = ({
     });
   }, [extentVisible, dataSource, isDataLoaded]);
 
+  // Repaint the basemap and outlines for the colour mode. Runs again once the
+  // data layers exist so they pick it up too.
+  useEffect(() => {
+    if (!map.current || !isMapReady) return;
+    applyMapColorMode(map.current, colorMode);
+  }, [colorMode, isMapReady, isDataLoaded]);
+
   // Hand the loaded data to the 'dataready' handler registered at map creation,
   // which is where every source is built the same way.
   useEffect(() => {
@@ -1061,7 +1055,7 @@ const Map = ({
           left: 0,
           width: '100%',
           height: '100%',
-          backgroundColor: '#f0f0f0',
+          backgroundColor: 'var(--surface-end)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -1075,7 +1069,7 @@ const Map = ({
           <div
             style={{
               fontSize: '24px',
-              color: '#333',
+              color: 'var(--ink-2)',
               marginBottom: '10px',
             }}
           >

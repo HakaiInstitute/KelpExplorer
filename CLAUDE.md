@@ -36,6 +36,27 @@ Interactive map visualization of kelp forest data across different scales (coast
 - White = 0 m², yellow starts just above it
 - Values are m² end to end — no unit conversion anywhere in the pipeline
 
+### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
+
+- Follows `prefers-color-scheme` until the header toggle (`ColorModeToggle`) is used; the
+  choice is stored in localStorage, and toggling back to the system's mode clears it
+- `<html data-theme>` is set before first paint by an inline script in `index.html` — keep it
+  in step with `colorMode.js`
+- Chrome colours are CSS tokens in `index.css` (`--surface`, `--ink-1..4`, `--line*`,
+  `--trend-up/down`, `--action`, `--chart-*`, `--tooltip-*`); use them instead of hex in
+  `sx`, inline styles and D3. Set D3 colours with `.style()`, not `.attr()` — `var()` is
+  not reliable in SVG presentation attributes
+- Dark chrome is neutral grey (panels `#2c2c2c`, a step above the `#262626` land) with the
+  brand seafoam `#5eead4` as its one accent
+- `theme.js` `createAppTheme(mode)` builds the MUI palette from the same dark values
+- Map: `applyMapColorMode()` (`src/utils/mapTheme.js`) repaints the basemap's land/water
+  (neutral black water, `#262626` land — untinted so the kelp colours read true) and
+  the outline/label layers in place — no `setStyle`, so data layers and feature state survive.
+  Light paint is read from the live style, so Studio edits still apply
+- Data colours (Viridis, species, dataset series) are the same in both modes; white
+  still means 0 m²
+- Home/Data/About pages are dark in both modes by design; only the header and map page switch
+
 ### Legend (`src/components/Legend.jsx`)
 
 - Dynamic gradient bar matching map color scale
@@ -51,7 +72,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   - `sidebarType` is the dataset id; the panel picks HexagonChart or SpeciesTimeSeriesChart by `kind`
   - Species charts read `speciesRecords(properties, coverage)` straight off the clicked feature
   - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
-  - Slope values and increasing trends use blue (#3b82f6), decreasing use red (#ef4444)
+  - Increasing trends use `--trend-up` (blue #3b82f6), decreasing `--trend-down` (orange #d1490c)
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
   - Uses extracted `SpeciesSummaryHeader` component for shared drone/ACO species trend display
   - Uses extracted `InsufficientDataLabel` component for missing data indicators
@@ -85,6 +106,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 Layer ids are derived from the source id — every source owns `<sourceId>-fill`,
 `<sourceId>-outline`, `<sourceId>-selected` and optionally `<sourceId>-labels`.
+Fills are solid up to zoom 8, easing to 0.6 by zoom 12 (`fillOpacity()`, `src/utils/fillOpacity.js`;
+0 when not surveyed), with no resting outline;
+`-outline` only draws the hovered hexagon's edge (feature state `hover`).
 Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
 
 - **`single`** — one kelp total per year (`nKelp_Sum_YYYY`): Landsat, Sentinel, Planet
@@ -191,7 +215,8 @@ Repainting for the selected year is owned by the year-change effect in `Map.jsx`
 - **Feature states**: Used for hover/selection highlighting (`hover: true/false`, `selected: true/false`)
 - **Year changes**: Update paint properties dynamically, don't recreate layers
 - **Extent layers**: All default to `visibility: "none"`, controlled only by Legend checkbox
-- **Trend colors**: Blue (#3b82f6) for positive/increasing, red (#ef4444) for negative/decreasing
+- **Trend colors**: `--trend-up` blue (#3b82f6) for increasing, `--trend-down` orange (#d1490c) for
+  decreasing; dark mode lifts both (#60a5fa / #ff8a4c)
   - Avoids confusion with viridis scale (yellow-green-cyan-blue-purple)
 - **Chart tooltips**: AOI comparison/percent-cover chart tooltips always position to the left of the cursor to prevent overflow in the constrained 600px AOI panel
 - **Chart color patterns**:

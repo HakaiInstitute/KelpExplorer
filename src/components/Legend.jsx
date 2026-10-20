@@ -90,7 +90,7 @@ const Legend = ({
       <Box sx={{ mb: 1 }}>
         <Box
           sx={{
-            backgroundColor: 'rgba(0, 0, 0, 0.05)',
+            backgroundColor: 'var(--surface-muted-2)',
             padding: '4px 12px',
             marginBottom: '12px',
             marginLeft: '-4px',
@@ -106,7 +106,7 @@ const Legend = ({
             sx={{
               fontSize: '0.875rem',
               fontWeight: 400,
-              color: 'rgba(0, 0, 0, 0.87)',
+              color: 'var(--ink-strong)',
               letterSpacing: '0.02em',
             }}
           >
@@ -122,7 +122,10 @@ const Legend = ({
                 width: '100%',
                 height: 18,
                 background: buildGradient(selectedDataSource),
-                border: '1px solid rgba(0, 0, 0, 0.15)',
+                // Size the gradient to the border box, or it repeats under the translucent
+                // border and each end shows the opposite end's colour
+                backgroundOrigin: 'border-box',
+                border: '1px solid var(--line-3)',
                 borderRadius: 1,
               }}
             />
@@ -200,7 +203,7 @@ const Legend = ({
         </Box>
       </Box>
 
-      <Divider sx={{ my: 0.5, borderColor: 'rgba(0, 0, 0, 0.08)' }} />
+      <Divider sx={{ my: 0.5, borderColor: 'var(--line)' }} />
 
       {/* Footprint control, only for sources that ship a max-extent tileset */}
       {showFootprintControl && (
@@ -225,7 +228,7 @@ const Legend = ({
                   }}
                   size="small"
                   sx={{
-                    color: 'rgba(0, 0, 0, 0.6)',
+                    color: 'var(--ink-muted)',
                     '&.Mui-checked': {
                       color: 'primary.main',
                     },
@@ -243,7 +246,7 @@ const Legend = ({
                     <polygon
                       points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
                       fill="none"
-                      stroke="#000"
+                      stroke="var(--chart-mark)"
                       strokeWidth="1.5"
                       opacity="0.6"
                     />

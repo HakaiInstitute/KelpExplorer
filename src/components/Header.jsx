@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+import ColorModeToggle from './ColorModeToggle';
 import Navigation from './Navigation';
 
 function Header() {
@@ -10,17 +11,20 @@ function Header() {
           KelpExplorer
         </Link>
         <Navigation />
-        <a
-          href="https://hakai.org"
-          className="hakai-logo-link"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img
-            src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`}
-            alt="Hakai Institute"
-          />
-        </a>
+        <div className="header-end">
+          <ColorModeToggle />
+          <a
+            href="https://hakai.org"
+            className="hakai-logo-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}images/hakai-institute-logo-on-red-no-tagline.svg`}
+              alt="Hakai Institute"
+            />
+          </a>
+        </div>
       </div>
     </header>
   );

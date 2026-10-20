@@ -30,7 +30,7 @@ body {
   left: 0;
   right: 0;
   height: var(--header-height);
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--header-bg);
   backdrop-filter: blur(10px);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   z-index: 1000;
@@ -53,13 +53,13 @@ body {
   font-family: 'Fraunces', Georgia, serif;
   font-size: 1.35rem;
   font-weight: 600;
-  color: #0f766e;
+  color: var(--brand);
   text-decoration: none;
   transition: color 0.3s ease;
 }
 
 .logo:hover {
-  color: #134e4a;
+  color: var(--brand-hover);
 }
 
 /* Navigation Styles */
@@ -85,7 +85,7 @@ body {
 }
 
 .hamburger:hover {
-  background: rgba(15, 118, 110, 0.08);
+  background: rgba(var(--brand-rgb), 0.08);
 }
 
 /* Three-line icon built from a single element + pseudo-elements */
@@ -95,7 +95,7 @@ body {
   display: block;
   width: 22px;
   height: 2px;
-  background: #64748b;
+  background: var(--ink-3);
   border-radius: 2px;
   transition:
     transform 0.25s,
@@ -136,9 +136,9 @@ body {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--header-bg);
   backdrop-filter: blur(10px);
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-2);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
   display: flex;
@@ -154,7 +154,7 @@ body {
 }
 
 .nav-link {
-  color: #64748b;
+  color: var(--ink-3);
   text-decoration: none;
   font-weight: 500;
   padding: 0.4rem 0.75rem;
@@ -164,13 +164,72 @@ body {
 }
 
 .nav-link:hover {
-  color: #0f766e;
-  background: rgba(15, 118, 110, 0.05);
+  color: var(--brand);
+  background: rgba(var(--brand-rgb), 0.05);
 }
 
 .nav-link.active {
-  color: #0f766e;
-  background: rgba(15, 118, 110, 0.1);
+  color: var(--brand);
+  background: rgba(var(--brand-rgb), 0.1);
+}
+
+/* Toggle and Hakai logo share the right end; the logo hangs from the top edge */
+.header-end {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  align-self: stretch;
+}
+
+.color-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.color-mode-toggle:hover {
+  border-color: transparent;
+  color: var(--brand);
+  background: rgba(var(--brand-rgb), 0.08);
+}
+
+.color-mode-toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.color-mode-toggle svg {
+  font-size: 1.2rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The new icon turns in, answering the click */
+  .color-mode-toggle svg {
+    animation: color-mode-turn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes color-mode-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .hakai-logo-link {
@@ -183,9 +242,9 @@ body {
 .hakai-logo-link img {
   height: 40px;
   display: block;
-  border-left: 1px solid #e5e7eb;
-  border-bottom: 1px solid #e5e7eb;
-  border-right: 1px solid #e5e7eb;
+  border-left: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  border-right: 1px solid var(--line-2);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
@@ -486,6 +545,71 @@ body {
   padding: 0;
   border: none;
   transition: none;
+}
+
+/* Mapbox draws its popup frame and controls white; match them to the dark chrome */
+[data-theme='dark'] .mapboxgl-popup-content {
+  background: var(--surface);
+  color: var(--ink-1);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] .mapboxgl-popup-anchor-top .mapboxgl-popup-tip,
+[data-theme='dark'] .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip,
+[data-theme='dark'] .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip {
+  border-bottom-color: var(--surface);
+}
+
+[data-theme='dark'] .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,
+[data-theme='dark'] .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip,
+[data-theme='dark'] .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip {
+  border-top-color: var(--surface);
+}
+
+[data-theme='dark'] .mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
+  border-right-color: var(--surface);
+}
+
+[data-theme='dark'] .mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
+  border-left-color: var(--surface);
+}
+
+[data-theme='dark'] .mapboxgl-ctrl-group {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+
+[data-theme='dark'] .mapboxgl-ctrl-group button + button {
+  border-top-color: var(--line-2);
+}
+
+[data-theme='dark'] .mapboxgl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--surface-muted-2);
+}
+
+/* The control glyphs are black SVG backgrounds */
+[data-theme='dark'] .mapboxgl-ctrl-icon {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9);
+}
+
+[data-theme='dark'] .mapboxgl-ctrl-attrib,
+[data-theme='dark'] .mapboxgl-ctrl.mapboxgl-ctrl-attrib.mapboxgl-compact {
+  background-color: var(--surface-glass);
+  color: var(--ink-3);
+}
+
+[data-theme='dark'] .mapboxgl-ctrl-attrib a {
+  color: var(--ink-2);
+}
+
+[data-theme='dark'] .mapboxgl-ctrl-attrib-button {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+[data-theme='dark'] .mapboxgl-ctrl-scale {
+  background-color: var(--surface-glass);
+  border-color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 /* Responsive Design */

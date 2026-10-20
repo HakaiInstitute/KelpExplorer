@@ -111,7 +111,7 @@ const LeftSidebar = ({
           zIndex: 1000,
           width: 260,
           borderRadius: 3,
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          backgroundColor: 'var(--surface-glass)',
           backdropFilter: 'blur(8px)',
           display: 'flex',
           flexDirection: 'column',
@@ -259,7 +259,7 @@ const LeftSidebar = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  backgroundColor: 'rgba(59, 130, 246, 0.08)',
+                  backgroundColor: 'rgba(var(--action-rgb), 0.08)',
                   borderRadius: 1,
                   px: 1,
                   py: 0.5,
@@ -269,7 +269,7 @@ const LeftSidebar = ({
                   variant="caption"
                   sx={{
                     fontSize: '0.7rem',
-                    color: '#3b82f6',
+                    color: 'var(--action)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -282,12 +282,12 @@ const LeftSidebar = ({
                   {!aoiFileName && (
                     <Tooltip title="Download GeoJSON" placement="top">
                       <IconButton size="small" onClick={handleDownloadAoi} sx={{ p: 0.25 }}>
-                        <DownloadIcon sx={{ fontSize: '0.9rem', color: '#6b7280' }} />
+                        <DownloadIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
                       </IconButton>
                     </Tooltip>
                   )}
                   <IconButton size="small" onClick={handleAoiClear} sx={{ p: 0.25 }}>
-                    <CloseIcon sx={{ fontSize: '0.9rem', color: '#6b7280' }} />
+                    <CloseIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
                   </IconButton>
                 </Box>
               </Box>
@@ -300,13 +300,13 @@ const LeftSidebar = ({
                 sx={{
                   fontSize: '0.7rem',
                   textTransform: 'none',
-                  borderColor: '#d1d5db',
-                  color: '#374151',
+                  borderColor: 'var(--line-control)',
+                  color: 'var(--ink-2)',
                   py: 0.5,
                   width: '100%',
                   '&:hover': {
-                    borderColor: '#3b82f6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.04)',
+                    borderColor: 'var(--action)',
+                    backgroundColor: 'rgba(var(--action-rgb), 0.04)',
                   },
                 }}
               >
@@ -322,14 +322,14 @@ const LeftSidebar = ({
                 sx={{
                   fontSize: '0.7rem',
                   textTransform: 'none',
-                  borderColor: '#d1d5db',
-                  color: '#374151',
+                  borderColor: 'var(--line-control)',
+                  color: 'var(--ink-2)',
                   py: 0.5,
                   mt: 0.5,
                   width: '100%',
                   '&:hover': {
-                    borderColor: '#3b82f6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.04)',
+                    borderColor: 'var(--action)',
+                    backgroundColor: 'rgba(var(--action-rgb), 0.04)',
                   },
                 }}
               >
@@ -339,7 +339,7 @@ const LeftSidebar = ({
             {aoiError && (
               <Typography
                 variant="caption"
-                sx={{ fontSize: '0.65rem', color: '#ef4444', mt: 0.5, display: 'block' }}
+                sx={{ fontSize: '0.65rem', color: 'var(--danger)', mt: 0.5, display: 'block' }}
               >
                 {aoiError}
               </Typography>
