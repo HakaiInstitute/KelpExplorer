@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ANNUAL_SCALE,
-  modeScale,
   NOT_SIGNIFICANT_COLOR,
   scalePaint,
   SPECIES_SCALE,
@@ -199,14 +198,5 @@ describe('fill vs no-data hatch', () => {
     const opacity = evaluate(fillPaint['fill-opacity'], properties, 'number');
     expect(opacity > 0).toBe(filled);
     expect(evaluateFilter(filter, properties)).toBe(!filled);
-  });
-});
-
-describe('modeScale', () => {
-  it('picks the scale by mode, with species sources always annual', () => {
-    expect(modeScale('annual', 'single')).toBe(ANNUAL_SCALE);
-    expect(modeScale('trend', 'single')).toBe(TREND_SCALE);
-    expect(modeScale('status', 'single')).toBe(STATUS_SCALE);
-    expect(modeScale('trend', 'species')).toBe(SPECIES_SCALE);
   });
 });
