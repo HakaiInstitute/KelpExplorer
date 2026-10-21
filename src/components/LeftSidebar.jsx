@@ -22,7 +22,8 @@ import { useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
-import { supportsTrendMap } from '../utils/trendMap';
+import { MAP_MODES, supportsMapMode } from '../utils/mapModes';
+import { REFERENCE_LAST_YEAR, referencePeriod } from '../utils/statusMap';
 import DataTypeToggle from './DataTypeToggle';
 import Legend from './Legend';
 
@@ -43,7 +44,7 @@ const LeftSidebar = ({
   trendMax,
   trendRange,
 }) => {
-  const trendAvailable = supportsTrendMap(selectedDataSource);
+  const modeAvailable = (mode) => supportsMapMode(mode, selectedDataSource, yearCoverage);
 
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [aoiError, setAoiError] = useState(null);
@@ -130,7 +131,7 @@ const LeftSidebar = ({
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />
 
-          {/* Map mode: one year's area, or the full-record trend */}
+          {/* Map mode: one year's area, the trend over a range, or status vs. the reference */}
           <Box sx={{ px: 0.5 }}>
             <ToggleButtonGroup
               value={mapMode}
@@ -148,29 +149,53 @@ const LeftSidebar = ({
               }}
             >
               <ToggleButton value="annual">Annual area</ToggleButton>
-              <Tooltip
-                title={trendAvailable ? '' : 'Trend view is available for satellite data only'}
-                placement="top"
-              >
-                {/* Span keeps the tooltip working on a disabled button */}
-                <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
-                  <ToggleButton
-                    value="trend"
-                    disabled={!trendAvailable}
-                    selected={mapMode === 'trend'}
-                    onChange={() => onMapModeChange?.('trend')}
-                    sx={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
-                  >
-                    Trend
-                  </ToggleButton>
-                </Box>
-              </Tooltip>
+              {[
+                {
+                  mode: 'trend',
+                  label: 'Trend',
+                  unavailable: 'Trend view is available for satellite data only',
+                },
+                {
+                  mode: 'status',
+                  label: 'Status',
+                  available: `Each year's kelp area as a percentage of its median before ${REFERENCE_LAST_YEAR + 1}`,
+                  unavailable: `Status needs a record reaching back before ${REFERENCE_LAST_YEAR + 1} (Landsat)`,
+                },
+              ].map(({ mode, label, available = '', unavailable }, i, modes) => (
+                <Tooltip
+                  key={mode}
+                  title={modeAvailable(mode) ? available : unavailable}
+                  placement="top"
+                >
+                  {/* Span keeps the tooltip working on a disabled button */}
+                  <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
+                    <ToggleButton
+                      value={mode}
+                      disabled={!modeAvailable(mode)}
+                      selected={mapMode === mode}
+                      onChange={() => onMapModeChange?.(mode)}
+                      sx={{
+                        borderTopLeftRadius: 0,
+                        borderBottomLeftRadius: 0,
+                        // Only the last button keeps the group's rounded right edge
+                        ...(i < modes.length - 1 && {
+                          borderTopRightRadius: 0,
+                          borderBottomRightRadius: 0,
+                        }),
+                      }}
+                    >
+                      {label}
+                    </ToggleButton>
+                  </Box>
+                </Tooltip>
+              ))}
             </ToggleButtonGroup>
           </Box>
 
           {/* Legend */}
           <Legend
             mapMode={mapMode}
+            referencePeriod={referencePeriod(yearCoverage)}
             trendMax={trendMax}
             trendRange={trendRange}
             maxKelp={maxKelp}
@@ -416,7 +441,7 @@ LeftSidebar.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
-  mapMode: PropTypes.oneOf(['annual', 'trend']),
+  mapMode: PropTypes.oneOf(MAP_MODES),
   onMapModeChange: PropTypes.func,
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),

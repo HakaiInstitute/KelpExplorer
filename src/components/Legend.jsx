@@ -4,6 +4,13 @@ import PropTypes from 'prop-types';
 import { kelpColorScale, normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
+import { MAP_MODES } from '../utils/mapModes';
+import {
+  STATUS_RATIO_LIMIT,
+  STATUS_TICKS,
+  statusBarPosition,
+  statusColor,
+} from '../utils/statusMap';
 import { NOT_SIGNIFICANT_COLOR, trendColor } from '../utils/trendMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
@@ -63,6 +70,17 @@ const buildTrendGradient = (max) => {
   for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
     const pct = -max + (2 * max * i) / GRADIENT_SAMPLES;
     stops.push(`${trendColor(pct, max)} ${((100 * i) / GRADIENT_SAMPLES).toFixed(2)}%`);
+  }
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+};
+
+/** Log-scaled orange-to-blue bar, reference median at the centre */
+const buildStatusGradient = () => {
+  const stops = [];
+  for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
+    const position = (2 * i) / GRADIENT_SAMPLES - 1;
+    const pct = 100 * STATUS_RATIO_LIMIT ** position;
+    stops.push(`${statusColor(pct)} ${((100 * i) / GRADIENT_SAMPLES).toFixed(2)}%`);
   }
   return `linear-gradient(to right, ${stops.join(', ')})`;
 };
@@ -180,6 +198,70 @@ TrendScale.propTypes = {
   range: PropTypes.arrayOf(PropTypes.number),
 };
 
+const StatusScale = ({ year, period }) => (
+  <Box sx={{ mb: 1 }}>
+    <Box sx={SECTION_HEADER_SX}>
+      <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
+        Kelp Status {year}
+      </Typography>
+    </Box>
+
+    <Box
+      sx={{
+        width: '100%',
+        height: 18,
+        background: buildStatusGradient(),
+        backgroundOrigin: 'border-box', // See TrendScale
+        border: '1px solid var(--line-3)',
+        borderRadius: 1,
+      }}
+    />
+    <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
+      {STATUS_TICKS.map((pct, i) => {
+        const first = i === 0;
+        const last = i === STATUS_TICKS.length - 1;
+        return (
+          <Typography
+            key={pct}
+            variant="caption"
+            sx={{
+              ...CAPTION_SX,
+              position: 'absolute',
+              ...(last
+                ? { right: 0 }
+                : {
+                    left: `${(50 * (statusBarPosition(pct) + 1)).toFixed(2)}%`,
+                    transform: first ? 'none' : 'translateX(-50%)',
+                  }),
+            }}
+          >
+            {`${first ? '≤' : last ? '≥' : ''}${pct}%`}
+          </Typography>
+        );
+      })}
+    </Box>
+    <Typography
+      variant="caption"
+      sx={{
+        ...CAPTION_SX,
+        display: 'block',
+        textAlign: 'center',
+        mt: 0.5,
+        color: 'text.secondary',
+        fontStyle: 'italic',
+      }}
+    >
+      (% of {period ? `${period} ` : ''}median area)
+    </Typography>
+    <NoDataSwatch />
+  </Box>
+);
+
+StatusScale.propTypes = {
+  year: PropTypes.number,
+  period: PropTypes.string,
+};
+
 const Legend = ({
   maxKelp = 0,
   selectedDataSource = 'landsat',
@@ -190,6 +272,7 @@ const Legend = ({
   mapMode = 'annual',
   trendMax = null,
   trendRange = null,
+  referencePeriod = null,
 }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
   const maxValue = roundMax(maxKelp || 1);
@@ -213,7 +296,9 @@ const Legend = ({
         margin: 0,
       }}
     >
-      {mapMode === 'trend' && trendMax ? (
+      {mapMode === 'status' ? (
+        <StatusScale year={selectedYear} period={formatYearRange(referencePeriod)} />
+      ) : mapMode === 'trend' && trendMax ? (
         <TrendScale max={trendMax} range={trendRange} />
       ) : (
         <Box sx={{ mb: 1 }}>
@@ -435,9 +520,10 @@ Legend.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
-  mapMode: PropTypes.oneOf(['annual', 'trend']),
+  mapMode: PropTypes.oneOf(MAP_MODES),
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 export default Legend;
