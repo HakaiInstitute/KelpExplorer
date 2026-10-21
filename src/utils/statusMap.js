@@ -6,8 +6,6 @@
  */
 
 import { DATASETS } from './dataSources';
-import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
-import { fillOpacity } from './fillOpacity';
 
 // The reference period is every year before the 2014–2016 marine heatwave ("the Blob")
 export const REFERENCE_LAST_YEAR = 2013;
@@ -23,9 +21,6 @@ export const STATUS_PROPS = {
 // Colour is clamped at 1/RATIO_LIMIT and RATIO_LIMIT times the reference median
 export const STATUS_RATIO_LIMIT = 5;
 export const STATUS_TICKS = [20, 50, 100, 200, 500];
-
-// Far below → at reference → far above on a log scale; the pale midpoint is the reference
-const COLOR_STOPS = 12;
 
 /** Years of a source's coverage that fall in the reference period */
 export const referenceYears = (coverage) =>
@@ -82,48 +77,3 @@ export function annotateStatusBaselines(features, years) {
 /** Status in % of the reference median, or null when either side is missing */
 export const statusPercent = (value, referenceMedian) =>
   value == null || !(referenceMedian > 0) ? null : (100 * value) / referenceMedian;
-
-// −1 at 1/RATIO_LIMIT of the reference, 0 at the reference, +1 at RATIO_LIMIT
-const ratioPosition = (pct) => {
-  const ratio = Math.max(pct / 100, 1 / STATUS_RATIO_LIMIT);
-  return Math.max(-1, Math.min(1, Math.log(ratio) / Math.log(STATUS_RATIO_LIMIT)));
-};
-
-/** Colour for a status in %; clamps beyond the ratio limit */
-export const statusColor = (pct) => DIVERGING_RAMP((ratioPosition(pct) + 1) / 2);
-
-/** Position of a status in % along a −1..1 legend bar */
-export const statusBarPosition = ratioPosition;
-
-const hasStatus = (yearKey) => [
-  'all',
-  ['>', ['coalesce', ['get', STATUS_PROPS.median], 0], 0],
-  ['>=', ['coalesce', ['get', yearKey], -1], 0],
-];
-
-/** Filter for a source's `-nodata` layer in status mode */
-export const statusNoDataFilter = (yearKey) => ['!', hasStatus(yearKey)];
-
-/** Fill paint for a single-value source in status mode */
-export function statusFillPaint(yearKey) {
-  const visible = hasStatus(yearKey);
-  // Guarded so features without a baseline never divide by zero
-  const position = [
-    'case',
-    visible,
-    [
-      '/',
-      [
-        'ln',
-        ['max', ['/', ['get', yearKey], ['get', STATUS_PROPS.median]], 1 / STATUS_RATIO_LIMIT],
-      ],
-      Math.log(STATUS_RATIO_LIMIT),
-    ],
-    0,
-  ];
-
-  return {
-    'fill-color': ['interpolate', ['linear'], position, ...divergingStops(COLOR_STOPS)],
-    'fill-opacity': fillOpacity(visible),
-  };
-}

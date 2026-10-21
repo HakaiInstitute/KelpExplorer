@@ -4,8 +4,6 @@
  */
 
 import { DATASETS } from './dataSources';
-import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
-import { fillOpacity } from './fillOpacity';
 import { linearTrend, MIN_TREND_YEARS, percentPerYear } from './trend';
 
 /** Feature properties written by `annotateTrends` */
@@ -16,14 +14,7 @@ export const TREND_PROPS = {
   pValue: '_trendP',
 };
 
-/** Filter for a source's `-nodata` layer in trend mode: too few years to fit */
-export const TREND_NO_DATA_FILTER = ['==', ['get', TREND_PROPS.status], 'insufficient'];
-
-export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
 export const FALLBACK_TREND_MAX = 10;
-
-// −maxPct → 0 → +maxPct across the shared diverging ramp
-const COLOR_STOPS = 16;
 
 export const supportsTrendMap = (dataSource) => DATASETS[dataSource]?.kind === 'single';
 
@@ -80,28 +71,6 @@ export function annotateTrends(features, years) {
   });
 
   return roundUpNice(percentile(significantPct, 0.95)) || FALLBACK_TREND_MAX;
-}
-
-/** Colour for a significant trend; clamps beyond ±maxPct */
-export const trendColor = (pct, maxPct) =>
-  DIVERGING_RAMP((Math.max(-1, Math.min(1, pct / maxPct)) + 1) / 2);
-
-/** Fill paint for a single-value source in trend mode */
-export function trendFillPaint(maxPct) {
-  const status = ['get', TREND_PROPS.status];
-
-  const position = ['max', -1, ['min', 1, ['/', ['get', TREND_PROPS.pct], maxPct]]];
-
-  return {
-    'fill-color': [
-      'match',
-      status,
-      ['increasing', 'decreasing'],
-      ['interpolate', ['linear'], position, ...divergingStops(COLOR_STOPS)],
-      NOT_SIGNIFICANT_COLOR,
-    ],
-    'fill-opacity': fillOpacity(['!=', status, 'insufficient']),
-  };
 }
 
 function percentile(values, p) {
