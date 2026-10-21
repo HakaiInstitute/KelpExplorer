@@ -36,10 +36,24 @@ Interactive map visualization of kelp forest data across different scales (coast
 - White = 0 m², yellow starts just above it
 - Values are m² end to end — no unit conversion anywhere in the pipeline
 
+### Map Modes (`src/utils/mapModes.js`)
+
+- `MAP_MODES` is the mode registry, shaped like `DATASETS`: one entry per mode (annual, trend,
+  status) holding its label/tooltip, `supports()`, scale, slider kind, popup, detail-panel props,
+  URL params and optional once-per-source `annotate()`. The doc comment there lists every field
+- Generic code looks modes up instead of branching on ids: LeftSidebar's toggle, TimeSlider
+  (`slider`), Map's paint and popups, MapPage's detail-panel props, `urlState.js`
+- Legend components are React, so they live in `Legend.jsx` as `MODE_LEGENDS` (keyed like
+  `MAP_MODES`, same props each) — keeps the registry free of React and import cycles
+- `resolveMapMode()` falls back to annual for sources a mode doesn't support; `urlMapMode()`
+  decides whether the URL records the mode shown (current) or the one chosen
+- `mapModes.test.js` checks every entry is complete and has a legend
+
 ### Mode Scales (`src/utils/modeScales.js`)
 
 - One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`, `TREND_SCALE`,
-  `STATUS_SCALE`; `modeScale(mapMode, kind)` picks one (species sources are always annual)
+  `STATUS_SCALE`; each `MAP_MODES` entry holds its own and `modeScale(mode, kind)` in
+  `mapModes.js` picks it (species sources are always `SPECIES_SCALE`)
 - Each states `visible(ctx)` and `position(ctx)` once as Mapbox expressions, plus `fillColor(ctx)`;
   `ctx` is `{ yearKey, maxKelp, dataType, species, trendMax }`
 - `scalePaint(scale, ctx)` derives the fill paint (`fill-opacity` = `fillOpacity(visible)`) and
@@ -52,14 +66,15 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Trend Map Mode (`src/utils/trendMap.js`)
 
-- Sidebar "Annual area / Trend / Status" toggle (modes in `src/utils/mapModes.js`); trend mode shades each single-value hexagon
+- `MAP_MODES.trend` (`src/utils/mapModes.js`) holds what the rest of the app knows about it; trend mode shades each single-value hexagon
   (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
-- In trend mode TimeSlider becomes a range slider (min `MIN_TREND_YEARS` = 5 wide) for
+- Its `slider: 'range'` makes TimeSlider a range slider (min `MIN_TREND_YEARS` = 5 wide) for
   that range. MapPage keeps the choice as `trendRange` (null = full record);
   `resolveTrendRange()` clamps it to each source's coverage
 - `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
-  per feature and writes `_trendStatus`/`_trendPct`/`_trendChange`/`_trendSlope`/`_trendP`; Map.jsx
-  refits and `setData`s a source when the range changes
+  per feature and writes `_trendStatus`/`_trendPct`/`_trendChange`/`_trendSlope`/`_trendP`;
+  Map.jsx's repaint effect refits and `setData`s a source when the range changes, in any mode,
+  so the fit always matches `trendRange` (the range only moves in trend mode)
 - Colour (`TREND_SCALE` in `modeScales.js`) is `_trendChange` — the fitted change across the
   range (slope × years) as % of the feature's mean — on an orange–blue ramp
   (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`, shared with status mode; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`NOT_SIGNIFICANT_COLOR`, `#8c8c8c`), < 5 years is transparent
@@ -77,8 +92,8 @@ Interactive map visualization of kelp forest data across different scales (coast
   period (every year ≤ `REFERENCE_LAST_YEAR` = 2013, before the 2014 marine heatwave) × 100
 - Only single-value sources with ≥ `MIN_REFERENCE_YEARS` reference years — in practice Landsat;
   `resolveMapMode()` falls back to annual otherwise
-- `annotateStatusBaselines()` writes `_refMedian`/`_refYears`/`_refBaseline` once when the source
-  is built; the paint divides by `_refMedian` in a Mapbox expression, so a year change only swaps
+- `MAP_MODES.status.annotate` runs `annotateStatusBaselines()`, which writes
+  `_refMedian`/`_refYears`/`_refBaseline` once when the source is built; the paint divides by `_refMedian` in a Mapbox expression, so a year change only swaps
   the year key. Unsurveyed years are skipped, zeros count; kelp in < half the reference years is
   "ephemeral" (no baseline, hatched)
 - Colour (`STATUS_SCALE` in `modeScales.js`): log ratio on `DIVERGING_RAMP`, clamped at 1/`STATUS_RATIO_LIMIT`…`STATUS_RATIO_LIMIT`×
@@ -189,7 +204,8 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
   - MapPage parses the query string once into the initial state, then writes state back on
     every change with `replace: true` — panning must not fill the history stack
   - `source` accepts the `DATA_SOURCES` keys only; `extent`, `mode` and `trend` are omitted at their
-    defaults (`trend` also outside trend mode)
+    defaults (`trend` also outside trend mode — each mode writes its own via `urlParams`)
+  - `mode` is the mode shown, not the one chosen (`urlMapMode()`), so a Planet link drops `status`
   - `year` is validated against the widest range any source covers; TimeSlider clamps it to
     the active source's range and that clamp flows back into the URL
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
@@ -222,6 +238,17 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 Loading, layers, picker, URL, popups, detail panel, AOI analysis and trend mode (for
 `single`) all loop over `DATASETS` — don't add per-dataset branches to them.
 
+### Adding a Map Mode
+
+1. Add an entry to `MAP_MODES` in `src/utils/mapModes.js` — the doc comment there lists every
+   field; `mapModes.test.js` fails until it's complete. Entry order is the toggle order
+2. Add its scale to `src/utils/modeScales.js` (see Mode Scales) and test it there
+3. Add its legend component to `MODE_LEGENDS` in `Legend.jsx`
+4. Optional: popup HTML in `mapEventHandlers.js`, per-feature props written by `annotate`
+
+The toggle, slider, paint, popups, detail panel and URL all look the mode up — don't add
+`mapMode === '<id>'` branches to them.
+
 Repainting for the selected year, map mode and trend range is owned by the year-change
 effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not repaint there.
 
@@ -241,6 +268,7 @@ effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not re
 - Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
+- Map modes: `src/utils/mapModes.js`; legends: `MODE_LEGENDS` in `src/components/Legend.jsx`
 - Trend regression: `src/utils/trend.js`; trend map mode: `src/utils/trendMap.js`
 
 ## Removed Components (no longer in codebase)
