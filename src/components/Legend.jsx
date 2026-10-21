@@ -57,17 +57,12 @@ const roundMax = (max) => {
   return Math.ceil(max / 100) * 100;
 };
 
-/** Orange-to-blue bar through the weakest significant colours at the centre */
+/** Orange-to-blue bar, no change at the centre */
 const buildTrendGradient = (max) => {
   const stops = [];
   for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
     const pct = -max + (2 * max * i) / GRADIENT_SAMPLES;
-    // The midpoint needs both sides of the ramp, not white
-    if (i === GRADIENT_SAMPLES / 2) {
-      stops.push(`${trendColor(-Number.EPSILON, max)} 50%`, `${trendColor(0, max)} 50%`);
-    } else {
-      stops.push(`${trendColor(pct, max)} ${((100 * i) / GRADIENT_SAMPLES).toFixed(2)}%`);
-    }
+    stops.push(`${trendColor(pct, max)} ${((100 * i) / GRADIENT_SAMPLES).toFixed(2)}%`);
   }
   return `linear-gradient(to right, ${stops.join(', ')})`;
 };
