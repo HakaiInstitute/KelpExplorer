@@ -20,7 +20,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Main map initialization and layer management
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Every source is aggregated into hexagons
-- Color scales applied via `createColorSteps()` with dataType parameter
+- Fill paint and `-nodata` filter come from the mode scales (`src/utils/modeScales.js`)
 - Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
 - AOI static layer skipped when `drawMode === "draw" || drawMode === "edit"` to avoid conflict with MapboxDraw layers
 
@@ -36,6 +36,20 @@ Interactive map visualization of kelp forest data across different scales (coast
 - White = 0 m², yellow starts just above it
 - Values are m² end to end — no unit conversion anywhere in the pipeline
 
+### Mode Scales (`src/utils/modeScales.js`)
+
+- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`, `TREND_SCALE`,
+  `STATUS_SCALE`; `modeScale(mapMode, kind)` picks one (species sources are always annual)
+- Each states `visible(ctx)` and `position(ctx)` once as Mapbox expressions, plus `fillColor(ctx)`;
+  `ctx` is `{ yearKey, maxKelp, dataType, species, trendMax }`
+- `scalePaint(scale, ctx)` derives the fill paint (`fill-opacity` = `fillOpacity(visible)`) and
+  the `-nodata` filter (`['!', visible]`), so a hexagon is always filled or hatched, never both
+- JS side: `color(value, ctx)`, `positionOf(value, ctx)` (diverging scales) and
+  `rampStops(samples, ctx)`, which the Legend draws its bars from
+- `modeScales.test.js` evaluates the expressions with mapbox-gl's bundled style-spec and checks
+  them against the JS colours, and fill vs hatch per case. Change a scale's expression and its JS
+  side together; the tests fail otherwise
+
 ### Trend Map Mode (`src/utils/trendMap.js`)
 
 - Sidebar "Annual area / Trend / Status" toggle (modes in `src/utils/mapModes.js`); trend mode shades each single-value hexagon
@@ -46,9 +60,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 - `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
   per feature and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`; Map.jsx
   refits and `setData`s a source when the range changes
-- Colour is slope as % of the feature's mean per year on an orange–blue ramp
-  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`, shared with status mode; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`#8c8c8c`), < 5 years is transparent
-  and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
+- Colour (`TREND_SCALE` in `modeScales.js`) is slope as % of the feature's mean per year on an orange–blue ramp
+  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`, shared with status mode; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`NOT_SIGNIFICANT_COLOR`, `#8c8c8c`), < 5 years is transparent
+  and hatched by `-nodata`
 - Scale max is per source and range: 95th percentile of significant |%/yr|, rounded up
 - Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
   for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
@@ -64,7 +78,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   is built; the paint divides by `_refMedian` in a Mapbox expression, so a year change only swaps
   the year key. Unsurveyed years are skipped, zeros count; kelp in < half the reference years is
   "ephemeral" (no baseline, hatched)
-- Colour: log ratio on `DIVERGING_RAMP`, clamped at 1/`STATUS_RATIO_LIMIT`…`STATUS_RATIO_LIMIT`×
+- Colour (`STATUS_SCALE` in `modeScales.js`): log ratio on `DIVERGING_RAMP`, clamped at 1/`STATUS_RATIO_LIMIT`…`STATUS_RATIO_LIMIT`×
   (20%–500%), pale neutral = 100%
 - Detail panel shows the reference median (dashed line on the chart) and % of reference
 
@@ -140,7 +154,7 @@ Layer ids are derived from the source id — every source owns `<sourceId>-fill`
 `<sourceId>-nodata`, `<sourceId>-outline`, `<sourceId>-selected` and optionally `<sourceId>-labels`.
 Fills are solid up to zoom 8, easing to 0.6 by zoom 12 (`fillOpacity()`, `src/utils/fillOpacity.js`;
 0 when not surveyed), with no resting outline;
-`-nodata` hatches the unsurveyed hexagons instead (`noDataFilter()`, re-filtered on year change;
+`-nodata` hatches the unsurveyed hexagons instead (the mode scale's `['!', visible]` via `scalePaint()`, re-filtered on year change;
 pattern images in `src/utils/noDataPattern.js`, dark variant swapped by `applyMapColorMode()`);
 `-outline` only draws the hovered hexagon's edge (feature state `hover`).
 Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
@@ -190,6 +204,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
      per-source branches (there are none)
    - dataTypes: 'landsat', 'drone', 'aco', 'sentinel', 'planet'
 2. The map and the Legend both restretch on HMR — no separate gradient to update
+3. Trend/status colours live in `src/utils/modeScales.js` (see Mode Scales)
 
 ### Adding a Dataset
 
@@ -209,7 +224,7 @@ effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not re
 ## File Locations
 
 - Map: `src/components/Map.jsx`
-- Color utilities: `src/utils/colorScale.js`
+- Color utilities: `src/utils/colorScale.js`; map-mode colour (paint, no-data, legend): `src/utils/modeScales.js`
 - Legend: `src/components/Legend.jsx`
 - Left sidebar: `src/components/LeftSidebar.jsx`
 - Bottom bar: `src/components/BottomBar.jsx`
