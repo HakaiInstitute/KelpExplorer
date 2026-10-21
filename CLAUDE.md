@@ -47,7 +47,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   per feature and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`; Map.jsx
   refits and `setData`s a source when the range changes
 - Colour is slope as % of the feature's mean per year on an orange–blue ramp
-  (`DECREASE_RAMP`/`INCREASE_RAMP`; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`#8c8c8c`), < 5 years is transparent
+  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`#8c8c8c`), < 5 years is transparent
   and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
 - Scale max is per source and range: 95th percentile of significant |%/yr|, rounded up
 - Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
