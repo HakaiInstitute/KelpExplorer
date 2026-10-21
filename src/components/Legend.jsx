@@ -1,17 +1,17 @@
 import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 
-import { kelpColorScale, normalizedValueAtColorPosition } from '../utils/colorScale';
+import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
 import { MAP_MODES } from '../utils/mapModes';
 import {
-  STATUS_RATIO_LIMIT,
-  STATUS_TICKS,
-  statusBarPosition,
-  statusColor,
-} from '../utils/statusMap';
-import { NOT_SIGNIFICANT_COLOR, trendColor } from '../utils/trendMap';
+  ANNUAL_SCALE,
+  NOT_SIGNIFICANT_COLOR,
+  STATUS_SCALE,
+  TREND_SCALE,
+} from '../utils/modeScales';
+import { STATUS_TICKS } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -30,12 +30,17 @@ const barPercent = (position) => ZERO_SWATCH_PERCENT + position * (100 - ZERO_SW
  * which shift along the bar as the exponent changes.
  */
 const buildGradient = (dataType) => {
-  const stops = ['#ffffff 0%'];
-  for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
-    const position = i / GRADIENT_SAMPLES;
-    const value = normalizedValueAtColorPosition(position, dataType);
-    stops.push(`${kelpColorScale(value, dataType)} ${barPercent(position).toFixed(2)}%`);
-  }
+  const stops = ANNUAL_SCALE.rampStops(GRADIENT_SAMPLES, { dataType }).map(
+    ([position, color]) => `${color} ${barPercent(position).toFixed(2)}%`
+  );
+  return `linear-gradient(to right, #ffffff 0%, ${stops.join(', ')})`;
+};
+
+/** A mode scale's ramp across the full width of the bar */
+const buildRampGradient = (scale, ctx) => {
+  const stops = scale
+    .rampStops(GRADIENT_SAMPLES, ctx)
+    .map(([position, color]) => `${color} ${(100 * position).toFixed(2)}%`);
   return `linear-gradient(to right, ${stops.join(', ')})`;
 };
 
@@ -62,27 +67,6 @@ const roundMax = (max) => {
   if (max > 10000) return Math.ceil(max / 5000) * 5000;
   if (max > 1000) return Math.ceil(max / 1000) * 1000;
   return Math.ceil(max / 100) * 100;
-};
-
-/** Orange-to-blue bar, no change at the centre */
-const buildTrendGradient = (max) => {
-  const stops = [];
-  for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
-    const pct = -max + (2 * max * i) / GRADIENT_SAMPLES;
-    stops.push(`${trendColor(pct, max)} ${((100 * i) / GRADIENT_SAMPLES).toFixed(2)}%`);
-  }
-  return `linear-gradient(to right, ${stops.join(', ')})`;
-};
-
-/** Log-scaled orange-to-blue bar, reference median at the centre */
-const buildStatusGradient = () => {
-  const stops = [];
-  for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
-    const position = (2 * i) / GRADIENT_SAMPLES - 1;
-    const pct = 100 * STATUS_RATIO_LIMIT ** position;
-    stops.push(`${statusColor(pct)} ${((100 * i) / GRADIENT_SAMPLES).toFixed(2)}%`);
-  }
-  return `linear-gradient(to right, ${stops.join(', ')})`;
 };
 
 const SECTION_HEADER_SX = {
@@ -138,7 +122,7 @@ const TrendScale = ({ max, range }) => (
       sx={{
         width: '100%',
         height: 18,
-        background: buildTrendGradient(max),
+        background: buildRampGradient(TREND_SCALE, { trendMax: max }), // No change at the centre
         // Size the gradient to the border box, or it repeats under the translucent
         // border and each end shows the opposite end's colour
         backgroundOrigin: 'border-box',
@@ -210,7 +194,7 @@ const StatusScale = ({ year, period }) => (
       sx={{
         width: '100%',
         height: 18,
-        background: buildStatusGradient(),
+        background: buildRampGradient(STATUS_SCALE), // Log scaled, reference at the centre
         backgroundOrigin: 'border-box', // See TrendScale
         border: '1px solid var(--line-3)',
         borderRadius: 1,
@@ -230,7 +214,7 @@ const StatusScale = ({ year, period }) => (
               ...(last
                 ? { right: 0 }
                 : {
-                    left: `${(50 * (statusBarPosition(pct) + 1)).toFixed(2)}%`,
+                    left: `${(50 * (STATUS_SCALE.positionOf(pct) + 1)).toFixed(2)}%`,
                     transform: first ? 'none' : 'translateX(-50%)',
                   }),
             }}
