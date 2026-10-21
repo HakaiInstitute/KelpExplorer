@@ -1,5 +1,6 @@
 import { getSpeciesDisplayName } from './colorScale';
 import { DATASETS } from './dataSources';
+import { TREND_PROPS } from './trendMap';
 
 const isSingleValue = (layerType) => DATASETS[layerType]?.kind === 'single';
 
@@ -66,6 +67,56 @@ export const createKelpPopupHTML = (config) => {
       </h4>
       ${value}
       ${detail}
+    </div>
+  `;
+};
+
+const TREND_STATUS_TEXT = {
+  ns: 'No significant trend',
+  insufficient: 'Insufficient data for a trend',
+};
+
+const formatSigned = (value, digits = 1) =>
+  `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString(undefined, {
+    maximumFractionDigits: digits,
+  })}`;
+
+const formatPValue = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(3)}`);
+
+/**
+ * Popup HTML for a feature in trend map mode, from the TREND_PROPS written by
+ * `annotateTrends`.
+ *
+ * @param {Object} config
+ * @param {string} config.layerType Dataset id
+ * @param {Object} config.properties Feature properties
+ * @param {string} config.period Years the trend spans, e.g. "1984–2025"
+ */
+export const createTrendPopupHTML = ({ layerType, properties, period }) => {
+  const style = popupStyle(layerType);
+  const status = properties[TREND_PROPS.status];
+  const pValue = properties[TREND_PROPS.pValue];
+
+  let body;
+  if (status === 'increasing' || status === 'decreasing') {
+    const color = status === 'increasing' ? 'var(--trend-up)' : 'var(--trend-down)';
+    body = `<div style="font-size: 18px; font-weight: bold; color: ${color};">
+        ${formatSigned(properties[TREND_PROPS.pct])} %/yr
+      </div>
+      <div style="margin-top: 6px; font-size: 12px; color: ${MUTED}; line-height: 1.5;">
+        ${formatSigned(properties[TREND_PROPS.slope], 0)} m²/yr<br/>${formatPValue(pValue)}
+      </div>`;
+  } else {
+    const detail = status === 'ns' ? ` (${formatPValue(pValue)})` : '';
+    body = `<div style="font-size: 13px; color: ${MUTED};">${TREND_STATUS_TEXT[status] ?? TREND_STATUS_TEXT.insufficient}${detail}</div>`;
+  }
+
+  return `
+    <div style="padding: 8px 10px; background: ${style.bg}; border-left: 3px solid ${style.accent};">
+      <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: ${style.accent};">
+        ${style.title} · Trend ${period}
+      </h4>
+      ${body}
     </div>
   `;
 };
@@ -165,6 +216,8 @@ export const createLayerEventHandlers = (config) => {
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
     flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
+    mapModeRef, // Ref to 'annual' | 'trend'; trend mode swaps in the trend popup
+    trendPeriod, // () => years the trend currently spans, shown in the trend popup
   } = config;
 
   const areInteractionsDisabled = () =>
@@ -227,6 +280,14 @@ export const createLayerEventHandlers = (config) => {
       if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
         const properties = feature.properties;
         const currentYear = selectedYearRef.current;
+
+        if (mapModeRef?.current === 'trend' && properties[TREND_PROPS.status]) {
+          popup
+            .setLngLat(e.lngLat)
+            .setHTML(createTrendPopupHTML({ layerType, properties, period: trendPeriod?.() }))
+            .addTo(map);
+          return { hoverId: currentHoverId };
+        }
 
         const {
           totalKelp,

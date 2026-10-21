@@ -12,6 +12,8 @@ import {
   IconButton,
   Paper,
   Stack,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -20,6 +22,7 @@ import { useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { supportsTrendMap } from '../utils/trendMap';
 import DataTypeToggle from './DataTypeToggle';
 import Legend from './Legend';
 
@@ -35,7 +38,13 @@ const LeftSidebar = ({
   setAoiGeojson,
   onStartDraw,
   yearCoverage,
+  mapMode = 'annual',
+  onMapModeChange,
+  trendMax,
+  trendRange,
 }) => {
+  const trendAvailable = supportsTrendMap(selectedDataSource);
+
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [aoiError, setAoiError] = useState(null);
   const [aoiFileName, setAoiFileName] = useState(null);
@@ -121,8 +130,49 @@ const LeftSidebar = ({
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />
 
+          {/* Map mode: one year's area, or the full-record trend */}
+          <Box sx={{ px: 0.5 }}>
+            <ToggleButtonGroup
+              value={mapMode}
+              exclusive
+              fullWidth
+              size="small"
+              onChange={(_event, mode) => mode && onMapModeChange?.(mode)}
+              sx={{
+                '& .MuiToggleButton-root': {
+                  flex: '1 1 0',
+                  py: 0.25,
+                  fontSize: '0.75rem',
+                  textTransform: 'none',
+                },
+              }}
+            >
+              <ToggleButton value="annual">Annual area</ToggleButton>
+              <Tooltip
+                title={trendAvailable ? '' : 'Trend view is available for satellite data only'}
+                placement="top"
+              >
+                {/* Span keeps the tooltip working on a disabled button */}
+                <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
+                  <ToggleButton
+                    value="trend"
+                    disabled={!trendAvailable}
+                    selected={mapMode === 'trend'}
+                    onChange={() => onMapModeChange?.('trend')}
+                    sx={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
+                  >
+                    Trend
+                  </ToggleButton>
+                </Box>
+              </Tooltip>
+            </ToggleButtonGroup>
+          </Box>
+
           {/* Legend */}
           <Legend
+            mapMode={mapMode}
+            trendMax={trendMax}
+            trendRange={trendRange}
             maxKelp={maxKelp}
             selectedDataSource={selectedDataSource}
             selectedYear={selectedYear}
@@ -366,6 +416,10 @@ LeftSidebar.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
+  mapMode: PropTypes.oneOf(['annual', 'trend']),
+  onMapModeChange: PropTypes.func,
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
 export default LeftSidebar;

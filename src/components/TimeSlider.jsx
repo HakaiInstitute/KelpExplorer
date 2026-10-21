@@ -1,11 +1,13 @@
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import ShowChartIcon from '@mui/icons-material/ShowChart';
 import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 
 import { yearTicks } from '../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { MIN_TREND_YEARS } from '../utils/trend';
 
 const TimeSlider = ({
   selectedYear,
@@ -14,8 +16,20 @@ const TimeSlider = ({
   yearCoverage = DEFAULT_DATA_YEARS.landsat,
   onPlayingChange, // Add this prop to notify parent when playing state changes
   dimmed = false,
+  // In trend mode the slider picks the [start, end] years the trend is fitted over
+  mapMode = 'annual',
+  trendRange = null,
+  setTrendRange,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const isTrendMode = mapMode === 'trend' && Boolean(trendRange);
+
+  // Playback has nothing to animate in trend mode, so entering it stops playback
+  const [wasTrendMode, setWasTrendMode] = useState(isTrendMode);
+  if (isTrendMode !== wasTrendMode) {
+    setWasTrendMode(isTrendMode);
+    if (isTrendMode) setIsPlaying(false);
+  }
 
   // Notify parent when playing state changes
   useEffect(() => {
@@ -64,6 +78,21 @@ const TimeSlider = ({
     setIsPlaying(false);
   };
 
+  const handleRangeChange = (event, newValue, activeThumb) => {
+    const [start, end] = newValue;
+    const minSpan = MIN_TREND_YEARS - 1;
+    if (end - start >= minSpan) {
+      setTrendRange(newValue);
+    } else if (activeThumb === 0) {
+      // Pushing one thumb into the other drags it along, until it hits the edge
+      const nextStart = Math.min(start, maxYear - minSpan);
+      setTrendRange([nextStart, nextStart + minSpan]);
+    } else {
+      const nextEnd = Math.max(end, minYear + minSpan);
+      setTrendRange([nextEnd - minSpan, nextEnd]);
+    }
+  };
+
   const handlePlayPause = () => {
     setIsPlaying(!isPlaying);
   };
@@ -73,6 +102,15 @@ const TimeSlider = ({
   function getAriaValueText(value) {
     return `Year ${value}`;
   }
+
+  const sliderProps = isTrendMode
+    ? {
+        getAriaLabel: (index) => (index === 0 ? 'Trend start year' : 'Trend end year'),
+        value: trendRange,
+        onChange: handleRangeChange,
+        disableSwap: true,
+      }
+    : { 'aria-label': 'Year selection', value: selectedYear, onChange: handleYearChange };
 
   return (
     <Paper
@@ -103,11 +141,19 @@ const TimeSlider = ({
             minWidth: 60,
           }}
         >
-          <Tooltip title={isPlaying ? 'Pause' : 'Play animation'}>
-            <IconButton size="small" onClick={handlePlayPause} color="primary" sx={{ ml: 2 }}>
-              {isPlaying ? <PauseIcon fontSize="large" /> : <PlayArrowIcon fontSize="large" />}
-            </IconButton>
-          </Tooltip>
+          {isTrendMode ? (
+            <Tooltip
+              title={`Drag the ends to choose the years the trend is fitted over (at least ${MIN_TREND_YEARS})`}
+            >
+              <ShowChartIcon color="primary" sx={{ fontSize: 35, m: '5px', ml: 2 }} />
+            </Tooltip>
+          ) : (
+            <Tooltip title={isPlaying ? 'Pause' : 'Play animation'}>
+              <IconButton size="small" onClick={handlePlayPause} color="primary" sx={{ ml: 2 }}>
+                {isPlaying ? <PauseIcon fontSize="large" /> : <PlayArrowIcon fontSize="large" />}
+              </IconButton>
+            </Tooltip>
+          )}
           <Typography
             sx={{
               fontWeight: 700,
@@ -116,9 +162,10 @@ const TimeSlider = ({
               lineHeight: 1,
               ml: 2,
               mb: 1,
+              whiteSpace: 'nowrap',
             }}
           >
-            {selectedYear}
+            {isTrendMode ? `${trendRange[0]}–${trendRange[1]}` : selectedYear}
           </Typography>
         </Box>
 
@@ -142,9 +189,7 @@ const TimeSlider = ({
           }}
         >
           <Slider
-            aria-label="Year selection"
-            value={selectedYear}
-            onChange={handleYearChange}
+            {...sliderProps}
             getAriaValueText={getAriaValueText}
             min={minYear}
             max={maxYear}
@@ -154,7 +199,7 @@ const TimeSlider = ({
             sx={{
               transition: 'all 0.3s ease-in-out',
               '& .MuiSlider-track': {
-                display: 'none', // Hide the filled track
+                display: isTrendMode ? 'block' : 'none', // Only a range has a track to show
               },
               '& .MuiSlider-thumb': {
                 backgroundColor: 'var(--surface)',
@@ -193,6 +238,9 @@ TimeSlider.propTypes = {
   }),
   onPlayingChange: PropTypes.func,
   dimmed: PropTypes.bool,
+  mapMode: PropTypes.oneOf(['annual', 'trend']),
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  setTrendRange: PropTypes.func,
 };
 
 export default TimeSlider;
