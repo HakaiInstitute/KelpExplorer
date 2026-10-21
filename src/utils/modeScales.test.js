@@ -117,6 +117,7 @@ describe('expression vs JS colour', () => {
     expect(STATUS_SCALE.positionOf(100 / STATUS_RATIO_LIMIT)).toBeCloseTo(-1, 10);
     expect(STATUS_SCALE.positionOf(0)).toBe(-1);
     expect(STATUS_SCALE.positionOf(100 * STATUS_RATIO_LIMIT * 10)).toBe(1);
+    expect(STATUS_SCALE.color(0)).toBe(STATUS_SCALE.color(100 / STATUS_RATIO_LIMIT));
   });
 });
 

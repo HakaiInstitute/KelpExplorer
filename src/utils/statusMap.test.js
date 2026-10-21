@@ -7,9 +7,6 @@ import {
   referencePeriod,
   referenceYears,
   STATUS_PROPS,
-  STATUS_RATIO_LIMIT,
-  statusBarPosition,
-  statusColor,
   statusPercent,
   supportsStatusMap,
 } from './statusMap';
@@ -75,20 +72,6 @@ describe('statusPercent', () => {
     expect(statusPercent(null, 200)).toBeNull();
     expect(statusPercent(50, null)).toBeNull();
     expect(statusPercent(50, 0)).toBeNull();
-  });
-});
-
-describe('status colour scale', () => {
-  it('is centred on the reference and symmetric on a log scale', () => {
-    expect(statusBarPosition(100)).toBe(0);
-    expect(statusBarPosition(50)).toBeCloseTo(-statusBarPosition(200), 10);
-  });
-
-  it('clamps beyond the ratio limit, including zero', () => {
-    expect(statusBarPosition(100 / STATUS_RATIO_LIMIT)).toBeCloseTo(-1, 10);
-    expect(statusBarPosition(0)).toBe(-1);
-    expect(statusBarPosition(100 * STATUS_RATIO_LIMIT * 10)).toBe(1);
-    expect(statusColor(0)).toBe(statusColor(100 / STATUS_RATIO_LIMIT));
   });
 });
 

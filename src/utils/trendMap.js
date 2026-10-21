@@ -4,8 +4,6 @@
  */
 
 import { DATASETS } from './dataSources';
-import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
-import { fillOpacity } from './fillOpacity';
 import { linearTrend, MIN_TREND_YEARS, percentPerYear } from './trend';
 
 /** Feature properties written by `annotateTrends` */
@@ -16,14 +14,6 @@ export const TREND_PROPS = {
   slope: '_trendSlope', // m²/yr
   pValue: '_trendP',
 };
-
-/** Filter for a source's `-nodata` layer in trend mode: too few years to fit */
-export const TREND_NO_DATA_FILTER = ['==', ['get', TREND_PROPS.status], 'insufficient'];
-
-export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
-
-// −maxChange → 0 → +maxChange across the shared diverging ramp
-const COLOR_STOPS = 16;
 
 export const supportsTrendMap = (dataSource) => DATASETS[dataSource]?.kind === 'single';
 
@@ -72,26 +62,4 @@ export function annotateTrends(features, years) {
     props[TREND_PROPS.slope] = trend.slope;
     props[TREND_PROPS.pValue] = trend.pValue;
   });
-}
-
-/** Colour for a significant trend's change (%); clamps beyond ±maxChange */
-export const trendColor = (change, maxChange) =>
-  DIVERGING_RAMP((Math.max(-1, Math.min(1, change / maxChange)) + 1) / 2);
-
-/** Fill paint for a single-value source in trend mode */
-export function trendFillPaint(maxChange) {
-  const status = ['get', TREND_PROPS.status];
-
-  const position = ['max', -1, ['min', 1, ['/', ['get', TREND_PROPS.change], maxChange]]];
-
-  return {
-    'fill-color': [
-      'match',
-      status,
-      ['increasing', 'decreasing'],
-      ['interpolate', ['linear'], position, ...divergingStops(COLOR_STOPS)],
-      NOT_SIGNIFICANT_COLOR,
-    ],
-    'fill-opacity': fillOpacity(['!=', status, 'insufficient']),
-  };
 }
