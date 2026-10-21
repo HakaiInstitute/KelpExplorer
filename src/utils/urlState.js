@@ -4,7 +4,7 @@
  */
 
 import { DATASETS, LOADED_DATASETS } from './dataSources';
-import { DEFAULT_MAP_MODE, MAP_MODES } from './mapModes';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from './mapModes';
 
 // Only datasets that ship a file — a URL naming another would open on an empty map
 export const DATA_SOURCES = LOADED_DATASETS;
@@ -59,17 +59,20 @@ export const parseMapUrlState = (params) => {
             zoom: zoom ?? DEFAULT_VIEW.zoom,
           },
     extentVisible: params.get('extent') === '1',
-    mapMode: MAP_MODES.includes(params.get('mode')) ? params.get('mode') : DEFAULT_MAP_MODE,
+    mapMode: MAP_MODE_IDS.includes(params.get('mode')) ? params.get('mode') : DEFAULT_MAP_MODE,
     // Null means the full record of whichever source is shown
     trendRange: parseTrendRange(params.get('trend')),
   };
 };
 
+// Every param some mode writes; the others' are cleared
+const MODE_PARAMS = [
+  ...new Set(MAP_MODE_IDS.flatMap((id) => Object.keys(MAP_MODES[id].urlParams))),
+];
+
 /** Returns a new URLSearchParams with the map state written onto `params` */
-export const applyMapUrlState = (
-  params,
-  { dataSource, view, year, extentVisible, mapMode, trendRange }
-) => {
+export const applyMapUrlState = (params, state) => {
+  const { dataSource, view, year, extentVisible, mapMode } = state;
   const next = new URLSearchParams(params);
 
   next.set('source', dataSource);
@@ -90,9 +93,11 @@ export const applyMapUrlState = (
   if (mapMode && mapMode !== DEFAULT_MAP_MODE) next.set('mode', mapMode);
   else next.delete('mode');
 
-  // Only meaningful in trend mode; the full record is the default
-  if (mapMode === 'trend' && trendRange) next.set('trend', trendRange.join('-'));
-  else next.delete('trend');
+  MODE_PARAMS.forEach((name) => {
+    const value = MAP_MODES[mapMode]?.urlParams[name]?.(state);
+    if (value) next.set(name, value);
+    else next.delete(name);
+  });
 
   return next;
 };

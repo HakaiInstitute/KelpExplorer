@@ -4,14 +4,14 @@ import PropTypes from 'prop-types';
 import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
-import { MAP_MODES } from '../utils/mapModes';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS } from '../utils/mapModes';
 import {
   ANNUAL_SCALE,
   NOT_SIGNIFICANT_COLOR,
   STATUS_SCALE,
   TREND_SCALE,
 } from '../utils/modeScales';
-import { STATUS_TICKS } from '../utils/statusMap';
+import { referencePeriod, STATUS_TICKS } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -110,141 +110,285 @@ const NoDataSwatch = () => (
   </Box>
 );
 
-const TrendScale = ({ max, range }) => (
-  <Box sx={{ mb: 1 }}>
-    <Box sx={SECTION_HEADER_SX}>
-      <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
-        Kelp Trend {range && formatYearRange({ firstYear: range[0], lastYear: range[1] })}
-      </Typography>
-    </Box>
+/** One year's area on the Viridis bar */
+const AnnualScale = ({ year, maxKelp, dataType }) => {
+  // The map scales every source to its sigma-clipped max, so the bar does too
+  const maxValue = roundMax(maxKelp || 1);
+  const ticks = TICK_POSITIONS.map((position) => ({
+    position,
+    value: Math.round(maxValue * normalizedValueAtColorPosition(position, dataType)),
+  }));
 
-    <Box
-      sx={{
-        width: '100%',
-        height: 18,
-        background: buildRampGradient(TREND_SCALE, { trendMax: max }), // No change at the centre
-        // Size the gradient to the border box, or it repeats under the translucent
-        // border and each end shows the opposite end's colour
-        backgroundOrigin: 'border-box',
-        border: '1px solid var(--line-3)',
-        borderRadius: 1,
-      }}
-    />
-    <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
-      <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', left: 0 }}>
-        {`≤−${max}%`}
-      </Typography>
-      <Typography
-        variant="caption"
-        sx={{ ...CAPTION_SX, position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}
-      >
-        0
-      </Typography>
-      <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', right: 0 }}>
-        {`≥+${max}%`}
-      </Typography>
-    </Box>
-    <Typography
-      variant="caption"
-      sx={{
-        ...CAPTION_SX,
-        display: 'block',
-        textAlign: 'center',
-        mt: 0.5,
-        color: 'text.secondary',
-        fontStyle: 'italic',
-      }}
-    >
-      (change across the range, % of mean area)
-    </Typography>
-
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+  return (
+    <Box sx={{ mb: 1 }}>
       <Box
         sx={{
-          width: 18,
-          height: 12,
-          flexShrink: 0,
-          backgroundColor: NOT_SIGNIFICANT_COLOR,
-          border: '1px solid var(--line-3)',
-          borderRadius: 0.5,
+          backgroundColor: 'var(--surface-muted-2)',
+          padding: '4px 12px',
+          marginBottom: '12px',
+          marginLeft: '-4px',
+          marginRight: '-4px',
+          height: '32px',
+          display: 'flex',
+          alignItems: 'center',
+          borderRadius: 0,
         }}
-      />
-      <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
-        No significant trend (p ≥ 0.05)
-      </Typography>
-    </Box>
-    <NoDataSwatch />
-  </Box>
-);
+      >
+        <Typography
+          variant="subtitle2"
+          sx={{
+            fontSize: '0.875rem',
+            fontWeight: 400,
+            color: 'var(--ink-strong)',
+            letterSpacing: '0.02em',
+          }}
+        >
+          Kelp Area {year}
+        </Typography>
+      </Box>
 
-TrendScale.propTypes = {
-  max: PropTypes.number.isRequired,
-  range: PropTypes.arrayOf(PropTypes.number),
-};
-
-const StatusScale = ({ year, period }) => (
-  <Box sx={{ mb: 1 }}>
-    <Box sx={SECTION_HEADER_SX}>
-      <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
-        Kelp Status {year}
-      </Typography>
-    </Box>
-
-    <Box
-      sx={{
-        width: '100%',
-        height: 18,
-        background: buildRampGradient(STATUS_SCALE), // Log scaled, reference at the centre
-        backgroundOrigin: 'border-box', // See TrendScale
-        border: '1px solid var(--line-3)',
-        borderRadius: 1,
-      }}
-    />
-    <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
-      {STATUS_TICKS.map((pct, i) => {
-        const first = i === 0;
-        const last = i === STATUS_TICKS.length - 1;
-        return (
-          <Typography
-            key={pct}
-            variant="caption"
+      {/* Gradient bar: full reversed Viridis ramp, labels placed by the transform */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ flex: 1 }}>
+          <Box
             sx={{
-              ...CAPTION_SX,
-              position: 'absolute',
-              ...(last
-                ? { right: 0 }
-                : {
-                    left: `${(50 * (STATUS_SCALE.positionOf(pct) + 1)).toFixed(2)}%`,
-                    transform: first ? 'none' : 'translateX(-50%)',
-                  }),
+              width: '100%',
+              height: 18,
+              background: buildGradient(dataType),
+              backgroundOrigin: 'border-box', // See TrendScale
+              border: '1px solid var(--line-3)',
+              borderRadius: 1,
+            }}
+          />
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              mt: 0.5,
+              fontSize: '0.75rem',
+              color: 'text.secondary',
+              position: 'relative',
             }}
           >
-            {`${first ? '≤' : last ? '≥' : ''}${pct}%`}
+            <Typography
+              variant="caption"
+              sx={{
+                position: 'absolute',
+                left: 0,
+                fontSize: '0.75rem',
+                fontWeight: 400,
+                letterSpacing: '0.01em',
+              }}
+            >
+              0
+            </Typography>
+
+            {ticks.map((tick) => (
+              <Typography
+                key={tick.position}
+                variant="caption"
+                sx={{
+                  position: 'absolute',
+                  left: `${barPercent(tick.position)}%`,
+                  transform: 'translateX(-50%)',
+                  fontSize: '0.75rem',
+                  fontWeight: 400,
+                  letterSpacing: '0.01em',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {tick.value.toLocaleString()}
+              </Typography>
+            ))}
+
+            <Typography
+              variant="caption"
+              sx={{
+                position: 'absolute',
+                right: 0,
+                fontSize: '0.75rem',
+                fontWeight: 400,
+                letterSpacing: '0.01em',
+              }}
+            >
+              {/* Scale max is sigma-clipped, so the top bucket is open-ended */}
+              {`≥${maxValue.toLocaleString()}`}
+            </Typography>
+          </Box>
+          {/* Add unit label */}
+          <Typography
+            variant="caption"
+            sx={{
+              display: 'block',
+              textAlign: 'center',
+              mt: 1.5,
+              fontSize: '0.75rem',
+              color: 'text.secondary',
+              fontStyle: 'italic',
+              letterSpacing: '0.01em',
+            }}
+          >
+            (m²)
           </Typography>
-        );
-      })}
+        </Box>
+      </Box>
+
+      <NoDataSwatch />
     </Box>
-    <Typography
-      variant="caption"
-      sx={{
-        ...CAPTION_SX,
-        display: 'block',
-        textAlign: 'center',
-        mt: 0.5,
-        color: 'text.secondary',
-        fontStyle: 'italic',
-      }}
-    >
-      (% of {period ? `${period} ` : ''}median area)
-    </Typography>
-    <NoDataSwatch />
-  </Box>
-);
+  );
+};
+
+AnnualScale.propTypes = {
+  year: PropTypes.number,
+  maxKelp: PropTypes.number,
+  dataType: PropTypes.string,
+};
+
+// Until the first fit reports its max there is no trend bar to draw
+const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
+  max ? (
+    <Box sx={{ mb: 1 }}>
+      <Box sx={SECTION_HEADER_SX}>
+        <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
+          Kelp Trend {range && formatYearRange({ firstYear: range[0], lastYear: range[1] })}
+        </Typography>
+      </Box>
+
+      <Box
+        sx={{
+          width: '100%',
+          height: 18,
+          background: buildRampGradient(TREND_SCALE, { trendMax: max }), // No change at the centre
+          // Size the gradient to the border box, or it repeats under the translucent
+          // border and each end shows the opposite end's colour
+          backgroundOrigin: 'border-box',
+          border: '1px solid var(--line-3)',
+          borderRadius: 1,
+        }}
+      />
+      <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
+        <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', left: 0 }}>
+          {`≤−${max}%`}
+        </Typography>
+        <Typography
+          variant="caption"
+          sx={{ ...CAPTION_SX, position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}
+        >
+          0
+        </Typography>
+        <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', right: 0 }}>
+          {`≥+${max}%`}
+        </Typography>
+      </Box>
+      <Typography
+        variant="caption"
+        sx={{
+          ...CAPTION_SX,
+          display: 'block',
+          textAlign: 'center',
+          mt: 0.5,
+          color: 'text.secondary',
+          fontStyle: 'italic',
+        }}
+      >
+        (change across the range, % of mean area)
+      </Typography>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+        <Box
+          sx={{
+            width: 18,
+            height: 12,
+            flexShrink: 0,
+            backgroundColor: NOT_SIGNIFICANT_COLOR,
+            border: '1px solid var(--line-3)',
+            borderRadius: 0.5,
+          }}
+        />
+        <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
+          No significant trend (p ≥ 0.05)
+        </Typography>
+      </Box>
+      <NoDataSwatch />
+    </Box>
+  ) : (
+    <AnnualScale {...props} />
+  );
+
+TrendScale.propTypes = {
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+};
+
+const StatusScale = ({ year, coverage }) => {
+  const period = formatYearRange(referencePeriod(coverage));
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Box sx={SECTION_HEADER_SX}>
+        <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
+          Kelp Status {year}
+        </Typography>
+      </Box>
+
+      <Box
+        sx={{
+          width: '100%',
+          height: 18,
+          background: buildRampGradient(STATUS_SCALE), // Log scaled, reference at the centre
+          backgroundOrigin: 'border-box', // See TrendScale
+          border: '1px solid var(--line-3)',
+          borderRadius: 1,
+        }}
+      />
+      <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
+        {STATUS_TICKS.map((pct, i) => {
+          const first = i === 0;
+          const last = i === STATUS_TICKS.length - 1;
+          return (
+            <Typography
+              key={pct}
+              variant="caption"
+              sx={{
+                ...CAPTION_SX,
+                position: 'absolute',
+                ...(last
+                  ? { right: 0 }
+                  : {
+                      left: `${(50 * (STATUS_SCALE.positionOf(pct) + 1)).toFixed(2)}%`,
+                      transform: first ? 'none' : 'translateX(-50%)',
+                    }),
+              }}
+            >
+              {`${first ? '≤' : last ? '≥' : ''}${pct}%`}
+            </Typography>
+          );
+        })}
+      </Box>
+      <Typography
+        variant="caption"
+        sx={{
+          ...CAPTION_SX,
+          display: 'block',
+          textAlign: 'center',
+          mt: 0.5,
+          color: 'text.secondary',
+          fontStyle: 'italic',
+        }}
+      >
+        (% of {period ? `${period} ` : ''}median area)
+      </Typography>
+      <NoDataSwatch />
+    </Box>
+  );
+};
 
 StatusScale.propTypes = {
   year: PropTypes.number,
-  period: PropTypes.string,
+  coverage: PropTypes.shape({ years: PropTypes.arrayOf(PropTypes.number) }),
 };
+
+/** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
+export const MODE_LEGENDS = { annual: AnnualScale, trend: TrendScale, status: StatusScale };
 
 const Legend = ({
   maxKelp = 0,
@@ -253,24 +397,17 @@ const Legend = ({
   extentVisible = false,
   onExtentVisibilityChange,
   yearCoverage = null,
-  mapMode = 'annual',
+  mapMode = DEFAULT_MAP_MODE,
   trendMax = null,
   trendRange = null,
-  referencePeriod = null,
 }) => {
-  // The map scales every source to its sigma-clipped max, so the bar does too
-  const maxValue = roundMax(maxKelp || 1);
+  const ModeLegend = MODE_LEGENDS[mapMode];
   const showFootprintControl = hasFootprint(selectedDataSource);
 
   const proseRange = formatYearRange(yearCoverage, 'prose');
   const buildTooltip = FOOTPRINT_TOOLTIPS[selectedDataSource];
   const footprintTooltip =
     proseRange && buildTooltip ? buildTooltip(proseRange) : FOOTPRINT_TOOLTIP_FALLBACK;
-
-  const ticks = TICK_POSITIONS.map((position) => ({
-    position,
-    value: Math.round(maxValue * normalizedValueAtColorPosition(position, selectedDataSource)),
-  }));
 
   return (
     <Box
@@ -280,127 +417,14 @@ const Legend = ({
         margin: 0,
       }}
     >
-      {mapMode === 'status' ? (
-        <StatusScale year={selectedYear} period={formatYearRange(referencePeriod)} />
-      ) : mapMode === 'trend' && trendMax ? (
-        <TrendScale max={trendMax} range={trendRange} />
-      ) : (
-        <Box sx={{ mb: 1 }}>
-          <Box
-            sx={{
-              backgroundColor: 'var(--surface-muted-2)',
-              padding: '4px 12px',
-              marginBottom: '12px',
-              marginLeft: '-4px',
-              marginRight: '-4px',
-              height: '32px',
-              display: 'flex',
-              alignItems: 'center',
-              borderRadius: 0,
-            }}
-          >
-            <Typography
-              variant="subtitle2"
-              sx={{
-                fontSize: '0.875rem',
-                fontWeight: 400,
-                color: 'var(--ink-strong)',
-                letterSpacing: '0.02em',
-              }}
-            >
-              Kelp Area {selectedYear}
-            </Typography>
-          </Box>
-
-          {/* Gradient bar: full reversed Viridis ramp, labels placed by the transform */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box sx={{ flex: 1 }}>
-              <Box
-                sx={{
-                  width: '100%',
-                  height: 18,
-                  background: buildGradient(selectedDataSource),
-                  backgroundOrigin: 'border-box', // See TrendScale
-                  border: '1px solid var(--line-3)',
-                  borderRadius: 1,
-                }}
-              />
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  mt: 0.5,
-                  fontSize: '0.75rem',
-                  color: 'text.secondary',
-                  position: 'relative',
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  sx={{
-                    position: 'absolute',
-                    left: 0,
-                    fontSize: '0.75rem',
-                    fontWeight: 400,
-                    letterSpacing: '0.01em',
-                  }}
-                >
-                  0
-                </Typography>
-
-                {ticks.map((tick) => (
-                  <Typography
-                    key={tick.position}
-                    variant="caption"
-                    sx={{
-                      position: 'absolute',
-                      left: `${barPercent(tick.position)}%`,
-                      transform: 'translateX(-50%)',
-                      fontSize: '0.75rem',
-                      fontWeight: 400,
-                      letterSpacing: '0.01em',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {tick.value.toLocaleString()}
-                  </Typography>
-                ))}
-
-                <Typography
-                  variant="caption"
-                  sx={{
-                    position: 'absolute',
-                    right: 0,
-                    fontSize: '0.75rem',
-                    fontWeight: 400,
-                    letterSpacing: '0.01em',
-                  }}
-                >
-                  {/* Scale max is sigma-clipped, so the top bucket is open-ended */}
-                  {`≥${maxValue.toLocaleString()}`}
-                </Typography>
-              </Box>
-              {/* Add unit label */}
-              <Typography
-                variant="caption"
-                sx={{
-                  display: 'block',
-                  textAlign: 'center',
-                  mt: 1.5,
-                  fontSize: '0.75rem',
-                  color: 'text.secondary',
-                  fontStyle: 'italic',
-                  letterSpacing: '0.01em',
-                }}
-              >
-                (m²)
-              </Typography>
-            </Box>
-          </Box>
-
-          <NoDataSwatch />
-        </Box>
-      )}
+      <ModeLegend
+        year={selectedYear}
+        maxKelp={maxKelp}
+        dataType={selectedDataSource}
+        coverage={yearCoverage}
+        trendMax={trendMax}
+        trendRange={trendRange}
+      />
 
       <Divider sx={{ my: 0.5, borderColor: 'var(--line)' }} />
 
@@ -504,10 +528,9 @@ Legend.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
-  mapMode: PropTypes.oneOf(MAP_MODES),
+  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),
-  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 export default Legend;
