@@ -9,6 +9,7 @@ import { useMemo, useRef, useState } from 'react';
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import { formatYearRange, speciesRecords } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { referenceBaseline, referenceYears, statusPercent } from '../utils/statusMap';
 import HexagonChart from './charts/HexagonChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
@@ -245,6 +246,7 @@ const BottomBar = ({
   maxKelp = {},
   dataYears,
   trendRange = null, // [start, end] of the trend map's range; null outside trend mode
+  referencePeriod = null, // { firstYear, lastYear } of the status baseline; null outside status mode
 }) => {
   const chartRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -281,6 +283,10 @@ const BottomBar = ({
   };
 
   const getCurrentTrendInfo = () => trendInfo;
+
+  const baseline =
+    referencePeriod && !isSpecies ? referenceBaseline(properties, referenceYears(coverage)) : null;
+  const status = baseline && statusPercent(getCurrentYearValue()?.total, baseline.median);
 
   return (
     <Box
@@ -369,7 +375,42 @@ const BottomBar = ({
                 </Typography>
               </Box>
 
-              {getCurrentTrendInfo() && (
+              {baseline && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box sx={{ width: 24, height: 0, borderTop: '2px dashed var(--chart-mark)' }} />
+                  <Typography variant="caption" sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}>
+                    {formatYearRange(referencePeriod)} median
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: 'var(--ink-2)', fontSize: '0.75rem', fontWeight: 600 }}
+                  >
+                    {baseline.median > 0
+                      ? `${Math.round(baseline.median).toLocaleString()} m²`
+                      : baseline.baseline === 'ephemeral'
+                        ? 'none (ephemeral kelp)'
+                        : 'too few years'}
+                  </Typography>
+                  {status !== null && (
+                    <>
+                      <Divider orientation="vertical" flexItem />
+                      <Typography
+                        variant="caption"
+                        title="The selected year's area as a percentage of the reference median — what the status map colours"
+                        sx={{
+                          color: status >= 100 ? 'var(--trend-up)' : 'var(--trend-down)',
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {Math.round(status).toLocaleString()}% of reference
+                      </Typography>
+                    </>
+                  )}
+                </Box>
+              )}
+
+              {!baseline && getCurrentTrendInfo() && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   {trendRange && (
                     <Typography
@@ -500,6 +541,8 @@ const BottomBar = ({
                   layerMaxKelp={maxKelp[sidebarType]}
                   yearCoverage={coverage}
                   trendRange={trendRange}
+                  referenceMedian={baseline?.median ?? null}
+                  showTrendLine={!baseline}
                 />
                 {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
@@ -521,6 +564,7 @@ BottomBar.propTypes = {
   maxKelp: PropTypes.objectOf(PropTypes.number),
   dataYears: PropTypes.objectOf(coverageShape),
   trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 // Small "Insufficient data" label shown below charts when hasMissingData is true

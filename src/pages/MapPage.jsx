@@ -10,7 +10,9 @@ import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
-import { resolveTrendRange, supportsTrendMap } from '../utils/trendMap';
+import { resolveMapMode } from '../utils/mapModes';
+import { referencePeriod } from '../utils/statusMap';
+import { resolveTrendRange } from '../utils/trendMap';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -35,7 +37,7 @@ function MapPage() {
   const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
   const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
-  const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // 'annual' | 'trend'
+  const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // 'annual' | 'trend' | 'status'
   const [trendMax, setTrendMax] = useState({}); // Trend colour-scale max (%/yr) per source
   const [trendRange, setTrendRange] = useState(initialUrlState.trendRange); // [start, end] or null = full record
   // Year/species coverage per dataset, derived from the loaded GeoJSON
@@ -46,9 +48,13 @@ function MapPage() {
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
-  // The choice survives a switch to a source without trends, and comes back with
-  // the next source that has them
-  const effectiveMapMode = supportsTrendMap(selectedDataSource) ? mapMode : 'annual';
+  // The choice survives a switch to a source without that mode, and comes back
+  // with the next source that has it
+  const effectiveMapMode = resolveMapMode(
+    mapMode,
+    selectedDataSource,
+    dataYears[selectedDataSource]
+  );
   // Likewise the range: kept as chosen, clamped to whichever source is shown
   const activeTrendRange = resolveTrendRange(trendRange, dataYears[selectedDataSource]);
 
@@ -200,6 +206,9 @@ function MapPage() {
         maxKelp={maxKelp}
         dataYears={dataYears}
         trendRange={effectiveMapMode === 'trend' ? activeTrendRange : null}
+        referencePeriod={
+          effectiveMapMode === 'status' ? referencePeriod(dataYears[selectedDataSource]) : null
+        }
       />
 
       {/* Dimmed overlay when AOI panel is open */}
