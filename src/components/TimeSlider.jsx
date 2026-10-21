@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { yearTicks } from '../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
-import { MAP_MODES } from '../utils/mapModes';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { MIN_TREND_YEARS } from '../utils/trend';
 
 const TimeSlider = ({
@@ -17,19 +17,19 @@ const TimeSlider = ({
   yearCoverage = DEFAULT_DATA_YEARS.landsat,
   onPlayingChange, // Add this prop to notify parent when playing state changes
   dimmed = false,
-  // In trend mode the slider picks the [start, end] years the trend is fitted over
-  mapMode = 'annual',
+  // A 'range' mode's slider picks the [start, end] years the trend is fitted over
+  mapMode = DEFAULT_MAP_MODE,
   trendRange = null,
   setTrendRange,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const isTrendMode = mapMode === 'trend' && Boolean(trendRange);
+  const isRange = MAP_MODES[mapMode].slider === 'range' && Boolean(trendRange);
 
-  // Playback has nothing to animate in trend mode, so entering it stops playback
-  const [wasTrendMode, setWasTrendMode] = useState(isTrendMode);
-  if (isTrendMode !== wasTrendMode) {
-    setWasTrendMode(isTrendMode);
-    if (isTrendMode) setIsPlaying(false);
+  // Playback has nothing to animate over a range, so switching to one stops playback
+  const [wasRange, setWasRange] = useState(isRange);
+  if (isRange !== wasRange) {
+    setWasRange(isRange);
+    if (isRange) setIsPlaying(false);
   }
 
   // Notify parent when playing state changes
@@ -104,7 +104,7 @@ const TimeSlider = ({
     return `Year ${value}`;
   }
 
-  const sliderProps = isTrendMode
+  const sliderProps = isRange
     ? {
         getAriaLabel: (index) => (index === 0 ? 'Trend start year' : 'Trend end year'),
         value: trendRange,
@@ -142,7 +142,7 @@ const TimeSlider = ({
             minWidth: 60,
           }}
         >
-          {isTrendMode ? (
+          {isRange ? (
             <Tooltip
               title={`Drag the ends to choose the years the trend is fitted over (at least ${MIN_TREND_YEARS})`}
             >
@@ -166,7 +166,7 @@ const TimeSlider = ({
               whiteSpace: 'nowrap',
             }}
           >
-            {isTrendMode ? `${trendRange[0]}–${trendRange[1]}` : selectedYear}
+            {isRange ? `${trendRange[0]}–${trendRange[1]}` : selectedYear}
           </Typography>
         </Box>
 
@@ -200,7 +200,7 @@ const TimeSlider = ({
             sx={{
               transition: 'all 0.3s ease-in-out',
               '& .MuiSlider-track': {
-                display: isTrendMode ? 'block' : 'none', // Only a range has a track to show
+                display: isRange ? 'block' : 'none', // Only a range has a track to show
               },
               '& .MuiSlider-thumb': {
                 backgroundColor: 'var(--surface)',
@@ -239,7 +239,7 @@ TimeSlider.propTypes = {
   }),
   onPlayingChange: PropTypes.func,
   dimmed: PropTypes.bool,
-  mapMode: PropTypes.oneOf(MAP_MODES),
+  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
   trendRange: PropTypes.arrayOf(PropTypes.number),
   setTrendRange: PropTypes.func,
 };

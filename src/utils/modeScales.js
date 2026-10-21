@@ -129,14 +129,6 @@ export const STATUS_SCALE = {
   rampStops: divergingRampStops,
 };
 
-/** The scale a source of `kind` is drawn with in `mapMode` */
-export const modeScale = (mapMode, kind) => {
-  if (kind === 'species') return SPECIES_SCALE;
-  if (mapMode === 'trend') return TREND_SCALE;
-  if (mapMode === 'status') return STATUS_SCALE;
-  return ANNUAL_SCALE;
-};
-
 /**
  * Fill paint and `-nodata` filter for a scale. The filter is the inverse of the
  * fill's visibility, so the two can neither overlap nor both be missing.

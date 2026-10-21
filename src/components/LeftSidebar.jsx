@@ -22,8 +22,7 @@ import { useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
-import { MAP_MODES, supportsMapMode } from '../utils/mapModes';
-import { REFERENCE_LAST_YEAR, referencePeriod } from '../utils/statusMap';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, supportsMapMode } from '../utils/mapModes';
 import DataTypeToggle from './DataTypeToggle';
 import Legend from './Legend';
 
@@ -39,7 +38,7 @@ const LeftSidebar = ({
   setAoiGeojson,
   onStartDraw,
   yearCoverage,
-  mapMode = 'annual',
+  mapMode = DEFAULT_MAP_MODE,
   onMapModeChange,
   trendMax,
   trendRange,
@@ -138,7 +137,6 @@ const LeftSidebar = ({
               exclusive
               fullWidth
               size="small"
-              onChange={(_event, mode) => mode && onMapModeChange?.(mode)}
               sx={{
                 '& .MuiToggleButton-root': {
                   flex: '1 1 0',
@@ -148,23 +146,10 @@ const LeftSidebar = ({
                 },
               }}
             >
-              <ToggleButton value="annual">Annual area</ToggleButton>
-              {[
-                {
-                  mode: 'trend',
-                  label: 'Trend',
-                  unavailable: 'Trend view is available for satellite data only',
-                },
-                {
-                  mode: 'status',
-                  label: 'Status',
-                  available: `Each year's kelp area as a percentage of its median before ${REFERENCE_LAST_YEAR + 1}`,
-                  unavailable: `Status needs a record reaching back before ${REFERENCE_LAST_YEAR + 1} (Landsat)`,
-                },
-              ].map(({ mode, label, available = '', unavailable }, i, modes) => (
+              {MAP_MODE_IDS.map((mode, i) => (
                 <Tooltip
                   key={mode}
-                  title={modeAvailable(mode) ? available : unavailable}
+                  title={MAP_MODES[mode].tooltip[modeAvailable(mode) ? 'available' : 'unavailable']}
                   placement="top"
                 >
                   {/* Span keeps the tooltip working on a disabled button */}
@@ -175,16 +160,15 @@ const LeftSidebar = ({
                       selected={mapMode === mode}
                       onChange={() => onMapModeChange?.(mode)}
                       sx={{
-                        borderTopLeftRadius: 0,
-                        borderBottomLeftRadius: 0,
-                        // Only the last button keeps the group's rounded right edge
-                        ...(i < modes.length - 1 && {
+                        // Only the end buttons keep the group's rounded outer edges
+                        ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
+                        ...(i < MAP_MODE_IDS.length - 1 && {
                           borderTopRightRadius: 0,
                           borderBottomRightRadius: 0,
                         }),
                       }}
                     >
-                      {label}
+                      {MAP_MODES[mode].label}
                     </ToggleButton>
                   </Box>
                 </Tooltip>
@@ -195,7 +179,6 @@ const LeftSidebar = ({
           {/* Legend */}
           <Legend
             mapMode={mapMode}
-            referencePeriod={referencePeriod(yearCoverage)}
             trendMax={trendMax}
             trendRange={trendRange}
             maxKelp={maxKelp}
@@ -441,7 +424,7 @@ LeftSidebar.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
-  mapMode: PropTypes.oneOf(MAP_MODES),
+  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
   onMapModeChange: PropTypes.func,
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),
