@@ -8,9 +8,6 @@ import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
 import { fillOpacity } from './fillOpacity';
 import { linearTrend, MIN_TREND_YEARS, percentPerYear } from './trend';
 
-export const MAP_MODES = ['annual', 'trend'];
-export const DEFAULT_MAP_MODE = 'annual';
-
 /** Feature properties written by `annotateTrends` */
 export const TREND_PROPS = {
   status: '_trendStatus', // 'increasing' | 'decreasing' | 'ns' | 'insufficient'

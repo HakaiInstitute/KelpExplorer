@@ -1,5 +1,6 @@
 import { getSpeciesDisplayName } from './colorScale';
 import { DATASETS } from './dataSources';
+import { STATUS_PROPS, statusPercent } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
 const isSingleValue = (layerType) => DATASETS[layerType]?.kind === 'single';
@@ -121,6 +122,57 @@ export const createTrendPopupHTML = ({ layerType, properties, period }) => {
   `;
 };
 
+const STATUS_BASELINE_TEXT = {
+  ephemeral: 'Ephemeral kelp: canopy in fewer than half the reference years',
+  insufficient: 'Too few reference years for a baseline',
+};
+
+const formatM2 = (value) => `${Math.round(value).toLocaleString()} m²`;
+
+/**
+ * Popup HTML for a feature in status map mode: the year's area as a percentage
+ * of its reference median, from the STATUS_PROPS written by `annotateStatusBaselines`.
+ *
+ * @param {Object} config
+ * @param {string} config.layerType Dataset id
+ * @param {Object} config.properties Feature properties
+ * @param {number} config.year Year being displayed
+ * @param {string} config.period Reference years, e.g. "1984–2013"
+ */
+export const createStatusPopupHTML = ({ layerType, properties, year, period }) => {
+  const style = popupStyle(layerType);
+  const referenceMedian = properties[STATUS_PROPS.median];
+  const value = properties[`nKelp_Sum_${year}`];
+  const pct = statusPercent(value, referenceMedian);
+
+  let body;
+  if (pct !== null) {
+    const color = pct >= 100 ? 'var(--trend-up)' : 'var(--trend-down)';
+    body = `<div style="font-size: 18px; font-weight: bold; color: ${color};">
+        ${Math.round(pct).toLocaleString()}% of reference
+      </div>
+      <div style="margin-top: 6px; font-size: 12px; color: ${MUTED}; line-height: 1.5;">
+        ${year}: ${formatM2(value)}<br/>${period} median: ${formatM2(referenceMedian)}
+      </div>`;
+  } else {
+    const reason =
+      referenceMedian > 0
+        ? `Insufficient data in ${year}`
+        : (STATUS_BASELINE_TEXT[properties[STATUS_PROPS.baseline]] ??
+          STATUS_BASELINE_TEXT.insufficient);
+    body = `<div style="font-size: 13px; color: ${MUTED};">${reason}</div>`;
+  }
+
+  return `
+    <div style="padding: 8px 10px; background: ${style.bg}; border-left: 3px solid ${style.accent};">
+      <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: ${style.accent};">
+        ${style.title} · ${year} vs ${period}
+      </h4>
+      ${body}
+    </div>
+  `;
+};
+
 /**
  * Calculate kelp data for popup display.
  *
@@ -216,8 +268,9 @@ export const createLayerEventHandlers = (config) => {
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
     flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
-    mapModeRef, // Ref to 'annual' | 'trend'; trend mode swaps in the trend popup
+    mapModeRef, // Ref to the map mode; trend and status modes swap in their own popups
     trendPeriod, // () => years the trend currently spans, shown in the trend popup
+    statusPeriod, // Reference years, shown in the status popup
   } = config;
 
   const areInteractionsDisabled = () =>
@@ -285,6 +338,21 @@ export const createLayerEventHandlers = (config) => {
           popup
             .setLngLat(e.lngLat)
             .setHTML(createTrendPopupHTML({ layerType, properties, period: trendPeriod?.() }))
+            .addTo(map);
+          return { hoverId: currentHoverId };
+        }
+
+        if (mapModeRef?.current === 'status' && properties[STATUS_PROPS.baseline]) {
+          popup
+            .setLngLat(e.lngLat)
+            .setHTML(
+              createStatusPopupHTML({
+                layerType,
+                properties,
+                year: currentYear,
+                period: statusPeriod,
+              })
+            )
             .addTo(map);
           return { hoverId: currentHoverId };
         }

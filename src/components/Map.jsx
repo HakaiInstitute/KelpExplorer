@@ -15,12 +15,18 @@ import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { fillOpacity } from '../utils/fillOpacity';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
+import { DEFAULT_MAP_MODE, MAP_MODES } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
 import { addNoDataPatterns, NO_DATA_PATTERN } from '../utils/noDataPattern';
 import {
+  annotateStatusBaselines,
+  referencePeriod,
+  referenceYears,
+  statusFillPaint,
+  statusNoDataFilter,
+} from '../utils/statusMap';
+import {
   annotateTrends,
-  DEFAULT_MAP_MODE,
-  MAP_MODES,
   resolveTrendRange,
   TREND_NO_DATA_FILTER,
   trendFillPaint,
@@ -138,6 +144,16 @@ const speciesFillPaint = (yearKey, species, colorSteps) => {
     ],
     'fill-opacity': fillOpacity(hasData), // Transparent when not surveyed this year
   };
+};
+
+/** Fill paint and `-nodata` filter for a single-value source in any map mode. */
+const singleValuePaint = (mapMode, yearKey, colorSteps, trendMax) => {
+  if (mapMode === 'trend')
+    return { fillPaint: trendFillPaint(trendMax), filter: TREND_NO_DATA_FILTER };
+  if (mapMode === 'status') {
+    return { fillPaint: statusFillPaint(yearKey), filter: statusNoDataFilter(yearKey) };
+  }
+  return { fillPaint: singleValueFillPaint(yearKey, colorSteps), filter: noDataFilter(yearKey) };
 };
 
 /** Filter for the `-nodata` layer: features with no value for the year. */
@@ -263,7 +279,7 @@ const Map = ({
   extentVisible = false, // Footprint outline of the active dataset
   setMaxKelp, // Reports (key, m²) once a dataset's colour-scale max is known
   setCurrentZoom,
-  mapMode = DEFAULT_MAP_MODE, // 'annual' shades the selected year; 'trend' the trend over trendRange
+  mapMode = DEFAULT_MAP_MODE, // 'annual' shades the selected year; 'trend' the trend over trendRange; 'status' the year vs its reference median
   trendRange = null, // [start, end] the trend is fitted over, clamped per source; null = full record
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
@@ -397,6 +413,7 @@ const Map = ({
       popupExtraRows,
       flyToOnSelect = true,
       trendPeriod,
+      statusPeriod,
       onSelect,
     }) => {
       const mapInstance = map.current;
@@ -420,6 +437,7 @@ const Map = ({
         interactionsDisabledRef: aoiDrawingRef,
         mapModeRef,
         trendPeriod,
+        statusPeriod,
       });
 
       const fillId = `${sourceId}-fill`;
@@ -484,22 +502,20 @@ const Map = ({
         // Written onto the features before the source copies them
         trendSourcesRef.current[key] = { data, coverage, period: null };
         fitSourceTrends(key);
+        annotateStatusBaselines(data.features, referenceYears(coverage));
 
         mapInstance.addSource(sourceId, { type: 'geojson', data });
 
+        const { fillPaint, filter } = singleValuePaint(
+          mapModeRef.current,
+          `nKelp_Sum_${selectedYearRef.current}`,
+          createColorSteps(maxKelp, dataType),
+          DATASETS[key].trendMax
+        );
         addSourceLayers(mapInstance, {
           sourceId,
-          fillPaint:
-            mapModeRef.current === 'trend'
-              ? trendFillPaint(DATASETS[key].trendMax)
-              : singleValueFillPaint(
-                  `nKelp_Sum_${selectedYearRef.current}`,
-                  createColorSteps(maxKelp, dataType)
-                ),
-          filter:
-            mapModeRef.current === 'trend'
-              ? TREND_NO_DATA_FILTER
-              : noDataFilter(`nKelp_Sum_${selectedYearRef.current}`),
+          fillPaint,
+          filter,
           visible: dataSourceRef.current === key,
         });
 
@@ -507,6 +523,7 @@ const Map = ({
           sourceId,
           layerType: dataType,
           trendPeriod: () => trendSourcesRef.current[key]?.period,
+          statusPeriod: formatYearRange(referencePeriod(coverage)),
           onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
         return true;
@@ -681,13 +698,13 @@ const Map = ({
           mapInstance.getSource(sourceId)?.setData(trendSourcesRef.current[key].data);
           clearSourceHover(sourceId); // An open popup would show the old fit
         }
-        applyFillPaint(
-          sourceId,
-          trendMode
-            ? trendFillPaint(DATASETS[key].trendMax)
-            : singleValueFillPaint(yearKey, colorSteps),
-          trendMode ? TREND_NO_DATA_FILTER : noDataFilter(yearKey)
+        const { fillPaint, filter } = singleValuePaint(
+          mapMode,
+          yearKey,
+          colorSteps,
+          DATASETS[key].trendMax
         );
+        applyFillPaint(sourceId, fillPaint, filter);
       }
     });
   }, [selectedYear, mapMode, trendRange, isDataLoaded, fitSourceTrends, clearSourceHover]);

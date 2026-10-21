@@ -1,8 +1,8 @@
 import { interpolateLab, piecewise } from 'd3';
 
 /**
- * Orange (decreasing) → pale neutral → blue (increasing) for the trend map.
- * Sample with t in 0..1; 0.5 is the neutral midpoint.
+ * Orange (below / decreasing) → pale neutral → blue (above / increasing), shared
+ * by the status and trend map modes. Sample with t in 0..1; 0.5 is the neutral midpoint.
  */
 export const DIVERGING_RAMP = piecewise(interpolateLab, [
   '#c2410c',

@@ -17,6 +17,8 @@ const LandsatTimeSeriesChart = ({
   layerMaxKelp = null,
   yearCoverage = null,
   trendRange = null, // [start, end] to fit the trend over; null = every year
+  referenceMedian = null, // m²; drawn as a dashed line in status mode
+  showTrendLine = true,
 }) => {
   const svgRef = useRef(null);
   // Primitives, so a new array with the same years doesn't redraw the chart
@@ -101,7 +103,7 @@ const LandsatTimeSeriesChart = ({
 
     const yScale = d3
       .scaleLinear()
-      .domain([0, d3.max(displayValues) * 1.1]) // Add 10% padding at top for year label
+      .domain([0, Math.max(d3.max(displayValues), referenceMedian ?? 0) * 1.1]) // Add 10% padding at top for year label
       .nice()
       .range([height, 0]);
 
@@ -232,7 +234,7 @@ const LandsatTimeSeriesChart = ({
       });
 
     // Add the regression line only if statistically significant
-    if (regressionLine.length > 1 && isSignificant) {
+    if (showTrendLine && regressionLine.length > 1 && isSignificant) {
       const lineGenerator = d3
         .line()
         .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
@@ -247,6 +249,19 @@ const LandsatTimeSeriesChart = ({
         .attr('stroke-dasharray', '5,5')
         .attr('d', lineGenerator)
         .attr('opacity', 0.7);
+    }
+
+    if (referenceMedian > 0) {
+      svg
+        .append('line')
+        .attr('x1', 0)
+        .attr('x2', width)
+        .attr('y1', yScale(referenceMedian))
+        .attr('y2', yScale(referenceMedian))
+        .style('stroke', 'var(--chart-mark)')
+        .attr('stroke-width', 2)
+        .attr('stroke-dasharray', '6,4')
+        .attr('opacity', 0.8);
     }
 
     // Set trend info
@@ -267,7 +282,18 @@ const LandsatTimeSeriesChart = ({
     if (onTrendInfoChangeRef.current) {
       onTrendInfoChangeRef.current(newTrendInfo);
     }
-  }, [data, selectedYear, gradientId, dataType, layerMaxKelp, yearCoverage, trendStart, trendEnd]);
+  }, [
+    data,
+    selectedYear,
+    gradientId,
+    dataType,
+    layerMaxKelp,
+    yearCoverage,
+    trendStart,
+    trendEnd,
+    referenceMedian,
+    showTrendLine,
+  ]);
 
   return (
     <Box>
@@ -291,6 +317,8 @@ LandsatTimeSeriesChart.propTypes = {
     lastYear: PropTypes.number,
   }),
   trendRange: PropTypes.arrayOf(PropTypes.number),
+  referenceMedian: PropTypes.number,
+  showTrendLine: PropTypes.bool,
 };
 
 export default LandsatTimeSeriesChart;

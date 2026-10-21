@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { yearTicks } from '../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { MAP_MODES } from '../utils/mapModes';
 import { MIN_TREND_YEARS } from '../utils/trend';
 
 const TimeSlider = ({
@@ -238,7 +239,7 @@ TimeSlider.propTypes = {
   }),
   onPlayingChange: PropTypes.func,
   dimmed: PropTypes.bool,
-  mapMode: PropTypes.oneOf(['annual', 'trend']),
+  mapMode: PropTypes.oneOf(MAP_MODES),
   trendRange: PropTypes.arrayOf(PropTypes.number),
   setTrendRange: PropTypes.func,
 };

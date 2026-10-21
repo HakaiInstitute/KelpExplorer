@@ -4,7 +4,7 @@
  */
 
 import { DATASETS, LOADED_DATASETS } from './dataSources';
-import { DEFAULT_MAP_MODE, MAP_MODES } from './trendMap';
+import { DEFAULT_MAP_MODE, MAP_MODES } from './mapModes';
 
 // Only datasets that ship a file — a URL naming another would open on an empty map
 export const DATA_SOURCES = LOADED_DATASETS;

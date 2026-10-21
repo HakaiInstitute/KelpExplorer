@@ -38,7 +38,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Trend Map Mode (`src/utils/trendMap.js`)
 
-- Sidebar "Annual area / Trend" toggle; trend mode shades each single-value hexagon
+- Sidebar "Annual area / Trend / Status" toggle (modes in `src/utils/mapModes.js`); trend mode shades each single-value hexagon
   (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
 - In trend mode TimeSlider becomes a range slider (min `MIN_TREND_YEARS` = 5 wide) for
   that range. MapPage keeps the choice as `trendRange` (null = full record);
@@ -48,13 +48,28 @@ Interactive map visualization of kelp forest data across different scales (coast
   refits and `setData`s a source when the range changes
 - Colour is `_trendChange` — the fitted change across the range (slope × years) as % of the
   feature's mean — on an orange–blue ramp
-  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`#8c8c8c`), < 5 years is transparent
+  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`, shared with status mode; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`#8c8c8c`), < 5 years is transparent
   and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
 - Scale max is the dataset's fixed `trendMax` in `DATASETS` (% change), the same for every
   range. %/yr would not do: it shrinks ~10× from a 5-year range to the full Landsat record,
   while the change across the range holds steady. `scripts/fit-trend-max.mjs` refits it
 - Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
   for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
+
+### Status Map Mode (`src/utils/statusMap.js`)
+
+- Method from the West Coast Kelp Indicator (doi:10.1021/acs.est.5c07501; R code at
+  github.com/SCCWRP/KelpAreaIndicator): status = selected year's area ÷ median of the reference
+  period (every year ≤ `REFERENCE_LAST_YEAR` = 2013, before the 2014 marine heatwave) × 100
+- Only single-value sources with ≥ `MIN_REFERENCE_YEARS` reference years — in practice Landsat;
+  `resolveMapMode()` falls back to annual otherwise
+- `annotateStatusBaselines()` writes `_refMedian`/`_refYears`/`_refBaseline` once when the source
+  is built; the paint divides by `_refMedian` in a Mapbox expression, so a year change only swaps
+  the year key. Unsurveyed years are skipped, zeros count; kelp in < half the reference years is
+  "ephemeral" (no baseline, hatched)
+- Colour: log ratio on `DIVERGING_RAMP`, clamped at 1/`STATUS_RATIO_LIMIT`…`STATUS_RATIO_LIMIT`×
+  (20%–500%), pale neutral = 100%
+- Detail panel shows the reference median (dashed line on the chart) and % of reference
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
 
