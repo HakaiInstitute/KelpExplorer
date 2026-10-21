@@ -20,7 +20,7 @@ const CTX = {
   maxKelp: 5000,
   dataType: 'landsat',
   species: ['Macro', 'Nereo'],
-  trendMax: 20,
+  trendMax: 200,
 };
 const ZOOM = 10;
 
@@ -78,25 +78,25 @@ describe('expression vs JS colour', () => {
   });
 
   it('trend: position and colour match for significant trends', () => {
-    [-100, -20, -13.7, -5, -0.4, 0, 0.4, 3, 12.5, 19.9, 20, 55].forEach((pct) => {
+    [-1000, -200, -137, -50, -4, 0, 4, 30, 125, 199, 200, 550].forEach((change) => {
       const properties = {
-        [TREND_PROPS.status]: pct < 0 ? 'decreasing' : 'increasing',
-        [TREND_PROPS.pct]: pct,
+        [TREND_PROPS.status]: change < 0 ? 'decreasing' : 'increasing',
+        [TREND_PROPS.change]: change,
       };
       expect(evaluate(TREND_SCALE.position(CTX), properties, 'number')).toBeCloseTo(
-        TREND_SCALE.positionOf(pct, CTX),
+        TREND_SCALE.positionOf(change, CTX),
         10
       );
       expectColor(
         paintedColor(TREND_SCALE, properties),
-        TREND_SCALE.color(pct, CTX),
+        TREND_SCALE.color(change, CTX),
         RAMP_TOLERANCE
       );
     });
   });
 
   it('trend: non-significant is grey whatever the slope', () => {
-    const properties = { [TREND_PROPS.status]: 'ns', [TREND_PROPS.pct]: 15 };
+    const properties = { [TREND_PROPS.status]: 'ns', [TREND_PROPS.change]: 15 };
     expectColor(paintedColor(TREND_SCALE, properties), NOT_SIGNIFICANT_COLOR, 0.5);
   });
 
@@ -132,7 +132,7 @@ describe('legend ramp', () => {
       const [, css] = end < 0 ? stops[0] : stops[stops.length - 1];
       const properties =
         scale === TREND_SCALE
-          ? { [TREND_PROPS.status]: 'increasing', [TREND_PROPS.pct]: end * CTX.trendMax }
+          ? { [TREND_PROPS.status]: 'increasing', [TREND_PROPS.change]: end * CTX.trendMax }
           : { [YEAR_KEY]: STATUS_RATIO_LIMIT ** end * 100, [STATUS_PROPS.median]: 100 };
       expectColor(paintedColor(scale, properties), css, 0.5);
     });
@@ -164,13 +164,13 @@ describe('fill vs no-data hatch', () => {
     [
       'trend, not significant',
       TREND_SCALE,
-      { [TREND_PROPS.status]: 'ns', [TREND_PROPS.pct]: 1 },
+      { [TREND_PROPS.status]: 'ns', [TREND_PROPS.change]: 1 },
       true,
     ],
     [
       'trend, increasing',
       TREND_SCALE,
-      { [TREND_PROPS.status]: 'increasing', [TREND_PROPS.pct]: 4 },
+      { [TREND_PROPS.status]: 'increasing', [TREND_PROPS.change]: 4 },
       true,
     ],
     [

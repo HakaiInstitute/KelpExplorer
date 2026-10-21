@@ -74,10 +74,10 @@ export const SPECIES_SCALE = annualScale({
   position: (ctx) => ['case', speciesHasDataExpression(ctx), speciesSumExpression(ctx), -1],
 });
 
-/** Trend in % of mean area per year, −trendMax..trendMax on the diverging ramp */
+/** Trend as % change across the range, −trendMax..trendMax on the diverging ramp */
 export const TREND_SCALE = {
   visible: () => ['!=', ['get', TREND_PROPS.status], 'insufficient'],
-  position: ({ trendMax }) => ['max', -1, ['min', 1, ['/', ['get', TREND_PROPS.pct], trendMax]]],
+  position: ({ trendMax }) => ['max', -1, ['min', 1, ['/', ['get', TREND_PROPS.change], trendMax]]],
   fillColor: (ctx) => [
     'match',
     ['get', TREND_PROPS.status],
@@ -85,9 +85,9 @@ export const TREND_SCALE = {
     ['interpolate', ['linear'], TREND_SCALE.position(ctx), ...divergingStops(TREND_COLOR_STOPS)],
     NOT_SIGNIFICANT_COLOR,
   ],
-  positionOf: (pct, { trendMax }) => clampUnit(pct / trendMax),
+  positionOf: (change, { trendMax }) => clampUnit(change / trendMax),
   /** Colour of a significant trend; clamps beyond ±trendMax */
-  color: (pct, ctx) => DIVERGING_RAMP((TREND_SCALE.positionOf(pct, ctx) + 1) / 2),
+  color: (change, ctx) => DIVERGING_RAMP((TREND_SCALE.positionOf(change, ctx) + 1) / 2),
   rampStops: divergingRampStops,
 };
 
