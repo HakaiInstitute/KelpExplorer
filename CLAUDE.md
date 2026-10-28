@@ -38,9 +38,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Map Modes (`src/utils/mapModes.js`)
 
-- `MAP_MODES` is the mode registry, shaped like `DATASETS`: one entry per mode (annual, trend)
-  holding its label/tooltip, `supports()`, scale, slider kind, popup, detail-panel props and
-  URL params. The doc comment there lists every field
+- `MAP_MODES` is the mode registry, shaped like `DATASETS`: one entry per mode (annual, trend,
+  status) holding its label/tooltip, `supports()`, scale, slider kind, popup, detail-panel props,
+  URL params and optional once-per-source `annotate()`. The doc comment there lists every field
 - Generic code looks modes up instead of branching on ids: LeftSidebar's toggle, TimeSlider
   (`slider`), Map's paint and popups, MapPage's detail-panel props, `urlState.js`
 - Legend components are React, so they live in `Legend.jsx` as `MODE_LEGENDS` (keyed like
@@ -51,8 +51,8 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Mode Scales (`src/utils/modeScales.js`)
 
-- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`, `TREND_SCALE`;
-  each `MAP_MODES` entry holds its own and `modeScale(mode, kind)` in
+- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`, `TREND_SCALE`,
+  `STATUS_SCALE`; each `MAP_MODES` entry holds its own and `modeScale(mode, kind)` in
   `mapModes.js` picks it (species sources are always `SPECIES_SCALE`)
 - Each states `visible(ctx)` and `position(ctx)` once as Mapbox expressions, plus `fillColor(ctx)`;
   `ctx` is `{ yearKey, maxKelp, dataType, species, trendMax }`
@@ -77,13 +77,33 @@ Interactive map visualization of kelp forest data across different scales (coast
   so the fit always matches `trendRange` (the range only moves in trend mode)
 - Colour (`TREND_SCALE` in `modeScales.js`) is `_trendChange` — the fitted change across the
   range (slope × years) as % of the feature's mean — on an orange–blue ramp
-  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`NOT_SIGNIFICANT_COLOR`, `#8c8c8c`), < 5 years is transparent
+  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`, shared with status mode; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`NOT_SIGNIFICANT_COLOR`, `#8c8c8c`), < 5 years is transparent
   and hatched by `-nodata`
 - Scale max is the dataset's fixed `trendMax` in `DATASETS` (% change), the same for every
   range. %/yr would not do: it shrinks ~10× from a 5-year range to the full Landsat record,
   while the change across the range holds steady. `scripts/fit-trend-max.mjs` refits it
 - Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
   for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
+
+### Status Map Mode (`src/utils/statusMap.js`)
+
+- Method from the West Coast Kelp Indicator (doi:10.1021/acs.est.5c07501; R code at
+  github.com/SCCWRP/KelpAreaIndicator): the selected year's area as a percentile of the
+  hexagon's own reference-period areas (every year ≤ `REFERENCE_LAST_YEAR` = 2013, before the
+  2014 marine heatwave), scored by the paper's Fig. 2 rubric into `STATUS_CATEGORIES`:
+  < 10 Far below (−2), < 25 Below, 25–75 Meeting, ≤ 90 Above, > 90 Far above (+2).
+  `percentileRank()` counts ties as half
+- Only single-value sources with ≥ `MIN_REFERENCE_YEARS` reference years — in practice Landsat;
+  `resolveMapMode()` falls back to annual otherwise
+- `MAP_MODES.status.annotate` runs `annotateStatusBaselines()`, which writes
+  `_refMedian`/`_refYears`/`_refBaseline` and a score per covered year under
+  `statusScoreKey(yearKey)` once when the source is built, so a year change only swaps the key.
+  Unsurveyed years are skipped, zeros count; kelp in < half the reference years is
+  "ephemeral" (no baseline, hatched)
+- Colour (`STATUS_SCALE` in `modeScales.js`): five even samples of `DIVERGING_RAMP`, pale
+  neutral = Meeting; the legend is a swatch per category. The paper's red/yellow/green/blue
+  palette was tried and dropped: red–green fails CVD and its lightness isn't ordered
+- Popup and detail panel show the category, percentile and % of reference median (dashed line on the chart)
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
 
@@ -191,7 +211,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
     every change with `replace: true` — panning must not fill the history stack
   - `source` accepts the `DATA_SOURCES` keys only; `extent`, `mode` and `trend` are omitted at their
     defaults (`trend` also outside trend mode — each mode writes its own via `urlParams`)
-  - `mode` is the mode shown, not the one chosen (`urlMapMode()`), so a Drone link drops `trend`
+  - `mode` is the mode shown, not the one chosen (`urlMapMode()`), so a Planet link drops `status`
   - `year` is validated against the widest range any source covers; TimeSlider clamps it to
     the active source's range and that clamp flows back into the URL
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
@@ -209,7 +229,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
      per-source branches (there are none)
    - dataTypes: 'landsat', 'drone', 'aco', 'sentinel', 'planet'
 2. The map and the Legend both restretch on HMR — no separate gradient to update
-3. Trend colours live in `src/utils/modeScales.js` (see Mode Scales)
+3. Trend/status colours live in `src/utils/modeScales.js` (see Mode Scales)
 
 ### Adding a Dataset
 
@@ -232,7 +252,7 @@ Loading, layers, picker, URL, popups, detail panel, AOI analysis and trend mode 
    field; `mapModes.test.js` fails until it's complete. Entry order is the toggle order
 2. Add its scale to `src/utils/modeScales.js` (see Mode Scales) and test it there
 3. Add its legend component to `MODE_LEGENDS` in `Legend.jsx`
-4. Optional: popup HTML in `mapEventHandlers.js`
+4. Optional: popup HTML in `mapEventHandlers.js`, per-feature props written by `annotate`
 
 The toggle, slider, paint, popups, detail panel and URL all look the mode up — don't add
 `mapMode === '<id>'` branches to them.
