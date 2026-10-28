@@ -200,6 +200,7 @@ function MapPage() {
         maxKelp={maxKelp}
         dataYears={dataYears}
         trendRange={effectiveMapMode === 'trend' ? activeTrendRange : null}
+        trendMax={effectiveMapMode === 'trend' ? trendMax[selectedDataSource] : null}
       />
 
       {/* Dimmed overlay when AOI panel is open */}

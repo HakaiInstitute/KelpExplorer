@@ -9,6 +9,7 @@ import { useMemo, useRef, useState } from 'react';
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import { formatYearRange, speciesRecords } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { trendColor } from '../utils/trendMap';
 import HexagonChart from './charts/HexagonChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
@@ -245,6 +246,7 @@ const BottomBar = ({
   maxKelp = {},
   dataYears,
   trendRange = null, // [start, end] of the trend map's range; null outside trend mode
+  trendMax = null, // Trend map colour-scale max (%/yr); null outside trend mode
 }) => {
   const chartRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -404,7 +406,13 @@ const BottomBar = ({
                         <Typography
                           variant="caption"
                           title="Slope as % of this hexagon's mean area — what the trend map colours"
-                          sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
+                          sx={{
+                            // The hexagon's colour on the trend map
+                            color: trendMax
+                              ? trendColor(getCurrentTrendInfo().pctPerYear, trendMax)
+                              : 'var(--ink-3)',
+                            fontSize: '0.75rem',
+                          }}
                         >
                           ({getCurrentTrendInfo().pctPerYear > 0 ? '+' : ''}
                           {getCurrentTrendInfo().pctPerYear.toFixed(1)} %/yr)
@@ -521,6 +529,7 @@ BottomBar.propTypes = {
   maxKelp: PropTypes.objectOf(PropTypes.number),
   dataYears: PropTypes.objectOf(coverageShape),
   trendRange: PropTypes.arrayOf(PropTypes.number),
+  trendMax: PropTypes.number,
 };
 
 // Small "Insufficient data" label shown below charts when hasMissingData is true
