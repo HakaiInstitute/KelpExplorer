@@ -36,10 +36,24 @@ Interactive map visualization of kelp forest data across different scales (coast
 - White = 0 m², yellow starts just above it
 - Values are m² end to end — no unit conversion anywhere in the pipeline
 
+### Map Modes (`src/utils/mapModes.js`)
+
+- `MAP_MODES` is the mode registry, shaped like `DATASETS`: one entry per mode (annual so far)
+  holding its label/tooltip, `supports()`, scale, popup and URL params. The doc comment there
+  lists every field
+- Generic code looks modes up instead of branching on ids: LeftSidebar's toggle (hidden while
+  there is one mode), Map's paint and popups, `urlState.js`
+- Legend components are React, so they live in `Legend.jsx` as `MODE_LEGENDS` (keyed like
+  `MAP_MODES`, same props each) — keeps the registry free of React and import cycles
+- `resolveMapMode()` falls back to annual for sources a mode doesn't support; `urlMapMode()`
+  decides whether the URL records the mode shown (current) or the one chosen
+- `mapModes.test.js` checks every entry is complete and has a legend
+
 ### Mode Scales (`src/utils/modeScales.js`)
 
-- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`; Map.jsx's
-  `sourcePaint` picks `SPECIES_SCALE` for species sources and `ANNUAL_SCALE` otherwise
+- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`;
+  each `MAP_MODES` entry holds its own and `modeScale(mode, kind)` in
+  `mapModes.js` picks it (species sources are always `SPECIES_SCALE`)
 - Each states `visible(ctx)` and `position(ctx)` once as Mapbox expressions, plus `fillColor(ctx)`;
   `ctx` is `{ yearKey, maxKelp, dataType, species }`
 - `scalePaint(scale, ctx)` derives the fill paint (`fill-opacity` = `fillOpacity(visible)`) and
@@ -148,11 +162,13 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
-- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1` mirrors the
-  active data source, selected year, map view and footprint checkbox
+- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&mode=`
+  mirrors the active data source, selected year, map view, footprint checkbox and map mode
   - MapPage parses the query string once into the initial state, then writes state back on
     every change with `replace: true` — panning must not fill the history stack
-  - `source` accepts the `DATA_SOURCES` keys only; `extent` is omitted when off
+  - `source` accepts the `DATA_SOURCES` keys only; `extent` and `mode` are omitted at their
+    defaults; each mode writes its own params via `urlParams`
+  - `mode` is the mode shown, not the one chosen (`urlMapMode()`)
   - `year` is validated against the widest range any source covers; TimeSlider clamps it to
     the active source's range and that clamp flows back into the URL
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
@@ -184,8 +200,19 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 Loading, layers, picker, URL, popups, detail panel and AOI analysis all loop over
 `DATASETS` — don't add per-dataset branches to them.
 
-Repainting for the selected year is owned by the year-change effect in `Map.jsx`.
-`TimeSlider.jsx` only moves the year — do not repaint there.
+### Adding a Map Mode
+
+1. Add an entry to `MAP_MODES` in `src/utils/mapModes.js` — the doc comment there lists every
+   field; `mapModes.test.js` fails until it's complete. Entry order is the toggle order
+2. Add its scale to `src/utils/modeScales.js` (see Mode Scales) and test it there
+3. Add its legend component to `MODE_LEGENDS` in `Legend.jsx`
+4. Optional: popup HTML in `mapEventHandlers.js`
+
+The toggle, paint, popups and URL all look the mode up — don't add `mapMode === '<id>'`
+branches to them.
+
+Repainting for the selected year and map mode is owned by the year-change effect in
+`Map.jsx`. `TimeSlider.jsx` only moves the year — do not repaint there.
 
 ## File Locations
 
@@ -203,6 +230,7 @@ Repainting for the selected year is owned by the year-change effect in `Map.jsx`
 - Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js`
 - Map event handlers: `src/utils/mapEventHandlers.js`
+- Map modes: `src/utils/mapModes.js`; legends: `MODE_LEGENDS` in `src/components/Legend.jsx`
 
 ## Removed Components (no longer in codebase)
 
@@ -259,7 +287,7 @@ useKelpData hook (data loading)
   ↓
 mapEventHandlers.js (hover, click, popup handlers)
 
-MapPage (selectedDataSource, extentVisible state)
+MapPage (selectedDataSource, extentVisible, mapMode state)
   ↓                    ↓
 LeftSidebar / Legend   Map.jsx (layer visibility control)
 
