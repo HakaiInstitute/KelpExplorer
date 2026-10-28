@@ -9,7 +9,9 @@ import { useMemo, useRef, useState } from 'react';
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import { formatYearRange, speciesRecords } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { formatOrdinal, statusTextColor } from '../utils/mapEventHandlers';
 import { TREND_SCALE } from '../utils/modeScales';
+import { referenceBaseline, referenceYears, statusCategory, yearStatus } from '../utils/statusMap';
 import HexagonChart from './charts/HexagonChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
@@ -247,6 +249,7 @@ const BottomBar = ({
   dataYears,
   trendRange = null, // [start, end] of the trend map's range; null outside trend mode
   trendMax = null, // Trend map colour-scale max (% change); null outside trend mode
+  referencePeriod = null, // { firstYear, lastYear } of the status baseline; null outside status mode
 }) => {
   const chartRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -286,6 +289,10 @@ const BottomBar = ({
   // Fitted change across the trend map's range, % of mean area: what its hexagon is coloured by
   const trendChange =
     trendRange && trendInfo ? trendInfo.pctPerYear * (trendRange[1] - trendRange[0]) : null;
+
+  const baseline =
+    referencePeriod && !isSpecies ? referenceBaseline(properties, referenceYears(coverage)) : null;
+  const status = baseline && yearStatus(getCurrentYearValue()?.total, baseline);
 
   return (
     <Box
@@ -376,7 +383,49 @@ const BottomBar = ({
                 </Typography>
               </Box>
 
-              {getCurrentTrendInfo() && (
+              {baseline && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box sx={{ width: 24, height: 0, borderTop: '2px dashed var(--chart-mark)' }} />
+                  <Typography variant="caption" sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}>
+                    {formatYearRange(referencePeriod)} median
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: 'var(--ink-2)', fontSize: '0.75rem', fontWeight: 600 }}
+                  >
+                    {baseline.median > 0
+                      ? `${Math.round(baseline.median).toLocaleString()} m²`
+                      : baseline.baseline === 'ephemeral'
+                        ? 'none (ephemeral kelp)'
+                        : 'too few years'}
+                  </Typography>
+                  {status && (
+                    <>
+                      <Divider orientation="vertical" flexItem />
+                      <Typography
+                        variant="caption"
+                        title="The selected year's percentile among the reference years — what the status map colours"
+                        sx={{
+                          color: statusTextColor(status.score),
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {statusCategory(status.score).label}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
+                      >
+                        {formatOrdinal(status.percentile)} percentile ·{' '}
+                        {Math.round(status.percent).toLocaleString()}% of median
+                      </Typography>
+                    </>
+                  )}
+                </Box>
+              )}
+
+              {!baseline && getCurrentTrendInfo() && (
                 <Box
                   sx={{
                     display: 'flex',
@@ -523,6 +572,8 @@ const BottomBar = ({
                   layerMaxKelp={maxKelp[sidebarType]}
                   yearCoverage={coverage}
                   trendRange={trendRange}
+                  referenceMedian={baseline?.median ?? null}
+                  showTrendLine={!baseline}
                 />
                 {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
@@ -545,6 +596,7 @@ BottomBar.propTypes = {
   dataYears: PropTypes.objectOf(coverageShape),
   trendRange: PropTypes.arrayOf(PropTypes.number),
   trendMax: PropTypes.number,
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 const formatSignedFixed = (value, digits) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;

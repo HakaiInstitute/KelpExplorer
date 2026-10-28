@@ -10,6 +10,8 @@ const HexagonChart = ({
   layerMaxKelp,
   yearCoverage,
   trendRange,
+  referenceMedian,
+  showTrendLine,
 }) => {
   return (
     <LandsatTimeSeriesChart
@@ -21,6 +23,8 @@ const HexagonChart = ({
       layerMaxKelp={layerMaxKelp}
       yearCoverage={yearCoverage}
       trendRange={trendRange}
+      referenceMedian={referenceMedian}
+      showTrendLine={showTrendLine}
     />
   );
 };
@@ -38,6 +42,8 @@ HexagonChart.propTypes = {
     lastYear: PropTypes.number,
   }),
   trendRange: PropTypes.arrayOf(PropTypes.number),
+  referenceMedian: PropTypes.number,
+  showTrendLine: PropTypes.bool,
 };
 
 export default HexagonChart;
