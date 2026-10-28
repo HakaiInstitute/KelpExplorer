@@ -1,9 +1,10 @@
 import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 
-import { kelpColorScale, normalizedValueAtColorPosition } from '../utils/colorScale';
+import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
+import { ANNUAL_SCALE } from '../utils/modeScales';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -22,13 +23,10 @@ const barPercent = (position) => ZERO_SWATCH_PERCENT + position * (100 - ZERO_SW
  * which shift along the bar as the exponent changes.
  */
 const buildGradient = (dataType) => {
-  const stops = ['#ffffff 0%'];
-  for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
-    const position = i / GRADIENT_SAMPLES;
-    const value = normalizedValueAtColorPosition(position, dataType);
-    stops.push(`${kelpColorScale(value, dataType)} ${barPercent(position).toFixed(2)}%`);
-  }
-  return `linear-gradient(to right, ${stops.join(', ')})`;
+  const stops = ANNUAL_SCALE.rampStops(GRADIENT_SAMPLES, { dataType }).map(
+    ([position, color]) => `${color} ${barPercent(position).toFixed(2)}%`
+  );
+  return `linear-gradient(to right, #ffffff 0%, ${stops.join(', ')})`;
 };
 
 // Per-source footprint blurb; the year range is filled in from the loaded data

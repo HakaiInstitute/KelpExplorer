@@ -9,13 +9,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useColorMode } from '../hooks/useColorMode';
 import { useKelpData } from '../hooks/useKelpData';
-import { computeSigmaClippedMax, createColorSteps } from '../utils/colorScale';
+import { computeSigmaClippedMax } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
-import { fillOpacity } from '../utils/fillOpacity';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { applyMapColorMode } from '../utils/mapTheme';
+import { ANNUAL_SCALE, scalePaint, SPECIES_SCALE } from '../utils/modeScales';
 import { addNoDataPatterns, NO_DATA_PATTERN } from '../utils/noDataPattern';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
@@ -87,56 +87,6 @@ const HOVER_OUTLINE_PAINT = {
 
 // Every suffix a source's layers can use, so they can be toggled as a unit
 const SOURCE_LAYER_SUFFIXES = ['fill', 'nodata', 'outline', 'selected', 'labels'];
-
-// Null is coalesced to -1, below every real value
-const singleValueExpression = (yearKey) => ['coalesce', ['get', yearKey], -1];
-
-/**
- * Fill paint for a source with one value per year. A missing value means the
- * feature was not surveyed that year, which renders transparent (and hatched by
- * the `-nodata` layer) rather than as a surveyed-but-empty white hexagon.
- */
-const singleValueFillPaint = (yearKey, colorSteps) => {
-  const value = singleValueExpression(yearKey);
-
-  return {
-    'fill-color': ['step', value, ...colorSteps],
-    'fill-opacity': fillOpacity(['>=', value, 0]), // Transparent for null
-  };
-};
-
-// Sum the species columns at render time rather than pre-computing a total that
-// can drift out of sync with the source data
-const speciesSumExpression = (yearKey, species) => [
-  '+',
-  ...species.map((name) => ['coalesce', ['get', `${yearKey}_${name}`], 0]),
-];
-
-// A year counts as surveyed when ANY species column is present
-const speciesHasDataExpression = (yearKey, species) => [
-  'any',
-  ...species.map((name) => ['!=', ['get', `${yearKey}_${name}`], null]),
-];
-
-/** Fill paint for a source whose yearly total is split across species columns. */
-const speciesFillPaint = (yearKey, species, colorSteps) => {
-  const hasData = speciesHasDataExpression(yearKey, species);
-
-  return {
-    'fill-color': [
-      'step',
-      ['case', hasData, speciesSumExpression(yearKey, species), -1],
-      ...colorSteps,
-    ],
-    'fill-opacity': fillOpacity(hasData), // Transparent when not surveyed this year
-  };
-};
-
-/** Filter for the `-nodata` layer: features with no value for the year. */
-const noDataFilter = (yearKey, species) => [
-  '!',
-  species ? speciesHasDataExpression(yearKey, species) : ['>=', singleValueExpression(yearKey), 0],
-];
 
 /** Add the fill/no-data/outline/selection-highlight layers that every kelp source shares. */
 const addSourceLayers = (map, { sourceId, fillPaint, filter, visible, selectedLineWidth = 1 }) => {
@@ -318,6 +268,18 @@ const Map = ({
   // source is built so the year-change repaint can rebuild its paint expressions
   const sourceSpeciesRef = useRef({});
 
+  /** Fill paint and `-nodata` filter for a built source in a year. */
+  const sourcePaint = useCallback(
+    (key, year) =>
+      scalePaint(DATASETS[key].kind === 'species' ? SPECIES_SCALE : ANNUAL_SCALE, {
+        yearKey: `nKelp_Sum_${year}`,
+        maxKelp: maxKelpRef.current[key],
+        dataType: key,
+        species: sourceSpeciesRef.current[key],
+      }),
+    []
+  );
+
   /** Drop the hover highlight and popup of one source. */
   const clearSourceHover = useCallback((sourceId) => {
     try {
@@ -445,11 +407,7 @@ const Map = ({
 
         addSourceLayers(mapInstance, {
           sourceId,
-          fillPaint: singleValueFillPaint(
-            `nKelp_Sum_${selectedYearRef.current}`,
-            createColorSteps(maxKelp, dataType)
-          ),
-          filter: noDataFilter(`nKelp_Sum_${selectedYearRef.current}`),
+          ...sourcePaint(key, selectedYearRef.current),
           visible: dataSourceRef.current === key,
         });
 
@@ -464,7 +422,7 @@ const Map = ({
         return false;
       }
     },
-    [setMaxKelp, showSelectionPanel, wireSourceInteractions]
+    [setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
   );
 
   /**
@@ -503,12 +461,7 @@ const Map = ({
 
         addSourceLayers(mapInstance, {
           sourceId,
-          fillPaint: speciesFillPaint(
-            `nKelp_Sum_${selectedYearRef.current}`,
-            species,
-            createColorSteps(maxKelp, dataType)
-          ),
-          filter: noDataFilter(`nKelp_Sum_${selectedYearRef.current}`, species),
+          ...sourcePaint(key, selectedYearRef.current),
           visible: dataSourceRef.current === key,
         });
 
@@ -544,7 +497,7 @@ const Map = ({
         return false;
       }
     },
-    [setMaxKelp, showSelectionPanel, wireSourceInteractions]
+    [setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
   );
 
   // Update the ref when selectedYear changes
@@ -596,36 +549,18 @@ const Map = ({
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
-    const yearKey = `nKelp_Sum_${selectedYear}`;
 
-    const applyFillPaint = (sourceId, fillPaint, filter) => {
+    Object.entries(DATASETS).forEach(([key, { sourceId }]) => {
+      if (!maxKelpRef.current[key]) return; // Source was never set up, so its colour scale is unknown
+
       const fillId = `${sourceId}-fill`;
       if (!mapInstance.getLayer(fillId)) return;
-
+      const { fillPaint, filter } = sourcePaint(key, selectedYear);
       mapInstance.setPaintProperty(fillId, 'fill-color', fillPaint['fill-color']);
       mapInstance.setPaintProperty(fillId, 'fill-opacity', fillPaint['fill-opacity']);
       mapInstance.setFilter(`${sourceId}-nodata`, filter);
-    };
-
-    Object.entries(DATASETS).forEach(([key, { sourceId, kind }]) => {
-      const maxKelp = maxKelpRef.current[key];
-      if (!maxKelp) return; // Source was never set up, so its colour scale is unknown
-      const colorSteps = createColorSteps(maxKelp, key);
-
-      if (kind === 'species') {
-        const species = sourceSpeciesRef.current[key];
-        if (species) {
-          applyFillPaint(
-            sourceId,
-            speciesFillPaint(yearKey, species, colorSteps),
-            noDataFilter(yearKey, species)
-          );
-        }
-      } else {
-        applyFillPaint(sourceId, singleValueFillPaint(yearKey, colorSteps), noDataFilter(yearKey));
-      }
     });
-  }, [selectedYear, isDataLoaded]);
+  }, [selectedYear, isDataLoaded, sourcePaint]);
 
   // Show only the active dataset's layers
   useEffect(() => {

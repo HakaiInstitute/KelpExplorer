@@ -20,7 +20,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Main map initialization and layer management
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Every source is aggregated into hexagons
-- Color scales applied via `createColorSteps()` with dataType parameter
+- Fill paint and `-nodata` filter come from the mode scales (`src/utils/modeScales.js`)
 - Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
 - AOI static layer skipped when `drawMode === "draw" || drawMode === "edit"` to avoid conflict with MapboxDraw layers
 
@@ -35,6 +35,19 @@ Interactive map visualization of kelp forest data across different scales (coast
   place tick labels on a bar drawn as an even Viridis ramp
 - White = 0 m², yellow starts just above it
 - Values are m² end to end — no unit conversion anywhere in the pipeline
+
+### Mode Scales (`src/utils/modeScales.js`)
+
+- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`; Map.jsx's
+  `sourcePaint` picks `SPECIES_SCALE` for species sources and `ANNUAL_SCALE` otherwise
+- Each states `visible(ctx)` and `position(ctx)` once as Mapbox expressions, plus `fillColor(ctx)`;
+  `ctx` is `{ yearKey, maxKelp, dataType, species }`
+- `scalePaint(scale, ctx)` derives the fill paint (`fill-opacity` = `fillOpacity(visible)`) and
+  the `-nodata` filter (`['!', visible]`), so a hexagon is always filled or hatched, never both
+- JS side: `color(value, ctx)` and `rampStops(samples, ctx)`, which the Legend draws its bars from
+- `modeScales.test.js` evaluates the expressions with mapbox-gl's bundled style-spec and checks
+  them against the JS colours, and fill vs hatch per case. Change a scale's expression and its JS
+  side together; the tests fail otherwise
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
 
@@ -108,7 +121,7 @@ Layer ids are derived from the source id — every source owns `<sourceId>-fill`
 `<sourceId>-nodata`, `<sourceId>-outline`, `<sourceId>-selected` and optionally `<sourceId>-labels`.
 Fills are solid up to zoom 8, easing to 0.6 by zoom 12 (`fillOpacity()`, `src/utils/fillOpacity.js`;
 0 when not surveyed), with no resting outline;
-`-nodata` hatches the unsurveyed hexagons instead (`noDataFilter()`, re-filtered on year change;
+`-nodata` hatches the unsurveyed hexagons instead (the mode scale's `['!', visible]` via `scalePaint()`, re-filtered on year change;
 pattern images in `src/utils/noDataPattern.js`, dark variant swapped by `applyMapColorMode()`);
 `-outline` only draws the hovered hexagon's edge (feature state `hover`).
 Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
@@ -157,6 +170,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
      per-source branches (there are none)
    - dataTypes: 'landsat', 'drone', 'aco', 'sentinel', 'planet'
 2. The map and the Legend both restretch on HMR — no separate gradient to update
+3. Map-mode colours live in `src/utils/modeScales.js` (see Mode Scales)
 
 ### Adding a Dataset
 
@@ -176,7 +190,7 @@ Repainting for the selected year is owned by the year-change effect in `Map.jsx`
 ## File Locations
 
 - Map: `src/components/Map.jsx`
-- Color utilities: `src/utils/colorScale.js`
+- Color utilities: `src/utils/colorScale.js`; map-mode colour (paint, no-data, legend): `src/utils/modeScales.js`
 - Legend: `src/components/Legend.jsx`
 - Left sidebar: `src/components/LeftSidebar.jsx`
 - Bottom bar: `src/components/BottomBar.jsx`
