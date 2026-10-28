@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS } from '../utils/mapModes';
 import { ANNUAL_SCALE } from '../utils/modeScales';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
@@ -54,6 +55,165 @@ const roundMax = (max) => {
   return Math.ceil(max / 100) * 100;
 };
 
+/** Hatch drawn by each source's -nodata layer */
+const NoDataSwatch = () => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+    <Box
+      sx={{
+        width: 24,
+        height: 14,
+        flexShrink: 0,
+        background:
+          'repeating-linear-gradient(-45deg, var(--nodata-hatch) 0 1px, transparent 1px 6px)',
+        border: '1px solid var(--line-3)',
+        borderRadius: 0.5,
+      }}
+    />
+    <Typography variant="caption" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+      Insufficient data
+    </Typography>
+  </Box>
+);
+
+/** One year's area on the Viridis bar */
+const AnnualScale = ({ year, maxKelp, dataType }) => {
+  // The map scales every source to its sigma-clipped max, so the bar does too
+  const maxValue = roundMax(maxKelp || 1);
+  const ticks = TICK_POSITIONS.map((position) => ({
+    position,
+    value: Math.round(maxValue * normalizedValueAtColorPosition(position, dataType)),
+  }));
+
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Box
+        sx={{
+          backgroundColor: 'var(--surface-muted-2)',
+          padding: '4px 12px',
+          marginBottom: '12px',
+          marginLeft: '-4px',
+          marginRight: '-4px',
+          height: '32px',
+          display: 'flex',
+          alignItems: 'center',
+          borderRadius: 0,
+        }}
+      >
+        <Typography
+          variant="subtitle2"
+          sx={{
+            fontSize: '0.875rem',
+            fontWeight: 400,
+            color: 'var(--ink-strong)',
+            letterSpacing: '0.02em',
+          }}
+        >
+          Kelp Area {year}
+        </Typography>
+      </Box>
+
+      {/* Gradient bar: full reversed Viridis ramp, labels placed by the transform */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ flex: 1 }}>
+          <Box
+            sx={{
+              width: '100%',
+              height: 18,
+              background: buildGradient(dataType),
+              // Size the gradient to the border box, or it repeats under the translucent
+              // border and each end shows the opposite end's colour
+              backgroundOrigin: 'border-box',
+              border: '1px solid var(--line-3)',
+              borderRadius: 1,
+            }}
+          />
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              mt: 0.5,
+              fontSize: '0.75rem',
+              color: 'text.secondary',
+              position: 'relative',
+            }}
+          >
+            <Typography
+              variant="caption"
+              sx={{
+                position: 'absolute',
+                left: 0,
+                fontSize: '0.75rem',
+                fontWeight: 400,
+                letterSpacing: '0.01em',
+              }}
+            >
+              0
+            </Typography>
+
+            {ticks.map((tick) => (
+              <Typography
+                key={tick.position}
+                variant="caption"
+                sx={{
+                  position: 'absolute',
+                  left: `${barPercent(tick.position)}%`,
+                  transform: 'translateX(-50%)',
+                  fontSize: '0.75rem',
+                  fontWeight: 400,
+                  letterSpacing: '0.01em',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {tick.value.toLocaleString()}
+              </Typography>
+            ))}
+
+            <Typography
+              variant="caption"
+              sx={{
+                position: 'absolute',
+                right: 0,
+                fontSize: '0.75rem',
+                fontWeight: 400,
+                letterSpacing: '0.01em',
+              }}
+            >
+              {/* Scale max is sigma-clipped, so the top bucket is open-ended */}
+              {`≥${maxValue.toLocaleString()}`}
+            </Typography>
+          </Box>
+          {/* Add unit label */}
+          <Typography
+            variant="caption"
+            sx={{
+              display: 'block',
+              textAlign: 'center',
+              mt: 1.5,
+              fontSize: '0.75rem',
+              color: 'text.secondary',
+              fontStyle: 'italic',
+              letterSpacing: '0.01em',
+            }}
+          >
+            (m²)
+          </Typography>
+        </Box>
+      </Box>
+
+      <NoDataSwatch />
+    </Box>
+  );
+};
+
+AnnualScale.propTypes = {
+  year: PropTypes.number,
+  maxKelp: PropTypes.number,
+  dataType: PropTypes.string,
+};
+
+/** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
+export const MODE_LEGENDS = { annual: AnnualScale };
+
 const Legend = ({
   maxKelp = 0,
   selectedDataSource = 'landsat',
@@ -61,20 +221,15 @@ const Legend = ({
   extentVisible = false,
   onExtentVisibilityChange,
   yearCoverage = null,
+  mapMode = DEFAULT_MAP_MODE,
 }) => {
-  // The map scales every source to its sigma-clipped max, so the bar does too
-  const maxValue = roundMax(maxKelp || 1);
+  const ModeLegend = MODE_LEGENDS[mapMode];
   const showFootprintControl = hasFootprint(selectedDataSource);
 
   const proseRange = formatYearRange(yearCoverage, 'prose');
   const buildTooltip = FOOTPRINT_TOOLTIPS[selectedDataSource];
   const footprintTooltip =
     proseRange && buildTooltip ? buildTooltip(proseRange) : FOOTPRINT_TOOLTIP_FALLBACK;
-
-  const ticks = TICK_POSITIONS.map((position) => ({
-    position,
-    value: Math.round(maxValue * normalizedValueAtColorPosition(position, selectedDataSource)),
-  }));
 
   return (
     <Box
@@ -84,140 +239,7 @@ const Legend = ({
         margin: 0,
       }}
     >
-      {/* Kelp Coverage Color Scale */}
-      <Box sx={{ mb: 1 }}>
-        <Box
-          sx={{
-            backgroundColor: 'var(--surface-muted-2)',
-            padding: '4px 12px',
-            marginBottom: '12px',
-            marginLeft: '-4px',
-            marginRight: '-4px',
-            height: '32px',
-            display: 'flex',
-            alignItems: 'center',
-            borderRadius: 0,
-          }}
-        >
-          <Typography
-            variant="subtitle2"
-            sx={{
-              fontSize: '0.875rem',
-              fontWeight: 400,
-              color: 'var(--ink-strong)',
-              letterSpacing: '0.02em',
-            }}
-          >
-            Kelp Area {selectedYear}
-          </Typography>
-        </Box>
-
-        {/* Gradient bar: full reversed Viridis ramp, labels placed by the transform */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box sx={{ flex: 1 }}>
-            <Box
-              sx={{
-                width: '100%',
-                height: 18,
-                background: buildGradient(selectedDataSource),
-                // Size the gradient to the border box, or it repeats under the translucent
-                // border and each end shows the opposite end's colour
-                backgroundOrigin: 'border-box',
-                border: '1px solid var(--line-3)',
-                borderRadius: 1,
-              }}
-            />
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                mt: 0.5,
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                position: 'relative',
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  position: 'absolute',
-                  left: 0,
-                  fontSize: '0.75rem',
-                  fontWeight: 400,
-                  letterSpacing: '0.01em',
-                }}
-              >
-                0
-              </Typography>
-
-              {ticks.map((tick) => (
-                <Typography
-                  key={tick.position}
-                  variant="caption"
-                  sx={{
-                    position: 'absolute',
-                    left: `${barPercent(tick.position)}%`,
-                    transform: 'translateX(-50%)',
-                    fontSize: '0.75rem',
-                    fontWeight: 400,
-                    letterSpacing: '0.01em',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {tick.value.toLocaleString()}
-                </Typography>
-              ))}
-
-              <Typography
-                variant="caption"
-                sx={{
-                  position: 'absolute',
-                  right: 0,
-                  fontSize: '0.75rem',
-                  fontWeight: 400,
-                  letterSpacing: '0.01em',
-                }}
-              >
-                {/* Scale max is sigma-clipped, so the top bucket is open-ended */}
-                {`≥${maxValue.toLocaleString()}`}
-              </Typography>
-            </Box>
-            {/* Add unit label */}
-            <Typography
-              variant="caption"
-              sx={{
-                display: 'block',
-                textAlign: 'center',
-                mt: 1.5,
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                fontStyle: 'italic',
-                letterSpacing: '0.01em',
-              }}
-            >
-              (m²)
-            </Typography>
-          </Box>
-        </Box>
-
-        {/* Hatch drawn by each source's -nodata layer */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
-          <Box
-            sx={{
-              width: 24,
-              height: 14,
-              flexShrink: 0,
-              background:
-                'repeating-linear-gradient(-45deg, var(--nodata-hatch) 0 1px, transparent 1px 6px)',
-              border: '1px solid var(--line-3)',
-              borderRadius: 0.5,
-            }}
-          />
-          <Typography variant="caption" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-            Insufficient data
-          </Typography>
-        </Box>
-      </Box>
+      <ModeLegend year={selectedYear} maxKelp={maxKelp} dataType={selectedDataSource} />
 
       <Divider sx={{ my: 0.5, borderColor: 'var(--line)' }} />
 
@@ -321,6 +343,7 @@ Legend.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
+  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
 };
 
 export default Legend;
