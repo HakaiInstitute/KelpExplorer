@@ -11,7 +11,8 @@ import {
   supportsMapMode,
   urlMapMode,
 } from './mapModes';
-import { ANNUAL_SCALE, SPECIES_SCALE } from './modeScales';
+import { ANNUAL_SCALE, SPECIES_SCALE, TREND_SCALE } from './modeScales';
+import { TREND_PROPS } from './trendMap';
 
 const landsat = DEFAULT_DATA_YEARS.landsat;
 
@@ -25,7 +26,12 @@ describe('MAP_MODES entries', () => {
     ['visible', 'position', 'fillColor', 'color', 'rampStops'].forEach((field) =>
       expect(mode.scale[field], field).toEqual(expect.any(Function))
     );
+    expect(['year', 'range']).toContain(mode.slider);
     expect(mode.popup).toEqual(expect.any(Function));
+    expect(Object.keys(mode.detail({ coverage: landsat, trendRange: null })).sort()).toEqual([
+      'trendMax',
+      'trendRange',
+    ]);
     Object.values(mode.urlParams).forEach((write) => expect(write).toEqual(expect.any(Function)));
   });
 
@@ -41,27 +47,42 @@ describe('MAP_MODES entries', () => {
 });
 
 describe('map mode lookups', () => {
-  it('resolves unknown modes to annual', () => {
-    expect(resolveMapMode('bogus', 'landsat', landsat)).toBe('annual');
-    expect(resolveMapMode('annual', 'drone', DEFAULT_DATA_YEARS.drone)).toBe('annual');
+  it('resolves unsupported modes to annual', () => {
+    expect(resolveMapMode('trend', 'drone', DEFAULT_DATA_YEARS.drone)).toBe('annual');
+    expect(resolveMapMode('trend', 'landsat', landsat)).toBe('trend');
   });
 
   it('picks the scale by mode, with species sources always annual', () => {
     expect(modeScale('annual', 'single')).toBe(ANNUAL_SCALE);
-    expect(modeScale('annual', 'species')).toBe(SPECIES_SCALE);
+    expect(modeScale('trend', 'single')).toBe(TREND_SCALE);
+    expect(modeScale('trend', 'species')).toBe(SPECIES_SCALE);
   });
 
   it('writes the mode shown to the URL', () => {
-    expect(urlMapMode('bogus', 'annual')).toBe('annual');
+    expect(urlMapMode('trend', 'annual')).toBe('annual');
+    expect(urlMapMode('trend', 'trend')).toBe('trend');
   });
 });
 
 describe('map mode popups', () => {
-  const ctx = { layerType: 'landsat', year: 2020, coverage: landsat };
+  const ctx = { layerType: 'landsat', year: 2020, coverage: landsat, trendRange: [2000, 2020] };
 
   it('leaves features without the mode props to the kelp popup', () => {
     MAP_MODE_IDS.forEach((id) =>
       expect(MAP_MODES[id].popup({ ...ctx, properties: {} })).toBe(null)
     );
+  });
+
+  it('labels the trend popup with the fitted range', () => {
+    const properties = { [TREND_PROPS.status]: 'ns', [TREND_PROPS.pValue]: 0.4 };
+    expect(MAP_MODES.trend.popup({ ...ctx, properties })).toContain('Trend 2000–2020');
+  });
+});
+
+describe('map mode detail panel', () => {
+  it('passes the trend range and max only in trend mode', () => {
+    const args = { coverage: landsat, trendRange: [2000, 2020], trendMax: 12 };
+    expect(MAP_MODES.annual.detail(args)).toEqual({ trendRange: null, trendMax: null });
+    expect(MAP_MODES.trend.detail(args)).toEqual({ trendRange: [2000, 2020], trendMax: 12 });
   });
 });

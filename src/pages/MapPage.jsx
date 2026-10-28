@@ -9,8 +9,9 @@ import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
-import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
-import { resolveMapMode, urlMapMode } from '../utils/mapModes';
+import { DATASETS, DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { MAP_MODES, resolveMapMode, urlMapMode } from '../utils/mapModes';
+import { resolveTrendRange } from '../utils/trendMap';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -36,6 +37,7 @@ function MapPage() {
   const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
+  const [trendRange, setTrendRange] = useState(initialUrlState.trendRange); // [start, end] or null = full record
   // Year/species coverage per dataset, derived from the loaded GeoJSON
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
   const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
@@ -51,6 +53,13 @@ function MapPage() {
     selectedDataSource,
     dataYears[selectedDataSource]
   );
+  // Likewise the range: kept as chosen, clamped to whichever source is shown
+  const activeTrendRange = resolveTrendRange(trendRange, dataYears[selectedDataSource]);
+  const modeDetail = MAP_MODES[effectiveMapMode].detail({
+    coverage: dataYears[selectedDataSource],
+    trendRange: activeTrendRange,
+    trendMax: DATASETS[selectedDataSource].trendMax,
+  });
 
   // Keep the query string in step with the map so the URL is always shareable.
   // Writes replace the history entry — panning shouldn't fill up the back button.
@@ -61,6 +70,7 @@ function MapPage() {
       year: selectedYear,
       extentVisible,
       mapMode: urlMapMode(mapMode, effectiveMapMode),
+      trendRange,
     });
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
@@ -72,9 +82,19 @@ function MapPage() {
     extentVisible,
     mapMode,
     effectiveMapMode,
+    trendRange,
     searchParams,
     setSearchParams,
   ]);
+
+  // The full record is stored as null so it follows the source and stays out of the URL
+  const handleTrendRangeChange = useCallback(
+    ([start, end]) => {
+      const { firstYear, lastYear } = dataYears[selectedDataSource] ?? {};
+      setTrendRange(start === firstYear && end === lastYear ? null : [start, end]);
+    },
+    [dataYears, selectedDataSource]
+  );
 
   const handleMaxKelp = useCallback(
     (key, max) => setMaxKelp((prev) => ({ ...prev, [key]: max })),
@@ -171,6 +191,8 @@ function MapPage() {
         yearCoverage={dataYears[selectedDataSource]}
         mapMode={effectiveMapMode}
         onMapModeChange={setMapMode}
+        trendMax={DATASETS[selectedDataSource].trendMax}
+        trendRange={activeTrendRange}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -182,6 +204,8 @@ function MapPage() {
         selectedYear={selectedYear}
         maxKelp={maxKelp}
         dataYears={dataYears}
+        trendRange={modeDetail.trendRange}
+        trendMax={modeDetail.trendMax}
       />
 
       {/* Dimmed overlay when AOI panel is open */}
@@ -289,6 +313,9 @@ function MapPage() {
           onPlayingChange={setIsTimeSliderPlaying}
           dimmed={isAoiPanelOpen}
           yearCoverage={dataYears[selectedDataSource]}
+          mapMode={effectiveMapMode}
+          trendRange={activeTrendRange}
+          setTrendRange={handleTrendRangeChange}
         />
       )}
 
@@ -305,6 +332,7 @@ function MapPage() {
         dataSource={selectedDataSource}
         extentVisible={extentVisible}
         mapMode={effectiveMapMode}
+        trendRange={trendRange}
         setMaxKelp={handleMaxKelp}
         setCurrentZoom={setCurrentZoom}
         initialView={initialUrlState.view}

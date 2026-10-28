@@ -11,7 +11,7 @@ import { NO_DATA_PATTERN } from './noDataPattern';
  * Light values are read off the live style the first time a layer is darkened
  * and restored from there, so edits to the style in Mapbox Studio still show.
  */
-// Neutral, not tinted, so the kelp colours read true
+// Neutral, not tinted, so the kelp colours (and the trend map's grey) read true
 const DARK_WATER = '#000000';
 const DARK_LAND = '#262626';
 

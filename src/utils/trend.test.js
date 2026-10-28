@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { linearTrend, tTestPValue } from './trend';
+import { linearTrend, percentPerYear, tTestPValue } from './trend';
 
 describe('tTestPValue', () => {
   it('matches two-tailed t-table critical values at p = 0.05', () => {
@@ -59,5 +59,20 @@ describe('linearTrend', () => {
     expect(trend.slope).toBe(0);
     expect(trend.pValue).toBe(1);
     expect(trend.isSignificant).toBe(false);
+  });
+});
+
+describe('percentPerYear', () => {
+  it('divides the slope by the mean of the surveyed points', () => {
+    const points = [
+      { year: 2000, value: 100 },
+      { year: 2001, value: null },
+      { year: 2002, value: 300 },
+    ];
+    expect(percentPerYear(points, 20)).toBe(10);
+  });
+
+  it('is 0 when the mean is 0', () => {
+    expect(percentPerYear([{ year: 2000, value: 0 }], 5)).toBe(0);
   });
 });

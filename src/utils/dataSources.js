@@ -14,6 +14,8 @@
  * - `priority`: wins hover/click over lower priorities where layers overlap.
  * - `labelField`: optional property drawn as a text label on each feature.
  * - `fitOnSelect`: zoom to the dataset when it's picked from far out.
+ * - `trendMax`: 'single' only — trend map colour-scale max, as the fitted change
+ *   across the range in % of mean area. Refit with scripts/fit-trend-max.mjs.
  *
  * `fallbackYears` / `fallbackSpecies` are a rendering safety net: they seed the UI
  * before the GeoJSON has loaded, and they are all a dataset without a `file` ever
@@ -33,6 +35,7 @@ export const DATASETS = {
     priority: 1,
     popup: { accent: '#08519c', bg: '#eef4fb' },
     color: '#7c3aed',
+    trendMax: 200,
     fallbackYears: { firstYear: 1984, lastYear: 2025 },
   },
   sentinel: {
@@ -47,6 +50,7 @@ export const DATASETS = {
     priority: 1,
     popup: { accent: '#0e7490', bg: '#edf7fa' },
     color: '#2563eb',
+    trendMax: 300,
     fallbackYears: { firstYear: 2016, lastYear: 2025 },
   },
   planet: {
@@ -60,6 +64,7 @@ export const DATASETS = {
     priority: 1,
     popup: { accent: '#047857', bg: '#edf8f3' },
     color: '#0891b2',
+    trendMax: 300,
     fallbackYears: { firstYear: 2020, lastYear: 2026 },
   },
   aco: {

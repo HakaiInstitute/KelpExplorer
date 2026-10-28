@@ -2,7 +2,14 @@ import { color as d3Color } from 'd3';
 import { expression, featureFilter } from 'mapbox-gl/dist/style-spec/index.es.js';
 import { describe, expect, it } from 'vitest';
 
-import { ANNUAL_SCALE, scalePaint, SPECIES_SCALE } from './modeScales';
+import {
+  ANNUAL_SCALE,
+  NOT_SIGNIFICANT_COLOR,
+  scalePaint,
+  SPECIES_SCALE,
+  TREND_SCALE,
+} from './modeScales';
+import { TREND_PROPS } from './trendMap';
 
 const YEAR_KEY = 'nKelp_Sum_2020';
 const CTX = {
@@ -10,6 +17,7 @@ const CTX = {
   maxKelp: 5000,
   dataType: 'landsat',
   species: ['Macro', 'Nereo'],
+  trendMax: 200,
 };
 const ZOOM = 10;
 
@@ -28,6 +36,9 @@ const rgb = (css) => {
 };
 const mapRgb = (mapColor) => [mapColor.r * 255, mapColor.g * 255, mapColor.b * 255];
 
+// Mapbox interpolates between ramp stops in RGB, the JS ramp in Lab; positions are
+// compared exactly, so this only absorbs that
+const RAMP_TOLERANCE = 8;
 const expectColor = (mapColor, css, tolerance) =>
   mapRgb(mapColor).forEach((channel, i) =>
     expect(Math.abs(channel - rgb(css)[i])).toBeLessThanOrEqual(tolerance)
@@ -62,9 +73,47 @@ describe('expression vs JS colour', () => {
       );
     });
   });
+
+  it('trend: position and colour match for significant trends', () => {
+    [-1000, -200, -137, -50, -4, 0, 4, 30, 125, 199, 200, 550].forEach((change) => {
+      const properties = {
+        [TREND_PROPS.status]: change < 0 ? 'decreasing' : 'increasing',
+        [TREND_PROPS.change]: change,
+      };
+      expect(evaluate(TREND_SCALE.position(CTX), properties, 'number')).toBeCloseTo(
+        TREND_SCALE.positionOf(change, CTX),
+        10
+      );
+      expectColor(
+        paintedColor(TREND_SCALE, properties),
+        TREND_SCALE.color(change, CTX),
+        RAMP_TOLERANCE
+      );
+    });
+  });
+
+  it('trend: non-significant is grey whatever the slope', () => {
+    const properties = { [TREND_PROPS.status]: 'ns', [TREND_PROPS.change]: 15 };
+    expectColor(paintedColor(TREND_SCALE, properties), NOT_SIGNIFICANT_COLOR, 0.5);
+  });
 });
 
 describe('legend ramp', () => {
+  it('diverging ramps run from the −1 to the +1 colour of the map', () => {
+    [
+      [TREND_SCALE, -1],
+      [TREND_SCALE, 1],
+    ].forEach(([scale, end]) => {
+      const stops = scale.rampStops(8, CTX);
+      const [, css] = end < 0 ? stops[0] : stops[stops.length - 1];
+      const properties = {
+        [TREND_PROPS.status]: 'increasing',
+        [TREND_PROPS.change]: end * CTX.trendMax,
+      };
+      expectColor(paintedColor(scale, properties), css, 0.5);
+    });
+  });
+
   it('annual ramp spans the colours of the zero and max steps', () => {
     const stops = ANNUAL_SCALE.rampStops(8, CTX);
     expect(stops[0][1]).toBe(ANNUAL_SCALE.color(1e-6, CTX));
@@ -85,6 +134,19 @@ describe('fill vs no-data hatch', () => {
       'species, both columns',
       SPECIES_SCALE,
       { [`${YEAR_KEY}_Macro`]: 10, [`${YEAR_KEY}_Nereo`]: 5 },
+      true,
+    ],
+    ['trend, insufficient', TREND_SCALE, { [TREND_PROPS.status]: 'insufficient' }, false],
+    [
+      'trend, not significant',
+      TREND_SCALE,
+      { [TREND_PROPS.status]: 'ns', [TREND_PROPS.change]: 1 },
+      true,
+    ],
+    [
+      'trend, increasing',
+      TREND_SCALE,
+      { [TREND_PROPS.status]: 'increasing', [TREND_PROPS.change]: 4 },
       true,
     ],
   ];
