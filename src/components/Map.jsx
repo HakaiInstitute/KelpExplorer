@@ -14,8 +14,9 @@ import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, modeScale } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
-import { ANNUAL_SCALE, scalePaint, SPECIES_SCALE } from '../utils/modeScales';
+import { scalePaint } from '../utils/modeScales';
 import { addNoDataPatterns, NO_DATA_PATTERN } from '../utils/noDataPattern';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
@@ -205,6 +206,7 @@ const Map = ({
   extentVisible = false, // Footprint outline of the active dataset
   setMaxKelp, // Reports (key, m²) once a dataset's colour-scale max is known
   setCurrentZoom,
+  mapMode = DEFAULT_MAP_MODE, // A MAP_MODES id, already resolved for the active source
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
@@ -246,6 +248,9 @@ const Map = ({
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
 
+  // Read by the popups and by sources built after the mode was set
+  const mapModeRef = useRef(mapMode);
+
   // Kelp colour-scale max (m²) per source, fixed across years
   const maxKelpRef = useRef({});
 
@@ -268,10 +273,10 @@ const Map = ({
   // source is built so the year-change repaint can rebuild its paint expressions
   const sourceSpeciesRef = useRef({});
 
-  /** Fill paint and `-nodata` filter for a built source in a year. */
+  /** Fill paint and `-nodata` filter for a built source in a map mode and year. */
   const sourcePaint = useCallback(
-    (key, year) =>
-      scalePaint(DATASETS[key].kind === 'species' ? SPECIES_SCALE : ANNUAL_SCALE, {
+    (key, mapMode, year) =>
+      scalePaint(modeScale(mapMode, DATASETS[key].kind), {
         yearKey: `nKelp_Sum_${year}`,
         maxKelp: maxKelpRef.current[key],
         dataType: key,
@@ -339,6 +344,7 @@ const Map = ({
       popupTitle,
       popupExtraRows,
       flyToOnSelect = true,
+      modePopup,
       onSelect,
     }) => {
       const mapInstance = map.current;
@@ -360,6 +366,7 @@ const Map = ({
         layerConfigs: LAYER_CONFIGS,
         isTimeSliderPlayingRef,
         interactionsDisabledRef: aoiDrawingRef,
+        modePopup,
       });
 
       const fillId = `${sourceId}-fill`;
@@ -373,6 +380,18 @@ const Map = ({
       });
     },
     [clearFeatureSelections, clearSourceHovers]
+  );
+
+  /** The active map mode's popup for a feature of one source, or null for the kelp popup. */
+  const modePopup = useCallback(
+    (key, coverage) => (properties, year) =>
+      MAP_MODES[mapModeRef.current].popup({
+        layerType: key,
+        properties,
+        year,
+        coverage,
+      }),
+    []
   );
 
   /**
@@ -407,13 +426,14 @@ const Map = ({
 
         addSourceLayers(mapInstance, {
           sourceId,
-          ...sourcePaint(key, selectedYearRef.current),
+          ...sourcePaint(key, mapModeRef.current, selectedYearRef.current),
           visible: dataSourceRef.current === key,
         });
 
         wireSourceInteractions({
           sourceId,
           layerType: dataType,
+          modePopup: modePopup(key, coverage),
           onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
         return true;
@@ -422,7 +442,7 @@ const Map = ({
         return false;
       }
     },
-    [setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
+    [modePopup, setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
   );
 
   /**
@@ -461,7 +481,7 @@ const Map = ({
 
         addSourceLayers(mapInstance, {
           sourceId,
-          ...sourcePaint(key, selectedYearRef.current),
+          ...sourcePaint(key, mapModeRef.current, selectedYearRef.current),
           visible: dataSourceRef.current === key,
         });
 
@@ -489,6 +509,7 @@ const Map = ({
           sourceId,
           layerType: dataType,
           species,
+          modePopup: modePopup(key, coverage),
           onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
         return true;
@@ -497,7 +518,7 @@ const Map = ({
         return false;
       }
     },
-    [setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
+    [modePopup, setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
   );
 
   // Update the ref when selectedYear changes
@@ -543,9 +564,10 @@ const Map = ({
     clearSelectionPanels();
   }, [showSidebar, clearFeatureSelections, clearSelectionPanels]);
 
-  // Rebuild the fill paint of every source when the year changes. Each source's
-  // colour scale maximum is fixed, so only the year key moves.
+  // Rebuild the fill paint of every source when the year or map mode changes.
+  // Each source's colour scale maximum is fixed, so only the year key moves.
   useEffect(() => {
+    mapModeRef.current = mapMode;
     if (!map.current || !isDataLoaded) return;
 
     const mapInstance = map.current;
@@ -555,12 +577,12 @@ const Map = ({
 
       const fillId = `${sourceId}-fill`;
       if (!mapInstance.getLayer(fillId)) return;
-      const { fillPaint, filter } = sourcePaint(key, selectedYear);
+      const { fillPaint, filter } = sourcePaint(key, mapMode, selectedYear);
       mapInstance.setPaintProperty(fillId, 'fill-color', fillPaint['fill-color']);
       mapInstance.setPaintProperty(fillId, 'fill-opacity', fillPaint['fill-opacity']);
       mapInstance.setFilter(`${sourceId}-nodata`, filter);
     });
-  }, [selectedYear, isDataLoaded, sourcePaint]);
+  }, [selectedYear, mapMode, isDataLoaded, sourcePaint]);
 
   // Show only the active dataset's layers
   useEffect(() => {
@@ -1072,6 +1094,7 @@ Map.propTypes = {
   extentVisible: PropTypes.bool,
   setMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
+  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
   initialView: PropTypes.shape({
     center: PropTypes.arrayOf(PropTypes.number),
     zoom: PropTypes.number,
