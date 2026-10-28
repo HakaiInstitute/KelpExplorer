@@ -125,6 +125,7 @@ const DataPage = () => {
       id: 'sentinel-kelp-data',
       title: 'Sentinel-2-Derived Kelp Data',
       navLabel: 'Sentinel',
+      hidden: DATASETS.sentinel.hidden,
       eyebrow: 'Satellite · 10 m',
       isBeta: true,
       betaNote:
@@ -281,7 +282,7 @@ const DataPage = () => {
         logos: [{ src: 'images/hakai_logo.jpg', alt: 'Hakai Institute', darkBg: false }],
       },
     },
-  ];
+  ].filter((section) => !section.hidden);
 
   const quickNav = datasetSections.map((s) => ({
     label: s.navLabel,

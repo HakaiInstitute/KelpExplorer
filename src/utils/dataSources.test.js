@@ -60,8 +60,10 @@ describe('DATASETS descriptors', () => {
     expect(new Set(sourceIds).size).toBe(sourceIds.length);
   });
 
-  it('loads exactly the datasets that ship a file', () => {
-    expect(LOADED_DATASETS).toEqual(withFile.map(([id]) => id));
+  it('loads exactly the datasets that ship a file and are not hidden', () => {
+    expect(LOADED_DATASETS).toEqual(
+      withFile.filter(([, dataset]) => !dataset.hidden).map(([id]) => id)
+    );
     expect(DATASET_SERIES.map((s) => s.key)).toEqual(LOADED_DATASETS);
   });
 
