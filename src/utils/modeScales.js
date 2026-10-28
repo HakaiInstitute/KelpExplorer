@@ -17,14 +17,13 @@ import {
 } from './colorScale';
 import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
 import { fillOpacity } from './fillOpacity';
-import { STATUS_PROPS, STATUS_RATIO_LIMIT } from './statusMap';
+import { STATUS_CATEGORIES, statusScoreKey } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
 export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
 
 // Intervals of the diverging ramp handed to Mapbox
 const TREND_COLOR_STOPS = 16;
-const STATUS_COLOR_STOPS = 12;
 
 const clampUnit = (value) => Math.max(-1, Math.min(1, value));
 
@@ -91,42 +90,29 @@ export const TREND_SCALE = {
   rampStops: divergingRampStops,
 };
 
-const hasStatus = ({ yearKey }) => [
-  'all',
-  ['>', ['coalesce', ['get', STATUS_PROPS.median], 0], 0],
-  ['>=', ['coalesce', ['get', yearKey], -1], 0],
-];
+// Five even samples of the diverging ramp, Far below → Far above
+const STATUS_COLORS = STATUS_CATEGORIES.map(({ score }) => DIVERGING_RAMP((score + 2) / 4));
 
-/** Status in % of the reference median, log scaled: ±1 at STATUS_RATIO_LIMIT× either way */
+const statusScoreExpression = ({ yearKey }) => ['get', statusScoreKey(yearKey)];
+
+/** Status category score (−2..2) read from the per-year score annotateStatusBaselines writes */
 export const STATUS_SCALE = {
-  visible: hasStatus,
-  // Guarded so features without a baseline never divide by zero; interpolate clamps above +1
-  position: (ctx) => [
-    'case',
-    hasStatus(ctx),
-    [
-      '/',
-      [
-        'ln',
-        ['max', ['/', ['get', ctx.yearKey], ['get', STATUS_PROPS.median]], 1 / STATUS_RATIO_LIMIT],
-      ],
-      Math.log(STATUS_RATIO_LIMIT),
-    ],
-    0,
-  ],
+  visible: (ctx) => ['!=', statusScoreExpression(ctx), null],
+  position: (ctx) => ['/', ['coalesce', statusScoreExpression(ctx), 0], 2],
   fillColor: (ctx) => [
-    'interpolate',
-    ['linear'],
-    STATUS_SCALE.position(ctx),
-    ...divergingStops(STATUS_COLOR_STOPS),
+    'match',
+    statusScoreExpression(ctx),
+    ...STATUS_CATEGORIES.flatMap(({ score }, i) => [score, STATUS_COLORS[i]]),
+    'rgba(0, 0, 0, 0)',
   ],
-  positionOf: (pct) => {
-    const ratio = Math.max(pct / 100, 1 / STATUS_RATIO_LIMIT);
-    return clampUnit(Math.log(ratio) / Math.log(STATUS_RATIO_LIMIT));
-  },
-  /** Colour of a status in %; clamps beyond the ratio limit */
-  color: (pct) => DIVERGING_RAMP((STATUS_SCALE.positionOf(pct) + 1) / 2),
-  rampStops: divergingRampStops,
+  positionOf: (score) => score / 2,
+  color: (score) => STATUS_COLORS[STATUS_CATEGORIES.findIndex((c) => c.score === score)],
+  // Hard-edged bands, one per category
+  rampStops: () =>
+    STATUS_COLORS.flatMap((color, i) => [
+      [i / STATUS_COLORS.length, color],
+      [(i + 1) / STATUS_COLORS.length, color],
+    ]),
 };
 
 /**

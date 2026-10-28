@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { resolveMapMode } from './mapModes';
 import {
   annotateStatusBaselines,
+  percentileRank,
   referenceBaseline,
   referencePeriod,
   referenceYears,
   STATUS_PROPS,
   statusPercent,
+  statusScore,
+  statusScoreKey,
   supportsStatusMap,
+  yearStatus,
 } from './statusMap';
 import { applyMapUrlState, parseMapUrlState } from './urlState';
 
@@ -27,7 +31,7 @@ const planet = {
 
 describe('referenceBaseline', () => {
   it('is the median of the observed reference years', () => {
-    expect(referenceBaseline(props([100, 300, 200, 400, 0, 500]), YEARS)).toEqual({
+    expect(referenceBaseline(props([100, 300, 200, 400, 0, 500]), YEARS)).toMatchObject({
       median: 250,
       years: 6,
       baseline: 'kelp',
@@ -39,7 +43,7 @@ describe('referenceBaseline', () => {
   });
 
   it('marks kelp present in fewer than half the years as ephemeral', () => {
-    expect(referenceBaseline(props([0, 0, 0, 0, 100, 200]), YEARS)).toEqual({
+    expect(referenceBaseline(props([0, 0, 0, 0, 100, 200]), YEARS)).toMatchObject({
       median: null,
       years: 6,
       baseline: 'ephemeral',
@@ -53,12 +57,55 @@ describe('referenceBaseline', () => {
   });
 });
 
+describe('statusScore', () => {
+  it('follows the indicator rubric, with 25 and 75 meeting', () => {
+    expect([0, 9.9, 10, 24.9, 25, 50, 75, 75.1, 90, 90.1, 100].map(statusScore)).toEqual([
+      -2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2,
+    ]);
+  });
+});
+
+describe('percentileRank', () => {
+  const values = [100, 200, 300, 400];
+
+  it('runs 0–100 across the reference values', () => {
+    expect(percentileRank(50, values)).toBe(0);
+    expect(percentileRank(250, values)).toBe(50);
+    expect(percentileRank(500, values)).toBe(100);
+  });
+
+  it('counts ties as half', () => {
+    expect(percentileRank(100, values)).toBe(12.5);
+    expect(percentileRank(0, [0, 0, 100, 200])).toBe(25);
+  });
+});
+
+describe('yearStatus', () => {
+  const baseline = referenceBaseline(props([100, 200, 300, 400, 500, 600]), YEARS);
+
+  it('scores a year against the reference values', () => {
+    expect(yearStatus(0, baseline)).toEqual({ percentile: 0, score: -2, percent: 0 });
+    expect(yearStatus(350, baseline)).toMatchObject({ percentile: 50, score: 0 });
+    expect(yearStatus(1000, baseline).score).toBe(2);
+  });
+
+  it('is null without a value or a kelp baseline', () => {
+    expect(yearStatus(null, baseline)).toBeNull();
+    expect(yearStatus(100, referenceBaseline(props([0, 0, 0, 0, 100, 200]), YEARS))).toBeNull();
+  });
+});
+
 describe('annotateStatusBaselines', () => {
-  it('writes the baseline onto each feature', () => {
-    const feature = { properties: props([100, 200, 300, 400, 500, 600]) };
-    annotateStatusBaselines([feature], YEARS);
+  it("writes the baseline and every covered year's score onto each feature", () => {
+    const feature = {
+      properties: { ...props([100, 200, 300, 400, 500, 600]), nKelp_Sum_2014: 0 },
+    };
+    annotateStatusBaselines([feature], { years: [...YEARS, 2014, 2015] });
     expect(feature.properties[STATUS_PROPS.median]).toBe(350);
     expect(feature.properties[STATUS_PROPS.baseline]).toBe('kelp');
+    expect(feature.properties[statusScoreKey('nKelp_Sum_2014')]).toBe(-2);
+    expect(feature.properties[statusScoreKey('nKelp_Sum_2013')]).toBe(2);
+    expect(feature.properties[statusScoreKey('nKelp_Sum_2015')]).toBeNull();
   });
 });
 

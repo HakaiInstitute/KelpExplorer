@@ -1,7 +1,9 @@
 /**
- * Status map mode: shades each hexagon by the selected year's kelp area as a
- * percentage of its pre-2014 reference median, following the West Coast Kelp
- * Indicator (Status S = C_year / median(C_reference) × 100; doi:10.1021/acs.est.5c07501).
+ * Status map mode: places each hexagon's selected-year kelp area in one of five
+ * categories by its percentile among the hexagon's own pre-2014 reference years,
+ * following the West Coast Kelp Indicator's scoring rubric (Fig. 2 of
+ * doi:10.1021/acs.est.5c07501). The % of reference median (S = C_year /
+ * median(C_reference) × 100) is kept as supporting detail.
  * Only single-value sources whose record reaches far enough back support it.
  */
 
@@ -18,9 +20,38 @@ export const STATUS_PROPS = {
   baseline: '_refBaseline', // 'kelp' | 'ephemeral' | 'insufficient'
 };
 
-// Colour is clamped at 1/RATIO_LIMIT and RATIO_LIMIT times the reference median
-export const STATUS_RATIO_LIMIT = 5;
-export const STATUS_TICKS = [20, 50, 100, 200, 500];
+/** Property holding a year's status score (−2..2), keyed by that year's area property */
+export const statusScoreKey = (yearKey) => `_status_${yearKey}`;
+
+/**
+ * Scores from lowest to highest. A percentile below `below` scores lower; the
+ * bands are symmetric, so 25 and 75 both count as meeting.
+ */
+export const STATUS_CATEGORIES = [
+  { score: -2, label: 'Far below', range: '< 10th' },
+  { score: -1, label: 'Below', range: '10th–25th' },
+  { score: 0, label: 'Meeting', range: '25th–75th' },
+  { score: 1, label: 'Above', range: '75th–90th' },
+  { score: 2, label: 'Far above', range: '> 90th' },
+];
+
+export const statusCategory = (score) => STATUS_CATEGORIES.find((c) => c.score === score) ?? null;
+
+/** Rubric score for a percentile (0–100) */
+export const statusScore = (percentile) => {
+  if (percentile < 10) return -2;
+  if (percentile < 25) return -1;
+  if (percentile <= 75) return 0;
+  if (percentile <= 90) return 1;
+  return 2;
+};
+
+/** Percentile rank of a value among reference values; ties count half */
+export const percentileRank = (value, referenceValues) => {
+  const below = referenceValues.filter((v) => v < value).length;
+  const equal = referenceValues.filter((v) => v === value).length;
+  return (100 * (below + equal / 2)) / referenceValues.length;
+};
 
 /** Years of a source's coverage that fall in the reference period */
 export const referenceYears = (coverage) =>
@@ -46,7 +77,7 @@ const median = (values) => {
  * canopy in fewer than half its observed reference years is ephemeral and
  * gets no status; unsurveyed (null) years are left out, zeros count.
  *
- * @returns {{median: ?number, years: number, baseline: string}}
+ * @returns {{median: ?number, years: number, baseline: string, values: number[]}}
  */
 export function referenceBaseline(properties, years) {
   const values = years
@@ -54,23 +85,49 @@ export function referenceBaseline(properties, years) {
     .filter((value) => value != null);
 
   if (values.length < MIN_REFERENCE_YEARS) {
-    return { median: null, years: values.length, baseline: 'insufficient' };
+    return { median: null, years: values.length, baseline: 'insufficient', values };
   }
   const withKelp = values.filter((value) => value > 0).length;
   const value = median(values);
   if (withKelp < values.length / 2 || !(value > 0)) {
-    return { median: null, years: values.length, baseline: 'ephemeral' };
+    return { median: null, years: values.length, baseline: 'ephemeral', values };
   }
-  return { median: value, years: values.length, baseline: 'kelp' };
+  return { median: value, years: values.length, baseline: 'kelp', values };
 }
 
-/** Write each feature's reference baseline onto its properties as STATUS_PROPS */
-export function annotateStatusBaselines(features, years) {
+/**
+ * A year's status against a baseline, or null when either side is missing
+ *
+ * @returns {?{percentile: number, score: number, percent: number}}
+ */
+export function yearStatus(value, baseline) {
+  if (value == null || baseline?.baseline !== 'kelp') return null;
+  const percentile = percentileRank(value, baseline.values);
+  return {
+    percentile,
+    score: statusScore(percentile),
+    percent: statusPercent(value, baseline.median),
+  };
+}
+
+/**
+ * Write each feature's reference baseline onto its properties as STATUS_PROPS,
+ * and its score for every covered year under `statusScoreKey`
+ */
+export function annotateStatusBaselines(features, coverage) {
+  const refYears = referenceYears(coverage);
+  const years = coverage?.years ?? [];
   features.forEach((feature) => {
-    const { median: value, years: n, baseline } = referenceBaseline(feature.properties, years);
-    feature.properties[STATUS_PROPS.median] = value;
-    feature.properties[STATUS_PROPS.years] = n;
-    feature.properties[STATUS_PROPS.baseline] = baseline;
+    const { properties } = feature;
+    const baseline = referenceBaseline(properties, refYears);
+    properties[STATUS_PROPS.median] = baseline.median;
+    properties[STATUS_PROPS.years] = baseline.years;
+    properties[STATUS_PROPS.baseline] = baseline.baseline;
+    years.forEach((year) => {
+      const yearKey = `nKelp_Sum_${year}`;
+      properties[statusScoreKey(yearKey)] =
+        yearStatus(properties[yearKey], baseline)?.score ?? null;
+    });
   });
 }
 

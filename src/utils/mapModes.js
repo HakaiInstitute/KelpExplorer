@@ -69,7 +69,7 @@ export const MAP_MODES = {
   status: {
     label: 'Status',
     tooltip: {
-      available: `Each year's kelp area as a percentage of its median before ${REFERENCE_LAST_YEAR + 1}`,
+      available: `Each year's kelp area ranked against its own years before ${REFERENCE_LAST_YEAR + 1}`,
       unavailable: `Status needs a record reaching back before ${REFERENCE_LAST_YEAR + 1} (Landsat)`,
     },
     supports: supportsStatusMap,
@@ -81,6 +81,7 @@ export const MAP_MODES = {
             layerType,
             properties,
             year,
+            refYears: referenceYears(coverage),
             period: formatYearRange(referencePeriod(coverage)),
           })
         : null,
@@ -90,7 +91,7 @@ export const MAP_MODES = {
       referencePeriod: referencePeriod(coverage),
     }),
     urlParams: {},
-    annotate: (features, coverage) => annotateStatusBaselines(features, referenceYears(coverage)),
+    annotate: annotateStatusBaselines,
   },
 };
 

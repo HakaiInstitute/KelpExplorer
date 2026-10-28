@@ -88,17 +88,22 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Status Map Mode (`src/utils/statusMap.js`)
 
 - Method from the West Coast Kelp Indicator (doi:10.1021/acs.est.5c07501; R code at
-  github.com/SCCWRP/KelpAreaIndicator): status = selected year's area ÷ median of the reference
-  period (every year ≤ `REFERENCE_LAST_YEAR` = 2013, before the 2014 marine heatwave) × 100
+  github.com/SCCWRP/KelpAreaIndicator): the selected year's area as a percentile of the
+  hexagon's own reference-period areas (every year ≤ `REFERENCE_LAST_YEAR` = 2013, before the
+  2014 marine heatwave), scored by the paper's Fig. 2 rubric into `STATUS_CATEGORIES`:
+  < 10 Far below (−2), < 25 Below, 25–75 Meeting, ≤ 90 Above, > 90 Far above (+2).
+  `percentileRank()` counts ties as half
 - Only single-value sources with ≥ `MIN_REFERENCE_YEARS` reference years — in practice Landsat;
   `resolveMapMode()` falls back to annual otherwise
 - `MAP_MODES.status.annotate` runs `annotateStatusBaselines()`, which writes
-  `_refMedian`/`_refYears`/`_refBaseline` once when the source is built; the paint divides by `_refMedian` in a Mapbox expression, so a year change only swaps
-  the year key. Unsurveyed years are skipped, zeros count; kelp in < half the reference years is
+  `_refMedian`/`_refYears`/`_refBaseline` and a score per covered year under
+  `statusScoreKey(yearKey)` once when the source is built, so a year change only swaps the key.
+  Unsurveyed years are skipped, zeros count; kelp in < half the reference years is
   "ephemeral" (no baseline, hatched)
-- Colour (`STATUS_SCALE` in `modeScales.js`): log ratio on `DIVERGING_RAMP`, clamped at 1/`STATUS_RATIO_LIMIT`…`STATUS_RATIO_LIMIT`×
-  (20%–500%), pale neutral = 100%
-- Detail panel shows the reference median (dashed line on the chart) and % of reference
+- Colour (`STATUS_SCALE` in `modeScales.js`): five even samples of `DIVERGING_RAMP`, pale
+  neutral = Meeting; the legend is a swatch per category. The paper's red/yellow/green/blue
+  palette was tried and dropped: red–green fails CVD and its lightness isn't ordered
+- Popup and detail panel show the category, percentile and % of reference median (dashed line on the chart)
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
 

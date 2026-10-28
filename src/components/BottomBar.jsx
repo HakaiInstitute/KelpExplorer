@@ -9,8 +9,9 @@ import { useMemo, useRef, useState } from 'react';
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import { formatYearRange, speciesRecords } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { formatOrdinal, statusTextColor } from '../utils/mapEventHandlers';
 import { TREND_SCALE } from '../utils/modeScales';
-import { referenceBaseline, referenceYears, statusPercent } from '../utils/statusMap';
+import { referenceBaseline, referenceYears, statusCategory, yearStatus } from '../utils/statusMap';
 import HexagonChart from './charts/HexagonChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
@@ -291,7 +292,7 @@ const BottomBar = ({
 
   const baseline =
     referencePeriod && !isSpecies ? referenceBaseline(properties, referenceYears(coverage)) : null;
-  const status = baseline && statusPercent(getCurrentYearValue()?.total, baseline.median);
+  const status = baseline && yearStatus(getCurrentYearValue()?.total, baseline);
 
   return (
     <Box
@@ -398,19 +399,26 @@ const BottomBar = ({
                         ? 'none (ephemeral kelp)'
                         : 'too few years'}
                   </Typography>
-                  {status !== null && (
+                  {status && (
                     <>
                       <Divider orientation="vertical" flexItem />
                       <Typography
                         variant="caption"
-                        title="The selected year's area as a percentage of the reference median — what the status map colours"
+                        title="The selected year's percentile among the reference years — what the status map colours"
                         sx={{
-                          color: status >= 100 ? 'var(--trend-up)' : 'var(--trend-down)',
+                          color: statusTextColor(status.score),
                           fontSize: '0.85rem',
                           fontWeight: 600,
                         }}
                       >
-                        {Math.round(status).toLocaleString()}% of reference
+                        {statusCategory(status.score).label}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
+                      >
+                        {formatOrdinal(status.percentile)} percentile ·{' '}
+                        {Math.round(status.percent).toLocaleString()}% of median
                       </Typography>
                     </>
                   )}

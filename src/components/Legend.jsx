@@ -11,7 +11,7 @@ import {
   STATUS_SCALE,
   TREND_SCALE,
 } from '../utils/modeScales';
-import { referencePeriod, STATUS_TICKS } from '../utils/statusMap';
+import { referencePeriod, STATUS_CATEGORIES } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -330,40 +330,26 @@ const StatusScale = ({ year, coverage }) => {
         </Typography>
       </Box>
 
-      <Box
-        sx={{
-          width: '100%',
-          height: 18,
-          background: buildRampGradient(STATUS_SCALE), // Log scaled, reference at the centre
-          backgroundOrigin: 'border-box', // See TrendScale
-          border: '1px solid var(--line-3)',
-          borderRadius: 1,
-        }}
-      />
-      <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
-        {STATUS_TICKS.map((pct, i) => {
-          const first = i === 0;
-          const last = i === STATUS_TICKS.length - 1;
-          return (
-            <Typography
-              key={pct}
-              variant="caption"
-              sx={{
-                ...CAPTION_SX,
-                position: 'absolute',
-                ...(last
-                  ? { right: 0 }
-                  : {
-                      left: `${(50 * (STATUS_SCALE.positionOf(pct) + 1)).toFixed(2)}%`,
-                      transform: first ? 'none' : 'translateX(-50%)',
-                    }),
-              }}
-            >
-              {`${first ? '≤' : last ? '≥' : ''}${pct}%`}
-            </Typography>
-          );
-        })}
-      </Box>
+      {[...STATUS_CATEGORIES].reverse().map(({ score, label, range }) => (
+        <Box key={score} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <Box
+            sx={{
+              width: 24,
+              height: 14,
+              flexShrink: 0,
+              backgroundColor: STATUS_SCALE.color(score),
+              border: '1px solid var(--line-3)',
+              borderRadius: 0.5,
+            }}
+          />
+          <Typography variant="caption" sx={{ ...CAPTION_SX, flex: 1 }}>
+            {label}
+          </Typography>
+          <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
+            {range}
+          </Typography>
+        </Box>
+      ))}
       <Typography
         variant="caption"
         sx={{
@@ -375,7 +361,7 @@ const StatusScale = ({ year, coverage }) => {
           fontStyle: 'italic',
         }}
       >
-        (% of {period ? `${period} ` : ''}median area)
+        (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
       </Typography>
       <NoDataSwatch />
     </Box>
