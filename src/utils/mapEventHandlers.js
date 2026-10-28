@@ -1,5 +1,6 @@
 import { getSpeciesDisplayName } from './colorScale';
 import { DATASETS } from './dataSources';
+import { referenceBaseline, statusCategory, yearStatus } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
 const isSingleValue = (layerType) => DATASETS[layerType]?.kind === 'single';
@@ -115,6 +116,70 @@ export const createTrendPopupHTML = ({ layerType, properties, period }) => {
     <div style="padding: 8px 10px; background: ${style.bg}; border-left: 3px solid ${style.accent};">
       <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: ${style.accent};">
         ${style.title} · Trend ${period}
+      </h4>
+      ${body}
+    </div>
+  `;
+};
+
+const STATUS_BASELINE_TEXT = {
+  ephemeral: 'Ephemeral kelp: canopy in fewer than half the reference years',
+  insufficient: 'Too few reference years for a baseline',
+};
+
+const formatM2 = (value) => `${Math.round(value).toLocaleString()} m²`;
+
+/** 1st, 2nd, 3rd, 11th, 42nd… of a rounded percentile */
+export const formatOrdinal = (value) => {
+  const n = Math.round(value);
+  const suffix =
+    n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th');
+  return `${n}${suffix}`;
+};
+
+/** Text colour for a status score: the trend colours either side of meeting */
+export const statusTextColor = (score) =>
+  score > 0 ? 'var(--trend-up)' : score < 0 ? 'var(--trend-down)' : 'var(--ink-1)';
+
+/**
+ * Popup HTML for a feature in status map mode: the year's status category and
+ * percentile among its reference years, from the STATUS_PROPS written by
+ * `annotateStatusBaselines`.
+ *
+ * @param {Object} config
+ * @param {string} config.layerType Dataset id
+ * @param {Object} config.properties Feature properties
+ * @param {number} config.year Year being displayed
+ * @param {number[]} config.refYears Reference years
+ * @param {string} config.period Reference years, e.g. "1984–2013"
+ */
+export const createStatusPopupHTML = ({ layerType, properties, year, refYears, period }) => {
+  const style = popupStyle(layerType);
+  const baseline = referenceBaseline(properties, refYears);
+  const value = properties[`nKelp_Sum_${year}`];
+  const status = yearStatus(value, baseline);
+
+  let body;
+  if (status) {
+    body = `<div style="font-size: 18px; font-weight: bold; color: ${statusTextColor(status.score)};">
+        ${statusCategory(status.score).label}
+      </div>
+      <div style="margin-top: 6px; font-size: 12px; color: ${MUTED}; line-height: 1.5;">
+        ${formatOrdinal(status.percentile)} percentile · ${Math.round(status.percent).toLocaleString()}% of median<br/>
+        ${year}: ${formatM2(value)}<br/>${period} median: ${formatM2(baseline.median)}
+      </div>`;
+  } else {
+    const reason =
+      baseline.baseline === 'kelp'
+        ? `Insufficient data in ${year}`
+        : (STATUS_BASELINE_TEXT[baseline.baseline] ?? STATUS_BASELINE_TEXT.insufficient);
+    body = `<div style="font-size: 13px; color: ${MUTED};">${reason}</div>`;
+  }
+
+  return `
+    <div style="padding: 8px 10px; background: ${style.bg}; border-left: 3px solid ${style.accent};">
+      <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: ${style.accent};">
+        ${style.title} · ${year} vs ${period}
       </h4>
       ${body}
     </div>

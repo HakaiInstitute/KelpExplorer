@@ -206,6 +206,7 @@ function MapPage() {
         dataYears={dataYears}
         trendRange={modeDetail.trendRange}
         trendMax={modeDetail.trendMax}
+        referencePeriod={modeDetail.referencePeriod}
       />
 
       {/* Dimmed overlay when AOI panel is open */}

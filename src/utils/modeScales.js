@@ -17,6 +17,7 @@ import {
 } from './colorScale';
 import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
 import { fillOpacity } from './fillOpacity';
+import { STATUS_CATEGORIES, statusScoreKey } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
 export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
@@ -87,6 +88,31 @@ export const TREND_SCALE = {
   /** Colour of a significant trend; clamps beyond ±trendMax */
   color: (change, ctx) => DIVERGING_RAMP((TREND_SCALE.positionOf(change, ctx) + 1) / 2),
   rampStops: divergingRampStops,
+};
+
+// Five even samples of the diverging ramp, Far below → Far above
+const STATUS_COLORS = STATUS_CATEGORIES.map(({ score }) => DIVERGING_RAMP((score + 2) / 4));
+
+const statusScoreExpression = ({ yearKey }) => ['get', statusScoreKey(yearKey)];
+
+/** Status category score (−2..2) read from the per-year score annotateStatusBaselines writes */
+export const STATUS_SCALE = {
+  visible: (ctx) => ['!=', statusScoreExpression(ctx), null],
+  position: (ctx) => ['/', ['coalesce', statusScoreExpression(ctx), 0], 2],
+  fillColor: (ctx) => [
+    'match',
+    statusScoreExpression(ctx),
+    ...STATUS_CATEGORIES.flatMap(({ score }, i) => [score, STATUS_COLORS[i]]),
+    'rgba(0, 0, 0, 0)',
+  ],
+  positionOf: (score) => score / 2,
+  color: (score) => STATUS_COLORS[STATUS_CATEGORIES.findIndex((c) => c.score === score)],
+  // Hard-edged bands, one per category
+  rampStops: () =>
+    STATUS_COLORS.flatMap((color, i) => [
+      [i / STATUS_COLORS.length, color],
+      [(i + 1) / STATUS_COLORS.length, color],
+    ]),
 };
 
 /**

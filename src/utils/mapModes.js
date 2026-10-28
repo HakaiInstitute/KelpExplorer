@@ -1,7 +1,7 @@
 /**
- * The map's colouring modes: one year's area, or the trend over a range of years.
- * One entry per mode — everything generic code needs to know about a mode, the way
- * DATASETS is for data.
+ * The map's colouring modes: one year's area, the trend over a range of years, or
+ * one year's area relative to the pre-2014 reference period. One entry per mode —
+ * everything generic code needs to know about a mode, the way DATASETS is for data.
  *
  * - `label` / `tooltip`: the LeftSidebar toggle button and its hover text when the
  *   active source can (`available`) or can't (`unavailable`) show the mode.
@@ -12,16 +12,27 @@
  * - `popup(ctx)`: hover popup HTML, or null for the annual popup.
  *   `ctx` is `{ layerType, properties, year, coverage, trendRange }`.
  * - `detail({ coverage, trendRange, trendMax })`: the detail panel's `trendRange` (years
- *   its trend is fitted over) and `trendMax` (colours its change), null when unused.
+ *   its trend is fitted over), `trendMax` (colours its change) and `referencePeriod`
+ *   (status baseline), null when unused.
  * - `urlParams`: query params the mode writes, as `name: (state) => ?string`.
+ * - `annotate(features, coverage)`: optional once-per-source work, run when a
+ *   single-value source is built.
  *
  * Legend scales are React components, so they live in Legend.jsx (`MODE_LEGENDS`)
  * rather than here. The guard tests in mapModes.test.js check every entry is complete.
  */
 
 import { formatYearRange } from './datasetYears';
-import { createTrendPopupHTML } from './mapEventHandlers';
-import { ANNUAL_SCALE, SPECIES_SCALE, TREND_SCALE } from './modeScales';
+import { createStatusPopupHTML, createTrendPopupHTML } from './mapEventHandlers';
+import { ANNUAL_SCALE, SPECIES_SCALE, STATUS_SCALE, TREND_SCALE } from './modeScales';
+import {
+  annotateStatusBaselines,
+  REFERENCE_LAST_YEAR,
+  referencePeriod,
+  referenceYears,
+  STATUS_PROPS,
+  supportsStatusMap,
+} from './statusMap';
 import { resolveTrendRange, supportsTrendMap, TREND_PROPS } from './trendMap';
 
 const rangeLabel = (range) => range && formatYearRange({ firstYear: range[0], lastYear: range[1] });
@@ -37,7 +48,7 @@ export const MAP_MODES = {
     scale: ANNUAL_SCALE,
     slider: 'year',
     popup: () => null,
-    detail: () => ({ trendRange: null, trendMax: null }),
+    detail: () => ({ trendRange: null, trendMax: null, referencePeriod: null }),
     urlParams: {},
   },
   trend: {
@@ -57,9 +68,36 @@ export const MAP_MODES = {
             period: rangeLabel(resolveTrendRange(trendRange, coverage)),
           })
         : null,
-    detail: ({ trendRange, trendMax }) => ({ trendRange, trendMax }),
+    detail: ({ trendRange, trendMax }) => ({ trendRange, trendMax, referencePeriod: null }),
     // The full record is the default, so null stays out of the URL
     urlParams: { trend: ({ trendRange }) => trendRange?.join('-') ?? null },
+  },
+  status: {
+    label: 'Status',
+    tooltip: {
+      available: `Each year's kelp area ranked against its own years before ${REFERENCE_LAST_YEAR + 1}`,
+      unavailable: `Status needs a record reaching back before ${REFERENCE_LAST_YEAR + 1} (Landsat)`,
+    },
+    supports: supportsStatusMap,
+    scale: STATUS_SCALE,
+    slider: 'year',
+    popup: ({ layerType, properties, year, coverage }) =>
+      properties[STATUS_PROPS.baseline]
+        ? createStatusPopupHTML({
+            layerType,
+            properties,
+            year,
+            refYears: referenceYears(coverage),
+            period: formatYearRange(referencePeriod(coverage)),
+          })
+        : null,
+    detail: ({ coverage }) => ({
+      trendRange: null,
+      trendMax: null,
+      referencePeriod: referencePeriod(coverage),
+    }),
+    urlParams: {},
+    annotate: annotateStatusBaselines,
   },
 };
 
@@ -76,7 +114,7 @@ export const resolveMapMode = (mode, dataSource, coverage) =>
 
 /**
  * The mode a shared URL records: the one shown, so a link opens looking as it
- * did. Returning `chosen` instead would keep e.g. trend across a Drone link.
+ * did. Returning `chosen` instead would keep e.g. status across a Planet link.
  */
 export const urlMapMode = (_chosen, shown) => shown;
 

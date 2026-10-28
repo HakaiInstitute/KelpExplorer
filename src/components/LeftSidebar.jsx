@@ -130,7 +130,7 @@ const LeftSidebar = ({
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />
 
-          {/* Map mode: one year's area, or the trend over a range */}
+          {/* Map mode: one year's area, the trend over a range, or status vs. the reference */}
           <Box sx={{ px: 0.5 }}>
             <ToggleButtonGroup
               value={mapMode}

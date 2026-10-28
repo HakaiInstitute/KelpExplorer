@@ -453,6 +453,7 @@ const Map = ({
         // Written onto the features before the source copies them
         trendSourcesRef.current[key] = { data, coverage, period: null };
         fitSourceTrends(key);
+        Object.values(MAP_MODES).forEach((mode) => mode.annotate?.(data.features, coverage));
 
         mapInstance.addSource(sourceId, { type: 'geojson', data });
 

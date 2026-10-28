@@ -11,7 +11,8 @@ import {
   supportsMapMode,
   urlMapMode,
 } from './mapModes';
-import { ANNUAL_SCALE, SPECIES_SCALE, TREND_SCALE } from './modeScales';
+import { ANNUAL_SCALE, SPECIES_SCALE, STATUS_SCALE, TREND_SCALE } from './modeScales';
+import { STATUS_PROPS } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
 const landsat = DEFAULT_DATA_YEARS.landsat;
@@ -29,10 +30,12 @@ describe('MAP_MODES entries', () => {
     expect(['year', 'range']).toContain(mode.slider);
     expect(mode.popup).toEqual(expect.any(Function));
     expect(Object.keys(mode.detail({ coverage: landsat, trendRange: null })).sort()).toEqual([
+      'referencePeriod',
       'trendMax',
       'trendRange',
     ]);
     Object.values(mode.urlParams).forEach((write) => expect(write).toEqual(expect.any(Function)));
+    if ('annotate' in mode) expect(mode.annotate).toEqual(expect.any(Function));
   });
 
   it('gives every mode a legend', () => {
@@ -49,17 +52,19 @@ describe('MAP_MODES entries', () => {
 describe('map mode lookups', () => {
   it('resolves unsupported modes to annual', () => {
     expect(resolveMapMode('trend', 'drone', DEFAULT_DATA_YEARS.drone)).toBe('annual');
+    expect(resolveMapMode('status', 'aco', DEFAULT_DATA_YEARS.aco)).toBe('annual');
     expect(resolveMapMode('trend', 'landsat', landsat)).toBe('trend');
   });
 
   it('picks the scale by mode, with species sources always annual', () => {
     expect(modeScale('annual', 'single')).toBe(ANNUAL_SCALE);
     expect(modeScale('trend', 'single')).toBe(TREND_SCALE);
+    expect(modeScale('status', 'single')).toBe(STATUS_SCALE);
     expect(modeScale('trend', 'species')).toBe(SPECIES_SCALE);
   });
 
   it('writes the mode shown to the URL', () => {
-    expect(urlMapMode('trend', 'annual')).toBe('annual');
+    expect(urlMapMode('status', 'annual')).toBe('annual');
     expect(urlMapMode('trend', 'trend')).toBe('trend');
   });
 });
@@ -77,12 +82,34 @@ describe('map mode popups', () => {
     const properties = { [TREND_PROPS.status]: 'ns', [TREND_PROPS.pValue]: 0.4 };
     expect(MAP_MODES.trend.popup({ ...ctx, properties })).toContain('Trend 2000–2020');
   });
+
+  it('labels the status popup with the reference period', () => {
+    const properties = {
+      [STATUS_PROPS.baseline]: 'kelp',
+      [STATUS_PROPS.median]: 100,
+      nKelp_Sum_2020: 50,
+    };
+    expect(MAP_MODES.status.popup({ ...ctx, properties })).toContain('2020 vs 1984–2013');
+  });
 });
 
 describe('map mode detail panel', () => {
-  it('passes the trend range and max only in trend mode', () => {
+  it('passes the trend range only in trend mode, the reference period only in status', () => {
     const args = { coverage: landsat, trendRange: [2000, 2020], trendMax: 12 };
-    expect(MAP_MODES.annual.detail(args)).toEqual({ trendRange: null, trendMax: null });
-    expect(MAP_MODES.trend.detail(args)).toEqual({ trendRange: [2000, 2020], trendMax: 12 });
+    expect(MAP_MODES.annual.detail(args)).toEqual({
+      trendRange: null,
+      trendMax: null,
+      referencePeriod: null,
+    });
+    expect(MAP_MODES.trend.detail(args)).toEqual({
+      trendRange: [2000, 2020],
+      trendMax: 12,
+      referencePeriod: null,
+    });
+    expect(MAP_MODES.status.detail(args)).toEqual({
+      trendRange: null,
+      trendMax: null,
+      referencePeriod: { firstYear: 1984, lastYear: 2013 },
+    });
   });
 });

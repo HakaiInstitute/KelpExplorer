@@ -7,11 +7,14 @@ import {
   NOT_SIGNIFICANT_COLOR,
   scalePaint,
   SPECIES_SCALE,
+  STATUS_SCALE,
   TREND_SCALE,
 } from './modeScales';
+import { STATUS_CATEGORIES, STATUS_PROPS, statusScoreKey } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
 const YEAR_KEY = 'nKelp_Sum_2020';
+const SCORE_KEY = statusScoreKey(YEAR_KEY);
 const CTX = {
   yearKey: YEAR_KEY,
   maxKelp: 5000,
@@ -96,6 +99,17 @@ describe('expression vs JS colour', () => {
     const properties = { [TREND_PROPS.status]: 'ns', [TREND_PROPS.change]: 15 };
     expectColor(paintedColor(TREND_SCALE, properties), NOT_SIGNIFICANT_COLOR, 0.5);
   });
+
+  it('status: every category paints its own colour at its position', () => {
+    STATUS_CATEGORIES.forEach(({ score }) => {
+      const properties = { [SCORE_KEY]: score };
+      expect(evaluate(STATUS_SCALE.position(CTX), properties, 'number')).toBe(
+        STATUS_SCALE.positionOf(score)
+      );
+      expectColor(paintedColor(STATUS_SCALE, properties), STATUS_SCALE.color(score), 0.5);
+    });
+    expect(new Set(STATUS_CATEGORIES.map(({ score }) => STATUS_SCALE.color(score))).size).toBe(5);
+  });
 });
 
 describe('legend ramp', () => {
@@ -103,13 +117,15 @@ describe('legend ramp', () => {
     [
       [TREND_SCALE, -1],
       [TREND_SCALE, 1],
+      [STATUS_SCALE, -1],
+      [STATUS_SCALE, 1],
     ].forEach(([scale, end]) => {
       const stops = scale.rampStops(8, CTX);
       const [, css] = end < 0 ? stops[0] : stops[stops.length - 1];
-      const properties = {
-        [TREND_PROPS.status]: 'increasing',
-        [TREND_PROPS.change]: end * CTX.trendMax,
-      };
+      const properties =
+        scale === TREND_SCALE
+          ? { [TREND_PROPS.status]: 'increasing', [TREND_PROPS.change]: end * CTX.trendMax }
+          : { [SCORE_KEY]: 2 * end };
       expectColor(paintedColor(scale, properties), css, 0.5);
     });
   });
@@ -147,6 +163,30 @@ describe('fill vs no-data hatch', () => {
       'trend, increasing',
       TREND_SCALE,
       { [TREND_PROPS.status]: 'increasing', [TREND_PROPS.change]: 4 },
+      true,
+    ],
+    [
+      'status, ephemeral baseline',
+      STATUS_SCALE,
+      { [STATUS_PROPS.baseline]: 'ephemeral', [SCORE_KEY]: null, [YEAR_KEY]: 50 },
+      false,
+    ],
+    [
+      'status, unannotated year',
+      STATUS_SCALE,
+      { [STATUS_PROPS.baseline]: 'kelp', [YEAR_KEY]: 300 },
+      false,
+    ],
+    [
+      'status, meeting',
+      STATUS_SCALE,
+      { [STATUS_PROPS.baseline]: 'kelp', [SCORE_KEY]: 0, [YEAR_KEY]: 300 },
+      true,
+    ],
+    [
+      'status, far below',
+      STATUS_SCALE,
+      { [STATUS_PROPS.baseline]: 'kelp', [SCORE_KEY]: -2, [YEAR_KEY]: 0 },
       true,
     ],
   ];

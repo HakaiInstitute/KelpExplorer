@@ -5,7 +5,13 @@ import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS } from '../utils/mapModes';
-import { ANNUAL_SCALE, NOT_SIGNIFICANT_COLOR, TREND_SCALE } from '../utils/modeScales';
+import {
+  ANNUAL_SCALE,
+  NOT_SIGNIFICANT_COLOR,
+  STATUS_SCALE,
+  TREND_SCALE,
+} from '../utils/modeScales';
+import { referencePeriod, STATUS_CATEGORIES } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -314,8 +320,61 @@ TrendScale.propTypes = {
   trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
+const StatusScale = ({ year, coverage }) => {
+  const period = formatYearRange(referencePeriod(coverage));
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Box sx={SECTION_HEADER_SX}>
+        <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
+          Kelp Status {year}
+        </Typography>
+      </Box>
+
+      {[...STATUS_CATEGORIES].reverse().map(({ score, label, range }) => (
+        <Box key={score} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <Box
+            sx={{
+              width: 24,
+              height: 14,
+              flexShrink: 0,
+              backgroundColor: STATUS_SCALE.color(score),
+              border: '1px solid var(--line-3)',
+              borderRadius: 0.5,
+            }}
+          />
+          <Typography variant="caption" sx={{ ...CAPTION_SX, flex: 1 }}>
+            {label}
+          </Typography>
+          <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
+            {range}
+          </Typography>
+        </Box>
+      ))}
+      <Typography
+        variant="caption"
+        sx={{
+          ...CAPTION_SX,
+          display: 'block',
+          textAlign: 'center',
+          mt: 0.5,
+          color: 'text.secondary',
+          fontStyle: 'italic',
+        }}
+      >
+        (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
+      </Typography>
+      <NoDataSwatch />
+    </Box>
+  );
+};
+
+StatusScale.propTypes = {
+  year: PropTypes.number,
+  coverage: PropTypes.shape({ years: PropTypes.arrayOf(PropTypes.number) }),
+};
+
 /** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
-export const MODE_LEGENDS = { annual: AnnualScale, trend: TrendScale };
+export const MODE_LEGENDS = { annual: AnnualScale, trend: TrendScale, status: StatusScale };
 
 const Legend = ({
   maxKelp = 0,
@@ -348,6 +407,7 @@ const Legend = ({
         year={selectedYear}
         maxKelp={maxKelp}
         dataType={selectedDataSource}
+        coverage={yearCoverage}
         trendMax={trendMax}
         trendRange={trendRange}
       />
