@@ -247,7 +247,7 @@ const LeftSidebar = ({
                 {selectedDataSource === 'sentinel' && (
                   <>
                     Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite
-                    imagery are summarized within 4 km² hexagons. These data inform recent trends{' '}
+                    imagery are summarized within 5 km² hexagons. These data inform recent trends{' '}
                     {formatYearRange(yearCoverage, 'parens')} in kelp forest canopy extent. Small,
                     sparse and fringing kelp beds may not be detected with these data.
                   </>

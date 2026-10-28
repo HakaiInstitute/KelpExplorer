@@ -122,8 +122,8 @@ const isBlockedByHigherPriorityLayer = (map, point, currentLayerType, layerConfi
   for (const config of layerConfigs) {
     if (layerPriority(config.layerType) <= currentPriority) continue;
 
-    // A source whose data failed to load (or was excluded from the build) has no
-    // layers, and getLayoutProperty throws for unknown layer ids
+    // A source whose data failed to load has no layers, and getLayoutProperty
+    // throws for unknown layer ids
     const fillId = `${config.sourceId}-fill`;
     if (!map.getLayer(fillId)) continue;
 

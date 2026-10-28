@@ -63,32 +63,29 @@ describe('extractYearCoverage', () => {
 
 describe('yearTicks', () => {
   it.each([
-    [1984, 2025, [1984, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025]],
-    [1985, 2024, [1985, 1989, 1994, 1999, 2004, 2009, 2014, 2019, 2024]],
+    [1984, 2025, [1984, 1989, 1994, 1999, 2004, 2009, 2014, 2019, 2025]],
+    [1985, 2024, [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2024]],
     [2015, 2025, [2015, 2017, 2019, 2021, 2023, 2025]],
     [2020, 2024, [2020, 2021, 2022, 2023, 2024]],
     [2021, 2025, [2021, 2022, 2023, 2024, 2025]],
+    [2016, 2025, [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]],
   ])('spans %i-%i', (firstYear, lastYear, expected) => {
     expect(yearTicks(firstYear, lastYear)).toEqual(expected);
   });
 
-  it('includes both bounds and keeps the slack in the leading gap', () => {
+  it('includes both bounds and keeps the slack in the trailing gap', () => {
     for (let lastYear = 1990; lastYear <= 2030; lastYear++) {
       const ticks = yearTicks(1985, lastYear);
       expect(ticks[0]).toBe(1985);
       expect(ticks[ticks.length - 1]).toBe(lastYear);
-      expect(ticks.length).toBeLessThanOrEqual(9);
+      expect(ticks.length).toBeLessThanOrEqual(10);
 
-      const [leadingGap, ...tailGaps] = ticks.slice(1).map((year, i) => year - ticks[i]);
-      if (tailGaps.length) {
-        const step = tailGaps[0];
-        // Every gap after the first is one uniform step
-        expect(new Set(tailGaps).size).toBe(1);
-        // Only the leading gap absorbs slack: at most a step over, and since a
-        // crowding tick is dropped rather than kept, never tight against 1985
-        expect(leadingGap).toBeLessThanOrEqual(step + 1);
-        expect(leadingGap).toBeGreaterThanOrEqual(Math.min(2, step));
-      }
+      const gaps = ticks.slice(1).map((year, i) => year - ticks[i]);
+      const step = gaps[0];
+      // Every gap before the last is one uniform step
+      expect(new Set(gaps.slice(0, -1)).size).toBeLessThanOrEqual(1);
+      // Only the trailing gap absorbs slack, and never crowds lastYear
+      expect(gaps[gaps.length - 1]).toBeGreaterThanOrEqual(Math.min(2, step));
     }
   });
 

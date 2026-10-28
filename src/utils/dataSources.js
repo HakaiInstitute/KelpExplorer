@@ -5,6 +5,7 @@
  * DataPage section); nothing else names datasets individually.
  *
  * - `file`: GeoJSON in public/. A dataset without one is not loaded or offered.
+ * - `hidden`: ships its file but is not loaded or offered yet (awaiting approval).
  * - `kind`: 'single' carries one total per year (`nKelp_Sum_YYYY`); 'species'
  *   splits each year across species columns (`nKelp_Sum_YYYY_Macro`, ...).
  * - `name` / `label`: short name in prose, and the data source picker label.
@@ -39,13 +40,14 @@ export const DATASETS = {
     label: 'Sentinel - Beta',
     popupTitle: 'Sentinel-2',
     panelTitle: 'Sentinel-2 satellite data',
-    file: null,
+    file: 'S2_Kelp_5kmHex_20261015.geojson',
+    hidden: true,
     sourceId: 'sentinel-hexagons',
     kind: 'single',
     priority: 1,
     popup: { accent: '#0e7490', bg: '#edf7fa' },
     color: '#2563eb',
-    fallbackYears: { firstYear: 2020, lastYear: 2024 },
+    fallbackYears: { firstYear: 2016, lastYear: 2025 },
   },
   planet: {
     name: 'Planet',
@@ -92,8 +94,10 @@ export const DATASETS = {
   },
 };
 
-/** Datasets that ship a file, in picker order — the ones the app loads and offers */
-export const LOADED_DATASETS = Object.keys(DATASETS).filter((key) => DATASETS[key].file);
+/** Datasets that ship a file and aren't hidden, in picker order — the ones the app loads and offers */
+export const LOADED_DATASETS = Object.keys(DATASETS).filter(
+  (key) => DATASETS[key].file && !DATASETS[key].hidden
+);
 
 /** One series per loaded dataset, for charts that compare them */
 export const DATASET_SERIES = LOADED_DATASETS.map((key) => ({
