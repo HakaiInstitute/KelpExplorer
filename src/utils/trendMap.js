@@ -15,6 +15,7 @@ export const DEFAULT_MAP_MODE = 'annual';
 export const TREND_PROPS = {
   status: '_trendStatus', // 'increasing' | 'decreasing' | 'ns' | 'insufficient'
   pct: '_trendPct', // Slope as % of the feature's mean area per year
+  change: '_trendChange', // Fitted change across the range, as % of the feature's mean area
   slope: '_trendSlope', // m²/yr
   pValue: '_trendP',
 };
@@ -23,10 +24,8 @@ export const TREND_PROPS = {
 export const TREND_NO_DATA_FILTER = ['==', ['get', TREND_PROPS.status], 'insufficient'];
 
 export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
-/** Colour-scale max in %/yr, the same for every source and range so colours compare */
-export const TREND_MAX = 20;
 
-// −maxPct → 0 → +maxPct across the shared diverging ramp
+// −maxChange → 0 → +maxChange across the shared diverging ramp
 const COLOR_STOPS = 16;
 
 export const supportsTrendMap = (dataSource) => DATASETS[dataSource]?.kind === 'single';
@@ -57,8 +56,6 @@ export function resolveTrendRange(range, coverage) {
 
 /**
  * Fit a trend to every feature and write the TREND_PROPS onto its properties.
- *
- * @returns {number} Colour-scale max in %/yr (TREND_MAX)
  */
 export function annotateTrends(features, years) {
   features.forEach((feature) => {
@@ -74,22 +71,21 @@ export function annotateTrends(features, years) {
 
     props[TREND_PROPS.status] = status;
     props[TREND_PROPS.pct] = pct;
+    props[TREND_PROPS.change] = pct * (years.at(-1) - years[0]);
     props[TREND_PROPS.slope] = trend.slope;
     props[TREND_PROPS.pValue] = trend.pValue;
   });
-
-  return TREND_MAX;
 }
 
-/** Colour for a significant trend; clamps beyond ±maxPct */
-export const trendColor = (pct, maxPct) =>
-  DIVERGING_RAMP((Math.max(-1, Math.min(1, pct / maxPct)) + 1) / 2);
+/** Colour for a significant trend's change (%); clamps beyond ±maxChange */
+export const trendColor = (change, maxChange) =>
+  DIVERGING_RAMP((Math.max(-1, Math.min(1, change / maxChange)) + 1) / 2);
 
 /** Fill paint for a single-value source in trend mode */
-export function trendFillPaint(maxPct) {
+export function trendFillPaint(maxChange) {
   const status = ['get', TREND_PROPS.status];
 
-  const position = ['max', -1, ['min', 1, ['/', ['get', TREND_PROPS.pct], maxPct]]];
+  const position = ['max', -1, ['min', 1, ['/', ['get', TREND_PROPS.change], maxChange]]];
 
   return {
     'fill-color': [

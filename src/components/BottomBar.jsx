@@ -246,7 +246,7 @@ const BottomBar = ({
   maxKelp = {},
   dataYears,
   trendRange = null, // [start, end] of the trend map's range; null outside trend mode
-  trendMax = null, // Trend map colour-scale max (%/yr); null outside trend mode
+  trendMax = null, // Trend map colour-scale max (% change); null outside trend mode
 }) => {
   const chartRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -283,6 +283,9 @@ const BottomBar = ({
   };
 
   const getCurrentTrendInfo = () => trendInfo;
+  // Fitted change across the trend map's range, % of mean area: what its hexagon is coloured by
+  const trendChange =
+    trendRange && trendInfo ? trendInfo.pctPerYear * (trendRange[1] - trendRange[0]) : null;
 
   return (
     <Box
@@ -405,17 +408,18 @@ const BottomBar = ({
                         </Typography>
                         <Typography
                           variant="caption"
-                          title="Slope as % of this hexagon's mean area — what the trend map colours"
+                          title="Slope as % of this hexagon's mean area, per year and across the range — the trend map colours by the latter"
                           sx={{
                             // The hexagon's colour on the trend map
-                            color: trendMax
-                              ? trendColor(getCurrentTrendInfo().pctPerYear, trendMax)
-                              : 'var(--ink-3)',
+                            color:
+                              trendMax && trendChange !== null
+                                ? trendColor(trendChange, trendMax)
+                                : 'var(--ink-3)',
                             fontSize: '0.75rem',
                           }}
                         >
-                          ({getCurrentTrendInfo().pctPerYear > 0 ? '+' : ''}
-                          {getCurrentTrendInfo().pctPerYear.toFixed(1)} %/yr)
+                          ({formatSignedFixed(getCurrentTrendInfo().pctPerYear, 1)} %/yr
+                          {trendChange !== null && `, ${formatSignedFixed(trendChange, 0)} %`})
                         </Typography>
                       </Box>
 
@@ -531,6 +535,8 @@ BottomBar.propTypes = {
   trendRange: PropTypes.arrayOf(PropTypes.number),
   trendMax: PropTypes.number,
 };
+
+const formatSignedFixed = (value, digits) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;
 
 // Small "Insufficient data" label shown below charts when hasMissingData is true
 const InsufficientDataLabel = ({ bottom }) => (

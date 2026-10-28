@@ -101,10 +101,10 @@ export const createTrendPopupHTML = ({ layerType, properties, period }) => {
   if (status === 'increasing' || status === 'decreasing') {
     const color = status === 'increasing' ? 'var(--trend-up)' : 'var(--trend-down)';
     body = `<div style="font-size: 18px; font-weight: bold; color: ${color};">
-        ${formatSigned(properties[TREND_PROPS.pct])} %/yr
+        ${formatSigned(properties[TREND_PROPS.change], 0)} %
       </div>
       <div style="margin-top: 6px; font-size: 12px; color: ${MUTED}; line-height: 1.5;">
-        ${formatSigned(properties[TREND_PROPS.slope], 0)} m²/yr<br/>${formatPValue(pValue)}
+        ${formatSigned(properties[TREND_PROPS.pct])} %/yr · ${formatSigned(properties[TREND_PROPS.slope], 0)} m²/yr<br/>${formatPValue(pValue)}
       </div>`;
   } else {
     const detail = status === 'ns' ? ` (${formatPValue(pValue)})` : '';

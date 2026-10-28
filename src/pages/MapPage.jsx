@@ -9,7 +9,7 @@ import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
-import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { DATASETS, DEFAULT_DATA_YEARS } from '../utils/dataSources';
 import { resolveTrendRange, supportsTrendMap } from '../utils/trendMap';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
@@ -36,7 +36,6 @@ function MapPage() {
   const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // 'annual' | 'trend'
-  const [trendMax, setTrendMax] = useState({}); // Trend colour-scale max (%/yr) per source
   const [trendRange, setTrendRange] = useState(initialUrlState.trendRange); // [start, end] or null = full record
   // Year/species coverage per dataset, derived from the loaded GeoJSON
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
@@ -76,11 +75,6 @@ function MapPage() {
     searchParams,
     setSearchParams,
   ]);
-
-  const handleTrendMax = useCallback(
-    (key, max) => setTrendMax((prev) => ({ ...prev, [key]: max })),
-    []
-  );
 
   // The full record is stored as null so it follows the source and stays out of the URL
   const handleTrendRangeChange = useCallback(
@@ -186,7 +180,7 @@ function MapPage() {
         yearCoverage={dataYears[selectedDataSource]}
         mapMode={effectiveMapMode}
         onMapModeChange={setMapMode}
-        trendMax={trendMax[selectedDataSource]}
+        trendMax={DATASETS[selectedDataSource].trendMax}
         trendRange={activeTrendRange}
       />
 
@@ -200,7 +194,7 @@ function MapPage() {
         maxKelp={maxKelp}
         dataYears={dataYears}
         trendRange={effectiveMapMode === 'trend' ? activeTrendRange : null}
-        trendMax={effectiveMapMode === 'trend' ? trendMax[selectedDataSource] : null}
+        trendMax={effectiveMapMode === 'trend' ? DATASETS[selectedDataSource].trendMax : null}
       />
 
       {/* Dimmed overlay when AOI panel is open */}
@@ -328,7 +322,6 @@ function MapPage() {
         extentVisible={extentVisible}
         mapMode={effectiveMapMode}
         trendRange={trendRange}
-        setTrendMax={handleTrendMax}
         setMaxKelp={handleMaxKelp}
         setCurrentZoom={setCurrentZoom}
         initialView={initialUrlState.view}

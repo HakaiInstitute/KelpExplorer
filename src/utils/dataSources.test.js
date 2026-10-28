@@ -53,6 +53,7 @@ describe('DATASETS descriptors', () => {
     expect(dataset.color).toMatch(/^#[0-9a-f]{6}$/i);
     expect(dataset.popup.accent).toMatch(/^#[0-9a-f]{6}$/i);
     expect(dataset.popup.bg).toMatch(/^#[0-9a-f]{6}$/i);
+    if (dataset.kind === 'single') expect(dataset.trendMax).toBeGreaterThan(0);
   });
 
   it('gives every dataset its own source id', () => {

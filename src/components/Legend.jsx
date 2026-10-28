@@ -130,7 +130,7 @@ const TrendScale = ({ max, range }) => (
     />
     <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
       <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', left: 0 }}>
-        {`≤−${max}`}
+        {`≤−${max}%`}
       </Typography>
       <Typography
         variant="caption"
@@ -139,7 +139,7 @@ const TrendScale = ({ max, range }) => (
         0
       </Typography>
       <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', right: 0 }}>
-        {`≥+${max}`}
+        {`≥+${max}%`}
       </Typography>
     </Box>
     <Typography
@@ -153,7 +153,7 @@ const TrendScale = ({ max, range }) => (
         fontStyle: 'italic',
       }}
     >
-      (% of mean area per year)
+      (change across the range, % of mean area)
     </Typography>
 
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>

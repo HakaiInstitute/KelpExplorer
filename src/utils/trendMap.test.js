@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  annotateTrends,
-  resolveTrendRange,
-  supportsTrendMap,
-  TREND_MAX,
-  TREND_PROPS,
-} from './trendMap';
+import { annotateTrends, resolveTrendRange, supportsTrendMap, TREND_PROPS } from './trendMap';
 import { applyMapUrlState, parseMapUrlState } from './urlState';
 
 const YEARS = [2021, 2022, 2023, 2024, 2025];
@@ -32,9 +26,10 @@ describe('annotateTrends', () => {
     expect(sparse.properties[TREND_PROPS.status]).toBe('insufficient');
   });
 
-  it('scales every source and range to the same max', () => {
-    expect(annotateTrends([feature([500, 400, 300, 200, 100])], YEARS)).toBe(TREND_MAX);
-    expect(annotateTrends([feature([1, 2, 1, 2, 1])], YEARS)).toBe(TREND_MAX);
+  it('writes the fitted change across the range, so it holds steady as the range grows', () => {
+    const down = feature([500, 400, 300, 200, 100]); // −33.3 %/yr over 4 years
+    annotateTrends([down], YEARS);
+    expect(down.properties[TREND_PROPS.change]).toBeCloseTo(-100 * (400 / 300), 6);
   });
 });
 

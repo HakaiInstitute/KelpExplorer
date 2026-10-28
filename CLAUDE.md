@@ -44,13 +44,15 @@ Interactive map visualization of kelp forest data across different scales (coast
   that range. MapPage keeps the choice as `trendRange` (null = full record);
   `resolveTrendRange()` clamps it to each source's coverage
 - `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
-  per feature and writes `_trendStatus`/`_trendPct`/`_trendSlope`/`_trendP`; Map.jsx
+  per feature and writes `_trendStatus`/`_trendPct`/`_trendChange`/`_trendSlope`/`_trendP`; Map.jsx
   refits and `setData`s a source when the range changes
-- Colour is slope as % of the feature's mean per year on an orange–blue ramp
+- Colour is `_trendChange` — the fitted change across the range (slope × years) as % of the
+  feature's mean — on an orange–blue ramp
   (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`#8c8c8c`), < 5 years is transparent
   and hatched by `-nodata` (`TREND_NO_DATA_FILTER`)
-- Scale max is a fixed ±`TREND_MAX` (20 %/yr) for every source and range, so colours compare;
-  steeper trends clamp to the ends
+- Scale max is the dataset's fixed `trendMax` in `DATASETS` (% change), the same for every
+  range. %/yr would not do: it shrinks ~10× from a 5-year range to the full Landsat record,
+  while the change across the range holds steady. `scripts/fit-trend-max.mjs` refits it
 - Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
   for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
 
@@ -184,7 +186,8 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
    every field; `dataSources.test.js` fails until it's complete and its fallback years
    match the file. Entry order is the picker order
 3. Write its prose: a description block in `LeftSidebar.jsx` and a section in `DataPage.jsx`
-4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`
+4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`.
+   A `single` dataset also needs a `trendMax` — run `scripts/fit-trend-max.mjs` for it
 
 Loading, layers, picker, URL, popups, detail panel, AOI analysis and trend mode (for
 `single`) all loop over `DATASETS` — don't add per-dataset branches to them.
