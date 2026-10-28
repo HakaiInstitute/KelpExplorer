@@ -23,7 +23,8 @@ export const TREND_PROPS = {
 export const TREND_NO_DATA_FILTER = ['==', ['get', TREND_PROPS.status], 'insufficient'];
 
 export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
-export const FALLBACK_TREND_MAX = 10;
+/** Colour-scale max in %/yr, the same for every source and range so colours compare */
+export const TREND_MAX = 20;
 
 // −maxPct → 0 → +maxPct across the shared diverging ramp
 const COLOR_STOPS = 16;
@@ -57,12 +58,9 @@ export function resolveTrendRange(range, coverage) {
 /**
  * Fit a trend to every feature and write the TREND_PROPS onto its properties.
  *
- * @returns {number} Colour-scale max in %/yr: the 95th percentile of significant
- *   |trend|, rounded up to one significant digit
+ * @returns {number} Colour-scale max in %/yr (TREND_MAX)
  */
 export function annotateTrends(features, years) {
-  const significantPct = [];
-
   features.forEach((feature) => {
     const props = feature.properties;
     const points = years.map((year) => ({ year, value: props[`nKelp_Sum_${year}`] }));
@@ -78,11 +76,9 @@ export function annotateTrends(features, years) {
     props[TREND_PROPS.pct] = pct;
     props[TREND_PROPS.slope] = trend.slope;
     props[TREND_PROPS.pValue] = trend.pValue;
-
-    if (status === 'increasing' || status === 'decreasing') significantPct.push(Math.abs(pct));
   });
 
-  return roundUpNice(percentile(significantPct, 0.95)) || FALLBACK_TREND_MAX;
+  return TREND_MAX;
 }
 
 /** Colour for a significant trend; clamps beyond ±maxPct */
@@ -105,16 +101,4 @@ export function trendFillPaint(maxPct) {
     ],
     'fill-opacity': fillOpacity(['!=', status, 'insufficient']),
   };
-}
-
-function percentile(values, p) {
-  if (!values.length) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(p * (sorted.length - 1))];
-}
-
-function roundUpNice(value) {
-  if (!(value > 0)) return 0;
-  const step = 10 ** Math.floor(Math.log10(value));
-  return Math.ceil(value / step) * step;
 }

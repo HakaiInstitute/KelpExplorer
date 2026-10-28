@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   annotateTrends,
-  FALLBACK_TREND_MAX,
   resolveTrendRange,
   supportsTrendMap,
+  TREND_MAX,
   TREND_PROPS,
 } from './trendMap';
 import { applyMapUrlState, parseMapUrlState } from './urlState';
@@ -32,13 +32,9 @@ describe('annotateTrends', () => {
     expect(sparse.properties[TREND_PROPS.status]).toBe('insufficient');
   });
 
-  it('scales to the rounded-up 95th percentile of significant trends', () => {
-    const features = [feature([500, 400, 300, 200, 100])]; // −33.3 %/yr
-    expect(annotateTrends(features, YEARS)).toBe(40);
-  });
-
-  it('falls back when nothing is significant', () => {
-    expect(annotateTrends([feature([1, 2, 1, 2, 1])], YEARS)).toBe(FALLBACK_TREND_MAX);
+  it('scales every source and range to the same max', () => {
+    expect(annotateTrends([feature([500, 400, 300, 200, 100])], YEARS)).toBe(TREND_MAX);
+    expect(annotateTrends([feature([1, 2, 1, 2, 1])], YEARS)).toBe(TREND_MAX);
   });
 });
 
