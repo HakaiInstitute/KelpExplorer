@@ -9,8 +9,8 @@ import { useMemo, useRef, useState } from 'react';
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import { formatYearRange, speciesRecords } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { TREND_SCALE } from '../utils/modeScales';
 import { referenceBaseline, referenceYears, statusPercent } from '../utils/statusMap';
-import { trendColor } from '../utils/trendMap';
 import HexagonChart from './charts/HexagonChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
@@ -465,7 +465,7 @@ const BottomBar = ({
                             // The hexagon's colour on the trend map
                             color:
                               trendMax && trendChange !== null
-                                ? trendColor(trendChange, trendMax)
+                                ? TREND_SCALE.color(trendChange, { trendMax })
                                 : 'var(--ink-3)',
                             fontSize: '0.75rem',
                           }}
