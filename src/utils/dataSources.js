@@ -50,7 +50,7 @@ export const DATASETS = {
     priority: 1,
     popup: { accent: '#0e7490', bg: '#edf7fa' },
     color: '#2563eb',
-    trendMax: 300,
+    trendMax: 350,
     fallbackYears: { firstYear: 2016, lastYear: 2025 },
   },
   planet: {
