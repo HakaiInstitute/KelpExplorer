@@ -7,8 +7,9 @@ import PropTypes from 'prop-types';
 import { useMemo, useRef, useState } from 'react';
 
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
-import { speciesRecords } from '../utils/datasetYears';
+import { formatYearRange, speciesRecords } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { TREND_SCALE } from '../utils/modeScales';
 import HexagonChart from './charts/HexagonChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
@@ -244,6 +245,8 @@ const BottomBar = ({
   selectedYear,
   maxKelp = {},
   dataYears,
+  trendRange = null, // [start, end] of the trend map's range; null outside trend mode
+  trendMax = null, // Trend map colour-scale max (% change); null outside trend mode
 }) => {
   const chartRef = useRef(null);
   const [trendInfo, setTrendInfo] = useState(null);
@@ -280,6 +283,9 @@ const BottomBar = ({
   };
 
   const getCurrentTrendInfo = () => trendInfo;
+  // Fitted change across the trend map's range, % of mean area: what its hexagon is coloured by
+  const trendChange =
+    trendRange && trendInfo ? trendInfo.pctPerYear * (trendRange[1] - trendRange[0]) : null;
 
   return (
     <Box
@@ -343,6 +349,8 @@ const BottomBar = ({
                 alignItems: 'center',
                 mb: 1,
                 gap: 2,
+                // Keep each value on one line; whole groups wrap if the panel is too narrow
+                '& .MuiTypography-root': { whiteSpace: 'nowrap' },
               }}
             >
               {/* Current year value display */}
@@ -369,7 +377,24 @@ const BottomBar = ({
               </Box>
 
               {getCurrentTrendInfo() && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    flexWrap: 'wrap',
+                    columnGap: 2,
+                    rowGap: 0.5,
+                  }}
+                >
+                  {trendRange && (
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
+                    >
+                      {formatYearRange({ firstYear: trendRange[0], lastYear: trendRange[1] })}
+                    </Typography>
+                  )}
                   {getCurrentTrendInfo().isSignificant ? (
                     <>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -392,11 +417,26 @@ const BottomBar = ({
                           {getCurrentTrendInfo().slope > 0 ? '+' : ''}
                           {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
                         </Typography>
+                        <Typography
+                          variant="caption"
+                          title="Slope as % of this hexagon's mean area, per year and across the range — the trend map colours by the latter"
+                          sx={{
+                            // The hexagon's colour on the trend map
+                            color:
+                              trendMax && trendChange !== null
+                                ? TREND_SCALE.color(trendChange, { trendMax })
+                                : 'var(--ink-3)',
+                            fontSize: '0.75rem',
+                          }}
+                        >
+                          ({formatSignedFixed(getCurrentTrendInfo().pctPerYear, 1)} %/yr
+                          {trendChange !== null && `, ${formatSignedFixed(trendChange, 0)} %`})
+                        </Typography>
                       </Box>
 
                       <Divider orientation="vertical" flexItem />
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                         <Typography
                           variant="caption"
                           sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
@@ -482,6 +522,7 @@ const BottomBar = ({
                   dataType={sidebarType}
                   layerMaxKelp={maxKelp[sidebarType]}
                   yearCoverage={coverage}
+                  trendRange={trendRange}
                 />
                 {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
@@ -502,7 +543,11 @@ BottomBar.propTypes = {
   selectedYear: PropTypes.number,
   maxKelp: PropTypes.objectOf(PropTypes.number),
   dataYears: PropTypes.objectOf(coverageShape),
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  trendMax: PropTypes.number,
 };
+
+const formatSignedFixed = (value, digits) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;
 
 // Small "Insufficient data" label shown below charts when hasMissingData is true
 const InsufficientDataLabel = ({ bottom }) => (
