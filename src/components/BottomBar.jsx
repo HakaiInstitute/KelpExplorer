@@ -349,6 +349,8 @@ const BottomBar = ({
                 alignItems: 'center',
                 mb: 1,
                 gap: 2,
+                // Keep each value on one line; whole groups wrap if the panel is too narrow
+                '& .MuiTypography-root': { whiteSpace: 'nowrap' },
               }}
             >
               {/* Current year value display */}
@@ -375,7 +377,16 @@ const BottomBar = ({
               </Box>
 
               {getCurrentTrendInfo() && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    flexWrap: 'wrap',
+                    columnGap: 2,
+                    rowGap: 0.5,
+                  }}
+                >
                   {trendRange && (
                     <Typography
                       variant="caption"
@@ -425,7 +436,7 @@ const BottomBar = ({
 
                       <Divider orientation="vertical" flexItem />
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                         <Typography
                           variant="caption"
                           sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
