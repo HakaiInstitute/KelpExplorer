@@ -165,6 +165,7 @@ export const createLayerEventHandlers = (config) => {
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
     flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
+    modePopup, // Optional (properties, year) => the map mode's popup HTML, or null for the kelp popup
   } = config;
 
   const areInteractionsDisabled = () =>
@@ -227,6 +228,12 @@ export const createLayerEventHandlers = (config) => {
       if (!isTimeSliderPlayingRef || !isTimeSliderPlayingRef.current) {
         const properties = feature.properties;
         const currentYear = selectedYearRef.current;
+
+        const modeHTML = modePopup?.(properties, currentYear);
+        if (modeHTML) {
+          popup.setLngLat(e.lngLat).setHTML(modeHTML).addTo(map);
+          return { hoverId: currentHoverId };
+        }
 
         const {
           totalKelp,

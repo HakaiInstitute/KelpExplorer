@@ -1,9 +1,10 @@
 /**
  * Mirrors the map's view state in the query string so a URL can be shared or
- * reloaded and land on the same data source, place, year and extent layer.
+ * reloaded and land on the same data source, place, year, extent layer and map mode.
  */
 
 import { DATASETS, LOADED_DATASETS } from './dataSources';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from './mapModes';
 
 // Only datasets that ship a file — a URL naming another would open on an empty map
 export const DATA_SOURCES = LOADED_DATASETS;
@@ -48,11 +49,18 @@ export const parseMapUrlState = (params) => {
             zoom: zoom ?? DEFAULT_VIEW.zoom,
           },
     extentVisible: params.get('extent') === '1',
+    mapMode: MAP_MODE_IDS.includes(params.get('mode')) ? params.get('mode') : DEFAULT_MAP_MODE,
   };
 };
 
+// Every param some mode writes; the others' are cleared
+const MODE_PARAMS = [
+  ...new Set(MAP_MODE_IDS.flatMap((id) => Object.keys(MAP_MODES[id].urlParams))),
+];
+
 /** Returns a new URLSearchParams with the map state written onto `params` */
-export const applyMapUrlState = (params, { dataSource, view, year, extentVisible }) => {
+export const applyMapUrlState = (params, state) => {
+  const { dataSource, view, year, extentVisible, mapMode } = state;
   const next = new URLSearchParams(params);
 
   next.set('source', dataSource);
@@ -68,6 +76,16 @@ export const applyMapUrlState = (params, { dataSource, view, year, extentVisible
   // Off is the default, so it stays out of the URL
   if (extentVisible) next.set('extent', '1');
   else next.delete('extent');
+
+  // Likewise the annual view
+  if (mapMode && mapMode !== DEFAULT_MAP_MODE) next.set('mode', mapMode);
+  else next.delete('mode');
+
+  MODE_PARAMS.forEach((name) => {
+    const value = MAP_MODES[mapMode]?.urlParams[name]?.(state);
+    if (value) next.set(name, value);
+    else next.delete(name);
+  });
 
   return next;
 };

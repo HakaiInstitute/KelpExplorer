@@ -10,6 +10,7 @@ import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { analyzeAOI } from '../utils/aoiAnalysis';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { resolveMapMode, urlMapMode } from '../utils/mapModes';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -34,6 +35,7 @@ function MapPage() {
   const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
   const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
+  const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
   // Year/species coverage per dataset, derived from the loaded GeoJSON
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
   const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
@@ -42,6 +44,13 @@ function MapPage() {
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
+  // The choice survives a switch to a source without that mode, and comes back
+  // with the next source that has it
+  const effectiveMapMode = resolveMapMode(
+    mapMode,
+    selectedDataSource,
+    dataYears[selectedDataSource]
+  );
 
   // Keep the query string in step with the map so the URL is always shareable.
   // Writes replace the history entry — panning shouldn't fill up the back button.
@@ -51,11 +60,21 @@ function MapPage() {
       view: mapView,
       year: selectedYear,
       extentVisible,
+      mapMode: urlMapMode(mapMode, effectiveMapMode),
     });
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [selectedDataSource, mapView, selectedYear, extentVisible, searchParams, setSearchParams]);
+  }, [
+    selectedDataSource,
+    mapView,
+    selectedYear,
+    extentVisible,
+    mapMode,
+    effectiveMapMode,
+    searchParams,
+    setSearchParams,
+  ]);
 
   const handleMaxKelp = useCallback(
     (key, max) => setMaxKelp((prev) => ({ ...prev, [key]: max })),
@@ -150,6 +169,8 @@ function MapPage() {
         setAoiGeojson={handleAoiGeojsonChange}
         onStartDraw={handleStartDraw}
         yearCoverage={dataYears[selectedDataSource]}
+        mapMode={effectiveMapMode}
+        onMapModeChange={setMapMode}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -283,6 +304,7 @@ function MapPage() {
         selectedYear={selectedYear}
         dataSource={selectedDataSource}
         extentVisible={extentVisible}
+        mapMode={effectiveMapMode}
         setMaxKelp={handleMaxKelp}
         setCurrentZoom={setCurrentZoom}
         initialView={initialUrlState.view}
