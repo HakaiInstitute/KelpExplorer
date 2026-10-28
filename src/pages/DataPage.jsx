@@ -144,7 +144,12 @@ const DataPage = () => {
       ],
       limitations:
         "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast. At 10 m, fringing and sparse kelp beds are less likely to be detected.",
-      links: [],
+      links: [
+        {
+          text: 'Publication: Ghanbari et al. (2026)',
+          url: 'https://doi.org/10.3390/rs18203604',
+        },
+      ],
       imageSrc: 'images/sentinel_example.png',
       imagePlaceholder: 'Sentinel-2 image of kelp',
       imageCaption:
