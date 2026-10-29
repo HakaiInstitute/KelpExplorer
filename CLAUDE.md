@@ -202,7 +202,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **Colour-scale max**: Map reports `setMaxKelp(key, m²)`; MapPage keeps a `maxKelp` map
 - **Feature selection**: Feature state API for hover/selection highlighting
 - **Year changes**: Update paint properties dynamically without recreating layers
-- **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
+- **AOI state**: `aoiGeojson` and `aoiResult` in MapPage, with `aoiAnalysis`/`aoiLoading` derived from them; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
 - **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&mode=trend&trend=2000-2025`
@@ -274,7 +274,7 @@ effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not re
 - AOI spatial analysis: `src/utils/aoiAnalysis.js`
 - Dataset descriptors: `src/utils/dataSources.js`
 - Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
-- Data hooks: `src/hooks/useKelpData.js`
+- Data hooks: `src/hooks/useKelpData.js` (called in MapPage; Map gets `datasets`/`dataYears` as props)
 - Map event handlers: `src/utils/mapEventHandlers.js`
 - Map modes: `src/utils/mapModes.js`; legends: `MODE_LEGENDS` in `src/components/Legend.jsx`
 - Trend regression: `src/utils/trend.js`; trend map mode: `src/utils/trendMap.js`
@@ -326,11 +326,11 @@ effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not re
 ## Data Flow
 
 ```
-MapPage (state container)
+useKelpData hook (data loading, called once in MapPage)
   ↓
-Map.jsx (Mapbox initialization, layer setup, MapboxDraw)
-  ↓
-useKelpData hook (data loading)
+MapPage (state container; owns datasets + dataYears)
+  ↓ datasets, dataYears props
+Map.jsx (Mapbox initialization, MapboxDraw; builds sources from an effect once map + data are ready)
   ↓
 mapEventHandlers.js (hover, click, popup handlers)
 

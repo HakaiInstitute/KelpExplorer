@@ -8,10 +8,9 @@ import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useColorMode } from '../hooks/useColorMode';
-import { useKelpData } from '../hooks/useKelpData';
 import { computeSigmaClippedMax } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
-import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
+import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, modeScale } from '../utils/mapModes';
@@ -198,6 +197,8 @@ const Map = ({
   mapRef,
   setMapLoaded,
   setMapError,
+  datasets = {}, // Loaded GeoJSON per dataset id
+  dataYears = DEFAULT_DATA_YEARS, // Year/species coverage per dataset id
   setSelection, // Receives { key, properties } for the clicked feature, or null
   setSidebarType,
   setShowSidebar,
@@ -213,7 +214,6 @@ const Map = ({
   onViewChange, // Reports center/zoom once a pan or zoom settles
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
   aoiGeojson = null, // Uploaded AOI polygon GeoJSON
-  onRawDataLoaded, // Callback to pass raw GeoJSON data to parent
   drawMode = null, // null | 'draw' | 'edit'
   setDrawMode: _setDrawMode, // Callback to change draw mode
   drawRef, // Ref to store MapboxDraw instance
@@ -238,7 +238,6 @@ const Map = ({
   }, [onViewChange]);
 
   // Every dataset with a file is fetched as one batch, so the map waits for all
-  const { datasets, dataYears, loading: dataLoading, error: dataError } = useKelpData();
   const requiredDataReady = LOADED_DATASETS.every((key) => datasets[key]);
 
   // Read when sources are built, so each starts with the right visibility
@@ -582,20 +581,6 @@ const Map = ({
     }
   }, [drawMode, clearSourceHovers]);
 
-  // Pass raw GeoJSON data to parent for AOI analysis
-  useEffect(() => {
-    if (requiredDataReady && onRawDataLoaded) {
-      onRawDataLoaded(datasets, dataYears);
-    }
-  }, [requiredDataReady, datasets, dataYears, onRawDataLoaded]);
-
-  // Handle data loading errors
-  useEffect(() => {
-    if (dataError) {
-      setMapError(`Failed to load kelp data: ${dataError}`);
-    }
-  }, [dataError, setMapError]);
-
   // Clear map selections when sidebar is closed
   useEffect(() => {
     if (showSidebar || !map.current) return;
@@ -709,16 +694,53 @@ const Map = ({
     applyMapColorMode(map.current, colorMode);
   }, [colorMode, isMapReady, isDataLoaded]);
 
-  // Hand the loaded data to the 'dataready' handler registered at map creation,
-  // which is where every source is built the same way.
+  // Build every source once, when both the map and the data are ready
   useEffect(() => {
-    if (!map.current || !isMapReady || dataLoading) return;
-    if (!requiredDataReady || layersInitializedRef.current) return;
-
+    if (!map.current || !isMapReady || !requiredDataReady) return;
+    if (layersInitializedRef.current) return;
     layersInitializedRef.current = true;
-    map.current._sourceData = { datasets, dataYears };
-    map.current.fire('dataready');
-  }, [requiredDataReady, datasets, dataYears, dataLoading, isMapReady]);
+
+    const addSource = (key) =>
+      (DATASETS[key].kind === 'species' ? addSpeciesSource : addSingleValueSource)({
+        key,
+        data: datasets[key],
+        coverage: dataYears[key],
+      });
+
+    // The default dataset frames the map, so a failure here is fatal
+    if (!addSource(DEFAULT_DATA_SOURCE)) {
+      setMapError('Failed to setup kelp layers');
+      return;
+    }
+
+    // Fit the map to the default dataset before revealing it, unless the URL
+    // asked for a specific view
+    if (!initialViewRef.current) {
+      const bounds = featureBounds(datasets[DEFAULT_DATA_SOURCE]);
+      if (!bounds.isEmpty()) {
+        map.current.fitBounds(bounds, { padding: 50, duration: 0 });
+      }
+    }
+
+    // Now that bounds are set, show the map. Marks the Mapbox sources as built.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsDataLoaded(true);
+
+    LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(addSource);
+
+    // Extent outlines last, so each one's beforeId hexagon fill already
+    // exists. They stay hidden until the Legend checkbox enables them, and a
+    // source whose hexagons failed to load still gets its outline.
+    Object.keys(EXTENT_TILESETS).forEach((layerId) => addExtentTileLayer(map.current, layerId));
+  }, [
+    isMapReady,
+    requiredDataReady,
+    datasets,
+    dataYears,
+    addSingleValueSource,
+    addSpeciesSource,
+    setMapError,
+  ]);
 
   // Map initialization effect
   useEffect(() => {
@@ -920,48 +942,6 @@ const Map = ({
         setShowSidebar(false);
       });
 
-      // Listen for custom dataready event to setup layers
-      map.current.on('dataready', () => {
-        const { datasets, dataYears } = map.current._sourceData ?? {};
-
-        if (!datasets || !LOADED_DATASETS.every((key) => datasets[key])) {
-          console.error('dataready fired before the required kelp data was available');
-          return;
-        }
-
-        const addSource = (key) =>
-          (DATASETS[key].kind === 'species' ? addSpeciesSource : addSingleValueSource)({
-            key,
-            data: datasets[key],
-            coverage: dataYears[key],
-          });
-
-        // The default dataset frames the map, so a failure here is fatal
-        if (!addSource(DEFAULT_DATA_SOURCE)) {
-          setMapError('Failed to setup kelp layers');
-          return;
-        }
-
-        // Fit the map to the default dataset before revealing it, unless the URL
-        // asked for a specific view
-        if (!initialViewRef.current) {
-          const bounds = featureBounds(datasets[DEFAULT_DATA_SOURCE]);
-          if (!bounds.isEmpty()) {
-            map.current.fitBounds(bounds, { padding: 50, duration: 0 });
-          }
-        }
-
-        // Now that bounds are set, show the map
-        setIsDataLoaded(true);
-
-        LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(addSource);
-
-        // Extent outlines last, so each one's beforeId hexagon fill already
-        // exists. They stay hidden until the Legend checkbox enables them, and a
-        // source whose hexagons failed to load still gets its outline.
-        Object.keys(EXTENT_TILESETS).forEach((layerId) => addExtentTileLayer(map.current, layerId));
-      });
-
       // Check if WebGL is supported
       if (!mapboxgl.supported()) {
         console.error('WebGL is not supported in this browser');
@@ -1142,6 +1122,8 @@ Map.propTypes = {
   mapRef: refShape,
   setMapLoaded: PropTypes.func,
   setMapError: PropTypes.func,
+  datasets: PropTypes.objectOf(PropTypes.shape({ features: PropTypes.array })),
+  dataYears: PropTypes.object,
   setSelection: PropTypes.func,
   setSidebarType: PropTypes.func,
   setShowSidebar: PropTypes.func,
@@ -1160,7 +1142,6 @@ Map.propTypes = {
   onViewChange: PropTypes.func,
   isTimeSliderPlaying: PropTypes.bool,
   aoiGeojson: PropTypes.shape({ features: PropTypes.array }),
-  onRawDataLoaded: PropTypes.func,
   drawMode: PropTypes.oneOf(['draw', 'edit', null]),
   setDrawMode: PropTypes.func,
   drawRef: refShape,

@@ -8,8 +8,9 @@ import BottomBar from '../components/BottomBar';
 import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
+import { useKelpData } from '../hooks/useKelpData';
 import { analyzeAOI } from '../utils/aoiAnalysis';
-import { DATASETS, DEFAULT_DATA_YEARS } from '../utils/dataSources';
+import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { MAP_MODES, resolveMapMode, urlMapMode } from '../utils/mapModes';
 import { resolveTrendRange } from '../utils/trendMap';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
@@ -33,19 +34,24 @@ function MapPage() {
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
-  const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
-  const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
+  const [aoiResult, setAoiResult] = useState(null); // { geojson, datasets, analysis } last computed
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
   const [trendRange, setTrendRange] = useState(initialUrlState.trendRange); // [start, end] or null = full record
-  // Year/species coverage per dataset, derived from the loaded GeoJSON
-  const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
-  const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
+  // Coverage is the fallback until the GeoJSON loads, then derived from it
+  const { datasets, dataYears, error: dataError } = useKelpData();
+  const dataReady = LOADED_DATASETS.every((key) => datasets[key]);
   const mapRef = useRef(null);
   const drawRef = useRef(null); // MapboxDraw instance
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
+  // The previous analysis stays up while a new polygon is analysed
+  const aoiActive = Boolean(aoiGeojson && dataReady);
+  const aoiAnalysis = aoiActive ? (aoiResult?.analysis ?? null) : null;
+  const aoiLoading =
+    aoiActive && (aoiResult?.geojson !== aoiGeojson || aoiResult?.datasets !== datasets);
+  const shownError = mapError ?? (dataError && `Failed to load kelp data: ${dataError}`);
   // The choice survives a switch to a source without that mode, and comes back
   // with the next source that has it
   const effectiveMapMode = resolveMapMode(
@@ -129,19 +135,14 @@ function MapPage() {
 
   // Run AOI analysis when aoiGeojson changes
   useEffect(() => {
-    if (!aoiGeojson || !rawDataRef.current) {
-      setAoiAnalysis(null);
-      return;
-    }
-    setAoiLoading(true);
+    if (!aoiActive) return;
     // Use setTimeout to avoid blocking the UI during spatial computation
     const timer = setTimeout(() => {
-      const result = analyzeAOI(aoiGeojson, rawDataRef.current, dataYears);
-      setAoiAnalysis(result);
-      setAoiLoading(false);
+      const analysis = analyzeAOI(aoiGeojson, datasets, dataYears);
+      setAoiResult({ geojson: aoiGeojson, datasets, analysis });
     }, 0);
     return () => clearTimeout(timer);
-  }, [aoiGeojson, dataYears]);
+  }, [aoiActive, aoiGeojson, datasets, dataYears]);
 
   // Draw callbacks
   const handleDrawComplete = (geojson) => {
@@ -157,7 +158,6 @@ function MapPage() {
 
   const handleDrawDelete = () => {
     setAoiGeojson(null);
-    setAoiAnalysis(null);
     setDrawMode(null);
     if (sidebarType === 'aoi') {
       setShowSidebar(false);
@@ -325,6 +325,8 @@ function MapPage() {
         mapRef={mapRef}
         setMapLoaded={setMapLoaded}
         setMapError={setMapError}
+        datasets={datasets}
+        dataYears={dataYears}
         setSelection={setSelection}
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
@@ -346,16 +348,10 @@ function MapPage() {
         onDrawComplete={handleDrawComplete}
         onDrawUpdate={handleDrawUpdate}
         onDrawDelete={handleDrawDelete}
-        onRawDataLoaded={(data, loadedYears) => {
-          rawDataRef.current = data;
-          // Always a fresh object, so the AOI effect re-runs and picks up data
-          // that landed after the polygon did
-          setDataYears(loadedYears ?? { ...DEFAULT_DATA_YEARS });
-        }}
       />
 
       {/* Error display */}
-      {mapError && (
+      {shownError && (
         <div
           style={{
             position: 'absolute',
@@ -371,7 +367,7 @@ function MapPage() {
           }}
         >
           <h3 style={{ color: 'var(--danger)', margin: '0 0 10px 0' }}>Map Error</h3>
-          <p style={{ margin: 0 }}>{mapError}</p>
+          <p style={{ margin: 0 }}>{shownError}</p>
         </div>
       )}
     </div>
