@@ -29,7 +29,7 @@ describe('MAP_MODES entries', () => {
     );
     expect(['year', 'range']).toContain(mode.slider);
     expect(mode.popup).toEqual(expect.any(Function));
-    expect(Object.keys(mode.detail({ coverage: landsat, trendRange: null })).sort()).toEqual([
+    expect(Object.keys(mode.detail({ trendRange: null, referencePeriod: null })).sort()).toEqual([
       'referencePeriod',
       'trendMax',
       'trendRange',
@@ -95,7 +95,11 @@ describe('map mode popups', () => {
 
 describe('map mode detail panel', () => {
   it('passes the trend range only in trend mode, the reference period only in status', () => {
-    const args = { coverage: landsat, trendRange: [2000, 2020], trendMax: 12 };
+    const args = {
+      trendRange: [2000, 2020],
+      trendMax: 12,
+      referencePeriod: { firstYear: 1984, lastYear: 2013 },
+    };
     expect(MAP_MODES.annual.detail(args)).toEqual({
       trendRange: null,
       trendMax: null,

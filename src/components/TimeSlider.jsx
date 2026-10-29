@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 
 import { yearTicks } from '../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
-import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { MIN_TREND_YEARS } from '../utils/trend';
 
 const TimeSlider = ({
@@ -17,13 +16,13 @@ const TimeSlider = ({
   yearCoverage = DEFAULT_DATA_YEARS.landsat,
   onPlayingChange, // Add this prop to notify parent when playing state changes
   dimmed = false,
-  // A 'range' mode's slider picks the [start, end] years the trend is fitted over
-  mapMode = DEFAULT_MAP_MODE,
+  // 'range' picks the [start, end] years the trend is fitted over (MAP_MODES `slider`)
+  sliderKind = 'year',
   trendRange = null,
-  setTrendRange,
+  setTrendRange, // Called with the dragged [start, end] and the thumb that moved
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const isRange = MAP_MODES[mapMode].slider === 'range' && Boolean(trendRange);
+  const isRange = sliderKind === 'range' && Boolean(trendRange);
 
   // Playback has nothing to animate over a range, so switching to one stops playback
   const [wasRange, setWasRange] = useState(isRange);
@@ -43,17 +42,8 @@ const TimeSlider = ({
   const minYear = yearCoverage.firstYear ?? DEFAULT_DATA_YEARS.landsat.firstYear;
   const maxYear = yearCoverage.lastYear ?? DEFAULT_DATA_YEARS.landsat.lastYear;
 
-  // Note: repainting the layers for the selected year is owned by Map.jsx, which
-  // does it for every data source off a colour scale fixed across all years. This
-  // component only moves the year.
-
-  // Constrain selected year when data source changes
-  useEffect(() => {
-    if (selectedYear < minYear || selectedYear > maxYear) {
-      // Smoothly transition to a valid year
-      setSelectedYear(Math.max(minYear, Math.min(maxYear, selectedYear)));
-    }
-  }, [minYear, maxYear, selectedYear, setSelectedYear]);
+  // Repainting is owned by Map.jsx, and clamping by useTimeSelection: this
+  // component renders the resolved year or range and reports what was dragged.
 
   // Auto-play functionality
   useEffect(() => {
@@ -73,26 +63,12 @@ const TimeSlider = ({
   }, [isPlaying, maxYear, minYear, setSelectedYear]);
 
   const handleYearChange = (event, newValue) => {
-    // Ensure the value stays within the allowed range
-    const constrainedValue = Math.max(minYear, Math.min(maxYear, newValue));
-    setSelectedYear(constrainedValue);
+    setSelectedYear(newValue);
     setIsPlaying(false);
   };
 
-  const handleRangeChange = (event, newValue, activeThumb) => {
-    const [start, end] = newValue;
-    const minSpan = MIN_TREND_YEARS - 1;
-    if (end - start >= minSpan) {
-      setTrendRange(newValue);
-    } else if (activeThumb === 0) {
-      // Pushing one thumb into the other drags it along, until it hits the edge
-      const nextStart = Math.min(start, maxYear - minSpan);
-      setTrendRange([nextStart, nextStart + minSpan]);
-    } else {
-      const nextEnd = Math.max(end, minYear + minSpan);
-      setTrendRange([nextEnd - minSpan, nextEnd]);
-    }
-  };
+  // Pushing one thumb into the other drags it along; useTimeSelection holds the span
+  const handleRangeChange = (event, newValue, activeThumb) => setTrendRange(newValue, activeThumb);
 
   const handlePlayPause = () => {
     setIsPlaying(!isPlaying);
@@ -239,7 +215,7 @@ TimeSlider.propTypes = {
   }),
   onPlayingChange: PropTypes.func,
   dimmed: PropTypes.bool,
-  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
+  sliderKind: PropTypes.oneOf(['year', 'range']),
   trendRange: PropTypes.arrayOf(PropTypes.number),
   setTrendRange: PropTypes.func,
 };

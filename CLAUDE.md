@@ -81,8 +81,16 @@ Interactive map visualization of kelp forest data across different scales (coast
 - `MAP_MODES.trend` (`src/utils/mapModes.js`) holds what the rest of the app knows about it; trend mode shades each single-value hexagon
   (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
 - Its `slider: 'range'` makes TimeSlider a range slider (min `MIN_TREND_YEARS` = 5 wide) for
-  that range. MapPage keeps the choice as `trendRange` (null = full record);
-  `resolveTrendRange()` clamps it to each source's coverage
+  that range. `resolveTrendRange()` clamps a range to a source's coverage and holds the
+  minimum span (pushing the end that didn't move); Map's controllers resolve it per source
+  through the same function
+- **Time selection** (`src/utils/timeSelection.js`, `src/hooks/useTimeSelection.js`): MapPage's
+  one owner of the chosen year and trend range. `resolveTimeSelection()` turns them, with the
+  active coverage and mode, into `{ year, range, referencePeriod, sliderKind }`, which every
+  consumer reads; `chosenRange` (null = full record) goes to Map and the URL. `setYear` clamps,
+  `setRange(dragged, thumb)` applies the span and full-record → null rules. Both choices are
+  kept across a source switch and re-resolved for the source shown. TimeSlider only renders
+  and reports
 - `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
   per feature and writes `_trendStatus`/`_trendPct`/`_trendChange`/`_trendSlope`/`_trendP`;
   the source controller refits and `setData`s a visible source when the range changes, in any
@@ -224,8 +232,8 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
   - `source` accepts the `DATA_SOURCES` keys only; `extent`, `mode` and `trend` are omitted at their
     defaults (`trend` also outside trend mode — each mode writes its own via `urlParams`)
   - `mode` is the mode shown, not the one chosen (`urlMapMode()`), so a Planet link drops `status`
-  - `year` is validated against the widest range any source covers; TimeSlider clamps it to
-    the active source's range and that clamp flows back into the URL
+  - `year` is validated against the widest range any source covers; the URL records the
+    resolved year (`useTimeSelection` clamps it to the active source's range)
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
     before; with one, that fit is skipped so the URL wins
   - Map reports its view on `moveend`, not `move`, to keep the URL off the animation path

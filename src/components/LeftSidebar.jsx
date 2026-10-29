@@ -42,6 +42,7 @@ const LeftSidebar = ({
   onMapModeChange,
   trendMax,
   trendRange,
+  referencePeriod,
 }) => {
   const modeAvailable = (mode) => supportsMapMode(mode, selectedDataSource, yearCoverage);
 
@@ -181,6 +182,7 @@ const LeftSidebar = ({
             mapMode={mapMode}
             trendMax={trendMax}
             trendRange={trendRange}
+            referencePeriod={referencePeriod}
             maxKelp={maxKelp}
             selectedDataSource={selectedDataSource}
             selectedYear={selectedYear}
@@ -428,6 +430,7 @@ LeftSidebar.propTypes = {
   onMapModeChange: PropTypes.func,
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 export default LeftSidebar;

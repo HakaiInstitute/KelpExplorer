@@ -23,9 +23,10 @@ export const supportsTrendMap = (dataSource) => DATASETS[dataSource]?.kind === '
  *
  * @param {?number[]} range - [start, end] as chosen, or null
  * @param {{firstYear: ?number, lastYear: ?number}} coverage
+ * @param {'start'|'end'} [keep] - end held in place while widening; the other is pushed
  * @returns {?number[]} [start, end], or null when the coverage has no bounds
  */
-export function resolveTrendRange(range, coverage) {
+export function resolveTrendRange(range, coverage, keep = 'start') {
   const { firstYear, lastYear } = coverage ?? {};
   if (!Number.isFinite(firstYear) || !Number.isFinite(lastYear)) return null;
   if (!range) return [firstYear, lastYear];
@@ -35,8 +36,13 @@ export function resolveTrendRange(range, coverage) {
   let end = clamp(range[1]);
   const minSpan = MIN_TREND_YEARS - 1;
   if (end - start < minSpan) {
-    end = Math.min(lastYear, start + minSpan);
-    start = Math.max(firstYear, end - minSpan);
+    if (keep === 'end') {
+      start = Math.max(firstYear, end - minSpan);
+      end = Math.min(lastYear, start + minSpan);
+    } else {
+      end = Math.min(lastYear, start + minSpan);
+      start = Math.max(firstYear, end - minSpan);
+    }
   }
   return [start, end];
 }

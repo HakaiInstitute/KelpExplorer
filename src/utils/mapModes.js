@@ -11,9 +11,10 @@
  * - `slider`: 'year' picks one year, 'range' picks the trend range.
  * - `popup(ctx)`: hover popup HTML, or null for the annual popup.
  *   `ctx` is `{ layerType, properties, year, coverage, trendRange }`.
- * - `detail({ coverage, trendRange, trendMax })`: the detail panel's `trendRange` (years
- *   its trend is fitted over), `trendMax` (colours its change) and `referencePeriod`
- *   (status baseline), null when unused.
+ * - `detail({ trendRange, trendMax, referencePeriod })`: the detail panel's `trendRange`
+ *   (years its trend is fitted over), `trendMax` (colours its change) and
+ *   `referencePeriod` (status baseline), each null when the mode doesn't use it. Takes
+ *   the resolved time selection (timeSelection.js).
  * - `urlParams`: query params the mode writes, as `name: (state) => ?string`.
  * - `annotate(features, coverage)`: optional once-per-source work, run when a
  *   single-value source is built.
@@ -91,10 +92,10 @@ export const MAP_MODES = {
             period: formatYearRange(referencePeriod(coverage)),
           })
         : null,
-    detail: ({ coverage }) => ({
+    detail: ({ referencePeriod: period }) => ({
       trendRange: null,
       trendMax: null,
-      referencePeriod: referencePeriod(coverage),
+      referencePeriod: period,
     }),
     urlParams: {},
     annotate: annotateStatusBaselines,

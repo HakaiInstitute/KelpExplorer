@@ -9,10 +9,10 @@ import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
 import { useKelpData } from '../hooks/useKelpData';
+import { useTimeSelection } from '../hooks/useTimeSelection';
 import { analyzeAOI } from '../utils/aoiAnalysis';
 import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { MAP_MODES, resolveMapMode, urlMapMode } from '../utils/mapModes';
-import { resolveTrendRange } from '../utils/trendMap';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -26,7 +26,6 @@ function MapPage() {
   const [selection, setSelection] = useState(null); // { key, properties } of the clicked feature
   const [showSidebar, setShowSidebar] = useState(false);
   const [sidebarType, setSidebarType] = useState(null); // A dataset id, or 'aoi'
-  const [selectedYear, setSelectedYear] = useState(initialUrlState.year); // Default year within all data ranges
   const [selectedDataSource, setSelectedDataSource] = useState(initialUrlState.dataSource); // Track selected data source
   const [maxKelp, setMaxKelp] = useState({}); // Colour-scale max (m²) per dataset
   const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
@@ -37,7 +36,6 @@ function MapPage() {
   const [aoiResult, setAoiResult] = useState(null); // { geojson, datasets, analysis } last computed
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
-  const [trendRange, setTrendRange] = useState(initialUrlState.trendRange); // [start, end] or null = full record
   // Coverage is the fallback until the GeoJSON loads, then derived from it
   const { datasets, dataYears, error: dataError } = useKelpData();
   const dataReady = LOADED_DATASETS.every((key) => datasets[key]);
@@ -59,12 +57,17 @@ function MapPage() {
     selectedDataSource,
     dataYears[selectedDataSource]
   );
-  // Likewise the range: kept as chosen, clamped to whichever source is shown
-  const activeTrendRange = resolveTrendRange(trendRange, dataYears[selectedDataSource]);
-  const modeDetail = MAP_MODES[effectiveMapMode].detail({
+  // Likewise the year and trend range: kept as chosen, resolved for the source shown
+  const time = useTimeSelection({
+    initialYear: initialUrlState.year,
+    initialRange: initialUrlState.trendRange,
     coverage: dataYears[selectedDataSource],
-    trendRange: activeTrendRange,
+    mode: effectiveMapMode,
+  });
+  const modeDetail = MAP_MODES[effectiveMapMode].detail({
+    trendRange: time.range,
     trendMax: DATASETS[selectedDataSource].trendMax,
+    referencePeriod: time.referencePeriod,
   });
 
   // Keep the query string in step with the map so the URL is always shareable.
@@ -73,10 +76,10 @@ function MapPage() {
     const next = applyMapUrlState(searchParams, {
       dataSource: selectedDataSource,
       view: mapView,
-      year: selectedYear,
+      year: time.year,
       extentVisible,
       mapMode: urlMapMode(mapMode, effectiveMapMode),
-      trendRange,
+      trendRange: time.chosenRange,
     });
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
@@ -84,23 +87,14 @@ function MapPage() {
   }, [
     selectedDataSource,
     mapView,
-    selectedYear,
+    time.year,
     extentVisible,
     mapMode,
     effectiveMapMode,
-    trendRange,
+    time.chosenRange,
     searchParams,
     setSearchParams,
   ]);
-
-  // The full record is stored as null so it follows the source and stays out of the URL
-  const handleTrendRangeChange = useCallback(
-    ([start, end]) => {
-      const { firstYear, lastYear } = dataYears[selectedDataSource] ?? {};
-      setTrendRange(start === firstYear && end === lastYear ? null : [start, end]);
-    },
-    [dataYears, selectedDataSource]
-  );
 
   const handleMaxKelp = useCallback(
     (key, max) => setMaxKelp((prev) => ({ ...prev, [key]: max })),
@@ -178,7 +172,7 @@ function MapPage() {
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
       {/* Left Sidebar */}
       <LeftSidebar
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         maxKelp={maxKelp[selectedDataSource]}
         selectedDataSource={selectedDataSource}
         currentZoom={currentZoom}
@@ -192,7 +186,8 @@ function MapPage() {
         mapMode={effectiveMapMode}
         onMapModeChange={setMapMode}
         trendMax={DATASETS[selectedDataSource].trendMax}
-        trendRange={activeTrendRange}
+        trendRange={time.range}
+        referencePeriod={time.referencePeriod}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -201,7 +196,7 @@ function MapPage() {
         sidebarType={sidebarType}
         selection={selection}
         setShowSidebar={setShowSidebar}
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         maxKelp={maxKelp}
         dataYears={dataYears}
         trendRange={modeDetail.trendRange}
@@ -286,7 +281,7 @@ function MapPage() {
         aoiAnalysis={aoiAnalysis}
         aoiLoading={aoiLoading}
         aoiGeojson={aoiGeojson}
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         dataYears={dataYears}
       />
 
@@ -308,15 +303,15 @@ function MapPage() {
       {/* Time Slider — dimmed when AOI panel is open */}
       {mapLoaded && (
         <TimeSlider
-          selectedYear={selectedYear}
-          setSelectedYear={setSelectedYear}
+          selectedYear={time.year}
+          setSelectedYear={time.setYear}
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
           dimmed={isAoiPanelOpen}
           yearCoverage={dataYears[selectedDataSource]}
-          mapMode={effectiveMapMode}
-          trendRange={activeTrendRange}
-          setTrendRange={handleTrendRangeChange}
+          sliderKind={time.sliderKind}
+          trendRange={time.range}
+          setTrendRange={time.setRange}
         />
       )}
 
@@ -331,11 +326,11 @@ function MapPage() {
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
         showSidebar={showSidebar}
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         dataSource={selectedDataSource}
         extentVisible={extentVisible}
         mapMode={effectiveMapMode}
-        trendRange={trendRange}
+        trendRange={time.chosenRange}
         setMaxKelp={handleMaxKelp}
         setCurrentZoom={setCurrentZoom}
         initialView={initialUrlState.view}

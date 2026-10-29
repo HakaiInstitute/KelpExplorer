@@ -11,7 +11,7 @@ import {
   STATUS_SCALE,
   TREND_SCALE,
 } from '../utils/modeScales';
-import { referencePeriod, STATUS_CATEGORIES } from '../utils/statusMap';
+import { STATUS_CATEGORIES } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -320,8 +320,8 @@ TrendScale.propTypes = {
   trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
-const StatusScale = ({ year, coverage }) => {
-  const period = formatYearRange(referencePeriod(coverage));
+const StatusScale = ({ year, referencePeriod }) => {
+  const period = formatYearRange(referencePeriod);
   return (
     <Box sx={{ mb: 1 }}>
       <Box sx={SECTION_HEADER_SX}>
@@ -370,7 +370,7 @@ const StatusScale = ({ year, coverage }) => {
 
 StatusScale.propTypes = {
   year: PropTypes.number,
-  coverage: PropTypes.shape({ years: PropTypes.arrayOf(PropTypes.number) }),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 /** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
@@ -386,6 +386,7 @@ const Legend = ({
   mapMode = DEFAULT_MAP_MODE,
   trendMax = null,
   trendRange = null,
+  referencePeriod = null,
 }) => {
   const ModeLegend = MODE_LEGENDS[mapMode];
   const showFootprintControl = hasFootprint(selectedDataSource);
@@ -407,7 +408,7 @@ const Legend = ({
         year={selectedYear}
         maxKelp={maxKelp}
         dataType={selectedDataSource}
-        coverage={yearCoverage}
+        referencePeriod={referencePeriod}
         trendMax={trendMax}
         trendRange={trendRange}
       />
@@ -517,6 +518,7 @@ Legend.propTypes = {
   mapMode: PropTypes.oneOf(MAP_MODE_IDS),
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 export default Legend;
