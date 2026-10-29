@@ -8,16 +8,12 @@ import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useColorMode } from '../hooks/useColorMode';
-import { computeSigmaClippedMax } from '../utils/colorScale';
-import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
 import { createLayerEventHandlers } from '../utils/mapEventHandlers';
-import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, modeScale } from '../utils/mapModes';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
-import { scalePaint } from '../utils/modeScales';
-import { addNoDataPatterns, NO_DATA_PATTERN } from '../utils/noDataPattern';
-import { annotateTrends, resolveTrendRange } from '../utils/trendMap';
+import { createSourceController } from '../utils/sourceController';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
@@ -76,106 +72,6 @@ const addExtentTileLayer = (map, layerId) => {
     },
     hasBeforeLayer ? beforeId : undefined
   );
-};
-
-// Fills have no resting outline (opacity: see fillOpacity); the outline layer
-// only marks the hovered hexagon
-const HOVER_OUTLINE_PAINT = {
-  'line-color': '#1f2937',
-  'line-width': 1.5,
-  'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0],
-};
-
-// Every suffix a source's layers can use, so they can be toggled as a unit
-const SOURCE_LAYER_SUFFIXES = ['fill', 'nodata', 'outline', 'selected', 'labels'];
-
-/** Add the fill/no-data/outline/selection-highlight layers that every kelp source shares. */
-const addSourceLayers = (map, { sourceId, fillPaint, filter, visible, selectedLineWidth = 1 }) => {
-  const visibility = visible ? 'visible' : 'none';
-
-  map.addLayer({
-    id: `${sourceId}-fill`,
-    type: 'fill',
-    source: sourceId,
-    paint: fillPaint,
-    layout: { visibility },
-  });
-
-  addNoDataPatterns(map);
-  map.addLayer({
-    id: `${sourceId}-nodata`,
-    type: 'fill',
-    source: sourceId,
-    filter,
-    paint: { 'fill-pattern': NO_DATA_PATTERN.light }, // Swapped by applyMapColorMode
-    layout: { visibility },
-  });
-
-  map.addLayer({
-    id: `${sourceId}-outline`,
-    type: 'line',
-    source: sourceId,
-    paint: HOVER_OUTLINE_PAINT,
-    layout: { visibility },
-  });
-
-  map.addLayer({
-    id: `${sourceId}-selected`,
-    type: 'line',
-    source: sourceId,
-    paint: {
-      'line-color': '#ff69b4', // Pink highlight
-      'line-width': selectedLineWidth,
-      'line-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0],
-    },
-    layout: { visibility },
-  });
-};
-
-/** Show or hide every layer belonging to a source. */
-const setSourceVisibility = (map, sourceId, visible) => {
-  const visibility = visible ? 'visible' : 'none';
-
-  SOURCE_LAYER_SUFFIXES.forEach((suffix) => {
-    const layerId = `${sourceId}-${suffix}`;
-    if (map.getLayer(layerId)) {
-      map.setLayoutProperty(layerId, 'visibility', visibility);
-    }
-  });
-};
-
-/** Every yearly value in a single-value source, for the colour-scale max. */
-const collectSingleValues = (data, { years }) => {
-  const values = [];
-
-  years.forEach((year) => {
-    const yearKey = `nKelp_Sum_${year}`;
-    data.features.forEach((feature) => {
-      const value = feature.properties?.[yearKey];
-      if (value != null) values.push(value);
-    });
-  });
-
-  return values;
-};
-
-/** Per-feature, per-year species totals for a species source. */
-const collectSpeciesTotals = (data, { years, species }) => {
-  const totals = [];
-
-  years.forEach((year) => {
-    data.features.forEach((feature) => {
-      const props = feature.properties || {};
-      let total = 0;
-      species.forEach((name) => {
-        const value = props[`nKelp_Sum_${year}_${name}`];
-        if (value != null) total += value;
-      });
-      if (total > 0) totals.push(total);
-    });
-  });
-
-  return totals;
 };
 
 /** Bounds of every polygon in a FeatureCollection */
@@ -240,26 +136,14 @@ const Map = ({
   // Every dataset with a file is fetched as one batch, so the map waits for all
   const requiredDataReady = LOADED_DATASETS.every((key) => datasets[key]);
 
-  // Read when sources are built, so each starts with the right visibility
-  const dataSourceRef = useRef(dataSource);
-
   // Track the previous dataset to detect switching to a fitOnSelect one
   const prevDataSourceRef = useRef(dataSource);
 
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
 
-  // Read by the popups and by sources built after the mode was set
-  const mapModeRef = useRef(mapMode);
-
-  const trendRangeRef = useRef(trendRange);
-
-  // Per single-value source: its data and coverage, and the period label of the
-  // range its features were last fitted over
-  const trendSourcesRef = useRef({});
-
-  // Kelp colour-scale max (m²) per source, fixed across years
-  const maxKelpRef = useRef({});
+  // One source controller per built dataset (sourceController.js)
+  const controllersRef = useRef({});
 
   // Store isTimeSliderPlaying in a ref so it's accessible in event handlers
   const isTimeSliderPlayingRef = useRef(isTimeSliderPlaying);
@@ -275,23 +159,6 @@ const Map = ({
   // their own state.
   const selectedIdsRef = useRef({});
   const hoverCleanupsRef = useRef({});
-
-  // Species columns each species source turned out to carry, recorded when the
-  // source is built so the year-change repaint can rebuild its paint expressions
-  const sourceSpeciesRef = useRef({});
-
-  /** Fill paint and `-nodata` filter for a built source in a map mode and year. */
-  const sourcePaint = useCallback(
-    (key, mapMode, year) =>
-      scalePaint(modeScale(mapMode, DATASETS[key].kind), {
-        yearKey: `nKelp_Sum_${year}`,
-        maxKelp: maxKelpRef.current[key],
-        dataType: key,
-        species: sourceSpeciesRef.current[key],
-        trendMax: DATASETS[key].trendMax,
-      }),
-    []
-  );
 
   /** Drop the hover highlight and popup of one source. */
   const clearSourceHover = useCallback((sourceId) => {
@@ -392,162 +259,43 @@ const Map = ({
 
   /** The active map mode's popup for a feature of one source, or null for the kelp popup. */
   const modePopup = useCallback(
-    (key, coverage) => (properties, year) =>
-      MAP_MODES[mapModeRef.current].popup({
+    (key, coverage) => (properties, year) => {
+      const { mode, range } = controllersRef.current[key].state;
+      return MAP_MODES[mode].popup({
         layerType: key,
         properties,
         year,
         coverage,
-        trendRange: trendRangeRef.current,
-      }),
+        trendRange: range,
+      });
+    },
     []
   );
 
   /**
-   * Fit every feature of a single-value source over the current trend range.
-   * Returns false when they were already fitted over it.
+   * Build one dataset's source and layers through its controller, painted for
+   * `view`, and wire its handlers. Returns false when the data is missing or
+   * setup threw, so the caller can decide whether that source is essential.
    */
-  const fitSourceTrends = useCallback((key) => {
-    const source = trendSourcesRef.current[key];
-    if (!source) return false;
-
-    const [start, end] = resolveTrendRange(trendRangeRef.current, source.coverage);
-    const period = formatYearRange({ firstYear: start, lastYear: end });
-    if (source.period === period) return false;
-
-    const years = source.coverage.years.filter((year) => year >= start && year <= end);
-    annotateTrends(source.data.features, years);
-    source.period = period;
-    return true;
-  }, []);
-
-  /**
-   * Build the source, layers, colour scale and handlers for a source with one
-   * value per year. Returns false when the data is missing or setup threw, so the
-   * caller can decide whether that source is essential.
-   */
-  const addSingleValueSource = useCallback(
-    ({ key, data, coverage }) => {
-      const mapInstance = map.current;
-      const { sourceId } = DATASETS[key];
-      const dataType = key;
-
-      if (!mapInstance || !data?.features || !coverage?.years?.length) return false;
-      if (mapInstance.getSource(sourceId)) return true; // Already built
-
+  const addSource = useCallback(
+    (key, data, coverage, view) => {
+      const { sourceId, kind } = DATASETS[key];
       try {
-        // One colour scale across all years keeps features comparable as the time
-        // slider moves
-        const clippedMax = computeSigmaClippedMax(collectSingleValues(data, coverage));
-        if (!clippedMax) {
-          console.warn(
-            `${sourceId}: no kelp values found for ${formatYearRange(coverage)}, using a fallback colour scale`
-          );
-        }
-        const maxKelp = clippedMax || 1;
-
-        maxKelpRef.current[key] = maxKelp;
-        setMaxKelp?.(key, maxKelp);
-
-        // Written onto the features before the source copies them
-        trendSourcesRef.current[key] = { data, coverage, period: null };
-        fitSourceTrends(key);
-        Object.values(MAP_MODES).forEach((mode) => mode.annotate?.(data.features, coverage));
-
-        mapInstance.addSource(sourceId, { type: 'geojson', data });
-
-        addSourceLayers(mapInstance, {
-          sourceId,
-          ...sourcePaint(key, mapModeRef.current, selectedYearRef.current),
-          visible: dataSourceRef.current === key,
-        });
-
-        wireSourceInteractions({
-          sourceId,
-          layerType: dataType,
-          modePopup: modePopup(key, coverage),
-          onSelect: (feature) => showSelectionPanel(key, feature.properties),
-        });
-        return true;
-      } catch (error) {
-        console.error(`Error setting up the ${sourceId} layers:`, error);
-        return false;
-      }
-    },
-    [
-      fitSourceTrends,
-      modePopup,
-      setMaxKelp,
-      showSelectionPanel,
-      sourcePaint,
-      wireSourceInteractions,
-    ]
-  );
-
-  /**
-   * Build the source, layers, colour scale and handlers for a source whose yearly
-   * totals are split across species columns.
-   */
-  const addSpeciesSource = useCallback(
-    ({ key, data, coverage }) => {
-      const mapInstance = map.current;
-      const { sourceId, labelField } = DATASETS[key];
-      const dataType = key;
-      const species = coverage?.species ?? [];
-
-      if (!mapInstance || !data?.features || !species.length) return false;
-      if (mapInstance.getSource(sourceId)) return true; // Already built
-
-      try {
-        sourceSpeciesRef.current[key] = species;
-
-        const clippedMax = computeSigmaClippedMax(collectSpeciesTotals(data, coverage));
-        if (!clippedMax) {
-          console.warn(
-            `${sourceId}: no kelp values found for ${formatYearRange(coverage)}, using a fallback colour scale`
-          );
-        }
-        const maxKelp = clippedMax || 1;
-
-        maxKelpRef.current[key] = maxKelp;
-        setMaxKelp?.(key, maxKelp);
-
-        mapInstance.addSource(sourceId, {
-          type: 'geojson',
+        const controller = createSourceController(map.current, {
+          key,
           data,
-          promoteId: '_featureId', // Use our custom property as the feature ID
+          coverage,
+          clearHover: () => clearSourceHover(sourceId),
         });
+        if (!controller.build(view)) return false;
 
-        addSourceLayers(mapInstance, {
-          sourceId,
-          ...sourcePaint(key, mapModeRef.current, selectedYearRef.current),
-          visible: dataSourceRef.current === key,
-        });
-
-        if (labelField) {
-          mapInstance.addLayer({
-            id: `${sourceId}-labels`,
-            type: 'symbol',
-            source: sourceId,
-            layout: {
-              'text-field': ['get', labelField],
-              'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
-              'text-size': 12,
-              'text-anchor': 'center',
-              visibility: dataSourceRef.current === key ? 'visible' : 'none',
-            },
-            paint: {
-              'text-color': '#ff6b35',
-              'text-halo-color': '#ffffff',
-              'text-halo-width': 2,
-            },
-          });
-        }
+        controllersRef.current[key] = controller;
+        setMaxKelp?.(key, controller.maxKelp);
 
         wireSourceInteractions({
           sourceId,
-          layerType: dataType,
-          species,
+          layerType: key,
+          species: kind === 'species' ? coverage.species : undefined,
           modePopup: modePopup(key, coverage),
           onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
@@ -557,7 +305,7 @@ const Map = ({
         return false;
       }
     },
-    [modePopup, setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
+    [clearSourceHover, modePopup, setMaxKelp, showSelectionPanel, wireSourceInteractions]
   );
 
   // Update the ref when selectedYear changes
@@ -589,65 +337,20 @@ const Map = ({
     clearSelectionPanels();
   }, [showSidebar, clearFeatureSelections, clearSelectionPanels]);
 
-  // Rebuild the fill paint of every source when the year, map mode or trend range
-  // changes. Each source's colour scale maximum is fixed, so only the year key
-  // moves; a new trend range refits the trends and pushes them into the source,
-  // whatever the mode, so the fit always matches trendRange.
+  // Bring every source in line with the year, map mode, trend range and active
+  // dataset. Controllers only touch the map where something changed.
   useEffect(() => {
-    mapModeRef.current = mapMode;
-    trendRangeRef.current = trendRange;
-    if (!map.current || !isDataLoaded) return;
+    if (!isDataLoaded) return;
 
-    const mapInstance = map.current;
-
-    Object.entries(DATASETS).forEach(([key, { sourceId, kind }]) => {
-      if (!maxKelpRef.current[key]) return; // Source was never set up, so its colour scale is unknown
-
-      if (kind === 'single' && fitSourceTrends(key)) {
-        mapInstance.getSource(sourceId)?.setData(trendSourcesRef.current[key].data);
-        clearSourceHover(sourceId); // An open popup would show the old fit
-      }
-
-      const fillId = `${sourceId}-fill`;
-      if (!mapInstance.getLayer(fillId)) return;
-      const { fillPaint, filter } = sourcePaint(key, mapMode, selectedYear);
-      mapInstance.setPaintProperty(fillId, 'fill-color', fillPaint['fill-color']);
-      mapInstance.setPaintProperty(fillId, 'fill-opacity', fillPaint['fill-opacity']);
-      mapInstance.setFilter(`${sourceId}-nodata`, filter);
-    });
-  }, [
-    selectedYear,
-    mapMode,
-    trendRange,
-    isDataLoaded,
-    fitSourceTrends,
-    clearSourceHover,
-    sourcePaint,
-  ]);
-
-  // Show only the active dataset's layers
-  useEffect(() => {
-    dataSourceRef.current = dataSource;
-    if (!map.current || !isDataLoaded) return;
-
-    const mapInstance = map.current;
-
-    // Note: extent boundary layers are controlled by the Legend checkbox, not by
-    // data source visibility
-
-    try {
-      Object.entries(DATASETS).forEach(([key, { sourceId }]) => {
-        const visible = key === dataSource;
-        setSourceVisibility(mapInstance, sourceId, visible);
-
-        // A layer hidden mid-hover never fires mouseleave, so its highlight and
-        // popup have to be dropped here
-        if (!visible) clearSourceHover(sourceId);
-      });
-    } catch (error) {
-      console.error('Error updating layer visibility:', error);
-    }
-  }, [dataSource, isDataLoaded, clearSourceHover]);
+    Object.entries(controllersRef.current).forEach(([key, controller]) =>
+      controller.repaint({
+        year: selectedYear,
+        mode: mapMode,
+        range: trendRange,
+        visible: key === dataSource,
+      })
+    );
+  }, [selectedYear, mapMode, trendRange, dataSource, isDataLoaded]);
 
   // Zoom to a sparse dataset (drone sites) when it's picked from far out, where
   // its features would be too small to find
@@ -700,15 +403,16 @@ const Map = ({
     if (layersInitializedRef.current) return;
     layersInitializedRef.current = true;
 
-    const addSource = (key) =>
-      (DATASETS[key].kind === 'species' ? addSpeciesSource : addSingleValueSource)({
-        key,
-        data: datasets[key],
-        coverage: dataYears[key],
+    const build = (key) =>
+      addSource(key, datasets[key], dataYears[key], {
+        year: selectedYear,
+        mode: mapMode,
+        range: trendRange,
+        visible: key === dataSource,
       });
 
     // The default dataset frames the map, so a failure here is fatal
-    if (!addSource(DEFAULT_DATA_SOURCE)) {
+    if (!build(DEFAULT_DATA_SOURCE)) {
       setMapError('Failed to setup kelp layers');
       return;
     }
@@ -726,7 +430,7 @@ const Map = ({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsDataLoaded(true);
 
-    LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(addSource);
+    LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(build);
 
     // Extent outlines last, so each one's beforeId hexagon fill already
     // exists. They stay hidden until the Legend checkbox enables them, and a
@@ -737,9 +441,13 @@ const Map = ({
     requiredDataReady,
     datasets,
     dataYears,
-    addSingleValueSource,
-    addSpeciesSource,
+    addSource,
     setMapError,
+    // Read once, for the initial paint; the repaint effect follows them after
+    selectedYear,
+    mapMode,
+    trendRange,
+    dataSource,
   ]);
 
   // Map initialization effect
@@ -958,9 +666,7 @@ const Map = ({
       layersInitializedRef.current = false;
       hoverCleanupsRef.current = {};
       selectedIdsRef.current = {};
-      sourceSpeciesRef.current = {};
-      trendSourcesRef.current = {};
-      maxKelpRef.current = {};
+      controllersRef.current = {};
       if (map.current) {
         map.current.remove();
         map.current = null;

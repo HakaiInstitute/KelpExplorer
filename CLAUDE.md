@@ -17,9 +17,21 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Map Component (`src/components/Map.jsx`)
 
-- Main map initialization and layer management
+- Map initialization and the React wiring around it: hover/click handlers, MapboxDraw, AOI layer
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Every source is aggregated into hexagons
+- Each kelp source is built and repainted by a source controller (`src/utils/sourceController.js`):
+  plain JS, no React, tested against a fake map in `sourceController.test.js`
+  - `build(view)` copies the features (annotations never reach MapPage's GeoJSON, which AOI
+    analysis reads), computes the colour-scale max, runs `MAP_MODES[*].annotate` and adds the
+    source and layers
+  - `repaint({ year, mode, range, visible })` touches the map only where that changed: toggles
+    visibility (clearing hover when hidden), refits trends and `setData`s only when the range
+    changed and the source is visible (hidden ones refit when shown), and swaps paint/filter
+  - The trend cache (the range last fitted over) lives only in the controller; popups read
+    `controller.state` for the mode and range
+- Map keeps one controller per source in `controllersRef`, builds them in one effect once the map
+  and data are ready, and calls `repaint` from one effect
 - Fill paint and `-nodata` filter come from the mode scales (`src/utils/modeScales.js`)
 - Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
 - AOI static layer skipped when `drawMode === "draw" || drawMode === "edit"` to avoid conflict with MapboxDraw layers
@@ -73,8 +85,8 @@ Interactive map visualization of kelp forest data across different scales (coast
   `resolveTrendRange()` clamps it to each source's coverage
 - `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
   per feature and writes `_trendStatus`/`_trendPct`/`_trendChange`/`_trendSlope`/`_trendP`;
-  Map.jsx's repaint effect refits and `setData`s a source when the range changes, in any mode,
-  so the fit always matches `trendRange` (the range only moves in trend mode)
+  the source controller refits and `setData`s a visible source when the range changes, in any
+  mode, so the fit always matches `trendRange` (the range only moves in trend mode)
 - Colour (`TREND_SCALE` in `modeScales.js`) is `_trendChange` — the fitted change across the
   range (slope × years) as % of the feature's mean — on an orange–blue ramp
   (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`, shared with status mode; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`NOT_SIGNIFICANT_COLOR`, `#8c8c8c`), < 5 years is transparent
@@ -257,12 +269,12 @@ Loading, layers, picker, URL, popups, detail panel, AOI analysis and trend mode 
 The toggle, slider, paint, popups, detail panel and URL all look the mode up — don't add
 `mapMode === '<id>'` branches to them.
 
-Repainting for the selected year, map mode and trend range is owned by the year-change
-effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not repaint there.
+Repainting for the selected year, map mode and trend range is owned by the source controllers,
+driven by one repaint effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not repaint there.
 
 ## File Locations
 
-- Map: `src/components/Map.jsx`
+- Map: `src/components/Map.jsx`; per-source build/repaint: `src/utils/sourceController.js`
 - Color utilities: `src/utils/colorScale.js`; map-mode colour (paint, no-data, legend): `src/utils/modeScales.js`
 - Legend: `src/components/Legend.jsx`
 - Left sidebar: `src/components/LeftSidebar.jsx`
