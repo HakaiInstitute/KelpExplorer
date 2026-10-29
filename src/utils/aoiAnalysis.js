@@ -3,6 +3,7 @@ import bbox from '@turf/bbox';
 import booleanIntersects from '@turf/boolean-intersects';
 
 import { DATASETS, DEFAULT_DATA_YEARS } from './dataSources';
+import { trendOf } from './featureSeries';
 
 /**
  * Find all features from a GeoJSON dataset that intersect the AOI polygon.
@@ -184,4 +185,33 @@ export function analyzeAOI(aoiGeojson, datasets, dataYears = DEFAULT_DATA_YEARS)
       ];
     })
   );
+}
+
+/**
+ * Trend of an AOI's yearly sums (`trendOf`, as for a single feature). Species
+ * datasets get `{ speciesTrends }`, one per species. Null without data.
+ *
+ * @param {Object} sourceData - One dataset's analyzeAOI result
+ * @param {string} datasetKey - Dataset id
+ * @param {Object} [coverage] - The dataset's coverage; its years are the x axis
+ */
+export function aoiTrend(sourceData, datasetKey, coverage) {
+  const rows = sourceData?.years ?? [];
+  if (!rows.length) return null;
+
+  if (DATASETS[datasetKey]?.kind === 'species') {
+    const species = [...new Set(rows.map((d) => d.species))].sort();
+    const pointsOf = (name) =>
+      rows
+        .filter((d) => d.species === name && d.sum !== null)
+        .map((d) => ({ year: d.year, value: d.sum }));
+    return {
+      speciesTrends: Object.fromEntries(species.map((name) => [name, trendOf(pointsOf(name))])),
+    };
+  }
+
+  // Every covered year; one with no sum was not surveyed
+  const years = coverage?.years?.length ? coverage.years : rows.map((d) => d.year);
+  const sums = new Map(rows.map((d) => [d.year, d.sum]));
+  return trendOf(years.map((year) => ({ year, value: sums.get(year) ?? null })));
 }

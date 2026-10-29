@@ -7,7 +7,6 @@ import { yearlyTotals } from '../../utils/aoiAnalysis';
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DATASETS } from '../../utils/dataSources';
-import { linearTrend } from '../../utils/trend';
 
 /** Falls back to the years the rows carry when no coverage is supplied. */
 function resolveCoverage(coverage, rows) {
@@ -28,15 +27,10 @@ const hasSum = (d) => d.sum !== null;
  * Single-value datasets: Area chart showing total kelp coverage (sum) over time.
  * Species datasets: Stacked area chart showing total coverage by species over time.
  */
-const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', coverage }) => {
+const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage }) => {
   const svgRef = useRef(null);
-  const onTrendInfoChangeRef = useRef(onTrendInfoChange);
 
-  useEffect(() => {
-    onTrendInfoChangeRef.current = onTrendInfoChange;
-  }, [onTrendInfoChange]);
-
-  function renderAreaChart(data, dataType, coverage) {
+  function renderAreaChart(data, dataType, coverage, trendInfo) {
     const { years: axisYears, firstYear, lastYear } = resolveCoverage(coverage, data.years);
     if (!Number.isFinite(firstYear)) return;
 
@@ -142,11 +136,7 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
       .attr('stroke-width', (d) => (isPartial(d) ? 1.2 : 0))
       .attr('opacity', (d) => (isPartial(d) ? 1 : 0.6));
 
-    // Regression on sum values; zero is a real observation, null is not surveyed
-    const dataPoints = axisYears.map((year) => ({ year, value: byYear.get(year)?.sum ?? null }));
-    const trendInfo = computeRegression(dataPoints);
-
-    if (trendInfo.isSignificant && trendInfo.regressionLine.length > 1) {
+    if (trendInfo?.isSignificant && trendInfo.regressionLine.length > 1) {
       const trendLine = d3
         .line()
         .x((d) => xScale(d.x))
@@ -234,13 +224,9 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
         focusDot.style('display', 'none');
         d3.selectAll('.d3-tooltip').remove();
       });
-
-    if (onTrendInfoChangeRef.current) {
-      onTrendInfoChangeRef.current(trendInfo);
-    }
   }
 
-  function renderStackedAreaChart(data, coverage) {
+  function renderStackedAreaChart(data, coverage, speciesTrends) {
     const { firstYear, lastYear } = resolveCoverage(coverage, data.years);
     if (!Number.isFinite(firstYear)) return;
 
@@ -452,21 +438,10 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
         .text(species);
     });
 
-    // Per-species trends on sum values, with regression lines
-    const speciesTrends = {};
-    let hasAnySignificant = false;
-
+    // Regression line per significant species, in the species color
     speciesList.forEach((species) => {
-      const points = data.years
-        .filter((d) => d.species === species && d.sum !== null)
-        .map((d) => ({ year: d.year, value: d.sum }));
-
-      const trend = computeRegression(points);
-      speciesTrends[species] = trend;
-      if (trend.isSignificant) hasAnySignificant = true;
-
-      // Draw regression line in the species color
-      if (trend.isSignificant && trend.regressionLine.length > 1) {
+      const trend = speciesTrends?.[species];
+      if (trend?.isSignificant && trend.regressionLine.length > 1) {
         const trendLine = d3
           .line()
           .x((d) => xScale(d.x))
@@ -483,13 +458,6 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
           .attr('opacity', 0.7);
       }
     });
-
-    if (onTrendInfoChangeRef.current) {
-      onTrendInfoChangeRef.current({
-        speciesTrends,
-        hasAnySignificantTrend: hasAnySignificant,
-      });
-    }
   }
 
   useEffect(() => {
@@ -500,11 +468,11 @@ const AOISummaryChart = ({ data, onTrendInfoChange, dataType = 'landsat', covera
     const isSpeciesData = DATASETS[dataType]?.kind === 'species';
 
     if (isSpeciesData) {
-      renderStackedAreaChart(data, coverage);
+      renderStackedAreaChart(data, coverage, trend?.speciesTrends);
     } else {
-      renderAreaChart(data, dataType, coverage);
+      renderAreaChart(data, dataType, coverage, trend);
     }
-  }, [data, dataType, coverage]);
+  }, [data, dataType, coverage, trend]);
 
   return (
     <Box>
@@ -519,7 +487,12 @@ AOISummaryChart.propTypes = {
     reporting: PropTypes.array,
     hexCount: PropTypes.number,
   }),
-  onTrendInfoChange: PropTypes.func,
+  // aoiTrend result: a trendOf, or { speciesTrends } for species datasets
+  trend: PropTypes.shape({
+    isSignificant: PropTypes.bool,
+    regressionLine: PropTypes.arrayOf(PropTypes.object),
+    speciesTrends: PropTypes.object,
+  }),
   dataType: PropTypes.string,
   coverage: PropTypes.shape({
     years: PropTypes.arrayOf(PropTypes.number),
@@ -527,17 +500,5 @@ AOISummaryChart.propTypes = {
     lastYear: PropTypes.number,
   }),
 };
-
-/**
- * Linear trend plus the display fields the AOI panel reads
- */
-function computeRegression(dataPoints) {
-  const trend = linearTrend(dataPoints);
-  return {
-    ...trend,
-    trend: trend.slope > 0 ? 'Increasing' : trend.slope < 0 ? 'Decreasing' : 'Stable',
-    changePerYear: Math.abs(trend.slope).toFixed(1),
-  };
-}
 
 export default AOISummaryChart;

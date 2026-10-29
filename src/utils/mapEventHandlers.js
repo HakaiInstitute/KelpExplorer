@@ -1,6 +1,7 @@
 import { getSpeciesDisplayName } from './colorScale';
 import { DATASETS } from './dataSources';
-import { referenceBaseline, statusCategory, yearStatus } from './statusMap';
+import { featureStatus, formatPValue, trendLabel, yearKey } from './featureSeries';
+import { statusCategory } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
 const isSingleValue = (layerType) => DATASETS[layerType]?.kind === 'single';
@@ -72,17 +73,10 @@ export const createKelpPopupHTML = (config) => {
   `;
 };
 
-const TREND_STATUS_TEXT = {
-  ns: 'No significant trend',
-  insufficient: 'Insufficient data for a trend',
-};
-
 const formatSigned = (value, digits = 1) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString(undefined, {
     maximumFractionDigits: digits,
   })}`;
-
-const formatPValue = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(3)}`);
 
 /**
  * Popup HTML for a feature in trend map mode, from the TREND_PROPS written by
@@ -109,7 +103,7 @@ export const createTrendPopupHTML = ({ layerType, properties, period }) => {
       </div>`;
   } else {
     const detail = status === 'ns' ? ` (${formatPValue(pValue)})` : '';
-    body = `<div style="font-size: 13px; color: ${MUTED};">${TREND_STATUS_TEXT[status] ?? TREND_STATUS_TEXT.insufficient}${detail}</div>`;
+    body = `<div style="font-size: 13px; color: ${MUTED};">${trendLabel({ status })}${detail}</div>`;
   }
 
   return `
@@ -150,14 +144,12 @@ export const statusTextColor = (score) =>
  * @param {string} config.layerType Dataset id
  * @param {Object} config.properties Feature properties
  * @param {number} config.year Year being displayed
- * @param {number[]} config.refYears Reference years
+ * @param {Object} config.coverage The dataset's coverage
  * @param {string} config.period Reference years, e.g. "1984–2013"
  */
-export const createStatusPopupHTML = ({ layerType, properties, year, refYears, period }) => {
+export const createStatusPopupHTML = ({ layerType, properties, year, coverage, period }) => {
   const style = popupStyle(layerType);
-  const baseline = referenceBaseline(properties, refYears);
-  const value = properties[`nKelp_Sum_${year}`];
-  const status = yearStatus(value, baseline);
+  const { value, baseline, status } = featureStatus(properties, coverage, year);
 
   let body;
   if (status) {
@@ -197,8 +189,7 @@ export const createStatusPopupHTML = ({ layerType, properties, year, refYears, p
  */
 export const calculateKelpData = (layerType, properties, currentYear, species = []) => {
   if (isSingleValue(layerType)) {
-    const yearKey = `nKelp_Sum_${currentYear}`;
-    const kelpCount = properties[yearKey];
+    const kelpCount = properties[yearKey(currentYear)];
 
     // Check if data exists (not null/undefined)
     if (kelpCount === null || kelpCount === undefined) {
@@ -214,7 +205,7 @@ export const calculateKelpData = (layerType, properties, currentYear, species = 
   let hasData = false;
 
   species.forEach((speciesName) => {
-    const key = `nKelp_Sum_${currentYear}_${speciesName}`;
+    const key = yearKey(currentYear, speciesName);
     if (properties[key] !== null && properties[key] !== undefined) {
       hasData = true;
       totalKelp += properties[key];

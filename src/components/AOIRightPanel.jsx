@@ -20,7 +20,6 @@ const AOIRightPanel = ({
   selectedYear,
   dataYears = DEFAULT_DATA_YEARS,
 }) => {
-  const [trendInfo, setTrendInfo] = useState({}); // Per dataset id
   const [downloading, setDownloading] = useState(false);
   // Shared zoom transform synced between the two comparison charts
   const [syncedZoom, setSyncedZoom] = useState(null);
@@ -373,10 +372,6 @@ const AOIRightPanel = ({
                     data={aoiAnalysis[dataType]}
                     dataType={dataType}
                     selectedYear={selectedYear}
-                    onTrendInfoChange={(info) =>
-                      setTrendInfo((prev) => ({ ...prev, [dataType]: info }))
-                    }
-                    trendInfo={trendInfo[dataType]}
                     aoiGeojson={aoiGeojson}
                     coverage={dataYears[dataType]}
                   />

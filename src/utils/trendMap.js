@@ -4,7 +4,8 @@
  */
 
 import { DATASETS } from './dataSources';
-import { linearTrend, MIN_TREND_YEARS, percentPerYear } from './trend';
+import { trendOf, yearKey } from './featureSeries';
+import { MIN_TREND_YEARS } from './trend';
 
 /** Feature properties written by `annotateTrends` */
 export const TREND_PROPS = {
@@ -48,23 +49,17 @@ export function resolveTrendRange(range, coverage, keep = 'start') {
 }
 
 /**
- * Fit a trend to every feature and write the TREND_PROPS onto its properties.
+ * Fit a trend to every feature (`trendOf`, as the panel does) and write the
+ * TREND_PROPS onto its properties.
  */
 export function annotateTrends(features, years) {
   features.forEach((feature) => {
     const props = feature.properties;
-    const points = years.map((year) => ({ year, value: props[`nKelp_Sum_${year}`] }));
-    const trend = linearTrend(points);
-    const pct = percentPerYear(points, trend.slope);
+    const trend = trendOf(years.map((year) => ({ year, value: props[yearKey(year)] ?? null })));
 
-    let status;
-    if (trend.n < MIN_TREND_YEARS) status = 'insufficient';
-    else if (!trend.isSignificant) status = 'ns';
-    else status = trend.slope > 0 ? 'increasing' : 'decreasing';
-
-    props[TREND_PROPS.status] = status;
-    props[TREND_PROPS.pct] = pct;
-    props[TREND_PROPS.change] = pct * (years.at(-1) - years[0]);
+    props[TREND_PROPS.status] = trend.status;
+    props[TREND_PROPS.pct] = trend.pctPerYear;
+    props[TREND_PROPS.change] = trend.change;
     props[TREND_PROPS.slope] = trend.slope;
     props[TREND_PROPS.pValue] = trend.pValue;
   });

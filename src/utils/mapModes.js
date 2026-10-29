@@ -30,7 +30,6 @@ import {
   annotateStatusBaselines,
   REFERENCE_LAST_YEAR,
   referencePeriod,
-  referenceYears,
   STATUS_PROPS,
   supportsStatusMap,
 } from './statusMap';
@@ -88,7 +87,7 @@ export const MAP_MODES = {
             layerType,
             properties,
             year,
-            refYears: referenceYears(coverage),
+            coverage,
             period: formatYearRange(referencePeriod(coverage)),
           })
         : null,

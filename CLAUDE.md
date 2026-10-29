@@ -91,7 +91,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   `setRange(dragged, thumb)` applies the span and full-record → null rules. Both choices are
   kept across a source switch and re-resolved for the source shown. TimeSlider only renders
   and reports
-- `annotateTrends()` runs `linearTrend()` (`src/utils/trend.js`, shared with every chart)
+- `annotateTrends()` runs `trendOf()` (`src/utils/featureSeries.js`, shared with the panel and AOI)
   per feature and writes `_trendStatus`/`_trendPct`/`_trendChange`/`_trendSlope`/`_trendP`;
   the source controller refits and `setData`s a visible source when the range changes, in any
   mode, so the fit always matches `trendRange` (the range only moves in trend mode)
@@ -158,10 +158,13 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), legend with extent boundary control, AOI upload/draw buttons
 - **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with linear regression
-  - `sidebarType` is the dataset id; the panel picks HexagonChart or SpeciesTimeSeriesChart by `kind`
-  - Species charts read `speciesRecords(properties, coverage)` straight off the clicked feature
-  - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
-  - Increasing trends use `--trend-up` (blue #3b82f6), decreasing `--trend-down` (orange #d1490c)
+  - `sidebarType` is the dataset id; the panel picks LandsatTimeSeriesChart or SpeciesTimeSeriesChart by `kind`
+  - Computes everything it shows during render from `featureSeries()` (value, trend over the
+    range, status) and passes the series and trend to the chart, which only draws
+  - Displays R², p-value (`formatPValue`, same as the popup), slope (m²/yr), and a `TrendChip`
+    (`trendLabel`)
+  - Increasing trends use `--trend-up` (blue #3b82f6), decreasing `--trend-down` (orange #d1490c);
+    the detail chart's regression line too
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
   - Uses extracted `SpeciesSummaryHeader` component for shared drone/ACO species trend display
   - Uses extracted `InsufficientDataLabel` component for missing data indicators
@@ -169,7 +172,17 @@ Interactive map visualization of kelp forest data across different scales (coast
   - One AOIDataSection per loaded dataset (`LOADED_DATASETS` order), titled by `aoiTitle()`, with mini-maps and charts
   - Fixed position, z-index 1001, slides in/out with CSS transition
 - **AOIDrawToolbar** (`src/components/AOIDrawToolbar.jsx`): Floating toolbar (top-right) for draw/edit/delete/done
-- **AOIDataSection** (`src/components/AOIDataSection.jsx`): Reusable section showing one data source's mini-map + chart + trend info
+- **AOIDataSection** (`src/components/AOIDataSection.jsx`): Reusable section showing one data source's mini-map + chart + trend info; the trend is `aoiTrend()` (`aoiAnalysis.js`), computed during render
+
+### Feature Series (`src/utils/featureSeries.js`)
+
+- `featureSeries(properties, datasetKey, coverage)`: a feature's `points` (single) or `records`
+  (species), `value(year)`, `trend(range)` and `status(year)`
+- `trendOf(points, range)` is the one trend path — popups (via `annotateTrends`), the detail
+  panel, species panels and AOI all use it; it adds `pctPerYear`, `change` and `status` to
+  `linearTrend()`'s result
+- `formatPValue` / `trendLabel` / `trendColor` format a trend the same everywhere
+- No chart calls `linearTrend` or reports stats upward
 
 ### Charts (`src/components/charts/`)
 
@@ -177,7 +190,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Uses distinct species colors (not viridis): red (#ef4444), blue (#3b82f6), green (#10b981), orange (#f59e0b)
   - Shows species legend below chart for drone/ACO data
   - Pattern intentionally differs from satellite charts to show species breakdown
-- **HexagonChart**: Satellite data chart with single bars colored by viridis scale (matches hex colors on map)
+- **LandsatTimeSeriesChart**: Satellite data chart with single bars colored by viridis scale (matches hex colors on map); takes `points` and `trend` props
 - AOI charts take their series (label, colour) from `DATASET_SERIES` in `dataSources.js`
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
@@ -293,15 +306,18 @@ driven by one repaint effect in `Map.jsx`. `TimeSlider.jsx` only moves the year 
 - AOI mini-maps: `src/components/charts/AOIMiniMap.jsx`
 - AOI spatial analysis: `src/utils/aoiAnalysis.js`
 - Dataset descriptors: `src/utils/dataSources.js`
-- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
+- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, LandsatTimeSeriesChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js` (called in MapPage; Map gets `datasets`/`dataYears` as props)
 - Map event handlers: `src/utils/mapEventHandlers.js`
 - Map modes: `src/utils/mapModes.js`; legends: `MODE_LEGENDS` in `src/components/Legend.jsx`
-- Trend regression: `src/utils/trend.js`; trend map mode: `src/utils/trendMap.js`
+- Trend regression: `src/utils/trend.js`; feature series (value/trend/status): `src/utils/featureSeries.js`; trend map mode: `src/utils/trendMap.js`
 
 ## Removed Components (no longer in codebase)
 
 - `DataAggregationToggle.jsx` — replaced by DataTypeToggle Select dropdown
+- `charts/HexagonChart.jsx` — a pass-through to LandsatTimeSeriesChart; BottomBar renders that directly.
+  `onTrendInfoChange` went with it: charts no longer report stats, `featureSeries.js` computes them
+- `speciesRecords()` (`datasetYears.js`) — absorbed into `featureSeries().records`
 - `charts/SubareasChart.jsx` — removed with the Landsat DFO regions dataset, which was never
   reachable from the UI. The `dfo-regions` source, `regions` dataType, `aggregationType` state
   and every `selectedRegion`/`regionMaxKelp` prop went with it
