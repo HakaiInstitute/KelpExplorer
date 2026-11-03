@@ -124,7 +124,7 @@ const DataPage = () => {
     {
       id: 'sentinel-kelp-data',
       title: 'Sentinel-2-Derived Kelp Data',
-      navLabel: 'Sentinel',
+      navLabel: 'Sentinel-2',
       hidden: DATASETS.sentinel.hidden,
       eyebrow: 'Satellite · 10 m',
       isBeta: true,
