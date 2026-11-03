@@ -29,7 +29,10 @@ const rangeLabel = (range) => range && formatYearRange({ firstYear: range[0], la
 export const MAP_MODES = {
   annual: {
     label: 'Annual area',
-    tooltip: { available: '', unavailable: '' },
+    tooltip: {
+      available: 'Total kelp canopy extent detected in a given year',
+      unavailable: '',
+    },
     supports: () => true,
     scale: ANNUAL_SCALE,
     slider: 'year',
@@ -39,7 +42,10 @@ export const MAP_MODES = {
   },
   trend: {
     label: 'Trend',
-    tooltip: { available: '', unavailable: 'Trend view is available for satellite data only' },
+    tooltip: {
+      available: 'Change in kelp canopy extent over time',
+      unavailable: 'Trend view is available for satellite data only',
+    },
     supports: (dataSource) => supportsTrendMap(dataSource),
     scale: TREND_SCALE,
     slider: 'range',
