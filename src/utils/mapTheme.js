@@ -1,6 +1,7 @@
 import { DATASETS } from './dataSources';
 import { EXTENT_TILESETS } from './extentTilesets';
 import { NO_DATA_PATTERN } from './noDataPattern';
+import { searchedSourceId } from './searchStatus';
 
 /**
  * Dark-mode paint overrides for the map. The Hakai "bluewater" basemap already
@@ -31,6 +32,7 @@ export const DARK_PAINT = [
   // Hover edges and footprints are dark lines on the light map
   ...sourceIds.map((id) => [`${id}-outline`, 'line-color', '#ffffff']),
   ...sourceIds.map((id) => [`${id}-nodata`, 'fill-pattern', NO_DATA_PATTERN.dark]),
+  ...sourceIds.map((id) => [`${searchedSourceId(id)}-outline`, 'line-color', '#d4d4d4']),
   ...Object.keys(EXTENT_TILESETS).map((id) => [id, 'line-color', '#f0f0f0']),
   ...sourceIds.map((id) => [`${id}-labels`, 'text-halo-color', DARK_WATER]),
 ];

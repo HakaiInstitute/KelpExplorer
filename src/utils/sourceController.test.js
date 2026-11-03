@@ -44,10 +44,21 @@ const fakeMap = () => {
 
 const view = { year: 2005, mode: 'annual', range: null, visible: true };
 
-const setup = ({ key = 'landsat', data = landsatData(), visible = true } = {}) => {
+// Hexagons searched without stats: no kelp values at all
+const searchedData = () => ({
+  type: 'FeatureCollection',
+  features: [4, 5].map((id) => ({
+    id,
+    type: 'Feature',
+    geometry: null,
+    properties: { status: 'no_kelp' },
+  })),
+});
+
+const setup = ({ key = 'landsat', data = landsatData(), searched, visible = true } = {}) => {
   const map = fakeMap();
   const clearHover = vi.fn();
-  const controller = createSourceController(map, { key, data, coverage, clearHover });
+  const controller = createSourceController(map, { key, data, coverage, searched, clearHover });
   expect(controller.build({ ...view, visible })).toBe(true);
   const setData = map.sources[controller.sourceId].setData;
   vi.clearAllMocks();
@@ -65,6 +76,23 @@ describe('createSourceController build', () => {
       'landsat-hexagons-selected',
     ]);
     expect(map.layers['landsat-hexagons-fill'].layout.visibility).toBe('none');
+  });
+
+  it('draws searched hexagons from their own source, under the fill', () => {
+    const { map } = setup({ searched: searchedData(), visible: false });
+
+    expect(map.sources['landsat-hexagons-searched'].spec.data.features).toHaveLength(2);
+    expect(Object.keys(map.layers).slice(0, 3)).toEqual([
+      'landsat-hexagons-searched-fill',
+      'landsat-hexagons-searched-outline',
+      'landsat-hexagons-fill',
+    ]);
+    expect(map.layers['landsat-hexagons-searched-outline'].layout.visibility).toBe('none');
+  });
+
+  it('adds no searched source when there are none', () => {
+    const { map } = setup({ searched: { type: 'FeatureCollection', features: [] } });
+    expect(map.sources['landsat-hexagons-searched']).toBeUndefined();
   });
 
   it('reports a colour-scale max', () => {
@@ -166,6 +194,21 @@ describe('createSourceController repaint', () => {
     expect(map.setLayoutProperty).toHaveBeenCalledTimes(4);
     expect(map.setLayoutProperty).toHaveBeenCalledWith(
       'landsat-hexagons-nodata',
+      'visibility',
+      'none'
+    );
+  });
+
+  it('shows and hides the searched layers with the source, and never repaints them', () => {
+    const { map, controller } = setup({ searched: searchedData() });
+
+    controller.repaint({ ...view, year: 2006, mode: 'trend', range: [2002, 2009] });
+    const touched = [...map.setPaintProperty.mock.calls, ...map.setFilter.mock.calls];
+    expect(touched.some(([id]) => id.includes('searched'))).toBe(false);
+
+    controller.repaint({ ...view, visible: false });
+    expect(map.setLayoutProperty).toHaveBeenCalledWith(
+      'landsat-hexagons-searched-outline',
       'visibility',
       'none'
     );

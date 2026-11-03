@@ -110,8 +110,36 @@ const NoDataSwatch = () => (
   </Box>
 );
 
+/** Ghost outline drawn by each source's searched layer (hexagons without stats) */
+const SearchedSwatch = () => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75 }}>
+    <Box
+      sx={{
+        width: 24,
+        height: 14,
+        flexShrink: 0,
+        border: '1px solid var(--searched-outline)',
+        borderRadius: 0.5,
+      }}
+    />
+    <Typography variant="caption" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+      Searched: no kelp, or too little for stats
+    </Typography>
+  </Box>
+);
+
+/** The swatches for hexagons drawn without a colour, below every mode's scale */
+const NoStatsSwatches = ({ hasSearched }) => (
+  <>
+    <NoDataSwatch />
+    {hasSearched && <SearchedSwatch />}
+  </>
+);
+
+NoStatsSwatches.propTypes = { hasSearched: PropTypes.bool };
+
 /** One year's area on the Viridis bar */
-const AnnualScale = ({ year, maxKelp, dataType }) => {
+const AnnualScale = ({ year, maxKelp, dataType, hasSearched }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
   const maxValue = roundMax(maxKelp || 1);
   const ticks = TICK_POSITIONS.map((position) => ({
@@ -233,19 +261,20 @@ const AnnualScale = ({ year, maxKelp, dataType }) => {
         </Box>
       </Box>
 
-      <NoDataSwatch />
+      <NoStatsSwatches hasSearched={hasSearched} />
     </Box>
   );
 };
 
 AnnualScale.propTypes = {
+  hasSearched: PropTypes.bool,
   year: PropTypes.number,
   maxKelp: PropTypes.number,
   dataType: PropTypes.string,
 };
 
 // Trend mode only shows datasets with a trendMax; without one there is no bar to draw
-const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
+const TrendScale = ({ trendMax: max, trendRange: range, hasSearched, ...props }) =>
   max ? (
     <Box sx={{ mb: 1 }}>
       <Box sx={SECTION_HEADER_SX}>
@@ -309,18 +338,19 @@ const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
           No significant trend (p ≥ 0.05)
         </Typography>
       </Box>
-      <NoDataSwatch />
+      <NoStatsSwatches hasSearched={hasSearched} />
     </Box>
   ) : (
-    <AnnualScale {...props} />
+    <AnnualScale {...props} hasSearched={hasSearched} />
   );
 
 TrendScale.propTypes = {
+  hasSearched: PropTypes.bool,
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
-const StatusScale = ({ year, referencePeriod }) => {
+const StatusScale = ({ year, referencePeriod, hasSearched }) => {
   const period = formatYearRange(referencePeriod);
   return (
     <Box sx={{ mb: 1 }}>
@@ -363,12 +393,13 @@ const StatusScale = ({ year, referencePeriod }) => {
       >
         (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
       </Typography>
-      <NoDataSwatch />
+      <NoStatsSwatches hasSearched={hasSearched} />
     </Box>
   );
 };
 
 StatusScale.propTypes = {
+  hasSearched: PropTypes.bool,
   year: PropTypes.number,
   referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
@@ -387,6 +418,7 @@ const Legend = ({
   trendMax = null,
   trendRange = null,
   referencePeriod = null,
+  hasSearched = false,
 }) => {
   const ModeLegend = MODE_LEGENDS[mapMode];
   const showFootprintControl = hasFootprint(selectedDataSource);
@@ -411,6 +443,7 @@ const Legend = ({
         referencePeriod={referencePeriod}
         trendMax={trendMax}
         trendRange={trendRange}
+        hasSearched={hasSearched}
       />
 
       <Divider sx={{ my: 0.5, borderColor: 'var(--line)' }} />
@@ -506,6 +539,7 @@ const Legend = ({
 };
 
 Legend.propTypes = {
+  hasSearched: PropTypes.bool,
   maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
   selectedYear: PropTypes.number,

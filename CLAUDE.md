@@ -214,6 +214,16 @@ Fills are solid up to zoom 8, easing to 0.6 by zoom 12 (`fillOpacity()`, `src/ut
 `-nodata` hatches the unsurveyed hexagons instead (the mode scale's `['!', visible]` via `scalePaint()`, re-filtered on year change;
 pattern images in `src/utils/noDataPattern.js`, dark variant swapped by `applyMapColorMode()`);
 `-outline` only draws the hovered hexagon's edge (feature state `hover`).
+
+**Searched hexagons**: each hexagon's `status` column (`src/utils/searchStatus.js`) says whether
+it has stats. `useKelpData` splits each file: `reported` (or no status) → `datasets`;
+`below_threshold`/`no_kelp` → `searched`; `not_observed` is dropped. Nothing that reads kelp
+values sees searched hexagons. The controller draws them from a `<sourceId>-searched` source,
+under the fill: `-searched-outline` is a ghost outline faded in from zoom 5 to 7 (the same in
+every year and mode), and `-searched-fill` is transparent, only there to be hovered. The popup
+says which status it is; there's no click selection. The legend swatch only shows when the
+source has some.
+
 Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
 
 - **`single`** — one kelp total per year (`nKelp_Sum_YYYY`): Landsat, Sentinel, Planet

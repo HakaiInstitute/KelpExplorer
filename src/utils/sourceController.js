@@ -14,6 +14,7 @@ import { DATASETS } from './dataSources';
 import { MAP_MODES, modeScale } from './mapModes';
 import { scalePaint } from './modeScales';
 import { addNoDataPatterns, NO_DATA_PATTERN } from './noDataPattern';
+import { searchedSourceId } from './searchStatus';
 import { annotateTrends, resolveTrendRange } from './trendMap';
 
 // Fills have no resting outline (opacity: see fillOpacity); the outline layer
@@ -24,8 +25,32 @@ const HOVER_OUTLINE_PAINT = {
   'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0],
 };
 
+// Searched hexagons (no stats) are a ghost outline, faded in as you zoom so the
+// coast-wide view isn't a mesh; brighter while hovered
+export const SEARCHED_OUTLINE_PAINT = {
+  'line-color': '#374151', // Swapped by applyMapColorMode
+  'line-width': 1,
+  'line-opacity': [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    5,
+    0,
+    7,
+    ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0.45],
+  ],
+};
+
 // Every suffix a source's layers can use, so they can be toggled as a unit
-const SOURCE_LAYER_SUFFIXES = ['fill', 'nodata', 'outline', 'selected', 'labels'];
+const SOURCE_LAYER_SUFFIXES = [
+  'searched-fill',
+  'searched-outline',
+  'fill',
+  'nodata',
+  'outline',
+  'selected',
+  'labels',
+];
 
 /** Every yearly value in a single-value source, for the colour-scale max. */
 const collectSingleValues = (data, { years }) => {
@@ -124,6 +149,31 @@ const addSourceLayers = (map, { sourceId, fillPaint, filter, visible, labelField
   }
 };
 
+/**
+ * Searched hexagons get their own source, drawn under the kelp fill: an outline
+ * to see and a transparent fill to hover.
+ */
+const addSearchedLayers = (map, { sourceId, data, visible }) => {
+  const id = searchedSourceId(sourceId);
+  const visibility = visible ? 'visible' : 'none';
+
+  map.addSource(id, { type: 'geojson', data });
+  map.addLayer({
+    id: `${id}-fill`,
+    type: 'fill',
+    source: id,
+    paint: { 'fill-color': '#000000', 'fill-opacity': 0 },
+    layout: { visibility },
+  });
+  map.addLayer({
+    id: `${id}-outline`,
+    type: 'line',
+    source: id,
+    paint: SEARCHED_OUTLINE_PAINT,
+    layout: { visibility },
+  });
+};
+
 /** Show or hide every layer belonging to a source. */
 const setSourceVisibility = (map, sourceId, visible) => {
   const visibility = visible ? 'visible' : 'none';
@@ -142,9 +192,13 @@ const setSourceVisibility = (map, sourceId, visible) => {
  * @param {string} options.key Dataset id in DATASETS
  * @param {Object} options.data GeoJSON FeatureCollection; never modified
  * @param {Object} options.coverage Year/species coverage from extractYearCoverage
+ * @param {Object} [options.searched] FeatureCollection of hexagons searched without stats
  * @param {Function} [options.clearHover] Drops the source's hover highlight and popup
  */
-export function createSourceController(map, { key, data, coverage, clearHover = () => {} }) {
+export function createSourceController(
+  map,
+  { key, data, coverage, searched = null, clearHover = () => {} }
+) {
   const { sourceId, kind, labelField, trendMax } = DATASETS[key];
   const species = coverage?.species ?? [];
 
@@ -215,6 +269,8 @@ export function createSourceController(map, { key, data, coverage, clearHover = 
       // Hidden sources are fitted when first shown
       if (visible) fitTrends(range);
     }
+
+    if (searched?.features?.length) addSearchedLayers(map, { sourceId, data: searched, visible });
 
     map.addSource(sourceId, {
       type: 'geojson',

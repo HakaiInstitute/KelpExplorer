@@ -37,7 +37,7 @@ function MapPage() {
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
   // Coverage is the fallback until the GeoJSON loads, then derived from it
-  const { datasets, dataYears, error: dataError } = useKelpData();
+  const { datasets, searched, dataYears, error: dataError } = useKelpData();
   const dataReady = LOADED_DATASETS.every((key) => datasets[key]);
   const mapRef = useRef(null);
   const drawRef = useRef(null); // MapboxDraw instance
@@ -188,6 +188,7 @@ function MapPage() {
         trendMax={DATASETS[selectedDataSource].trendMax}
         trendRange={time.range}
         referencePeriod={time.referencePeriod}
+        hasSearched={Boolean(searched[selectedDataSource]?.features.length)}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -321,6 +322,7 @@ function MapPage() {
         setMapLoaded={setMapLoaded}
         setMapError={setMapError}
         datasets={datasets}
+        searched={searched}
         dataYears={dataYears}
         setSelection={setSelection}
         setSidebarType={setSidebarType}

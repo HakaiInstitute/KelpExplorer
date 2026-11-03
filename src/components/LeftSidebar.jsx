@@ -43,6 +43,7 @@ const LeftSidebar = ({
   trendMax,
   trendRange,
   referencePeriod,
+  hasSearched = false,
 }) => {
   const modeAvailable = (mode) => supportsMapMode(mode, selectedDataSource, yearCoverage);
 
@@ -190,6 +191,7 @@ const LeftSidebar = ({
             extentVisible={extentVisible}
             onExtentVisibilityChange={onExtentVisibilityChange}
             yearCoverage={yearCoverage}
+            hasSearched={hasSearched}
           />
 
           {/* Data Source Description - Collapsible */}
@@ -431,6 +433,7 @@ LeftSidebar.propTypes = {
   trendMax: PropTypes.number,
   trendRange: PropTypes.arrayOf(PropTypes.number),
   referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
+  hasSearched: PropTypes.bool, // The source has hexagons searched without stats
 };
 
 export default LeftSidebar;

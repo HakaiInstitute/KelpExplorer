@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { extractYearCoverage } from '../utils/datasetYears';
 import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
+import { splitBySearchStatus } from '../utils/searchStatus';
 
 /**
  * Fetch every dataset that ships a file, in one batch.
@@ -11,12 +12,18 @@ import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSour
  * (whose files ship without a usable one) get `_featureId` for `promoteId`.
  * Feature state is scoped per source, so ids only need to be unique within one.
  *
- * @returns {{datasets: Object<string, Object>, dataYears: Object, loading: boolean, error: ?string}}
- *   `datasets` is keyed by dataset id; `dataYears` holds each dataset's derived
- *   coverage, or its fallback when it has no file
+ * Only hexagons with statistics go in `datasets`; the ones searched without
+ * any (searchStatus.js) go in `searched`, so nothing that reads kelp values
+ * ever sees them.
+ *
+ * @returns {{datasets: Object<string, Object>, searched: Object<string, Object>,
+ *   dataYears: Object, loading: boolean, error: ?string}}
+ *   `datasets` and `searched` are keyed by dataset id; `dataYears` holds each
+ *   dataset's derived coverage, or its fallback when it has no file
  */
 export const useKelpData = () => {
   const [datasets, setDatasets] = useState({});
+  const [searched, setSearched] = useState({});
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -46,8 +53,11 @@ export const useKelpData = () => {
           });
         });
 
+        const split = loaded.map(([key, json]) => [key, splitBySearchStatus(json)]);
+        setSearched(Object.fromEntries(split.map(([key, { searched: s }]) => [key, s])));
+
         // Years and species come from the property names, never from a literal
-        setDatasets(Object.fromEntries(loaded));
+        setDatasets(Object.fromEntries(split.map(([key, { reported }]) => [key, reported])));
         setDataYears({
           ...DEFAULT_DATA_YEARS,
           ...Object.fromEntries(loaded.map(([key, json]) => [key, extractYearCoverage(json)])),
@@ -63,5 +73,5 @@ export const useKelpData = () => {
     loadData();
   }, []);
 
-  return { datasets, dataYears, loading, error };
+  return { datasets, searched, dataYears, loading, error };
 };

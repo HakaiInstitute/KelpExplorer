@@ -1,6 +1,7 @@
 import { getSpeciesDisplayName } from './colorScale';
 import { DATASETS } from './dataSources';
 import { featureStatus, formatPValue, trendLabel, yearKey } from './featureSeries';
+import { SEARCHED_LABELS } from './searchStatus';
 import { statusCategory } from './statusMap';
 import { TREND_PROPS } from './trendMap';
 
@@ -69,6 +70,26 @@ export const createKelpPopupHTML = (config) => {
       </h4>
       ${value}
       ${detail}
+    </div>
+  `;
+};
+
+/**
+ * Popup HTML for a hexagon searched without stats. Same in every year and mode,
+ * since the status is the hexagon's, not the year's.
+ *
+ * @param {Object} config
+ * @param {string} config.layerType Dataset id
+ * @param {string} config.status The hexagon's `status` (searchStatus.js)
+ */
+export const createSearchedPopupHTML = ({ layerType, status }) => {
+  const style = popupStyle(layerType);
+  return `
+    <div style="padding: 8px 10px; background: ${style.bg}; border-left: 3px solid ${style.accent};">
+      <h4 style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: ${style.accent};">
+        ${style.title} · Searched
+      </h4>
+      <div style="font-size: 13px; color: ${MUTED};">${SEARCHED_LABELS[status] ?? ''}</div>
     </div>
   `;
 };

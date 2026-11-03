@@ -10,9 +10,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useColorMode } from '../hooks/useColorMode';
 import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
-import { createLayerEventHandlers } from '../utils/mapEventHandlers';
+import { createLayerEventHandlers, createSearchedPopupHTML } from '../utils/mapEventHandlers';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
+import { searchedSourceId } from '../utils/searchStatus';
 import { createSourceController } from '../utils/sourceController';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
@@ -94,6 +95,7 @@ const Map = ({
   setMapLoaded,
   setMapError,
   datasets = {}, // Loaded GeoJSON per dataset id
+  searched = {}, // Hexagons searched without stats, per dataset id
   dataYears = DEFAULT_DATA_YEARS, // Year/species coverage per dataset id
   setSelection, // Receives { key, properties } for the clicked feature, or null
   setSidebarType,
@@ -257,6 +259,48 @@ const Map = ({
     [clearFeatureSelections, clearSourceHovers]
   );
 
+  /**
+   * Hover popup and highlight for one source's searched hexagons. Not
+   * clickable: they have no series for the detail panel.
+   */
+  const wireSearchedHover = useCallback(
+    (key, sourceId) => {
+      const mapInstance = map.current;
+      const id = searchedSourceId(sourceId);
+      const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false });
+      let hoverId = null;
+
+      const setHover = (featureId) => {
+        if (hoverId != null)
+          mapInstance.setFeatureState({ source: id, id: hoverId }, { hover: false });
+        hoverId = featureId ?? null;
+        if (hoverId != null)
+          mapInstance.setFeatureState({ source: id, id: hoverId }, { hover: true });
+      };
+      const clearHover = () => {
+        setHover(null);
+        popup.remove();
+      };
+      hoverCleanupsRef.current[id] = clearHover;
+
+      mapInstance.on('mousemove', `${id}-fill`, (e) => {
+        if (aoiDrawingRef.current) return clearHover();
+        clearSourceHovers(id);
+        const feature = e.features[0];
+        setHover(feature?.id);
+        if (feature && !isTimeSliderPlayingRef.current) {
+          const html = createSearchedPopupHTML({
+            layerType: key,
+            status: feature.properties.status,
+          });
+          popup.setLngLat(e.lngLat).setHTML(html).addTo(mapInstance);
+        }
+      });
+      mapInstance.on('mouseleave', `${id}-fill`, clearHover);
+    },
+    [clearSourceHovers]
+  );
+
   /** The active map mode's popup for a feature of one source, or null for the kelp popup. */
   const modePopup = useCallback(
     (key, coverage) => (properties, year) => {
@@ -278,14 +322,18 @@ const Map = ({
    * setup threw, so the caller can decide whether that source is essential.
    */
   const addSource = useCallback(
-    (key, data, coverage, view) => {
+    (key, data, coverage, view, searchedData) => {
       const { sourceId, kind } = DATASETS[key];
       try {
         const controller = createSourceController(map.current, {
           key,
           data,
           coverage,
-          clearHover: () => clearSourceHover(sourceId),
+          searched: searchedData,
+          clearHover: () => {
+            clearSourceHover(sourceId);
+            clearSourceHover(searchedSourceId(sourceId));
+          },
         });
         if (!controller.build(view)) return false;
 
@@ -299,13 +347,21 @@ const Map = ({
           modePopup: modePopup(key, coverage),
           onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
+        if (map.current.getSource(searchedSourceId(sourceId))) wireSearchedHover(key, sourceId);
         return true;
       } catch (error) {
         console.error(`Error setting up the ${sourceId} layers:`, error);
         return false;
       }
     },
-    [clearSourceHover, modePopup, setMaxKelp, showSelectionPanel, wireSourceInteractions]
+    [
+      clearSourceHover,
+      modePopup,
+      setMaxKelp,
+      showSelectionPanel,
+      wireSearchedHover,
+      wireSourceInteractions,
+    ]
   );
 
   // Update the ref when selectedYear changes
@@ -404,12 +460,13 @@ const Map = ({
     layersInitializedRef.current = true;
 
     const build = (key) =>
-      addSource(key, datasets[key], dataYears[key], {
-        year: selectedYear,
-        mode: mapMode,
-        range: trendRange,
-        visible: key === dataSource,
-      });
+      addSource(
+        key,
+        datasets[key],
+        dataYears[key],
+        { year: selectedYear, mode: mapMode, range: trendRange, visible: key === dataSource },
+        searched[key]
+      );
 
     // The default dataset frames the map, so a failure here is fatal
     if (!build(DEFAULT_DATA_SOURCE)) {
@@ -440,6 +497,7 @@ const Map = ({
     isMapReady,
     requiredDataReady,
     datasets,
+    searched,
     dataYears,
     addSource,
     setMapError,
@@ -829,6 +887,7 @@ Map.propTypes = {
   setMapLoaded: PropTypes.func,
   setMapError: PropTypes.func,
   datasets: PropTypes.objectOf(PropTypes.shape({ features: PropTypes.array })),
+  searched: PropTypes.objectOf(PropTypes.shape({ features: PropTypes.array })),
   dataYears: PropTypes.object,
   setSelection: PropTypes.func,
   setSidebarType: PropTypes.func,
