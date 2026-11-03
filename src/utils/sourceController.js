@@ -29,7 +29,7 @@ const HOVER_OUTLINE_PAINT = {
 // neighbours merge into one band. Colours swapped by applyMapColorMode
 const SEARCHED_PAINT = {
   'fill-color': '#4b5563',
-  'fill-opacity': 0.16,
+  'fill-opacity': 0.1,
   'fill-antialias': false, // Antialiasing draws seams between neighbours
 };
 

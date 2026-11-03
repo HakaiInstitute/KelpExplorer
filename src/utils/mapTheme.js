@@ -32,9 +32,7 @@ export const DARK_PAINT = [
   // Hover edges and footprints are dark lines on the light map
   ...sourceIds.map((id) => [`${id}-outline`, 'line-color', '#ffffff']),
   ...sourceIds.map((id) => [`${id}-nodata`, 'fill-pattern', NO_DATA_PATTERN.dark]),
-  // Grey on black needs more alpha than grey on light blue to read
   ...sourceIds.map((id) => [`${searchedSourceId(id)}-fill`, 'fill-color', '#d4d4d4']),
-  ...sourceIds.map((id) => [`${searchedSourceId(id)}-fill`, 'fill-opacity', 0.3]),
   ...sourceIds.map((id) => [`${searchedSourceId(id)}-outline`, 'line-color', '#ffffff']),
   ...Object.keys(EXTENT_TILESETS).map((id) => [id, 'line-color', '#f0f0f0']),
   ...sourceIds.map((id) => [`${id}-labels`, 'text-halo-color', DARK_WATER]),
