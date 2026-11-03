@@ -90,6 +90,22 @@ describe('createSourceController build', () => {
     expect(map.layers['landsat-hexagons-searched-outline'].layout.visibility).toBe('none');
   });
 
+  it('builds searched hexagons hidden unless their checkbox is on', () => {
+    const map = fakeMap();
+    const build = (searchedVisible) =>
+      createSourceController(map, {
+        key: 'landsat',
+        data: landsatData(),
+        coverage,
+        searched: searchedData(),
+      }).build({ ...view, searchedVisible });
+
+    build(false);
+    expect(map.layers['landsat-hexagons-searched-fill'].layout.visibility).toBe('none');
+    build(true);
+    expect(map.layers['landsat-hexagons-searched-fill'].layout.visibility).toBe('visible');
+  });
+
   it('adds no searched source when there are none', () => {
     const { map } = setup({ searched: { type: 'FeatureCollection', features: [] } });
     expect(map.sources['landsat-hexagons-searched']).toBeUndefined();
@@ -199,19 +215,29 @@ describe('createSourceController repaint', () => {
     );
   });
 
-  it('shows and hides the searched layers with the source, and never repaints them', () => {
+  it('shows searched hexagons only while both the source and their checkbox are on', () => {
+    const { map, controller, clearHover } = setup({ searched: searchedData() });
+    const searchedVisibility = () =>
+      map.setLayoutProperty.mock.calls
+        .filter(([id]) => id === 'landsat-hexagons-searched-fill')
+        .map(([, , value]) => value);
+
+    controller.repaint({ ...view, searchedVisible: true });
+    controller.repaint({ ...view, visible: false, searchedVisible: true });
+    controller.repaint({ ...view, searchedVisible: true });
+    controller.repaint({ ...view, searchedVisible: false });
+
+    expect(searchedVisibility()).toEqual(['visible', 'none', 'visible', 'none']);
+    expect(clearHover).toHaveBeenCalled();
+  });
+
+  it('never repaints the searched layers on a year, mode or range change', () => {
     const { map, controller } = setup({ searched: searchedData() });
 
     controller.repaint({ ...view, year: 2006, mode: 'trend', range: [2002, 2009] });
+
     const touched = [...map.setPaintProperty.mock.calls, ...map.setFilter.mock.calls];
     expect(touched.some(([id]) => id.includes('searched'))).toBe(false);
-
-    controller.repaint({ ...view, visible: false });
-    expect(map.setLayoutProperty).toHaveBeenCalledWith(
-      'landsat-hexagons-searched-outline',
-      'visibility',
-      'none'
-    );
   });
 
   it('records the view it was asked for, for the popups', () => {

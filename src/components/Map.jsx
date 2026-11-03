@@ -104,6 +104,7 @@ const Map = ({
   selectedYear = DEFAULT_YEAR,
   dataSource = DEFAULT_DATA_SOURCE, // Dataset whose layers are shown
   extentVisible = false, // Footprint outline of the active dataset
+  searchedVisible = false, // Hexagons of the active dataset searched without stats
   setMaxKelp, // Reports (key, m²) once a dataset's colour-scale max is known
   setCurrentZoom,
   mapMode = DEFAULT_MAP_MODE, // A MAP_MODES id, already resolved for the active source
@@ -404,9 +405,10 @@ const Map = ({
         mode: mapMode,
         range: trendRange,
         visible: key === dataSource,
+        searchedVisible,
       })
     );
-  }, [selectedYear, mapMode, trendRange, dataSource, isDataLoaded]);
+  }, [selectedYear, mapMode, trendRange, dataSource, searchedVisible, isDataLoaded]);
 
   // Zoom to a sparse dataset (drone sites) when it's picked from far out, where
   // its features would be too small to find
@@ -464,7 +466,13 @@ const Map = ({
         key,
         datasets[key],
         dataYears[key],
-        { year: selectedYear, mode: mapMode, range: trendRange, visible: key === dataSource },
+        {
+          year: selectedYear,
+          mode: mapMode,
+          range: trendRange,
+          visible: key === dataSource,
+          searchedVisible,
+        },
         searched[key]
       );
 
@@ -506,6 +514,7 @@ const Map = ({
     mapMode,
     trendRange,
     dataSource,
+    searchedVisible,
   ]);
 
   // Map initialization effect
@@ -896,6 +905,7 @@ Map.propTypes = {
   selectedYear: PropTypes.number,
   dataSource: PropTypes.oneOf(DATA_SOURCES),
   extentVisible: PropTypes.bool,
+  searchedVisible: PropTypes.bool,
   setMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
   mapMode: PropTypes.oneOf(MAP_MODE_IDS),

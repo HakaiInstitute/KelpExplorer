@@ -25,32 +25,23 @@ const HOVER_OUTLINE_PAINT = {
   'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0],
 };
 
-// Searched hexagons (no stats) are a ghost outline, faded in as you zoom so the
-// coast-wide view isn't a mesh; brighter while hovered
-export const SEARCHED_OUTLINE_PAINT = {
-  'line-color': '#374151', // Swapped by applyMapColorMode
+// Searched hexagons (no stats) are an opt-in flat wash; no resting edges, so
+// neighbours merge into one band. Colours swapped by applyMapColorMode
+const SEARCHED_PAINT = {
+  'fill-color': '#4b5563',
+  'fill-opacity': 0.16,
+  'fill-antialias': false, // Antialiasing draws seams between neighbours
+};
+
+const SEARCHED_HOVER_PAINT = {
+  'line-color': '#374151',
   'line-width': 1,
-  'line-opacity': [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    5,
-    0,
-    7,
-    ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0.45],
-  ],
+  'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0],
 };
 
 // Every suffix a source's layers can use, so they can be toggled as a unit
-const SOURCE_LAYER_SUFFIXES = [
-  'searched-fill',
-  'searched-outline',
-  'fill',
-  'nodata',
-  'outline',
-  'selected',
-  'labels',
-];
+const SOURCE_LAYER_SUFFIXES = ['fill', 'nodata', 'outline', 'selected', 'labels'];
+const SEARCHED_LAYER_SUFFIXES = ['fill', 'outline'];
 
 /** Every yearly value in a single-value source, for the colour-scale max. */
 const collectSingleValues = (data, { years }) => {
@@ -149,10 +140,7 @@ const addSourceLayers = (map, { sourceId, fillPaint, filter, visible, labelField
   }
 };
 
-/**
- * Searched hexagons get their own source, drawn under the kelp fill: an outline
- * to see and a transparent fill to hover.
- */
+/** Searched hexagons get their own source, drawn under the kelp fill. */
 const addSearchedLayers = (map, { sourceId, data, visible }) => {
   const id = searchedSourceId(sourceId);
   const visibility = visible ? 'visible' : 'none';
@@ -162,23 +150,23 @@ const addSearchedLayers = (map, { sourceId, data, visible }) => {
     id: `${id}-fill`,
     type: 'fill',
     source: id,
-    paint: { 'fill-color': '#000000', 'fill-opacity': 0 },
+    paint: SEARCHED_PAINT,
     layout: { visibility },
   });
   map.addLayer({
     id: `${id}-outline`,
     type: 'line',
     source: id,
-    paint: SEARCHED_OUTLINE_PAINT,
+    paint: SEARCHED_HOVER_PAINT,
     layout: { visibility },
   });
 };
 
 /** Show or hide every layer belonging to a source. */
-const setSourceVisibility = (map, sourceId, visible) => {
+const setSourceVisibility = (map, sourceId, visible, suffixes = SOURCE_LAYER_SUFFIXES) => {
   const visibility = visible ? 'visible' : 'none';
 
-  SOURCE_LAYER_SUFFIXES.forEach((suffix) => {
+  suffixes.forEach((suffix) => {
     const layerId = `${sourceId}-${suffix}`;
     if (map.getLayer(layerId)) {
       map.setLayoutProperty(layerId, 'visibility', visibility);
@@ -207,6 +195,7 @@ export function createSourceController(
   let fittedPeriod = null; // Trend range the features were last fitted over
   let painted = null; // { year, mode } of the current fill paint
   let shown = false;
+  let searchedShown = false;
   let state = null; // { year, mode, range } last asked for
 
   /** Fit trends over `range`; false when the features were already fitted over it. */
@@ -235,9 +224,10 @@ export function createSourceController(
    * Add the source and its layers, painted for `view`. Returns false when the
    * data can't be drawn; throws if Mapbox rejects it.
    *
-   * @param {{year: number, mode: string, range: ?number[], visible: boolean}} view
+   * @param {{year: number, mode: string, range: ?number[], visible: boolean,
+   *   searchedVisible: ?boolean}} view `searchedVisible`: the searched-hexagons checkbox
    */
-  const build = ({ year, mode, range, visible }) => {
+  const build = ({ year, mode, range, visible, searchedVisible = false }) => {
     const usable =
       data?.features && (kind === 'species' ? species.length : coverage?.years?.length);
     if (!usable) return false;
@@ -270,7 +260,10 @@ export function createSourceController(
       if (visible) fitTrends(range);
     }
 
-    if (searched?.features?.length) addSearchedLayers(map, { sourceId, data: searched, visible });
+    searchedShown = visible && searchedVisible;
+    if (searched?.features?.length) {
+      addSearchedLayers(map, { sourceId, data: searched, visible: searchedShown });
+    }
 
     map.addSource(sourceId, {
       type: 'geojson',
@@ -289,8 +282,16 @@ export function createSourceController(
    * Bring the layers in line with `view`, touching the map only where it changed.
    * Hidden sources are left alone until shown.
    */
-  const repaint = ({ year, mode, range, visible }) => {
+  const repaint = ({ year, mode, range, visible, searchedVisible = false }) => {
     state = { year, mode, range };
+
+    // Searched hexagons need both the source and their checkbox
+    const showSearched = visible && searchedVisible;
+    if (showSearched !== searchedShown) {
+      searchedShown = showSearched;
+      setSourceVisibility(map, searchedSourceId(sourceId), searchedShown, SEARCHED_LAYER_SUFFIXES);
+      if (!searchedShown) clearHover();
+    }
 
     if (visible !== shown) {
       setSourceVisibility(map, sourceId, visible);

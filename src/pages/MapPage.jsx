@@ -31,6 +31,7 @@ function MapPage() {
   const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
   const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
+  const [searchedVisible, setSearchedVisible] = useState(initialUrlState.searchedVisible); // Searched, no stats toggle
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
   const [aoiResult, setAoiResult] = useState(null); // { geojson, datasets, analysis } last computed
@@ -78,6 +79,7 @@ function MapPage() {
       view: mapView,
       year: time.year,
       extentVisible,
+      searchedVisible,
       mapMode: urlMapMode(mapMode, effectiveMapMode),
       trendRange: time.chosenRange,
     });
@@ -89,6 +91,7 @@ function MapPage() {
     mapView,
     time.year,
     extentVisible,
+    searchedVisible,
     mapMode,
     effectiveMapMode,
     time.chosenRange,
@@ -189,6 +192,8 @@ function MapPage() {
         trendRange={time.range}
         referencePeriod={time.referencePeriod}
         hasSearched={Boolean(searched[selectedDataSource]?.features.length)}
+        searchedVisible={searchedVisible}
+        onSearchedVisibilityChange={setSearchedVisible}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -331,6 +336,7 @@ function MapPage() {
         selectedYear={time.year}
         dataSource={selectedDataSource}
         extentVisible={extentVisible}
+        searchedVisible={searchedVisible}
         mapMode={effectiveMapMode}
         trendRange={time.chosenRange}
         setMaxKelp={handleMaxKelp}

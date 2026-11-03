@@ -95,7 +95,7 @@ a:hover {
   --chart-zero-stroke: #999999;
   --chart-gap: #ffffff; /* stroke separating adjacent bars and points */
   --nodata-hatch: rgba(55, 65, 81, 0.55); /* matches HATCH_RGBA in noDataPattern.js */
-  --searched-outline: rgba(55, 65, 81, 0.7); /* SEARCHED_OUTLINE_PAINT */
+  --searched-wash: rgba(75, 85, 99, 0.3); /* SEARCHED_PAINT, a touch stronger to read as a swatch */
   --tooltip-bg: rgba(0, 0, 0, 0.85);
   --tooltip-ink: #ffffff;
   --minimap-bg: #e2e8f0;
@@ -140,7 +140,7 @@ a:hover {
   --chart-zero-stroke: #7a7a7a;
   --chart-gap: #2c2c2c;
   --nodata-hatch: rgba(212, 212, 212, 0.55);
-  --searched-outline: rgba(212, 212, 212, 0.7);
+  --searched-wash: rgba(212, 212, 212, 0.45);
   --tooltip-bg: rgba(240, 240, 240, 0.96);
   --tooltip-ink: #1a1a1a;
   --minimap-bg: #262626;
