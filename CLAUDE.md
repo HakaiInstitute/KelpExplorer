@@ -219,12 +219,12 @@ pattern images in `src/utils/noDataPattern.js`, dark variant swapped by `applyMa
 it has stats. `useKelpData` splits each file: `reported` (or no status) → `datasets`;
 `below_threshold`/`no_kelp` → `searched`; `not_observed` is dropped. Nothing that reads kelp
 values sees searched hexagons. The controller draws them from a `<sourceId>-searched` source,
-under the fill. They're opt-in: the Legend's "Searched, no stats" checkbox (`searchedVisible`,
-`?searched=1`) turns them on for the active source. `-searched-fill` is a flat low-alpha wash
+under the fill. The Legend's "Show all searched areas" checkbox (`searchedVisible`, on by default;
+`?searched=0` when off) shows them for the active source. `-searched-fill` is a flat low-alpha wash
 with no resting edges, so neighbours merge into one band, and is the same in every year and
 mode. `-searched-outline` only draws the hovered hexagon's edge. The popup says which status it
-is; there's no click selection. Always-on outlines and washes were tried and dropped: there are
-about twice as many searched hexagons as reported ones, so they drowned out the data.
+is; there's no click selection. Per-hexagon outlines were tried and dropped: there are about
+twice as many searched hexagons as reported ones, so their edges drowned out the data.
 
 Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
 
@@ -250,7 +250,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **AOI state**: `aoiGeojson` and `aoiResult` in MapPage, with `aoiAnalysis`/`aoiLoading` derived from them; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
-- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&searched=1&mode=trend&trend=2000-2025`
+- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&searched=0&mode=trend&trend=2000-2025`
   mirrors the active data source, selected year, map view, footprint checkbox, map mode and trend range
   - MapPage parses the query string once into the initial state, then writes state back on
     every change with `replace: true` — panning must not fill the history stack

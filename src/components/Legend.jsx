@@ -141,7 +141,7 @@ const SearchedControl = ({ checked, onChange }) => (
               cursor: 'help',
             }}
           >
-            Searched, no stats
+            Show all searched areas
           </Typography>
         </Tooltip>
       </Box>

@@ -31,7 +31,7 @@ function MapPage() {
   const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
   const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
-  const [searchedVisible, setSearchedVisible] = useState(initialUrlState.searchedVisible); // Searched, no stats toggle
+  const [searchedVisible, setSearchedVisible] = useState(initialUrlState.searchedVisible); // Searched areas toggle, on by default
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
   const [aoiResult, setAoiResult] = useState(null); // { geojson, datasets, analysis } last computed

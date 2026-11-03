@@ -59,7 +59,7 @@ export const parseMapUrlState = (params) => {
             zoom: zoom ?? DEFAULT_VIEW.zoom,
           },
     extentVisible: params.get('extent') === '1',
-    searchedVisible: params.get('searched') === '1',
+    searchedVisible: params.get('searched') !== '0',
     mapMode: MAP_MODE_IDS.includes(params.get('mode')) ? params.get('mode') : DEFAULT_MAP_MODE,
     // Null means the full record of whichever source is shown
     trendRange: parseTrendRange(params.get('trend')),
@@ -89,7 +89,8 @@ export const applyMapUrlState = (params, state) => {
   // Off is the default, so it stays out of the URL
   if (extentVisible) next.set('extent', '1');
   else next.delete('extent');
-  if (searchedVisible) next.set('searched', '1');
+  // Searched areas are on by default, so only turning them off is written
+  if (searchedVisible === false) next.set('searched', '0');
   else next.delete('searched');
 
   // Likewise the annual view
