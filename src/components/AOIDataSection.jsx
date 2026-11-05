@@ -131,7 +131,7 @@ const AOIDataSection = ({
                 {Math.round(simpleTrend.slope).toLocaleString()} m²/yr
               </Typography>
               <Typography variant="caption" sx={{ fontSize: '0.6rem', color: 'var(--ink-4)' }}>
-                R²={simpleTrend.rSquared.toFixed(2)}
+                φ={simpleTrend.phi.toFixed(2)}
               </Typography>
             </Box>
           )}

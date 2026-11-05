@@ -35,7 +35,7 @@ const coverageShape = PropTypes.shape({
 const trendShape = PropTypes.shape({
   status: PropTypes.string,
   slope: PropTypes.number,
-  rSquared: PropTypes.number,
+  phi: PropTypes.number,
   pValue: PropTypes.number,
 });
 
@@ -134,7 +134,7 @@ const SpeciesSummaryHeader = ({ selectedYear, summary, currentYearValue, allSpec
                       variant="caption"
                       sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                     >
-                      R² = {speciesTrend.rSquared.toFixed(3)}
+                      AR(1) φ {speciesTrend.phi.toFixed(2)}
                     </Typography>
                     <Typography
                       variant="caption"
@@ -514,7 +514,7 @@ const BottomBar = ({
                           variant="caption"
                           sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                         >
-                          R² = {trend.rSquared.toFixed(3)}
+                          AR(1) φ {trend.phi.toFixed(2)}
                         </Typography>
                         <Typography
                           variant="caption"

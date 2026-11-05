@@ -22,7 +22,7 @@ describe('trendOf', () => {
 
     const withZero = trendOf(points([900, 0, 1179, 3285, 5976]));
     expect(withZero.n).toBe(5);
-    expect(withZero.status).toBe('increasing');
+    expect(withZero.status).toBe('ns');
 
     const withNull = trendOf(points([900, null, 1179, 3285, 5976]));
     expect(withNull.n).toBe(4);
