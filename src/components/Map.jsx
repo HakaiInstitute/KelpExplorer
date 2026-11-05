@@ -8,16 +8,13 @@ import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useColorMode } from '../hooks/useColorMode';
-import { useKelpData } from '../hooks/useKelpData';
-import { computeSigmaClippedMax } from '../utils/colorScale';
-import { formatYearRange } from '../utils/datasetYears';
-import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
+import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
-import { createLayerEventHandlers } from '../utils/mapEventHandlers';
-import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, modeScale } from '../utils/mapModes';
+import { createLayerEventHandlers, createSearchedPopupHTML } from '../utils/mapEventHandlers';
+import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
-import { scalePaint } from '../utils/modeScales';
-import { addNoDataPatterns, NO_DATA_PATTERN } from '../utils/noDataPattern';
+import { searchedSourceId } from '../utils/searchStatus';
+import { createSourceController } from '../utils/sourceController';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
 // Set your Mapbox access token
@@ -78,106 +75,6 @@ const addExtentTileLayer = (map, layerId) => {
   );
 };
 
-// Fills have no resting outline (opacity: see fillOpacity); the outline layer
-// only marks the hovered hexagon
-const HOVER_OUTLINE_PAINT = {
-  'line-color': '#1f2937',
-  'line-width': 1.5,
-  'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0],
-};
-
-// Every suffix a source's layers can use, so they can be toggled as a unit
-const SOURCE_LAYER_SUFFIXES = ['fill', 'nodata', 'outline', 'selected', 'labels'];
-
-/** Add the fill/no-data/outline/selection-highlight layers that every kelp source shares. */
-const addSourceLayers = (map, { sourceId, fillPaint, filter, visible, selectedLineWidth = 1 }) => {
-  const visibility = visible ? 'visible' : 'none';
-
-  map.addLayer({
-    id: `${sourceId}-fill`,
-    type: 'fill',
-    source: sourceId,
-    paint: fillPaint,
-    layout: { visibility },
-  });
-
-  addNoDataPatterns(map);
-  map.addLayer({
-    id: `${sourceId}-nodata`,
-    type: 'fill',
-    source: sourceId,
-    filter,
-    paint: { 'fill-pattern': NO_DATA_PATTERN.light }, // Swapped by applyMapColorMode
-    layout: { visibility },
-  });
-
-  map.addLayer({
-    id: `${sourceId}-outline`,
-    type: 'line',
-    source: sourceId,
-    paint: HOVER_OUTLINE_PAINT,
-    layout: { visibility },
-  });
-
-  map.addLayer({
-    id: `${sourceId}-selected`,
-    type: 'line',
-    source: sourceId,
-    paint: {
-      'line-color': '#ff69b4', // Pink highlight
-      'line-width': selectedLineWidth,
-      'line-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0],
-    },
-    layout: { visibility },
-  });
-};
-
-/** Show or hide every layer belonging to a source. */
-const setSourceVisibility = (map, sourceId, visible) => {
-  const visibility = visible ? 'visible' : 'none';
-
-  SOURCE_LAYER_SUFFIXES.forEach((suffix) => {
-    const layerId = `${sourceId}-${suffix}`;
-    if (map.getLayer(layerId)) {
-      map.setLayoutProperty(layerId, 'visibility', visibility);
-    }
-  });
-};
-
-/** Every yearly value in a single-value source, for the colour-scale max. */
-const collectSingleValues = (data, { years }) => {
-  const values = [];
-
-  years.forEach((year) => {
-    const yearKey = `nKelp_Sum_${year}`;
-    data.features.forEach((feature) => {
-      const value = feature.properties?.[yearKey];
-      if (value != null) values.push(value);
-    });
-  });
-
-  return values;
-};
-
-/** Per-feature, per-year species totals for a species source. */
-const collectSpeciesTotals = (data, { years, species }) => {
-  const totals = [];
-
-  years.forEach((year) => {
-    data.features.forEach((feature) => {
-      const props = feature.properties || {};
-      let total = 0;
-      species.forEach((name) => {
-        const value = props[`nKelp_Sum_${year}_${name}`];
-        if (value != null) total += value;
-      });
-      if (total > 0) totals.push(total);
-    });
-  });
-
-  return totals;
-};
-
 /** Bounds of every polygon in a FeatureCollection */
 const featureBounds = (data) => {
   const bounds = new mapboxgl.LngLatBounds();
@@ -197,6 +94,9 @@ const Map = ({
   mapRef,
   setMapLoaded,
   setMapError,
+  datasets = {}, // Loaded GeoJSON per dataset id
+  searched = {}, // Hexagons searched without stats, per dataset id
+  dataYears = DEFAULT_DATA_YEARS, // Year/species coverage per dataset id
   setSelection, // Receives { key, properties } for the clicked feature, or null
   setSidebarType,
   setShowSidebar,
@@ -204,14 +104,15 @@ const Map = ({
   selectedYear = DEFAULT_YEAR,
   dataSource = DEFAULT_DATA_SOURCE, // Dataset whose layers are shown
   extentVisible = false, // Footprint outline of the active dataset
+  searchedVisible = false, // Hexagons of the active dataset searched without stats
   setMaxKelp, // Reports (key, m²) once a dataset's colour-scale max is known
   setCurrentZoom,
   mapMode = DEFAULT_MAP_MODE, // A MAP_MODES id, already resolved for the active source
+  trendRange = null, // [start, end] the trend is fitted over, clamped per source; null = full record
   initialView = null, // Center/zoom from the URL; null means fit to the data
   onViewChange, // Reports center/zoom once a pan or zoom settles
   isTimeSliderPlaying = false, // Add this prop to control tooltip visibility
   aoiGeojson = null, // Uploaded AOI polygon GeoJSON
-  onRawDataLoaded, // Callback to pass raw GeoJSON data to parent
   drawMode = null, // null | 'draw' | 'edit'
   setDrawMode: _setDrawMode, // Callback to change draw mode
   drawRef, // Ref to store MapboxDraw instance
@@ -236,11 +137,7 @@ const Map = ({
   }, [onViewChange]);
 
   // Every dataset with a file is fetched as one batch, so the map waits for all
-  const { datasets, dataYears, loading: dataLoading, error: dataError } = useKelpData();
   const requiredDataReady = LOADED_DATASETS.every((key) => datasets[key]);
-
-  // Read when sources are built, so each starts with the right visibility
-  const dataSourceRef = useRef(dataSource);
 
   // Track the previous dataset to detect switching to a fitOnSelect one
   const prevDataSourceRef = useRef(dataSource);
@@ -248,11 +145,8 @@ const Map = ({
   // Store selectedYear in a ref so it's accessible in event handlers
   const selectedYearRef = useRef(selectedYear);
 
-  // Read by the popups and by sources built after the mode was set
-  const mapModeRef = useRef(mapMode);
-
-  // Kelp colour-scale max (m²) per source, fixed across years
-  const maxKelpRef = useRef({});
+  // One source controller per built dataset (sourceController.js)
+  const controllersRef = useRef({});
 
   // Store isTimeSliderPlaying in a ref so it's accessible in event handlers
   const isTimeSliderPlayingRef = useRef(isTimeSliderPlaying);
@@ -268,22 +162,6 @@ const Map = ({
   // their own state.
   const selectedIdsRef = useRef({});
   const hoverCleanupsRef = useRef({});
-
-  // Species columns each species source turned out to carry, recorded when the
-  // source is built so the year-change repaint can rebuild its paint expressions
-  const sourceSpeciesRef = useRef({});
-
-  /** Fill paint and `-nodata` filter for a built source in a map mode and year. */
-  const sourcePaint = useCallback(
-    (key, mapMode, year) =>
-      scalePaint(modeScale(mapMode, DATASETS[key].kind), {
-        yearKey: `nKelp_Sum_${year}`,
-        maxKelp: maxKelpRef.current[key],
-        dataType: key,
-        species: sourceSpeciesRef.current[key],
-      }),
-    []
-  );
 
   /** Drop the hover highlight and popup of one source. */
   const clearSourceHover = useCallback((sourceId) => {
@@ -382,143 +260,109 @@ const Map = ({
     [clearFeatureSelections, clearSourceHovers]
   );
 
+  /**
+   * Hover popup and highlight for one source's searched hexagons. Not
+   * clickable: they have no series for the detail panel.
+   */
+  const wireSearchedHover = useCallback(
+    (key, sourceId) => {
+      const mapInstance = map.current;
+      const id = searchedSourceId(sourceId);
+      const popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false });
+      let hoverId = null;
+
+      const setHover = (featureId) => {
+        if (hoverId != null)
+          mapInstance.setFeatureState({ source: id, id: hoverId }, { hover: false });
+        hoverId = featureId ?? null;
+        if (hoverId != null)
+          mapInstance.setFeatureState({ source: id, id: hoverId }, { hover: true });
+      };
+      const clearHover = () => {
+        setHover(null);
+        popup.remove();
+      };
+      hoverCleanupsRef.current[id] = clearHover;
+
+      mapInstance.on('mousemove', `${id}-fill`, (e) => {
+        if (aoiDrawingRef.current) return clearHover();
+        clearSourceHovers(id);
+        const feature = e.features[0];
+        setHover(feature?.id);
+        if (feature && !isTimeSliderPlayingRef.current) {
+          const html = createSearchedPopupHTML({
+            layerType: key,
+            status: feature.properties.status,
+          });
+          popup.setLngLat(e.lngLat).setHTML(html).addTo(mapInstance);
+        }
+      });
+      mapInstance.on('mouseleave', `${id}-fill`, clearHover);
+    },
+    [clearSourceHovers]
+  );
+
   /** The active map mode's popup for a feature of one source, or null for the kelp popup. */
   const modePopup = useCallback(
-    (key, coverage) => (properties, year) =>
-      MAP_MODES[mapModeRef.current].popup({
+    (key, coverage) => (properties, year) => {
+      const { mode, range } = controllersRef.current[key].state;
+      return MAP_MODES[mode].popup({
         layerType: key,
         properties,
         year,
         coverage,
-      }),
+        trendRange: range,
+      });
+    },
     []
   );
 
   /**
-   * Build the source, layers, colour scale and handlers for a source with one
-   * value per year. Returns false when the data is missing or setup threw, so the
-   * caller can decide whether that source is essential.
+   * Build one dataset's source and layers through its controller, painted for
+   * `view`, and wire its handlers. Returns false when the data is missing or
+   * setup threw, so the caller can decide whether that source is essential.
    */
-  const addSingleValueSource = useCallback(
-    ({ key, data, coverage }) => {
-      const mapInstance = map.current;
-      const { sourceId } = DATASETS[key];
-      const dataType = key;
-
-      if (!mapInstance || !data?.features || !coverage?.years?.length) return false;
-      if (mapInstance.getSource(sourceId)) return true; // Already built
-
+  const addSource = useCallback(
+    (key, data, coverage, view, searchedData) => {
+      const { sourceId, kind } = DATASETS[key];
       try {
-        // One colour scale across all years keeps features comparable as the time
-        // slider moves
-        const clippedMax = computeSigmaClippedMax(collectSingleValues(data, coverage));
-        if (!clippedMax) {
-          console.warn(
-            `${sourceId}: no kelp values found for ${formatYearRange(coverage)}, using a fallback colour scale`
-          );
-        }
-        const maxKelp = clippedMax || 1;
-
-        maxKelpRef.current[key] = maxKelp;
-        setMaxKelp?.(key, maxKelp);
-
-        mapInstance.addSource(sourceId, { type: 'geojson', data });
-
-        addSourceLayers(mapInstance, {
-          sourceId,
-          ...sourcePaint(key, mapModeRef.current, selectedYearRef.current),
-          visible: dataSourceRef.current === key,
-        });
-
-        wireSourceInteractions({
-          sourceId,
-          layerType: dataType,
-          modePopup: modePopup(key, coverage),
-          onSelect: (feature) => showSelectionPanel(key, feature.properties),
-        });
-        return true;
-      } catch (error) {
-        console.error(`Error setting up the ${sourceId} layers:`, error);
-        return false;
-      }
-    },
-    [modePopup, setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
-  );
-
-  /**
-   * Build the source, layers, colour scale and handlers for a source whose yearly
-   * totals are split across species columns.
-   */
-  const addSpeciesSource = useCallback(
-    ({ key, data, coverage }) => {
-      const mapInstance = map.current;
-      const { sourceId, labelField } = DATASETS[key];
-      const dataType = key;
-      const species = coverage?.species ?? [];
-
-      if (!mapInstance || !data?.features || !species.length) return false;
-      if (mapInstance.getSource(sourceId)) return true; // Already built
-
-      try {
-        sourceSpeciesRef.current[key] = species;
-
-        const clippedMax = computeSigmaClippedMax(collectSpeciesTotals(data, coverage));
-        if (!clippedMax) {
-          console.warn(
-            `${sourceId}: no kelp values found for ${formatYearRange(coverage)}, using a fallback colour scale`
-          );
-        }
-        const maxKelp = clippedMax || 1;
-
-        maxKelpRef.current[key] = maxKelp;
-        setMaxKelp?.(key, maxKelp);
-
-        mapInstance.addSource(sourceId, {
-          type: 'geojson',
+        const controller = createSourceController(map.current, {
+          key,
           data,
-          promoteId: '_featureId', // Use our custom property as the feature ID
+          coverage,
+          searched: searchedData,
+          clearHover: () => {
+            clearSourceHover(sourceId);
+            clearSourceHover(searchedSourceId(sourceId));
+          },
         });
+        if (!controller.build(view)) return false;
 
-        addSourceLayers(mapInstance, {
-          sourceId,
-          ...sourcePaint(key, mapModeRef.current, selectedYearRef.current),
-          visible: dataSourceRef.current === key,
-        });
-
-        if (labelField) {
-          mapInstance.addLayer({
-            id: `${sourceId}-labels`,
-            type: 'symbol',
-            source: sourceId,
-            layout: {
-              'text-field': ['get', labelField],
-              'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
-              'text-size': 12,
-              'text-anchor': 'center',
-              visibility: dataSourceRef.current === key ? 'visible' : 'none',
-            },
-            paint: {
-              'text-color': '#ff6b35',
-              'text-halo-color': '#ffffff',
-              'text-halo-width': 2,
-            },
-          });
-        }
+        controllersRef.current[key] = controller;
+        setMaxKelp?.(key, controller.maxKelp);
 
         wireSourceInteractions({
           sourceId,
-          layerType: dataType,
-          species,
+          layerType: key,
+          species: kind === 'species' ? coverage.species : undefined,
           modePopup: modePopup(key, coverage),
           onSelect: (feature) => showSelectionPanel(key, feature.properties),
         });
+        if (map.current.getSource(searchedSourceId(sourceId))) wireSearchedHover(key, sourceId);
         return true;
       } catch (error) {
         console.error(`Error setting up the ${sourceId} layers:`, error);
         return false;
       }
     },
-    [modePopup, setMaxKelp, showSelectionPanel, sourcePaint, wireSourceInteractions]
+    [
+      clearSourceHover,
+      modePopup,
+      setMaxKelp,
+      showSelectionPanel,
+      wireSearchedHover,
+      wireSourceInteractions,
+    ]
   );
 
   // Update the ref when selectedYear changes
@@ -542,20 +386,6 @@ const Map = ({
     }
   }, [drawMode, clearSourceHovers]);
 
-  // Pass raw GeoJSON data to parent for AOI analysis
-  useEffect(() => {
-    if (requiredDataReady && onRawDataLoaded) {
-      onRawDataLoaded(datasets, dataYears);
-    }
-  }, [requiredDataReady, datasets, dataYears, onRawDataLoaded]);
-
-  // Handle data loading errors
-  useEffect(() => {
-    if (dataError) {
-      setMapError(`Failed to load kelp data: ${dataError}`);
-    }
-  }, [dataError, setMapError]);
-
   // Clear map selections when sidebar is closed
   useEffect(() => {
     if (showSidebar || !map.current) return;
@@ -564,49 +394,21 @@ const Map = ({
     clearSelectionPanels();
   }, [showSidebar, clearFeatureSelections, clearSelectionPanels]);
 
-  // Rebuild the fill paint of every source when the year or map mode changes.
-  // Each source's colour scale maximum is fixed, so only the year key moves.
+  // Bring every source in line with the year, map mode, trend range and active
+  // dataset. Controllers only touch the map where something changed.
   useEffect(() => {
-    mapModeRef.current = mapMode;
-    if (!map.current || !isDataLoaded) return;
+    if (!isDataLoaded) return;
 
-    const mapInstance = map.current;
-
-    Object.entries(DATASETS).forEach(([key, { sourceId }]) => {
-      if (!maxKelpRef.current[key]) return; // Source was never set up, so its colour scale is unknown
-
-      const fillId = `${sourceId}-fill`;
-      if (!mapInstance.getLayer(fillId)) return;
-      const { fillPaint, filter } = sourcePaint(key, mapMode, selectedYear);
-      mapInstance.setPaintProperty(fillId, 'fill-color', fillPaint['fill-color']);
-      mapInstance.setPaintProperty(fillId, 'fill-opacity', fillPaint['fill-opacity']);
-      mapInstance.setFilter(`${sourceId}-nodata`, filter);
-    });
-  }, [selectedYear, mapMode, isDataLoaded, sourcePaint]);
-
-  // Show only the active dataset's layers
-  useEffect(() => {
-    dataSourceRef.current = dataSource;
-    if (!map.current || !isDataLoaded) return;
-
-    const mapInstance = map.current;
-
-    // Note: extent boundary layers are controlled by the Legend checkbox, not by
-    // data source visibility
-
-    try {
-      Object.entries(DATASETS).forEach(([key, { sourceId }]) => {
-        const visible = key === dataSource;
-        setSourceVisibility(mapInstance, sourceId, visible);
-
-        // A layer hidden mid-hover never fires mouseleave, so its highlight and
-        // popup have to be dropped here
-        if (!visible) clearSourceHover(sourceId);
-      });
-    } catch (error) {
-      console.error('Error updating layer visibility:', error);
-    }
-  }, [dataSource, isDataLoaded, clearSourceHover]);
+    Object.entries(controllersRef.current).forEach(([key, controller]) =>
+      controller.repaint({
+        year: selectedYear,
+        mode: mapMode,
+        range: trendRange,
+        visible: key === dataSource,
+        searchedVisible,
+      })
+    );
+  }, [selectedYear, mapMode, trendRange, dataSource, searchedVisible, isDataLoaded]);
 
   // Zoom to a sparse dataset (drone sites) when it's picked from far out, where
   // its features would be too small to find
@@ -653,16 +455,67 @@ const Map = ({
     applyMapColorMode(map.current, colorMode);
   }, [colorMode, isMapReady, isDataLoaded]);
 
-  // Hand the loaded data to the 'dataready' handler registered at map creation,
-  // which is where every source is built the same way.
+  // Build every source once, when both the map and the data are ready
   useEffect(() => {
-    if (!map.current || !isMapReady || dataLoading) return;
-    if (!requiredDataReady || layersInitializedRef.current) return;
-
+    if (!map.current || !isMapReady || !requiredDataReady) return;
+    if (layersInitializedRef.current) return;
     layersInitializedRef.current = true;
-    map.current._sourceData = { datasets, dataYears };
-    map.current.fire('dataready');
-  }, [requiredDataReady, datasets, dataYears, dataLoading, isMapReady]);
+
+    const build = (key) =>
+      addSource(
+        key,
+        datasets[key],
+        dataYears[key],
+        {
+          year: selectedYear,
+          mode: mapMode,
+          range: trendRange,
+          visible: key === dataSource,
+          searchedVisible,
+        },
+        searched[key]
+      );
+
+    // The default dataset frames the map, so a failure here is fatal
+    if (!build(DEFAULT_DATA_SOURCE)) {
+      setMapError('Failed to setup kelp layers');
+      return;
+    }
+
+    // Fit the map to the default dataset before revealing it, unless the URL
+    // asked for a specific view
+    if (!initialViewRef.current) {
+      const bounds = featureBounds(datasets[DEFAULT_DATA_SOURCE]);
+      if (!bounds.isEmpty()) {
+        map.current.fitBounds(bounds, { padding: 50, duration: 0 });
+      }
+    }
+
+    // Now that bounds are set, show the map. Marks the Mapbox sources as built.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsDataLoaded(true);
+
+    LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(build);
+
+    // Extent outlines last, so each one's beforeId hexagon fill already
+    // exists. They stay hidden until the Legend checkbox enables them, and a
+    // source whose hexagons failed to load still gets its outline.
+    Object.keys(EXTENT_TILESETS).forEach((layerId) => addExtentTileLayer(map.current, layerId));
+  }, [
+    isMapReady,
+    requiredDataReady,
+    datasets,
+    searched,
+    dataYears,
+    addSource,
+    setMapError,
+    // Read once, for the initial paint; the repaint effect follows them after
+    selectedYear,
+    mapMode,
+    trendRange,
+    dataSource,
+    searchedVisible,
+  ]);
 
   // Map initialization effect
   useEffect(() => {
@@ -864,48 +717,6 @@ const Map = ({
         setShowSidebar(false);
       });
 
-      // Listen for custom dataready event to setup layers
-      map.current.on('dataready', () => {
-        const { datasets, dataYears } = map.current._sourceData ?? {};
-
-        if (!datasets || !LOADED_DATASETS.every((key) => datasets[key])) {
-          console.error('dataready fired before the required kelp data was available');
-          return;
-        }
-
-        const addSource = (key) =>
-          (DATASETS[key].kind === 'species' ? addSpeciesSource : addSingleValueSource)({
-            key,
-            data: datasets[key],
-            coverage: dataYears[key],
-          });
-
-        // The default dataset frames the map, so a failure here is fatal
-        if (!addSource(DEFAULT_DATA_SOURCE)) {
-          setMapError('Failed to setup kelp layers');
-          return;
-        }
-
-        // Fit the map to the default dataset before revealing it, unless the URL
-        // asked for a specific view
-        if (!initialViewRef.current) {
-          const bounds = featureBounds(datasets[DEFAULT_DATA_SOURCE]);
-          if (!bounds.isEmpty()) {
-            map.current.fitBounds(bounds, { padding: 50, duration: 0 });
-          }
-        }
-
-        // Now that bounds are set, show the map
-        setIsDataLoaded(true);
-
-        LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(addSource);
-
-        // Extent outlines last, so each one's beforeId hexagon fill already
-        // exists. They stay hidden until the Legend checkbox enables them, and a
-        // source whose hexagons failed to load still gets its outline.
-        Object.keys(EXTENT_TILESETS).forEach((layerId) => addExtentTileLayer(map.current, layerId));
-      });
-
       // Check if WebGL is supported
       if (!mapboxgl.supported()) {
         console.error('WebGL is not supported in this browser');
@@ -922,8 +733,7 @@ const Map = ({
       layersInitializedRef.current = false;
       hoverCleanupsRef.current = {};
       selectedIdsRef.current = {};
-      sourceSpeciesRef.current = {};
-      maxKelpRef.current = {};
+      controllersRef.current = {};
       if (map.current) {
         map.current.remove();
         map.current = null;
@@ -1085,6 +895,9 @@ Map.propTypes = {
   mapRef: refShape,
   setMapLoaded: PropTypes.func,
   setMapError: PropTypes.func,
+  datasets: PropTypes.objectOf(PropTypes.shape({ features: PropTypes.array })),
+  searched: PropTypes.objectOf(PropTypes.shape({ features: PropTypes.array })),
+  dataYears: PropTypes.object,
   setSelection: PropTypes.func,
   setSidebarType: PropTypes.func,
   setShowSidebar: PropTypes.func,
@@ -1092,9 +905,11 @@ Map.propTypes = {
   selectedYear: PropTypes.number,
   dataSource: PropTypes.oneOf(DATA_SOURCES),
   extentVisible: PropTypes.bool,
+  searchedVisible: PropTypes.bool,
   setMaxKelp: PropTypes.func,
   setCurrentZoom: PropTypes.func,
   mapMode: PropTypes.oneOf(MAP_MODE_IDS),
+  trendRange: PropTypes.arrayOf(PropTypes.number),
   initialView: PropTypes.shape({
     center: PropTypes.arrayOf(PropTypes.number),
     zoom: PropTypes.number,
@@ -1102,7 +917,6 @@ Map.propTypes = {
   onViewChange: PropTypes.func,
   isTimeSliderPlaying: PropTypes.bool,
   aoiGeojson: PropTypes.shape({ features: PropTypes.array }),
-  onRawDataLoaded: PropTypes.func,
   drawMode: PropTypes.oneOf(['draw', 'edit', null]),
   setDrawMode: PropTypes.func,
   drawRef: refShape,

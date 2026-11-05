@@ -8,9 +8,11 @@ import BottomBar from '../components/BottomBar';
 import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
+import { useKelpData } from '../hooks/useKelpData';
+import { useTimeSelection } from '../hooks/useTimeSelection';
 import { analyzeAOI } from '../utils/aoiAnalysis';
-import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
-import { resolveMapMode, urlMapMode } from '../utils/mapModes';
+import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
+import { MAP_MODES, resolveMapMode, urlMapMode } from '../utils/mapModes';
 import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
@@ -24,26 +26,31 @@ function MapPage() {
   const [selection, setSelection] = useState(null); // { key, properties } of the clicked feature
   const [showSidebar, setShowSidebar] = useState(false);
   const [sidebarType, setSidebarType] = useState(null); // A dataset id, or 'aoi'
-  const [selectedYear, setSelectedYear] = useState(initialUrlState.year); // Default year within all data ranges
   const [selectedDataSource, setSelectedDataSource] = useState(initialUrlState.dataSource); // Track selected data source
   const [maxKelp, setMaxKelp] = useState({}); // Colour-scale max (m²) per dataset
   const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
   const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
+  const [searchedVisible, setSearchedVisible] = useState(initialUrlState.searchedVisible); // Searched areas toggle, on by default
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
-  const [aoiAnalysis, setAoiAnalysis] = useState(null); // Computed AOI analysis results
-  const [aoiLoading, setAoiLoading] = useState(false); // Loading state for AOI analysis
+  const [aoiResult, setAoiResult] = useState(null); // { geojson, datasets, analysis } last computed
   const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
-  // Year/species coverage per dataset, derived from the loaded GeoJSON
-  const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
-  const rawDataRef = useRef(null); // Raw GeoJSON datasets from Map
+  // Coverage is the fallback until the GeoJSON loads, then derived from it
+  const { datasets, searched, dataYears, error: dataError } = useKelpData();
+  const dataReady = LOADED_DATASETS.every((key) => datasets[key]);
   const mapRef = useRef(null);
   const drawRef = useRef(null); // MapboxDraw instance
 
   // Derived state
   const isAoiPanelOpen = showSidebar && sidebarType === 'aoi';
+  // The previous analysis stays up while a new polygon is analysed
+  const aoiActive = Boolean(aoiGeojson && dataReady);
+  const aoiAnalysis = aoiActive ? (aoiResult?.analysis ?? null) : null;
+  const aoiLoading =
+    aoiActive && (aoiResult?.geojson !== aoiGeojson || aoiResult?.datasets !== datasets);
+  const shownError = mapError ?? (dataError && `Failed to load kelp data: ${dataError}`);
   // The choice survives a switch to a source without that mode, and comes back
   // with the next source that has it
   const effectiveMapMode = resolveMapMode(
@@ -51,6 +58,18 @@ function MapPage() {
     selectedDataSource,
     dataYears[selectedDataSource]
   );
+  // Likewise the year and trend range: kept as chosen, resolved for the source shown
+  const time = useTimeSelection({
+    initialYear: initialUrlState.year,
+    initialRange: initialUrlState.trendRange,
+    coverage: dataYears[selectedDataSource],
+    mode: effectiveMapMode,
+  });
+  const modeDetail = MAP_MODES[effectiveMapMode].detail({
+    trendRange: time.range,
+    trendMax: DATASETS[selectedDataSource].trendMax,
+    referencePeriod: time.referencePeriod,
+  });
 
   // Keep the query string in step with the map so the URL is always shareable.
   // Writes replace the history entry — panning shouldn't fill up the back button.
@@ -58,9 +77,11 @@ function MapPage() {
     const next = applyMapUrlState(searchParams, {
       dataSource: selectedDataSource,
       view: mapView,
-      year: selectedYear,
+      year: time.year,
       extentVisible,
+      searchedVisible,
       mapMode: urlMapMode(mapMode, effectiveMapMode),
+      trendRange: time.chosenRange,
     });
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
@@ -68,10 +89,12 @@ function MapPage() {
   }, [
     selectedDataSource,
     mapView,
-    selectedYear,
+    time.year,
     extentVisible,
+    searchedVisible,
     mapMode,
     effectiveMapMode,
+    time.chosenRange,
     searchParams,
     setSearchParams,
   ]);
@@ -109,19 +132,14 @@ function MapPage() {
 
   // Run AOI analysis when aoiGeojson changes
   useEffect(() => {
-    if (!aoiGeojson || !rawDataRef.current) {
-      setAoiAnalysis(null);
-      return;
-    }
-    setAoiLoading(true);
+    if (!aoiActive) return;
     // Use setTimeout to avoid blocking the UI during spatial computation
     const timer = setTimeout(() => {
-      const result = analyzeAOI(aoiGeojson, rawDataRef.current, dataYears);
-      setAoiAnalysis(result);
-      setAoiLoading(false);
+      const analysis = analyzeAOI(aoiGeojson, datasets, dataYears);
+      setAoiResult({ geojson: aoiGeojson, datasets, analysis });
     }, 0);
     return () => clearTimeout(timer);
-  }, [aoiGeojson, dataYears]);
+  }, [aoiActive, aoiGeojson, datasets, dataYears]);
 
   // Draw callbacks
   const handleDrawComplete = (geojson) => {
@@ -137,7 +155,6 @@ function MapPage() {
 
   const handleDrawDelete = () => {
     setAoiGeojson(null);
-    setAoiAnalysis(null);
     setDrawMode(null);
     if (sidebarType === 'aoi') {
       setShowSidebar(false);
@@ -158,7 +175,7 @@ function MapPage() {
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
       {/* Left Sidebar */}
       <LeftSidebar
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         maxKelp={maxKelp[selectedDataSource]}
         selectedDataSource={selectedDataSource}
         currentZoom={currentZoom}
@@ -171,6 +188,12 @@ function MapPage() {
         yearCoverage={dataYears[selectedDataSource]}
         mapMode={effectiveMapMode}
         onMapModeChange={setMapMode}
+        trendMax={DATASETS[selectedDataSource].trendMax}
+        trendRange={time.range}
+        referencePeriod={time.referencePeriod}
+        hasSearched={Boolean(searched[selectedDataSource]?.features.length)}
+        searchedVisible={searchedVisible}
+        onSearchedVisibilityChange={setSearchedVisible}
       />
 
       {/* BottomBar for time series plot (non-AOI panels) */}
@@ -179,9 +202,12 @@ function MapPage() {
         sidebarType={sidebarType}
         selection={selection}
         setShowSidebar={setShowSidebar}
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         maxKelp={maxKelp}
         dataYears={dataYears}
+        trendRange={modeDetail.trendRange}
+        trendMax={modeDetail.trendMax}
+        referencePeriod={modeDetail.referencePeriod}
       />
 
       {/* Dimmed overlay when AOI panel is open */}
@@ -261,7 +287,7 @@ function MapPage() {
         aoiAnalysis={aoiAnalysis}
         aoiLoading={aoiLoading}
         aoiGeojson={aoiGeojson}
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         dataYears={dataYears}
       />
 
@@ -283,12 +309,15 @@ function MapPage() {
       {/* Time Slider — dimmed when AOI panel is open */}
       {mapLoaded && (
         <TimeSlider
-          selectedYear={selectedYear}
-          setSelectedYear={setSelectedYear}
+          selectedYear={time.year}
+          setSelectedYear={time.setYear}
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
           dimmed={isAoiPanelOpen}
           yearCoverage={dataYears[selectedDataSource]}
+          sliderKind={time.sliderKind}
+          trendRange={time.range}
+          setTrendRange={time.setRange}
         />
       )}
 
@@ -297,14 +326,19 @@ function MapPage() {
         mapRef={mapRef}
         setMapLoaded={setMapLoaded}
         setMapError={setMapError}
+        datasets={datasets}
+        searched={searched}
+        dataYears={dataYears}
         setSelection={setSelection}
         setSidebarType={setSidebarType}
         setShowSidebar={setShowSidebar}
         showSidebar={showSidebar}
-        selectedYear={selectedYear}
+        selectedYear={time.year}
         dataSource={selectedDataSource}
         extentVisible={extentVisible}
+        searchedVisible={searchedVisible}
         mapMode={effectiveMapMode}
+        trendRange={time.chosenRange}
         setMaxKelp={handleMaxKelp}
         setCurrentZoom={setCurrentZoom}
         initialView={initialUrlState.view}
@@ -317,16 +351,10 @@ function MapPage() {
         onDrawComplete={handleDrawComplete}
         onDrawUpdate={handleDrawUpdate}
         onDrawDelete={handleDrawDelete}
-        onRawDataLoaded={(data, loadedYears) => {
-          rawDataRef.current = data;
-          // Always a fresh object, so the AOI effect re-runs and picks up data
-          // that landed after the polygon did
-          setDataYears(loadedYears ?? { ...DEFAULT_DATA_YEARS });
-        }}
       />
 
       {/* Error display */}
-      {mapError && (
+      {shownError && (
         <div
           style={{
             position: 'absolute',
@@ -342,7 +370,7 @@ function MapPage() {
           }}
         >
           <h3 style={{ color: 'var(--danger)', margin: '0 0 10px 0' }}>Map Error</h3>
-          <p style={{ margin: 0 }}>{mapError}</p>
+          <p style={{ margin: 0 }}>{shownError}</p>
         </div>
       )}
     </div>

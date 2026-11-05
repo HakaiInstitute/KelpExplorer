@@ -189,6 +189,8 @@ const AboutPage = () => {
       'A minimum of five years of data is required to display a trend line.',
       'Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.',
       'For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.',
+      'The Trend map view colours each satellite hexagon by its trend over the years chosen on the time slider (the full record by default), expressed as the fitted change across those years as a percentage of its mean kelp area; hexagons without a significant trend are shown in grey. Clicking a hexagon in this view shows its trend fitted over the same years.',
+      "The Status map view (Landsat) follows the Kelp Indicator developed for U.S. West Coast ocean report cards (Environ. Sci. Technol., 2025, doi:10.1021/acs.est.5c07501): each hexagon's kelp area in the selected year is ranked among its own areas from 1984–2013, the years before the 2014–2016 marine heatwave, and shown as one of five categories from Far below to Far above. Hexagons with kelp in fewer than half of those years have no reference and are hatched.",
     ],
   };
 

@@ -40,6 +40,12 @@ const LeftSidebar = ({
   yearCoverage,
   mapMode = DEFAULT_MAP_MODE,
   onMapModeChange,
+  trendMax,
+  trendRange,
+  referencePeriod,
+  hasSearched = false,
+  searchedVisible = false,
+  onSearchedVisibilityChange,
 }) => {
   const modeAvailable = (mode) => supportsMapMode(mode, selectedDataSource, yearCoverage);
 
@@ -128,59 +134,58 @@ const LeftSidebar = ({
           {/* Data Type Toggle (Scale) */}
           <DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />
 
-          {/* Map mode toggle, once there's more than one mode to choose */}
-          {MAP_MODE_IDS.length > 1 && (
-            <Box sx={{ px: 0.5 }}>
-              <ToggleButtonGroup
-                value={mapMode}
-                exclusive
-                fullWidth
-                size="small"
-                sx={{
-                  '& .MuiToggleButton-root': {
-                    flex: '1 1 0',
-                    py: 0.25,
-                    fontSize: '0.75rem',
-                    textTransform: 'none',
-                  },
-                }}
-              >
-                {MAP_MODE_IDS.map((mode, i) => (
-                  <Tooltip
-                    key={mode}
-                    title={
-                      MAP_MODES[mode].tooltip[modeAvailable(mode) ? 'available' : 'unavailable']
-                    }
-                    placement="top"
-                  >
-                    {/* Span keeps the tooltip working on a disabled button */}
-                    <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
-                      <ToggleButton
-                        value={mode}
-                        disabled={!modeAvailable(mode)}
-                        selected={mapMode === mode}
-                        onChange={() => onMapModeChange?.(mode)}
-                        sx={{
-                          // Only the end buttons keep the group's rounded outer edges
-                          ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
-                          ...(i < MAP_MODE_IDS.length - 1 && {
-                            borderTopRightRadius: 0,
-                            borderBottomRightRadius: 0,
-                          }),
-                        }}
-                      >
-                        {MAP_MODES[mode].label}
-                      </ToggleButton>
-                    </Box>
-                  </Tooltip>
-                ))}
-              </ToggleButtonGroup>
-            </Box>
-          )}
+          {/* Map mode: one year's area, the trend over a range, or status vs. the reference */}
+          <Box sx={{ px: 0.5 }}>
+            <ToggleButtonGroup
+              value={mapMode}
+              exclusive
+              fullWidth
+              size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  flex: '1 1 0',
+                  py: 0.25,
+                  fontSize: '0.75rem',
+                  textTransform: 'none',
+                },
+              }}
+            >
+              {MAP_MODE_IDS.map((mode, i) => (
+                <Tooltip
+                  key={mode}
+                  title={MAP_MODES[mode].tooltip[modeAvailable(mode) ? 'available' : 'unavailable']}
+                  placement="top"
+                >
+                  {/* Span keeps the tooltip working on a disabled button */}
+                  <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
+                    <ToggleButton
+                      value={mode}
+                      disabled={!modeAvailable(mode)}
+                      selected={mapMode === mode}
+                      onChange={() => onMapModeChange?.(mode)}
+                      sx={{
+                        // Only the end buttons keep the group's rounded outer edges
+                        ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
+                        ...(i < MAP_MODE_IDS.length - 1 && {
+                          borderTopRightRadius: 0,
+                          borderBottomRightRadius: 0,
+                        }),
+                      }}
+                    >
+                      {MAP_MODES[mode].label}
+                    </ToggleButton>
+                  </Box>
+                </Tooltip>
+              ))}
+            </ToggleButtonGroup>
+          </Box>
 
           {/* Legend */}
           <Legend
             mapMode={mapMode}
+            trendMax={trendMax}
+            trendRange={trendRange}
+            referencePeriod={referencePeriod}
             maxKelp={maxKelp}
             selectedDataSource={selectedDataSource}
             selectedYear={selectedYear}
@@ -188,6 +193,9 @@ const LeftSidebar = ({
             extentVisible={extentVisible}
             onExtentVisibilityChange={onExtentVisibilityChange}
             yearCoverage={yearCoverage}
+            hasSearched={hasSearched}
+            searchedVisible={searchedVisible}
+            onSearchedVisibilityChange={onSearchedVisibilityChange}
           />
 
           {/* Data Source Description - Collapsible */}
@@ -426,6 +434,12 @@ LeftSidebar.propTypes = {
   }),
   mapMode: PropTypes.oneOf(MAP_MODE_IDS),
   onMapModeChange: PropTypes.func,
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
+  hasSearched: PropTypes.bool, // The source has hexagons searched without stats
+  searchedVisible: PropTypes.bool,
+  onSearchedVisibilityChange: PropTypes.func,
 };
 
 export default LeftSidebar;

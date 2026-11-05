@@ -5,7 +5,13 @@ import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS } from '../utils/mapModes';
-import { ANNUAL_SCALE } from '../utils/modeScales';
+import {
+  ANNUAL_SCALE,
+  NOT_SIGNIFICANT_COLOR,
+  STATUS_SCALE,
+  TREND_SCALE,
+} from '../utils/modeScales';
+import { STATUS_CATEGORIES } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -28,6 +34,14 @@ const buildGradient = (dataType) => {
     ([position, color]) => `${color} ${barPercent(position).toFixed(2)}%`
   );
   return `linear-gradient(to right, #ffffff 0%, ${stops.join(', ')})`;
+};
+
+/** A mode scale's ramp across the full width of the bar */
+const buildRampGradient = (scale, ctx) => {
+  const stops = scale
+    .rampStops(GRADIENT_SAMPLES, ctx)
+    .map(([position, color]) => `${color} ${(100 * position).toFixed(2)}%`);
+  return `linear-gradient(to right, ${stops.join(', ')})`;
 };
 
 // Per-source footprint blurb; the year range is filled in from the loaded data
@@ -55,6 +69,27 @@ const roundMax = (max) => {
   return Math.ceil(max / 100) * 100;
 };
 
+const SECTION_HEADER_SX = {
+  backgroundColor: 'var(--surface-muted-2)',
+  padding: '4px 12px',
+  marginBottom: '12px',
+  marginLeft: '-4px',
+  marginRight: '-4px',
+  height: '32px',
+  display: 'flex',
+  alignItems: 'center',
+  borderRadius: 0,
+};
+
+const HEADER_TEXT_SX = {
+  fontSize: '0.875rem',
+  fontWeight: 400,
+  color: 'var(--ink-strong)',
+  letterSpacing: '0.02em',
+};
+
+const CAPTION_SX = { fontSize: '0.75rem', fontWeight: 400, letterSpacing: '0.01em' };
+
 /** Hatch drawn by each source's -nodata layer */
 const NoDataSwatch = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
@@ -74,6 +109,48 @@ const NoDataSwatch = () => (
     </Typography>
   </Box>
 );
+
+/** Checkbox for the searched hexagons (no kelp, or too little for stats), drawn as a wash */
+const SearchedControl = ({ checked, onChange }) => (
+  <FormControlLabel
+    control={
+      <Checkbox
+        checked={checked}
+        onChange={(e) => onChange?.(e.target.checked)}
+        size="small"
+        sx={{ color: 'var(--ink-muted)', '&.Mui-checked': { color: 'primary.main' } }}
+      />
+    }
+    label={
+      <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0, marginRight: 6 }}>
+          <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="var(--searched-wash)" />
+        </svg>
+        <Tooltip
+          title="Hexagons we searched that showed no kelp, or too little for statistics"
+          arrow
+          placement="top"
+        >
+          <Typography
+            variant="subtitle2"
+            sx={{
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              color: 'text.primary',
+              letterSpacing: '0.02em',
+              cursor: 'help',
+            }}
+          >
+            Show all searched areas
+          </Typography>
+        </Tooltip>
+      </Box>
+    }
+    sx={{ ml: 0, mb: 0.5 }}
+  />
+);
+
+SearchedControl.propTypes = { checked: PropTypes.bool, onChange: PropTypes.func };
 
 /** One year's area on the Viridis bar */
 const AnnualScale = ({ year, maxKelp, dataType }) => {
@@ -120,9 +197,7 @@ const AnnualScale = ({ year, maxKelp, dataType }) => {
               width: '100%',
               height: 18,
               background: buildGradient(dataType),
-              // Size the gradient to the border box, or it repeats under the translucent
-              // border and each end shows the opposite end's colour
-              backgroundOrigin: 'border-box',
+              backgroundOrigin: 'border-box', // See TrendScale
               border: '1px solid var(--line-3)',
               borderRadius: 1,
             }}
@@ -211,8 +286,137 @@ AnnualScale.propTypes = {
   dataType: PropTypes.string,
 };
 
+// Trend mode only shows datasets with a trendMax; without one there is no bar to draw
+const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
+  max ? (
+    <Box sx={{ mb: 1 }}>
+      <Box sx={SECTION_HEADER_SX}>
+        <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
+          Kelp Trend {range && formatYearRange({ firstYear: range[0], lastYear: range[1] })}
+        </Typography>
+      </Box>
+
+      <Box
+        sx={{
+          width: '100%',
+          height: 18,
+          background: buildRampGradient(TREND_SCALE, { trendMax: max }), // No change at the centre
+          // Size the gradient to the border box, or it repeats under the translucent
+          // border and each end shows the opposite end's colour
+          backgroundOrigin: 'border-box',
+          border: '1px solid var(--line-3)',
+          borderRadius: 1,
+        }}
+      />
+      <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
+        <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', left: 0 }}>
+          {`≤−${max}%`}
+        </Typography>
+        <Typography
+          variant="caption"
+          sx={{ ...CAPTION_SX, position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}
+        >
+          0
+        </Typography>
+        <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', right: 0 }}>
+          {`≥+${max}%`}
+        </Typography>
+      </Box>
+      <Typography
+        variant="caption"
+        sx={{
+          ...CAPTION_SX,
+          display: 'block',
+          textAlign: 'center',
+          mt: 0.5,
+          color: 'text.secondary',
+          fontStyle: 'italic',
+        }}
+      >
+        (change across the range, % of mean area)
+      </Typography>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+        <Box
+          sx={{
+            width: 18,
+            height: 12,
+            flexShrink: 0,
+            backgroundColor: NOT_SIGNIFICANT_COLOR,
+            border: '1px solid var(--line-3)',
+            borderRadius: 0.5,
+          }}
+        />
+        <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
+          No significant trend (p ≥ 0.05)
+        </Typography>
+      </Box>
+      <NoDataSwatch />
+    </Box>
+  ) : (
+    <AnnualScale {...props} />
+  );
+
+TrendScale.propTypes = {
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+};
+
+const StatusScale = ({ year, referencePeriod }) => {
+  const period = formatYearRange(referencePeriod);
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Box sx={SECTION_HEADER_SX}>
+        <Typography variant="subtitle2" sx={HEADER_TEXT_SX}>
+          Kelp Status {year}
+        </Typography>
+      </Box>
+
+      {[...STATUS_CATEGORIES].reverse().map(({ score, label, range }) => (
+        <Box key={score} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <Box
+            sx={{
+              width: 24,
+              height: 14,
+              flexShrink: 0,
+              backgroundColor: STATUS_SCALE.color(score),
+              border: '1px solid var(--line-3)',
+              borderRadius: 0.5,
+            }}
+          />
+          <Typography variant="caption" sx={{ ...CAPTION_SX, flex: 1 }}>
+            {label}
+          </Typography>
+          <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
+            {range}
+          </Typography>
+        </Box>
+      ))}
+      <Typography
+        variant="caption"
+        sx={{
+          ...CAPTION_SX,
+          display: 'block',
+          textAlign: 'center',
+          mt: 0.5,
+          color: 'text.secondary',
+          fontStyle: 'italic',
+        }}
+      >
+        (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
+      </Typography>
+      <NoDataSwatch />
+    </Box>
+  );
+};
+
+StatusScale.propTypes = {
+  year: PropTypes.number,
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
+};
+
 /** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
-export const MODE_LEGENDS = { annual: AnnualScale };
+export const MODE_LEGENDS = { annual: AnnualScale, trend: TrendScale, status: StatusScale };
 
 const Legend = ({
   maxKelp = 0,
@@ -222,6 +426,12 @@ const Legend = ({
   onExtentVisibilityChange,
   yearCoverage = null,
   mapMode = DEFAULT_MAP_MODE,
+  trendMax = null,
+  trendRange = null,
+  referencePeriod = null,
+  hasSearched = false,
+  searchedVisible = false,
+  onSearchedVisibilityChange,
 }) => {
   const ModeLegend = MODE_LEGENDS[mapMode];
   const showFootprintControl = hasFootprint(selectedDataSource);
@@ -239,7 +449,14 @@ const Legend = ({
         margin: 0,
       }}
     >
-      <ModeLegend year={selectedYear} maxKelp={maxKelp} dataType={selectedDataSource} />
+      <ModeLegend
+        year={selectedYear}
+        maxKelp={maxKelp}
+        dataType={selectedDataSource}
+        referencePeriod={referencePeriod}
+        trendMax={trendMax}
+        trendRange={trendRange}
+      />
 
       <Divider sx={{ my: 0.5, borderColor: 'var(--line)' }} />
 
@@ -329,11 +546,18 @@ const Legend = ({
           </Box>
         </>
       )}
+
+      {hasSearched && (
+        <SearchedControl checked={searchedVisible} onChange={onSearchedVisibilityChange} />
+      )}
     </Box>
   );
 };
 
 Legend.propTypes = {
+  hasSearched: PropTypes.bool, // The source has hexagons searched without stats
+  searchedVisible: PropTypes.bool,
+  onSearchedVisibilityChange: PropTypes.func,
   maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
   selectedYear: PropTypes.number,
@@ -344,6 +568,9 @@ Legend.propTypes = {
     lastYear: PropTypes.number,
   }),
   mapMode: PropTypes.oneOf(MAP_MODE_IDS),
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
 
 export default Legend;

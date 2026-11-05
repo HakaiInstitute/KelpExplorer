@@ -140,25 +140,3 @@ export function formatYearRange(coverage, style = 'dash') {
       return `${firstYear}–${lastYear}`;
   }
 }
-
-/**
- * Flattens one species feature's `nKelp_Sum_YYYY_Species` properties into chart
- * records. A null/missing value means not surveyed and is left out; 0 is kept.
- *
- * @param {Object} properties - Feature properties (null-safe)
- * @param {{years: number[], species: string[]}} coverage - The dataset's coverage
- * @returns {Array<{year: number, species: string, avg_area: number}>}
- */
-export function speciesRecords(properties, coverage) {
-  if (!properties || !coverage) return [];
-
-  return coverage.years.flatMap((year) =>
-    coverage.species
-      .filter((species) => properties[`nKelp_Sum_${year}_${species}`] != null)
-      .map((species) => ({
-        year,
-        species,
-        avg_area: properties[`nKelp_Sum_${year}_${species}`],
-      }))
-  );
-}

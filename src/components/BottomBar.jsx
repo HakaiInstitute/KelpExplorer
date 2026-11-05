@@ -4,12 +4,22 @@ import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
-import { speciesRecords } from '../utils/datasetYears';
+import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
-import HexagonChart from './charts/HexagonChart';
+import {
+  featureSeries,
+  formatPValue,
+  speciesTrendSummary,
+  trendColor,
+  trendLabel,
+} from '../utils/featureSeries';
+import { formatOrdinal, statusTextColor } from '../utils/mapEventHandlers';
+import { TREND_SCALE } from '../utils/modeScales';
+import { statusCategory } from '../utils/statusMap';
+import LandsatTimeSeriesChart from './charts/LandsatTimeSeriesChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
 
 // One dataset's derived year coverage, as produced by extractYearCoverage
@@ -20,8 +30,36 @@ const coverageShape = PropTypes.shape({
   species: PropTypes.arrayOf(PropTypes.string),
 });
 
+// trendShape: a trendOf result (featureSeries.js)
+const trendShape = PropTypes.shape({
+  status: PropTypes.string,
+  slope: PropTypes.number,
+  rSquared: PropTypes.number,
+  pValue: PropTypes.number,
+});
+
+/** Increasing / Decreasing chip, coloured like the trend map */
+const TrendChip = ({ trend }) => (
+  <Chip
+    icon={
+      trend.status === 'increasing' ? (
+        <TrendingUpIcon fontSize="small" />
+      ) : trend.status === 'decreasing' ? (
+        <TrendingDownIcon fontSize="small" />
+      ) : (
+        <TrendingFlatIcon fontSize="small" />
+      )
+    }
+    label={trendLabel(trend)}
+    size="small"
+    sx={{ bgcolor: trendColor(trend), color: 'white', '& .MuiChip-icon': { color: 'white' } }}
+  />
+);
+
+TrendChip.propTypes = { trend: trendShape.isRequired };
+
 // Shared header for drone/ACO panels: shows selected year, per-species trend stats, and species value legend
-const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSpecies }) => (
+const SpeciesSummaryHeader = ({ selectedYear, summary, currentYearValue, allSpecies }) => (
   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
     {/* Top row: Year and trend stats */}
     <Box
@@ -38,10 +76,10 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
         {selectedYear}
       </Typography>
 
-      {trendInfo && (
+      {summary && (
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          {trendInfo.hasAnySignificantTrend ? (
-            trendInfo.significantTrends.map((speciesTrend) => (
+          {summary.significant.length > 0 ? (
+            summary.significant.map((speciesTrend) => (
               <Box
                 key={speciesTrend.species}
                 sx={{
@@ -91,36 +129,18 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
                     R² = {speciesTrend.rSquared.toFixed(3)}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>
-                    p{' '}
-                    {speciesTrend.pValue < 0.001
-                      ? '< 0.001'
-                      : speciesTrend.pValue < 0.01
-                        ? '< 0.01'
-                        : '< 0.05'}
+                    {formatPValue(speciesTrend.pValue)}
                   </Typography>
                 </Box>
 
                 <Divider orientation="vertical" flexItem />
 
-                <Chip
-                  icon={
-                    speciesTrend.trend === 'Increasing' ? (
-                      <TrendingUpIcon fontSize="small" />
-                    ) : speciesTrend.trend === 'Decreasing' ? (
-                      <TrendingDownIcon fontSize="small" />
-                    ) : (
-                      <TrendingFlatIcon fontSize="small" />
-                    )
-                  }
-                  label={speciesTrend.trend}
-                  size="small"
-                  sx={{ bgcolor: '#6b7280', color: 'white', '& .MuiChip-icon': { color: 'white' } }}
-                />
+                <TrendChip trend={speciesTrend} />
               </Box>
             ))
           ) : (
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-              {!trendInfo.insufficientData && (
+              {!summary.insufficientData && (
                 <Typography
                   variant="caption"
                   sx={{ color: 'var(--ink-3)', fontSize: '0.75rem', fontStyle: 'italic' }}
@@ -216,18 +236,10 @@ const SpeciesSummaryHeader = ({ selectedYear, trendInfo, currentYearValue, allSp
 
 SpeciesSummaryHeader.propTypes = {
   selectedYear: PropTypes.number,
-  trendInfo: PropTypes.shape({
-    hasAnySignificantTrend: PropTypes.bool,
+  // speciesTrendSummary of the feature's per-species trends
+  summary: PropTypes.shape({
     insufficientData: PropTypes.bool,
-    significantTrends: PropTypes.arrayOf(
-      PropTypes.shape({
-        species: PropTypes.string,
-        slope: PropTypes.number,
-        rSquared: PropTypes.number,
-        pValue: PropTypes.number,
-        trend: PropTypes.string,
-      })
-    ),
+    significant: PropTypes.arrayOf(trendShape),
   }),
   currentYearValue: PropTypes.shape({
     total: PropTypes.number,
@@ -244,42 +256,47 @@ const BottomBar = ({
   selectedYear,
   maxKelp = {},
   dataYears,
+  trendRange = null, // [start, end] of the trend map's range; null outside trend mode
+  trendMax = null, // Trend map colour-scale max (% change); null outside trend mode
+  referencePeriod = null, // { firstYear, lastYear } of the status baseline; null outside status mode
 }) => {
   const chartRef = useRef(null);
-  const [trendInfo, setTrendInfo] = useState(null);
 
   const dataset = DATASETS[sidebarType];
   const coverage = dataYears?.[sidebarType];
   const properties = selection?.key === sidebarType ? selection.properties : null;
   const isSpecies = dataset?.kind === 'species';
+  // Primitives, so a new array with the same years doesn't refit
+  const [trendStart, trendEnd] = trendRange ?? [];
 
-  // Memoized so the chart's effect doesn't re-run on every render
-  const records = useMemo(
-    () => (isSpecies ? speciesRecords(properties, coverage) : []),
-    [isSpecies, properties, coverage]
+  // Memoized so the charts' effects only re-run when the feature or range changes
+  const series = useMemo(
+    () => (dataset && properties ? featureSeries(properties, sidebarType, coverage) : null),
+    [dataset, properties, sidebarType, coverage]
+  );
+  const trend = useMemo(
+    () =>
+      series?.kind === 'single'
+        ? series.trend(trendStart == null ? null : [trendStart, trendEnd])
+        : null,
+    [series, trendStart, trendEnd]
+  );
+  const speciesTrends = useMemo(
+    () => (series?.kind === 'species' ? series.trend() : null),
+    [series]
   );
 
   // AOI data is shown in AOIRightPanel
-  if (!showSidebar || !dataset || !properties) return null;
+  if (!showSidebar || !series) return null;
 
-  const allSpecies = [...new Set(records.map((d) => d.species))];
+  const allSpecies = [...new Set((series.records ?? []).map((d) => d.species))];
+  const currentValue = selectedYear ? series.value(selectedYear) : null;
+  // Fitted change across the trend map's range, % of mean area: what its hexagon is coloured by
+  const trendChange = trendRange && trend ? trend.change : null;
 
-  // The selected year's total (single-value) or per-species values
-  const getCurrentYearValue = () => {
-    if (!selectedYear) return null;
-
-    if (!isSpecies) {
-      const total = properties[`nKelp_Sum_${selectedYear}`];
-      if (total === undefined) return null;
-      return { total };
-    }
-
-    const yearData = records.filter((d) => d.year === selectedYear);
-    if (yearData.length === 0) return null;
-    return { species: Object.fromEntries(yearData.map((d) => [d.species, d.avg_area])) };
-  };
-
-  const getCurrentTrendInfo = () => trendInfo;
+  const statusInfo = referencePeriod && !isSpecies ? series.status(selectedYear) : null;
+  const baseline = statusInfo?.baseline ?? null;
+  const status = statusInfo?.status ?? null;
 
   return (
     <Box
@@ -343,6 +360,8 @@ const BottomBar = ({
                 alignItems: 'center',
                 mb: 1,
                 gap: 2,
+                // Keep each value on one line; whole groups wrap if the panel is too narrow
+                '& .MuiTypography-root': { whiteSpace: 'nowrap' },
               }}
             >
               {/* Current year value display */}
@@ -356,24 +375,89 @@ const BottomBar = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    color: getCurrentYearValue() ? 'var(--ink-2)' : 'var(--ink-4)',
+                    color: currentValue !== null ? 'var(--ink-2)' : 'var(--ink-4)',
                     fontSize: '0.85rem',
                     fontWeight: 600,
-                    fontStyle: getCurrentYearValue() ? 'normal' : 'italic',
+                    fontStyle: currentValue !== null ? 'normal' : 'italic',
                   }}
                 >
-                  {getCurrentYearValue()
-                    ? `${Math.round(getCurrentYearValue().total).toLocaleString()} m²`
+                  {currentValue !== null
+                    ? `${Math.round(currentValue).toLocaleString()} m²`
                     : 'Insufficient data'}
                 </Typography>
               </Box>
 
-              {getCurrentTrendInfo() && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  {getCurrentTrendInfo().isSignificant ? (
+              {baseline && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box sx={{ width: 24, height: 0, borderTop: '2px dashed var(--chart-mark)' }} />
+                  <Typography variant="caption" sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}>
+                    {formatYearRange(referencePeriod)} median
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: 'var(--ink-2)', fontSize: '0.75rem', fontWeight: 600 }}
+                  >
+                    {baseline.median > 0
+                      ? `${Math.round(baseline.median).toLocaleString()} m²`
+                      : baseline.baseline === 'ephemeral'
+                        ? 'none (ephemeral kelp)'
+                        : 'too few years'}
+                  </Typography>
+                  {status && (
+                    <>
+                      <Divider orientation="vertical" flexItem />
+                      <Typography
+                        variant="caption"
+                        title="The selected year's percentile among the reference years — what the status map colours"
+                        sx={{
+                          color: statusTextColor(status.score),
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {statusCategory(status.score).label}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
+                      >
+                        {formatOrdinal(status.percentile)} percentile ·{' '}
+                        {Math.round(status.percent).toLocaleString()}% of median
+                      </Typography>
+                    </>
+                  )}
+                </Box>
+              )}
+
+              {!baseline && trend && (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    flexWrap: 'wrap',
+                    columnGap: 2,
+                    rowGap: 0.5,
+                  }}
+                >
+                  {trendRange && (
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
+                    >
+                      {formatYearRange({ firstYear: trendRange[0], lastYear: trendRange[1] })}
+                    </Typography>
+                  )}
+                  {trend.isSignificant ? (
                     <>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <Box sx={{ width: 24, height: 0, borderTop: '2px dashed #ef4444' }} />
+                        <Box
+                          sx={{
+                            width: 24,
+                            height: 0,
+                            borderTop: `2px dashed ${trendColor(trend)}`,
+                          }}
+                        />
                         <Typography
                           variant="caption"
                           sx={{ color: 'var(--ink-3)', fontSize: '0.7rem' }}
@@ -389,60 +473,53 @@ const BottomBar = ({
                             ml: 0.5,
                           }}
                         >
-                          {getCurrentTrendInfo().slope > 0 ? '+' : ''}
-                          {getCurrentTrendInfo().slope.toFixed(1)} m²/yr
+                          {trend.slope > 0 ? '+' : ''}
+                          {trend.slope.toFixed(1)} m²/yr
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          title="Slope as % of this hexagon's mean area, per year and across the range — the trend map colours by the latter"
+                          sx={{
+                            // The hexagon's colour on the trend map
+                            color:
+                              trendMax && trendChange !== null
+                                ? TREND_SCALE.color(trendChange, { trendMax })
+                                : 'var(--ink-3)',
+                            fontSize: '0.75rem',
+                          }}
+                        >
+                          ({formatSignedFixed(trend.pctPerYear, 1)} %/yr
+                          {trendChange !== null && `, ${formatSignedFixed(trendChange, 0)} %`})
                         </Typography>
                       </Box>
 
                       <Divider orientation="vertical" flexItem />
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                         <Typography
                           variant="caption"
                           sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                         >
-                          R² = {getCurrentTrendInfo().rSquared.toFixed(3)}
+                          R² = {trend.rSquared.toFixed(3)}
                         </Typography>
                         <Typography
                           variant="caption"
                           sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                         >
-                          p{' '}
-                          {getCurrentTrendInfo().pValue < 0.001
-                            ? '< 0.001'
-                            : getCurrentTrendInfo().pValue < 0.01
-                              ? '< 0.01'
-                              : '< 0.05'}
+                          {formatPValue(trend.pValue)}
                         </Typography>
                       </Box>
 
                       <Divider orientation="vertical" flexItem />
 
-                      <Chip
-                        icon={
-                          getCurrentTrendInfo().trend === 'Increasing' ? (
-                            <TrendingUpIcon fontSize="small" />
-                          ) : getCurrentTrendInfo().trend === 'Decreasing' ? (
-                            <TrendingDownIcon fontSize="small" />
-                          ) : (
-                            <TrendingFlatIcon fontSize="small" />
-                          )
-                        }
-                        label={getCurrentTrendInfo().trend}
-                        size="small"
-                        sx={{
-                          bgcolor: '#6b7280',
-                          color: 'white',
-                          '& .MuiChip-icon': { color: 'white' },
-                        }}
-                      />
+                      <TrendChip trend={trend} />
                     </>
                   ) : (
                     <Typography
                       variant="caption"
                       sx={{ color: 'var(--ink-3)', fontSize: '0.75rem', fontStyle: 'italic' }}
                     >
-                      No significant trend
+                      {trendLabel(trend)}
                     </Typography>
                   )}
                 </Box>
@@ -455,35 +532,36 @@ const BottomBar = ({
               <>
                 <SpeciesSummaryHeader
                   selectedYear={selectedYear}
-                  trendInfo={trendInfo}
-                  currentYearValue={getCurrentYearValue()}
+                  summary={speciesTrendSummary(speciesTrends)}
+                  currentYearValue={currentValue}
                   allSpecies={allSpecies}
                 />
                 <Box sx={{ position: 'relative' }}>
                   <SpeciesTimeSeriesChart
-                    data={records}
+                    data={series.records}
                     selectedYear={selectedYear}
                     dataSource={sidebarType}
                     noDataMessage="No data available for this location"
                     layerMaxKelp={maxKelp[sidebarType]}
-                    onTrendInfoChange={setTrendInfo}
-                    hasSignificantTrend={trendInfo?.hasAnySignificantTrend}
+                    speciesTrends={speciesTrends}
                     yearCoverage={coverage}
                   />
-                  {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
+                  {series.hasMissingData && <InsufficientDataLabel bottom={-10} />}
                 </Box>
               </>
             ) : (
               <Box sx={{ position: 'relative' }}>
-                <HexagonChart
-                  selectedHexagon={properties}
+                <LandsatTimeSeriesChart
+                  points={series.points}
+                  trend={baseline ? null : trend}
                   selectedYear={selectedYear}
-                  onTrendInfoChange={setTrendInfo}
                   dataType={sidebarType}
                   layerMaxKelp={maxKelp[sidebarType]}
                   yearCoverage={coverage}
+                  trendRange={trendRange}
+                  referenceMedian={baseline?.median ?? null}
                 />
-                {trendInfo?.hasMissingData && <InsufficientDataLabel bottom={-10} />}
+                {series.hasMissingData && <InsufficientDataLabel bottom={-10} />}
               </Box>
             )}
           </Box>
@@ -502,7 +580,12 @@ BottomBar.propTypes = {
   selectedYear: PropTypes.number,
   maxKelp: PropTypes.objectOf(PropTypes.number),
   dataYears: PropTypes.objectOf(coverageShape),
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  trendMax: PropTypes.number,
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
+
+const formatSignedFixed = (value, digits) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;
 
 // Small "Insufficient data" label shown below charts when hasMissingData is true
 const InsufficientDataLabel = ({ bottom }) => (

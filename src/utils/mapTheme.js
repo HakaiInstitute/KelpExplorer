@@ -1,6 +1,7 @@
 import { DATASETS } from './dataSources';
 import { EXTENT_TILESETS } from './extentTilesets';
 import { NO_DATA_PATTERN } from './noDataPattern';
+import { searchedSourceId } from './searchStatus';
 
 /**
  * Dark-mode paint overrides for the map. The Hakai "bluewater" basemap already
@@ -11,7 +12,7 @@ import { NO_DATA_PATTERN } from './noDataPattern';
  * Light values are read off the live style the first time a layer is darkened
  * and restored from there, so edits to the style in Mapbox Studio still show.
  */
-// Neutral, not tinted, so the kelp colours read true
+// Neutral, not tinted, so the kelp colours (and the trend map's grey) read true
 const DARK_WATER = '#000000';
 const DARK_LAND = '#262626';
 
@@ -31,6 +32,8 @@ export const DARK_PAINT = [
   // Hover edges and footprints are dark lines on the light map
   ...sourceIds.map((id) => [`${id}-outline`, 'line-color', '#ffffff']),
   ...sourceIds.map((id) => [`${id}-nodata`, 'fill-pattern', NO_DATA_PATTERN.dark]),
+  ...sourceIds.map((id) => [`${searchedSourceId(id)}-fill`, 'fill-color', '#d4d4d4']),
+  ...sourceIds.map((id) => [`${searchedSourceId(id)}-outline`, 'line-color', '#ffffff']),
   ...Object.keys(EXTENT_TILESETS).map((id) => [id, 'line-color', '#f0f0f0']),
   ...sourceIds.map((id) => [`${id}-labels`, 'text-halo-color', DARK_WATER]),
 ];

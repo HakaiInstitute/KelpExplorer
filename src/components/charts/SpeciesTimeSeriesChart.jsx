@@ -6,7 +6,6 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
-import { linearTrend } from '../../utils/trend';
 
 const SpeciesTimeSeriesChart = ({
   data, // Filtered data array for the selected site/region
@@ -14,17 +13,10 @@ const SpeciesTimeSeriesChart = ({
   dataSource = 'drone', // "drone" or "aco"
   noDataMessage = 'No data available',
   layerMaxKelp = null,
-  onTrendInfoChange,
-  minYearsForTrend = 5, // Minimum years of data required to show trend line
+  speciesTrends = null, // trendOf per species (featureSeries); significant ones are drawn
   yearCoverage = null,
 }) => {
   const svgRef = useRef(null);
-
-  // Store callback in ref to avoid infinite re-renders
-  const onTrendInfoChangeRef = useRef(onTrendInfoChange);
-  useEffect(() => {
-    onTrendInfoChangeRef.current = onTrendInfoChange;
-  }, [onTrendInfoChange]);
 
   useEffect(() => {
     if (!data || data.length === 0) {
@@ -72,58 +64,6 @@ const SpeciesTimeSeriesChart = ({
       yearData.hasData = hasDataForYear;
       return yearData;
     });
-
-    // Calculate trend for each species separately
-    const speciesTrends = {};
-    speciesList.forEach((species) => {
-      // A record means the species was surveyed that year; zero is a real observation
-      const speciesDataPoints = dataByYear.filter((d) =>
-        data.some((r) => r.year === d.year && r.species === species)
-      );
-      const trendResult = linearTrend(
-        speciesDataPoints.map((d) => ({ year: d.year, value: d[species] }))
-      );
-      const trendText =
-        trendResult.slope > 0 ? 'Increasing' : trendResult.slope < 0 ? 'Decreasing' : 'Stable';
-
-      speciesTrends[species] = {
-        species,
-        trend: trendText,
-        slope: trendResult.slope,
-        intercept: trendResult.intercept,
-        changePerYear: Math.abs(trendResult.slope).toFixed(1),
-        rSquared: trendResult.rSquared,
-        pValue: trendResult.pValue,
-        isSignificant: trendResult.isSignificant,
-        yearsWithData: speciesDataPoints.length,
-        dataPoints: speciesDataPoints,
-      };
-    });
-
-    // Set trend info with per-species data
-    const hasMissingData = dataByYear.some((d) => !d.hasData);
-    const significantTrends = Object.values(speciesTrends).filter(
-      (t) => t.isSignificant && t.yearsWithData >= minYearsForTrend
-    );
-
-    // Check if any species has enough years to even assess a trend
-    const maxYearsWithData = Math.max(
-      ...Object.values(speciesTrends).map((t) => t.yearsWithData),
-      0
-    );
-    const insufficientData = maxYearsWithData < minYearsForTrend;
-
-    const newTrendInfo = {
-      speciesTrends,
-      significantTrends,
-      hasMissingData,
-      hasAnySignificantTrend: significantTrends.length > 0,
-      insufficientData,
-    };
-    // Call callback if provided (using ref to avoid infinite re-renders)
-    if (onTrendInfoChangeRef.current) {
-      onTrendInfoChangeRef.current(newTrendInfo);
-    }
 
     // Set dimensions and margins to align with TimeSlider (similar to LandsatTimeSeriesChart)
     const margin = { top: 20, right: 16, bottom: 25, left: 84 };
@@ -406,22 +346,11 @@ const SpeciesTimeSeriesChart = ({
       .y((d) => yScale(d.y));
 
     speciesList.forEach((species) => {
-      const speciesTrend = speciesTrends[species];
-
-      // Only draw if significant AND has enough years of data
-      if (
-        speciesTrend.isSignificant &&
-        speciesTrend.yearsWithData >= minYearsForTrend &&
-        speciesTrend.dataPoints.length >= 2
-      ) {
-        const regressionLine = speciesTrend.dataPoints.map((d) => ({
-          x: d.year,
-          y: speciesTrend.slope * d.year + speciesTrend.intercept,
-        }));
-
+      const speciesTrend = speciesTrends?.[species];
+      if (speciesTrend?.isSignificant && speciesTrend.regressionLine.length > 1) {
         svg
           .append('path')
-          .datum(regressionLine)
+          .datum(speciesTrend.regressionLine)
           .attr('fill', 'none')
           .attr('stroke', speciesColorScale(species))
           .attr('stroke-width', 2)
@@ -455,7 +384,7 @@ const SpeciesTimeSeriesChart = ({
         .style('fill', 'var(--chart-mark)')
         .text(selectedYear);
     }
-  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, minYearsForTrend, yearCoverage]);
+  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, speciesTrends, yearCoverage]);
 
   return (
     <Box>
@@ -471,8 +400,12 @@ SpeciesTimeSeriesChart.propTypes = {
   dataSource: PropTypes.string,
   noDataMessage: PropTypes.string,
   layerMaxKelp: PropTypes.number,
-  onTrendInfoChange: PropTypes.func,
-  minYearsForTrend: PropTypes.number,
+  speciesTrends: PropTypes.objectOf(
+    PropTypes.shape({
+      isSignificant: PropTypes.bool,
+      regressionLine: PropTypes.arrayOf(PropTypes.object),
+    })
+  ),
   yearCoverage: PropTypes.shape({
     years: PropTypes.arrayOf(PropTypes.number),
     firstYear: PropTypes.number,

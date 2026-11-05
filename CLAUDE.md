@@ -17,9 +17,21 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Map Component (`src/components/Map.jsx`)
 
-- Main map initialization and layer management
+- Map initialization and the React wiring around it: hover/click handlers, MapboxDraw, AOI layer
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Every source is aggregated into hexagons
+- Each kelp source is built and repainted by a source controller (`src/utils/sourceController.js`):
+  plain JS, no React, tested against a fake map in `sourceController.test.js`
+  - `build(view)` copies the features (annotations never reach MapPage's GeoJSON, which AOI
+    analysis reads), computes the colour-scale max, runs `MAP_MODES[*].annotate` and adds the
+    source and layers
+  - `repaint({ year, mode, range, visible })` touches the map only where that changed: toggles
+    visibility (clearing hover when hidden), refits trends and `setData`s only when the range
+    changed and the source is visible (hidden ones refit when shown), and swaps paint/filter
+  - The trend cache (the range last fitted over) lives only in the controller; popups read
+    `controller.state` for the mode and range
+- Map keeps one controller per source in `controllersRef`, builds them in one effect once the map
+  and data are ready, and calls `repaint` from one effect
 - Fill paint and `-nodata` filter come from the mode scales (`src/utils/modeScales.js`)
 - Integrates MapboxDraw for AOI polygon drawing/editing (props: `drawMode`, `drawRef`, `onDrawComplete`, `onDrawUpdate`, `onDrawDelete`)
 - AOI static layer skipped when `drawMode === "draw" || drawMode === "edit"` to avoid conflict with MapboxDraw layers
@@ -38,11 +50,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Map Modes (`src/utils/mapModes.js`)
 
-- `MAP_MODES` is the mode registry, shaped like `DATASETS`: one entry per mode (annual so far)
-  holding its label/tooltip, `supports()`, scale, popup and URL params. The doc comment there
-  lists every field
-- Generic code looks modes up instead of branching on ids: LeftSidebar's toggle (hidden while
-  there is one mode), Map's paint and popups, `urlState.js`
+- `MAP_MODES` is the mode registry, shaped like `DATASETS`: one entry per mode (annual, trend,
+  status) holding its label/tooltip, `supports()`, scale, slider kind, popup, detail-panel props,
+  URL params and optional once-per-source `annotate()`. The doc comment there lists every field
+- Generic code looks modes up instead of branching on ids: LeftSidebar's toggle, TimeSlider
+  (`slider`), Map's paint and popups, MapPage's detail-panel props, `urlState.js`
 - Legend components are React, so they live in `Legend.jsx` as `MODE_LEGENDS` (keyed like
   `MAP_MODES`, same props each) — keeps the registry free of React and import cycles
 - `resolveMapMode()` falls back to annual for sources a mode doesn't support; `urlMapMode()`
@@ -51,17 +63,67 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Mode Scales (`src/utils/modeScales.js`)
 
-- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`;
-  each `MAP_MODES` entry holds its own and `modeScale(mode, kind)` in
+- One scale per way of colouring a hexagon: `ANNUAL_SCALE`, `SPECIES_SCALE`, `TREND_SCALE`,
+  `STATUS_SCALE`; each `MAP_MODES` entry holds its own and `modeScale(mode, kind)` in
   `mapModes.js` picks it (species sources are always `SPECIES_SCALE`)
 - Each states `visible(ctx)` and `position(ctx)` once as Mapbox expressions, plus `fillColor(ctx)`;
-  `ctx` is `{ yearKey, maxKelp, dataType, species }`
+  `ctx` is `{ yearKey, maxKelp, dataType, species, trendMax }`
 - `scalePaint(scale, ctx)` derives the fill paint (`fill-opacity` = `fillOpacity(visible)`) and
   the `-nodata` filter (`['!', visible]`), so a hexagon is always filled or hatched, never both
-- JS side: `color(value, ctx)` and `rampStops(samples, ctx)`, which the Legend draws its bars from
+- JS side: `color(value, ctx)`, `positionOf(value, ctx)` (diverging scales) and
+  `rampStops(samples, ctx)`, which the Legend draws its bars from
 - `modeScales.test.js` evaluates the expressions with mapbox-gl's bundled style-spec and checks
   them against the JS colours, and fill vs hatch per case. Change a scale's expression and its JS
   side together; the tests fail otherwise
+
+### Trend Map Mode (`src/utils/trendMap.js`)
+
+- `MAP_MODES.trend` (`src/utils/mapModes.js`) holds what the rest of the app knows about it; trend mode shades each single-value hexagon
+  (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
+- Its `slider: 'range'` makes TimeSlider a range slider (min `MIN_TREND_YEARS` = 5 wide) for
+  that range. `resolveTrendRange()` clamps a range to a source's coverage and holds the
+  minimum span (pushing the end that didn't move); Map's controllers resolve it per source
+  through the same function
+- **Time selection** (`src/utils/timeSelection.js`, `src/hooks/useTimeSelection.js`): MapPage's
+  one owner of the chosen year and trend range. `resolveTimeSelection()` turns them, with the
+  active coverage and mode, into `{ year, range, referencePeriod, sliderKind }`, which every
+  consumer reads; `chosenRange` (null = full record) goes to Map and the URL. `setYear` clamps,
+  `setRange(dragged, thumb)` applies the span and full-record → null rules. Both choices are
+  kept across a source switch and re-resolved for the source shown. TimeSlider only renders
+  and reports
+- `annotateTrends()` runs `trendOf()` (`src/utils/featureSeries.js`, shared with the panel and AOI)
+  per feature and writes `_trendStatus`/`_trendPct`/`_trendChange`/`_trendSlope`/`_trendP`;
+  the source controller refits and `setData`s a visible source when the range changes, in any
+  mode, so the fit always matches `trendRange` (the range only moves in trend mode)
+- Colour (`TREND_SCALE` in `modeScales.js`) is `_trendChange` — the fitted change across the
+  range (slope × years) as % of the feature's mean — on an orange–blue ramp
+  (`DIVERGING_RAMP` in `src/utils/divergingRamp.js`, shared with status mode; orange = decreasing, blue = increasing); non-significant (p ≥ 0.05) is solid neutral grey (`NOT_SIGNIFICANT_COLOR`, `#8c8c8c`), < 5 years is transparent
+  and hatched by `-nodata`
+- Scale max is the dataset's fixed `trendMax` in `DATASETS` (% change), the same for every
+  range. %/yr would not do: it shrinks ~10× from a 5-year range to the full Landsat record,
+  while the change across the range holds steady. `scripts/fit-trend-max.mjs` refits it
+- Drone/ACO disable the toggle; `effectiveMapMode` in MapPage falls back to annual
+  for them. The detail panel fits its trend over the same range and fades the other years; AOI charts fit the full record
+
+### Status Map Mode (`src/utils/statusMap.js`)
+
+- Method from the West Coast Kelp Indicator (doi:10.1021/acs.est.5c07501; R code at
+  github.com/SCCWRP/KelpAreaIndicator): the selected year's area as a percentile of the
+  hexagon's own reference-period areas (every year ≤ `REFERENCE_LAST_YEAR` = 2013, before the
+  2014 marine heatwave), scored by the paper's Fig. 2 rubric into `STATUS_CATEGORIES`:
+  < 10 Far below (−2), < 25 Below, 25–75 Meeting, ≤ 90 Above, > 90 Far above (+2).
+  `percentileRank()` counts ties as half
+- Only single-value sources with ≥ `MIN_REFERENCE_YEARS` reference years — in practice Landsat;
+  `resolveMapMode()` falls back to annual otherwise
+- `MAP_MODES.status.annotate` runs `annotateStatusBaselines()`, which writes
+  `_refMedian`/`_refYears`/`_refBaseline` and a score per covered year under
+  `statusScoreKey(yearKey)` once when the source is built, so a year change only swaps the key.
+  Unsurveyed years are skipped, zeros count; kelp in < half the reference years is
+  "ephemeral" (no baseline, hatched)
+- Colour (`STATUS_SCALE` in `modeScales.js`): five even samples of `DIVERGING_RAMP`, pale
+  neutral = Meeting; the legend is a swatch per category. The paper's red/yellow/green/blue
+  palette was tried and dropped: red–green fails CVD and its lightness isn't ordered
+- Popup and detail panel show the category, percentile and % of reference median (dashed line on the chart)
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
 
@@ -80,7 +142,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   (neutral black water, `#262626` land — untinted so the kelp colours read true) and
   the outline/label layers in place — no `setStyle`, so data layers and feature state survive.
   Light paint is read from the live style, so Studio edits still apply
-- Data colours (Viridis, species, dataset series) are the same in both modes; white
+- Data colours (Viridis, trend ramps, species, dataset series) are the same in both modes; white
   still means 0 m²
 - Home/Data/About pages are dark in both modes by design; only the header and map page switch
 
@@ -96,10 +158,13 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), legend with extent boundary control, AOI upload/draw buttons
 - **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with linear regression
-  - `sidebarType` is the dataset id; the panel picks HexagonChart or SpeciesTimeSeriesChart by `kind`
-  - Species charts read `speciesRecords(properties, coverage)` straight off the clicked feature
-  - Displays R², p-value, slope (m²/yr), and trend direction (Increasing/Decreasing)
-  - Increasing trends use `--trend-up` (blue #3b82f6), decreasing `--trend-down` (orange #d1490c)
+  - `sidebarType` is the dataset id; the panel picks LandsatTimeSeriesChart or SpeciesTimeSeriesChart by `kind`
+  - Computes everything it shows during render from `featureSeries()` (value, trend over the
+    range, status) and passes the series and trend to the chart, which only draws
+  - Displays R², p-value (`formatPValue`, same as the popup), slope (m²/yr), and a `TrendChip`
+    (`trendLabel`)
+  - Increasing trends use `--trend-up` (blue #3b82f6), decreasing `--trend-down` (orange #d1490c);
+    the detail chart's regression line too
   - Does NOT handle AOI — returns null when `sidebarType === "aoi"`
   - Uses extracted `SpeciesSummaryHeader` component for shared drone/ACO species trend display
   - Uses extracted `InsufficientDataLabel` component for missing data indicators
@@ -107,7 +172,17 @@ Interactive map visualization of kelp forest data across different scales (coast
   - One AOIDataSection per loaded dataset (`LOADED_DATASETS` order), titled by `aoiTitle()`, with mini-maps and charts
   - Fixed position, z-index 1001, slides in/out with CSS transition
 - **AOIDrawToolbar** (`src/components/AOIDrawToolbar.jsx`): Floating toolbar (top-right) for draw/edit/delete/done
-- **AOIDataSection** (`src/components/AOIDataSection.jsx`): Reusable section showing one data source's mini-map + chart + trend info
+- **AOIDataSection** (`src/components/AOIDataSection.jsx`): Reusable section showing one data source's mini-map + chart + trend info; the trend is `aoiTrend()` (`aoiAnalysis.js`), computed during render
+
+### Feature Series (`src/utils/featureSeries.js`)
+
+- `featureSeries(properties, datasetKey, coverage)`: a feature's `points` (single) or `records`
+  (species), `value(year)`, `trend(range)` and `status(year)`
+- `trendOf(points, range)` is the one trend path — popups (via `annotateTrends`), the detail
+  panel, species panels and AOI all use it; it adds `pctPerYear`, `change` and `status` to
+  `linearTrend()`'s result
+- `formatPValue` / `trendLabel` / `trendColor` format a trend the same everywhere
+- No chart calls `linearTrend` or reports stats upward
 
 ### Charts (`src/components/charts/`)
 
@@ -115,7 +190,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   - Uses distinct species colors (not viridis): red (#ef4444), blue (#3b82f6), green (#10b981), orange (#f59e0b)
   - Shows species legend below chart for drone/ACO data
   - Pattern intentionally differs from satellite charts to show species breakdown
-- **HexagonChart**: Satellite data chart with single bars colored by viridis scale (matches hex colors on map)
+- **LandsatTimeSeriesChart**: Satellite data chart with single bars colored by viridis scale (matches hex colors on map); takes `points` and `trend` props
 - AOI charts take their series (label, colour) from `DATASET_SERIES` in `dataSources.js`
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
@@ -125,7 +200,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 1985-2024)
 - **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2016-2025);
   `hidden: true` in `DATASETS` until the data is approved for release
-- **Planet**: 1km hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2021-2026), file: `Planet_Kelp_1kmHex_20261019.geojson`
+- **Planet**: 1km hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2021-2026), file: `Planet_Kelp_1kmHex_20261103.geojson`
 - **Drone**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m², 2015-2025)
 - **ACO (Airplane)**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo` properties (m², 2020-2024)
 - **Conversion**: Every source is pre-scaled to m² in its JSON, so no pixel conversion is applied
@@ -139,6 +214,18 @@ Fills are solid up to zoom 8, easing to 0.6 by zoom 12 (`fillOpacity()`, `src/ut
 `-nodata` hatches the unsurveyed hexagons instead (the mode scale's `['!', visible]` via `scalePaint()`, re-filtered on year change;
 pattern images in `src/utils/noDataPattern.js`, dark variant swapped by `applyMapColorMode()`);
 `-outline` only draws the hovered hexagon's edge (feature state `hover`).
+
+**Searched hexagons**: each hexagon's `status` column (`src/utils/searchStatus.js`) says whether
+it has stats. `useKelpData` splits each file: `reported` (or no status) → `datasets`;
+`below_threshold`/`no_kelp` → `searched`; `not_observed` is dropped. Nothing that reads kelp
+values sees searched hexagons. The controller draws them from a `<sourceId>-searched` source,
+under the fill. The Legend's "Show all searched areas" checkbox (`searchedVisible`, on by default;
+`?searched=0` when off) shows them for the active source. `-searched-fill` is a flat low-alpha wash
+with no resting edges, so neighbours merge into one band, and is the same in every year and
+mode. `-searched-outline` only draws the hovered hexagon's edge. The popup says which status it
+is; there's no click selection. Per-hexagon outlines were tried and dropped: there are about
+twice as many searched hexagons as reported ones, so their edges drowned out the data.
+
 Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks the builder:
 
 - **`single`** — one kelp total per year (`nKelp_Sum_YYYY`): Landsat, Sentinel, Planet
@@ -160,18 +247,18 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **Colour-scale max**: Map reports `setMaxKelp(key, m²)`; MapPage keeps a `maxKelp` map
 - **Feature selection**: Feature state API for hover/selection highlighting
 - **Year changes**: Update paint properties dynamically without recreating layers
-- **AOI state**: `aoiGeojson`, `aoiAnalysis`, `aoiLoading` in MapPage; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
+- **AOI state**: `aoiGeojson` and `aoiResult` in MapPage, with `aoiAnalysis`/`aoiLoading` derived from them; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
 - **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
-- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&mode=`
-  mirrors the active data source, selected year, map view, footprint checkbox and map mode
+- **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&searched=0&mode=trend&trend=2000-2025`
+  mirrors the active data source, selected year, map view, footprint checkbox, map mode and trend range
   - MapPage parses the query string once into the initial state, then writes state back on
     every change with `replace: true` — panning must not fill the history stack
-  - `source` accepts the `DATA_SOURCES` keys only; `extent` and `mode` are omitted at their
-    defaults; each mode writes its own params via `urlParams`
-  - `mode` is the mode shown, not the one chosen (`urlMapMode()`)
-  - `year` is validated against the widest range any source covers; TimeSlider clamps it to
-    the active source's range and that clamp flows back into the URL
+  - `source` accepts the `DATA_SOURCES` keys only; `extent`, `mode` and `trend` are omitted at their
+    defaults (`trend` also outside trend mode — each mode writes its own via `urlParams`)
+  - `mode` is the mode shown, not the one chosen (`urlMapMode()`), so a Planet link drops `status`
+  - `year` is validated against the widest range any source covers; the URL records the
+    resolved year (`useTimeSelection` clamps it to the active source's range)
   - With no position in the URL, `initialView` is null and Map fits to the Landsat extent as
     before; with one, that fit is skipped so the URL wins
   - Map reports its view on `moveend`, not `move`, to keep the URL off the animation path
@@ -187,7 +274,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
      per-source branches (there are none)
    - dataTypes: 'landsat', 'drone', 'aco', 'sentinel', 'planet'
 2. The map and the Legend both restretch on HMR — no separate gradient to update
-3. Map-mode colours live in `src/utils/modeScales.js` (see Mode Scales)
+3. Trend/status colours live in `src/utils/modeScales.js` (see Mode Scales)
 
 ### Adding a Dataset
 
@@ -196,12 +283,13 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
    every field; `dataSources.test.js` fails until it's complete and its fallback years
    match the file. Entry order is the picker order
 3. Write its prose: a description block in `LeftSidebar.jsx` and a section in `DataPage.jsx`
-4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`
+4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`.
+   A `single` dataset also needs a `trendMax` — run `scripts/fit-trend-max.mjs` for it
 5. Not ready to show it? `hidden: true` keeps it out of `LOADED_DATASETS` (and its DataPage
    section out of the page) while its file and tests stay in place
 
-Loading, layers, picker, URL, popups, detail panel and AOI analysis all loop over
-`DATASETS` — don't add per-dataset branches to them.
+Loading, layers, picker, URL, popups, detail panel, AOI analysis and trend mode (for
+`single`) all loop over `DATASETS` — don't add per-dataset branches to them.
 
 ### Adding a Map Mode
 
@@ -209,17 +297,17 @@ Loading, layers, picker, URL, popups, detail panel and AOI analysis all loop ove
    field; `mapModes.test.js` fails until it's complete. Entry order is the toggle order
 2. Add its scale to `src/utils/modeScales.js` (see Mode Scales) and test it there
 3. Add its legend component to `MODE_LEGENDS` in `Legend.jsx`
-4. Optional: popup HTML in `mapEventHandlers.js`
+4. Optional: popup HTML in `mapEventHandlers.js`, per-feature props written by `annotate`
 
-The toggle, paint, popups and URL all look the mode up — don't add `mapMode === '<id>'`
-branches to them.
+The toggle, slider, paint, popups, detail panel and URL all look the mode up — don't add
+`mapMode === '<id>'` branches to them.
 
-Repainting for the selected year and map mode is owned by the year-change effect in
-`Map.jsx`. `TimeSlider.jsx` only moves the year — do not repaint there.
+Repainting for the selected year, map mode and trend range is owned by the source controllers,
+driven by one repaint effect in `Map.jsx`. `TimeSlider.jsx` only moves the year or range — do not repaint there.
 
 ## File Locations
 
-- Map: `src/components/Map.jsx`
+- Map: `src/components/Map.jsx`; per-source build/repaint: `src/utils/sourceController.js`
 - Color utilities: `src/utils/colorScale.js`; map-mode colour (paint, no-data, legend): `src/utils/modeScales.js`
 - Legend: `src/components/Legend.jsx`
 - Left sidebar: `src/components/LeftSidebar.jsx`
@@ -230,14 +318,18 @@ Repainting for the selected year and map mode is owned by the year-change effect
 - AOI mini-maps: `src/components/charts/AOIMiniMap.jsx`
 - AOI spatial analysis: `src/utils/aoiAnalysis.js`
 - Dataset descriptors: `src/utils/dataSources.js`
-- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, HexagonChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
-- Data hooks: `src/hooks/useKelpData.js`
+- Charts: `src/components/charts/` (SpeciesTimeSeriesChart, LandsatTimeSeriesChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
+- Data hooks: `src/hooks/useKelpData.js` (called in MapPage; Map gets `datasets`/`dataYears` as props)
 - Map event handlers: `src/utils/mapEventHandlers.js`
 - Map modes: `src/utils/mapModes.js`; legends: `MODE_LEGENDS` in `src/components/Legend.jsx`
+- Trend regression: `src/utils/trend.js`; feature series (value/trend/status): `src/utils/featureSeries.js`; trend map mode: `src/utils/trendMap.js`
 
 ## Removed Components (no longer in codebase)
 
 - `DataAggregationToggle.jsx` — replaced by DataTypeToggle Select dropdown
+- `charts/HexagonChart.jsx` — a pass-through to LandsatTimeSeriesChart; BottomBar renders that directly.
+  `onTrendInfoChange` went with it: charts no longer report stats, `featureSeries.js` computes them
+- `speciesRecords()` (`datasetYears.js`) — absorbed into `featureSeries().records`
 - `charts/SubareasChart.jsx` — removed with the Landsat DFO regions dataset, which was never
   reachable from the UI. The `dfo-regions` source, `regions` dataType, `aggregationType` state
   and every `selectedRegion`/`regionMaxKelp` prop went with it
@@ -263,7 +355,7 @@ Repainting for the selected year and map mode is owned by the year-change effect
 - **Year changes**: Update paint properties dynamically, don't recreate layers
 - **Extent layers**: All default to `visibility: "none"`, controlled only by Legend checkbox
 - **Trend colors**: `--trend-up` blue (#3b82f6) for increasing, `--trend-down` orange (#d1490c) for
-  decreasing; dark mode lifts both (#60a5fa / #ff8a4c)
+  decreasing, matching the trend map ramp; dark mode lifts both (#60a5fa / #ff8a4c)
   - Avoids confusion with viridis scale (yellow-green-cyan-blue-purple)
 - **Chart tooltips**: AOI comparison/percent-cover chart tooltips always position to the left of the cursor to prevent overflow in the constrained 600px AOI panel
 - **Chart color patterns**:
@@ -282,11 +374,11 @@ Repainting for the selected year and map mode is owned by the year-change effect
 ## Data Flow
 
 ```
-MapPage (state container)
+useKelpData hook (data loading, called once in MapPage)
   ↓
-Map.jsx (Mapbox initialization, layer setup, MapboxDraw)
-  ↓
-useKelpData hook (data loading)
+MapPage (state container; owns datasets + dataYears)
+  ↓ datasets, dataYears props
+Map.jsx (Mapbox initialization, MapboxDraw; builds sources from an effect once map + data are ready)
   ↓
 mapEventHandlers.js (hover, click, popup handlers)
 

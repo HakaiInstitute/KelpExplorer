@@ -1,6 +1,8 @@
 import { Box, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
+import { useMemo } from 'react';
 
+import { aoiTrend } from '../utils/aoiAnalysis';
 import { getSpeciesColor } from '../utils/colorScale';
 import { DATASETS } from '../utils/dataSources';
 import AOIMiniMap from './charts/AOIMiniMap';
@@ -12,11 +14,11 @@ const AOIDataSection = ({
   data,
   dataType,
   selectedYear,
-  onTrendInfoChange,
-  trendInfo,
   aoiGeojson,
   coverage,
 }) => {
+  const trendInfo = useMemo(() => aoiTrend(data, dataType, coverage), [data, dataType, coverage]);
+
   if (!data || data.hexCount === 0) {
     return (
       <Box sx={{ py: 1 }}>
@@ -176,7 +178,7 @@ const AOIDataSection = ({
       <AOISummaryChart
         data={data}
         selectedYear={selectedYear}
-        onTrendInfoChange={onTrendInfoChange}
+        trend={trendInfo}
         dataType={dataType}
         coverage={coverage}
       />
@@ -194,13 +196,6 @@ AOIDataSection.propTypes = {
   }),
   dataType: PropTypes.oneOf(Object.keys(DATASETS)),
   selectedYear: PropTypes.number,
-  onTrendInfoChange: PropTypes.func,
-  trendInfo: PropTypes.shape({
-    slope: PropTypes.number,
-    rSquared: PropTypes.number,
-    isSignificant: PropTypes.bool,
-    speciesTrends: PropTypes.object,
-  }),
   aoiGeojson: PropTypes.object,
   coverage: PropTypes.shape({
     years: PropTypes.arrayOf(PropTypes.number),

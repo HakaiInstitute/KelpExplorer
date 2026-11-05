@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  extractYearCoverage,
-  formatYearRange,
-  mergeCoverage,
-  speciesRecords,
-  yearTicks,
-} from './datasetYears';
+import { extractYearCoverage, formatYearRange, mergeCoverage, yearTicks } from './datasetYears';
 
 const featureCollection = (...propertySets) => ({
   type: 'FeatureCollection',
@@ -149,26 +143,5 @@ describe('formatYearRange', () => {
     expect(formatYearRange(null)).toBe('');
     expect(formatYearRange({ firstYear: null, lastYear: null })).toBe('');
     expect(formatYearRange({ firstYear: 1985, lastYear: null }, 'prose')).toBe('');
-  });
-});
-
-describe('speciesRecords', () => {
-  const coverage = { years: [2023, 2024], species: ['Macro', 'Nereo'] };
-
-  it('keeps zeros and drops unsurveyed values', () => {
-    const records = speciesRecords(
-      { nKelp_Sum_2023_Macro: 0, nKelp_Sum_2023_Nereo: null, nKelp_Sum_2024_Nereo: 12 },
-      coverage
-    );
-
-    expect(records).toEqual([
-      { year: 2023, species: 'Macro', avg_area: 0 },
-      { year: 2024, species: 'Nereo', avg_area: 12 },
-    ]);
-  });
-
-  it('is empty without properties or coverage', () => {
-    expect(speciesRecords(null, coverage)).toEqual([]);
-    expect(speciesRecords({}, null)).toEqual([]);
   });
 });
