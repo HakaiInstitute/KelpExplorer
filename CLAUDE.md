@@ -123,7 +123,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Colour (`STATUS_SCALE` in `modeScales.js`): five even samples of `DIVERGING_RAMP`, pale
   neutral = Meeting; the legend is a swatch per category. The paper's red/yellow/green/blue
   palette was tried and dropped: red–green fails CVD and its lightness isn't ordered
-- The status legend links to the Status row of the About page Methods (`#kelp-status`), which draws the rubric from `STATUS_CATEGORIES` (`percentiles` sizes each band) and `STATUS_SCALE` colours
+- The sidebar links to the Status row of the About page Methods (`#kelp-status`), which draws the rubric from `STATUS_CATEGORIES` (`percentiles` sizes each band) and `STATUS_SCALE` colours
 - Popup and detail panel show the category, percentile and % of reference median (dashed line on the chart)
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
@@ -149,7 +149,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Legend (`src/components/Legend.jsx`)
 
-- `Legend` is the active mode's colour key (`MODE_LEGENDS`); trend and status end with their Methods link
+- `Legend` is the active mode's colour key (`MODE_LEGENDS`)
 - `MapLayers` holds the overlay checkboxes — footprint (default hidden, with the source's year
   range) and searched areas — shown in their own "Show on map" sidebar section
 
@@ -182,9 +182,9 @@ Interactive map visualization of kelp forest data across different scales (coast
   `linearTrend()`'s result
 - `formatPValue` / `trendLabel` / `trendColor` format a trend the same everywhere
 - Methods links: `METHODS` (`src/components/MethodsInfo.jsx`) maps trend/status to their About page
-  Methods rows (`#kelp-trend`, `#kelp-status`). The legend shows a text link (`MethodsLink`) and the
-  detail panel an ⓘ (`MethodsInfo`, new tab so the selection survives); not in the hover popup, which
-  follows the cursor
+  Methods rows (`#kelp-trend`, `#kelp-status`). The sidebar shows a text link (`MethodsLink`, under
+  "About … data", for the mode shown) and the detail panel an ⓘ (`MethodsInfo`, new tab so the
+  selection survives); not in the hover popup, which follows the cursor
 - No chart calls `linearTrend` or reports stats upward
 
 ### Charts (`src/components/charts/`)

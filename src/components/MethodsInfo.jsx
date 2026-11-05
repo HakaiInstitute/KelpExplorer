@@ -1,9 +1,9 @@
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { IconButton, Tooltip } from '@mui/material';
+import { IconButton, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { Link as RouterLink } from 'react-router-dom';
 
-/** Each method's row in the About page Methods, linked from the legend and the detail panel */
+/** Each method's row in the About page Methods, linked from the sidebar and the detail panel */
 export const METHODS = {
   trend: { anchor: 'kelp-trend', label: 'How kelp trends work' },
   status: { anchor: 'kelp-status', label: 'How kelp status works' },
@@ -28,5 +28,28 @@ const MethodsInfo = ({ method }) => (
 );
 
 MethodsInfo.propTypes = { method: PropTypes.oneOf(Object.keys(METHODS)).isRequired };
+
+/** Text link to a method's row, under the sidebar's map mode toggle */
+export const MethodsLink = ({ method }) => (
+  <Typography
+    component={RouterLink}
+    to={methodsPath(method)}
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      width: 'fit-content',
+      minHeight: 28, // Same row height as the About data toggle above it
+      fontSize: '0.75rem',
+      fontWeight: 500,
+      color: 'var(--action)',
+      textDecoration: 'none',
+      '&:hover, &:focus-visible': { textDecoration: 'underline' },
+    }}
+  >
+    {METHODS[method].label}
+  </Typography>
+);
+
+MethodsLink.propTypes = MethodsInfo.propTypes;
 
 export default MethodsInfo;

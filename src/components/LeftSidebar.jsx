@@ -26,6 +26,7 @@ import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, supportsMapMode } from '../utils/mapModes';
 import DataTypeToggle from './DataTypeToggle';
 import Legend, { MapLayers } from './Legend';
+import { METHODS, MethodsLink } from './MethodsInfo';
 
 const AOI_BUTTON_SX = {
   fontSize: '0.75rem',
@@ -304,6 +305,7 @@ const LeftSidebar = ({
             </Typography>
           </AccordionDetails>
         </Accordion>
+        {METHODS[mapMode] && <MethodsLink method={mapMode} />}
       </Section>
 
       <Section>
