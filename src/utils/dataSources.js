@@ -36,8 +36,8 @@ export const DATASETS = {
     fallbackYears: { firstYear: 1984, lastYear: 2025 },
   },
   sentinel: {
-    name: 'Sentinel',
-    label: 'Sentinel - Beta',
+    name: 'Sentinel-2',
+    label: 'Sentinel-2 - Beta',
     popupTitle: 'Sentinel-2',
     panelTitle: 'Sentinel-2 satellite data',
     file: 'S2_Kelp_5kmHex_20261015.geojson',
