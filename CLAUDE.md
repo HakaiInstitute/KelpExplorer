@@ -182,6 +182,7 @@ Interactive map visualization of kelp forest data across different scales (coast
   panel, species panels and AOI all use it; it adds `pctPerYear`, `change` and `status` to
   `linearTrend()`'s result
 - `formatPValue` / `trendLabel` / `trendColor` format a trend the same everywhere
+- `TREND_HELP` / `METHODS_PATH`: the ⓘ hover text and Methods link (About page `#methods`) shown beside the trend stats in the trend popup and the BottomBar (`TrendHelp`)
 - No chart calls `linearTrend` or reports stats upward
 
 ### Charts (`src/components/charts/`)

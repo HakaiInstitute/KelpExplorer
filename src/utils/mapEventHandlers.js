@@ -1,6 +1,13 @@
 import { getSpeciesDisplayName } from './colorScale';
 import { DATASETS } from './dataSources';
-import { featureStatus, formatPValue, trendLabel, yearKey } from './featureSeries';
+import {
+  featureStatus,
+  formatPValue,
+  METHODS_PATH,
+  TREND_HELP,
+  trendLabel,
+  yearKey,
+} from './featureSeries';
 import { SEARCHED_LABELS } from './searchStatus';
 import { statusCategory } from './statusMap';
 import { TREND_PROPS } from './trendMap';
@@ -121,6 +128,8 @@ export const createTrendPopupHTML = ({ layerType, properties, period }) => {
       </div>
       <div style="margin-top: 6px; font-size: 12px; color: ${MUTED}; line-height: 1.5;">
         ${formatSigned(properties[TREND_PROPS.pct])} %/yr · ${formatSigned(properties[TREND_PROPS.slope], 0)} m²/yr<br/>${formatPValue(pValue)}
+        <span title="${TREND_HELP}" aria-label="${TREND_HELP}" role="img" style="cursor: help;">ⓘ</span>
+        <a href="${import.meta.env.BASE_URL}${METHODS_PATH}" target="_blank" rel="noopener" style="color: inherit;">Methods</a>
       </div>`;
   } else {
     const detail = status === 'ns' ? ` (${formatPValue(pValue)})` : '';

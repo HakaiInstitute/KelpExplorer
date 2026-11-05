@@ -166,7 +166,7 @@ const AboutPage = () => {
     eyebrow: 'Trend analysis',
     title: 'Measuring change over time',
     content:
-      'Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.',
+      'Temporal trends in kelp canopy area are fitted to annual measurements for each selected area (hexagon or survey site) to estimate the rate of change over time. The full method is described under Methods below.',
     stats: [
       {
         label: 'Slope (m²/yr)',
@@ -181,7 +181,7 @@ const AboutPage = () => {
       {
         label: 'p-value',
         description:
-          'Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.',
+          'Statistical significance of the trend. Trends are only displayed when p < 0.05.',
       },
     ],
     considerations: [
@@ -189,8 +189,34 @@ const AboutPage = () => {
       'A minimum of five years of data is required to display a trend line.',
       'Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.',
       'For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.',
-      'The Trend map view colours each satellite hexagon by its trend over the years chosen on the time slider (the full record by default), expressed as the fitted change across those years as a percentage of its mean kelp area; hexagons without a significant trend are shown in grey. Clicking a hexagon in this view shows its trend fitted over the same years.',
-      "The Status map view (Landsat) follows the Kelp Indicator developed for U.S. West Coast ocean report cards (Environ. Sci. Technol., 2025, doi:10.1021/acs.est.5c07501): each hexagon's kelp area in the selected year is ranked among its own areas from 1984–2013, the years before the 2014–2016 marine heatwave, and shown as one of five categories from Far below to Far above. Hexagons with kelp in fewer than half of those years have no reference and are hatched.",
+    ],
+  };
+
+  const methodsSection = {
+    id: 'methods',
+    eyebrow: 'Methods',
+    title: 'How trends and status are calculated',
+    items: [
+      {
+        label: 'Trend fit',
+        description:
+          'Annual kelp area is fitted with a generalized least squares (GLS) linear model whose errors follow a continuous-time AR(1) process, estimated by REML (R nlme::gls with corCAR1). The AR(1) term accounts for year-to-year autocorrelation, and its continuous-time form handles gaps between surveyed years.',
+      },
+      {
+        label: 'Percent change',
+        description:
+          "Change is the fitted change across the selected years (slope × years) as a percentage of the hexagon's mean area over those same years. The Trend map view colours each satellite hexagon by this value over the years chosen on the time slider (the full record by default), and clicking a hexagon shows its trend over the same years.",
+      },
+      {
+        label: 'Significance',
+        description:
+          'A trend counts as significant when p < 0.05. Hexagons without a significant trend are shown in grey, and at least five years of data are needed.',
+      },
+      {
+        label: 'Status',
+        description:
+          "The Status map view (Landsat) follows the Kelp Indicator developed for U.S. West Coast ocean report cards (Frieder et al., 2025, Environ. Sci. Technol., doi:10.1021/acs.est.5c07501). Each hexagon's kelp area in the selected year is ranked as a percentile among its own areas from 1984–2013, the years before the 2014–2016 marine heatwave, and shown as one of five categories from Far below to Far above. Hexagons with kelp in fewer than half of those years have no reference and are hatched.",
+      },
     ],
   };
 
@@ -232,6 +258,7 @@ const AboutPage = () => {
     { label: 'Why Map Kelp', hash: whyMapSection.id },
     { label: 'How We Map', hash: mappingSection.id },
     { label: 'Trend Analysis', hash: trendAnalysisSection.id },
+    { label: 'Methods', hash: methodsSection.id },
     { label: 'Hexagons', hash: hexagonSection.id },
     { label: 'Excluded Areas', hash: excludedSection.id },
     { label: 'Get in Touch', hash: contactSection.id },
@@ -388,6 +415,20 @@ const AboutPage = () => {
               <li key={index}>{item}</li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      {/* Methods — target of the info links in the trend popup and detail panel */}
+      <section id={methodsSection.id} className="about-mapping about-mapping--text about-reveal">
+        <p className="about-section-eyebrow">{methodsSection.eyebrow}</p>
+        <h2 className="about-section-title">{methodsSection.title}</h2>
+        <div className="about-trend-stats">
+          {methodsSection.items.map((item) => (
+            <div className="about-trend-stat" key={item.label}>
+              <p className="about-trend-stat-label">{item.label}</p>
+              <p className="about-trend-stat-description">{item.description}</p>
+            </div>
+          ))}
         </div>
       </section>
 
