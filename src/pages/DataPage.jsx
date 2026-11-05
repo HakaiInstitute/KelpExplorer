@@ -81,13 +81,13 @@ const DataPage = () => {
       eyebrow: 'Satellite · 30 m',
       metadata: [
         { label: 'Resolution', value: 'Moderate (30-meter pixels)' },
-        { label: 'Coverage', value: 'Central and North Coast (Coastwide coming soon)' },
+        { label: 'Coverage', value: 'Coastwide' },
         { label: 'Temporal Range', value: `Annual (${datasetRange('landsat')})` },
         {
           label: 'Representation',
           value: 'Raster of kelp detections as percentage of satellite passes',
         },
-        { label: 'Data Type', value: 'Tiff files (available upon request)' },
+        { label: 'Data Type', value: 'Tiff files (currently under review)' },
       ],
       description:
         'Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.',
@@ -176,7 +176,7 @@ const DataPage = () => {
         'Planet satellite data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution. Coverage across British Columbia is incomplete and may not yet be available for all regions and/or years.',
       metadata: [
         { label: 'Resolution', value: 'High (3 m)' },
-        { label: 'Coverage', value: 'Central Coast (coast-wide coming soon)' },
+        { label: 'Coverage', value: 'Coastwide' },
         { label: 'Temporal Range', value: datasetRange('planet') },
         { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
       ],
