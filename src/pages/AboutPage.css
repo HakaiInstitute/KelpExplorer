@@ -307,6 +307,80 @@
   color: #5eead4;
 }
 
+/* Kelp status rubric — bands sized by their percentile span, in the map's colours */
+.about-status-rubric {
+  margin: 0.5rem 0 2.25rem;
+}
+
+.about-status-bands {
+  display: grid;
+  column-gap: 3px;
+  list-style: none;
+  margin: 0;
+  padding: 1.6rem 0 0;
+}
+
+.about-status-band {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.about-status-tick {
+  position: absolute;
+  top: -1.6rem;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.about-status-band:first-child .about-status-tick:not(.about-status-tick--end) {
+  transform: none;
+}
+
+.about-status-tick--end {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.about-status-swatch {
+  height: 2.25rem;
+  margin-bottom: 0.8rem;
+}
+
+.about-status-band:first-child .about-status-swatch {
+  border-radius: 6px 0 0 6px;
+}
+
+.about-status-band:last-child .about-status-swatch {
+  border-radius: 0 6px 6px 0;
+}
+
+.about-status-label {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: white;
+  line-height: 1.25;
+}
+
+.about-status-range {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.about-status-caption {
+  margin-top: 1.1rem;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
 /* Image-less full-width sections let body text span the whole container
    instead of the default 62ch reading-width cap */
 .about-mapping--text .about-section-body {
@@ -514,6 +588,39 @@
 
   .about-mapping {
     padding: 3.5rem 1.5rem;
+  }
+
+  /* Bands too narrow for labels: stack as a swatch list (overrides inline columns) */
+  .about-status-bands {
+    grid-template-columns: 1fr !important;
+    row-gap: 0.75rem;
+    padding-top: 0;
+  }
+
+  .about-status-band {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    column-gap: 0.9rem;
+    align-items: baseline;
+  }
+
+  .about-status-tick {
+    display: none;
+  }
+
+  .about-status-swatch,
+  .about-status-band:first-child .about-status-swatch,
+  .about-status-band:last-child .about-status-swatch {
+    grid-row: span 2;
+    align-self: center;
+    height: 1.5rem;
+    margin: 0;
+    border-radius: 4px;
+  }
+
+  .about-status-range {
+    grid-column: 2;
+    margin-top: 0;
   }
 
   .about-contact {

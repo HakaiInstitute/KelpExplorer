@@ -123,7 +123,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Colour (`STATUS_SCALE` in `modeScales.js`): five even samples of `DIVERGING_RAMP`, pale
   neutral = Meeting; the legend is a swatch per category. The paper's red/yellow/green/blue
   palette was tried and dropped: red–green fails CVD and its lightness isn't ordered
-- LeftSidebar adds an "About Kelp Status" accordion (shared `AboutAccordion` styling) in status mode, with the reference years from `referencePeriod`
+- The status legend links to the About page's `#kelp-status` section, which draws the rubric from `STATUS_CATEGORIES` (`percentiles` sizes each band) and `STATUS_SCALE` colours
 - Popup and detail panel show the category, percentile and % of reference median (dashed line on the chart)
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)

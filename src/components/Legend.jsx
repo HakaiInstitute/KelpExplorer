@@ -1,5 +1,6 @@
 import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
+import { Link as RouterLink } from 'react-router-dom';
 
 import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
@@ -406,6 +407,21 @@ const StatusScale = ({ year, referencePeriod }) => {
         (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
       </Typography>
       <NoDataSwatch />
+      <Typography
+        component={RouterLink}
+        to="/about#kelp-status"
+        variant="caption"
+        sx={{
+          ...CAPTION_SX,
+          display: 'inline-block',
+          mt: 0.75,
+          color: 'var(--action)',
+          textDecoration: 'none',
+          '&:hover, &:focus-visible': { textDecoration: 'underline' },
+        }}
+      >
+        How kelp status works
+      </Typography>
     </Box>
   );
 };

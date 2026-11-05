@@ -7,6 +7,7 @@ import {
   referenceBaseline,
   referencePeriod,
   referenceYears,
+  STATUS_CATEGORIES,
   STATUS_PROPS,
   statusPercent,
   statusScore,
@@ -62,6 +63,19 @@ describe('statusScore', () => {
     expect([0, 9.9, 10, 24.9, 25, 50, 75, 75.1, 90, 90.1, 100].map(statusScore)).toEqual([
       -2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2,
     ]);
+  });
+
+  it('scores the middle of each category band as that category', () => {
+    STATUS_CATEGORIES.forEach(({ score, percentiles: [from, to] }) => {
+      expect(statusScore((from + to) / 2)).toBe(score);
+    });
+  });
+
+  it('has category bands that tile 0–100', () => {
+    const bounds = STATUS_CATEGORIES.flatMap(({ percentiles }) => percentiles);
+    expect(bounds[0]).toBe(0);
+    expect(bounds.at(-1)).toBe(100);
+    for (let i = 1; i < bounds.length - 1; i += 2) expect(bounds[i]).toBe(bounds[i + 1]);
   });
 });
 

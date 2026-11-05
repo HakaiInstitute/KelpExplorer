@@ -5,6 +5,8 @@ import { Link, useLocation } from 'react-router-dom';
 
 import ContactForm from '../components/ContactForm';
 import { CONTACT_EMAIL, CONTACT_HASH, CONTACT_MAILTO } from '../utils/contact';
+import { STATUS_SCALE } from '../utils/modeScales';
+import { REFERENCE_LAST_YEAR, STATUS_CATEGORIES } from '../utils/statusMap';
 
 const ExternalLinkIcon = () => (
   <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -190,7 +192,6 @@ const AboutPage = () => {
       'Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.',
       'For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.',
       'The Trend map view colours each satellite hexagon by its trend over the years chosen on the time slider (the full record by default), expressed as the fitted change across those years as a percentage of its mean kelp area; hexagons without a significant trend are shown in grey. Clicking a hexagon in this view shows its trend fitted over the same years.',
-      "The Status map view (Landsat) follows the Kelp Indicator developed for U.S. West Coast ocean report cards (Environ. Sci. Technol., 2025, doi:10.1021/acs.est.5c07501): each hexagon's kelp area in the selected year is ranked among its own areas from 1984–2013, the years before the 2014–2016 marine heatwave, and shown as one of five categories from Far below to Far above. Hexagons with kelp in fewer than half of those years have no reference and are hatched.",
     ],
   };
 
@@ -200,6 +201,24 @@ const AboutPage = () => {
     title: 'Why do we map kelp forests?',
     content:
       "Globally, research has shown that kelp forests are facing threats from many stressors including climate change and human impacts (Smale et al., 2013; Krumhansl et al., 2016; Filbee-Dexter & Wernberg, 2018). Mapping and monitoring changes in kelp forest canopy through space and time is essential for informing kelp monitoring, conservation, management and restoration. Because kelp forests are inherently dynamic ecosystems that fluctuate naturally with seasons, storms, and oceanographic conditions, long-term data are essential for distinguishing short-term variability from more persistent, human-driven change. Spatial data on kelp distribution and extent provides a critical baseline against which future change can be measured. These data help identify where to focus conservation efforts and feed into broader marine spatial planning processes. For Indigenous and coastal communities with deep ties to these ecosystems, this information contributes to stewardship decisions grounded in both local knowledge and long-term data.\n\nOver the last several years, research interest in British Columbia's kelp forests has grown considerably, with studies documenting highly variable patterns of change across the province — from declines linked to the 2014–2016 marine heatwave and urchin overgrazing, to areas of long-term persistence identified through century-scale baselines derived from historical British Admiralty charts (Costa et al., 2020; Starko et al., 2024; Mora-Soto et al., 2024). Yet despite this growing body of work, up-to-date kelp maps remain patchy across much of the Province, meaning we still have an incomplete picture of where kelp is thriving, where it is declining, and why. KelpExplorer aims to fill this gap by providing continuous coverage maps and time series of kelp forests for British Columbia — supporting conservation prioritization, evaluation of management effectiveness, marine spatial planning, and stewardship decisions grounded in both scientific data and local knowledge.",
+  };
+
+  const statusSection = {
+    id: 'kelp-status',
+    eyebrow: 'Kelp status',
+    title: 'Recovery since the marine heatwave',
+    content:
+      'Kelp status is a visual indicator of kelp recovery since the 2014–2016 marine heatwave, which led to substantial kelp losses. It follows the indicator reporting developed by Frieder et al. (2025).',
+    citationLink: {
+      text: 'Read the indicator paper',
+      url: 'https://doi.org/10.1021/acs.est.5c07501',
+    },
+    method: `Each Landsat hexagon's baseline is its own kelp canopy area in every year before the heatwave (1984–${REFERENCE_LAST_YEAR}). The selected year is ranked against those years as a percentile, and that percentile places it in one of five categories:`,
+    considerations: [
+      'Hexagons with kelp in fewer than half of their baseline years have no baseline and are hatched on the map.',
+      'Clicking a hexagon shows its percentile and its kelp area as a percentage of the baseline median, drawn as a dashed line on the chart.',
+      `Status is only available for Landsat; the other datasets start after ${REFERENCE_LAST_YEAR}.`,
+    ],
   };
 
   const hexagonSection = {
@@ -232,6 +251,7 @@ const AboutPage = () => {
     { label: 'Why Map Kelp', hash: whyMapSection.id },
     { label: 'How We Map', hash: mappingSection.id },
     { label: 'Trend Analysis', hash: trendAnalysisSection.id },
+    { label: 'Kelp Status', hash: statusSection.id },
     { label: 'Hexagons', hash: hexagonSection.id },
     { label: 'Excluded Areas', hash: excludedSection.id },
     { label: 'Get in Touch', hash: contactSection.id },
@@ -385,6 +405,64 @@ const AboutPage = () => {
           <h4 className="about-section-subheading">Important considerations</h4>
           <ul className="about-section-list">
             {trendAnalysisSection.considerations.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Kelp status — the percentile rubric drawn to scale in the map's colours */}
+      <section id={statusSection.id} className="about-mapping about-mapping--text about-reveal">
+        <p className="about-section-eyebrow">{statusSection.eyebrow}</p>
+        <h2 className="about-section-title">{statusSection.title}</h2>
+        <p className="about-section-body">
+          {statusSection.content}{' '}
+          <a
+            href={statusSection.citationLink.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="about-section-link"
+          >
+            {statusSection.citationLink.text}
+            <ExternalLinkIcon />
+          </a>
+        </p>
+        <p className="about-section-body">{statusSection.method}</p>
+
+        <figure className="about-status-rubric">
+          <ol
+            className="about-status-bands"
+            style={{
+              gridTemplateColumns: STATUS_CATEGORIES.map(
+                ({ percentiles: [from, to] }) => `${to - from}fr`
+              ).join(' '),
+            }}
+          >
+            {STATUS_CATEGORIES.map(({ score, label, range, percentiles: [from, to] }, index) => (
+              <li key={score} className="about-status-band">
+                <span className="about-status-tick">{from}</span>
+                {index === STATUS_CATEGORIES.length - 1 && (
+                  <span className="about-status-tick about-status-tick--end">{to}</span>
+                )}
+                <span
+                  className="about-status-swatch"
+                  style={{ backgroundColor: STATUS_SCALE.color(score) }}
+                />
+                <span className="about-status-label">{label}</span>
+                <span className="about-status-range">{range} percentile</span>
+              </li>
+            ))}
+          </ol>
+          <figcaption className="about-status-caption">
+            Percentile of the selected year among the hexagon&apos;s baseline years, from 0 (lowest)
+            to 100 (highest)
+          </figcaption>
+        </figure>
+
+        <div className="about-section-list-block">
+          <h4 className="about-section-subheading">Important considerations</h4>
+          <ul className="about-section-list">
+            {statusSection.considerations.map((item, index) => (
               <li key={index}>{item}</li>
             ))}
           </ul>
