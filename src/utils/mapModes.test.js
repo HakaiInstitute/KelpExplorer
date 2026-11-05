@@ -27,6 +27,7 @@ describe('MAP_MODES entries', () => {
     ['visible', 'position', 'fillColor', 'color', 'rampStops'].forEach((field) =>
       expect(mode.scale[field], field).toEqual(expect.any(Function))
     );
+    expect(mode.yearCoverage).toEqual(expect.any(Function));
     expect(['year', 'range']).toContain(mode.slider);
     expect(mode.popup).toEqual(expect.any(Function));
     expect(Object.keys(mode.detail({ trendRange: null, referencePeriod: null })).sort()).toEqual([
@@ -115,5 +116,25 @@ describe('map mode detail panel', () => {
       trendMax: null,
       referencePeriod: { firstYear: 1984, lastYear: 2013 },
     });
+  });
+});
+
+describe('yearCoverage', () => {
+  const coverage = { firstYear: 1984, lastYear: 2025, years: [1984, 2013, 2014] };
+
+  it('leaves annual and trend coverage whole', () => {
+    expect(MAP_MODES.annual.yearCoverage(coverage)).toBe(coverage);
+    expect(MAP_MODES.trend.yearCoverage(coverage)).toBe(coverage);
+  });
+
+  it('starts status after the reference period', () => {
+    expect(MAP_MODES.status.yearCoverage(coverage)).toEqual({ ...coverage, firstYear: 2014 });
+  });
+
+  it('leaves a status coverage that starts later or has no bounds', () => {
+    const late = { firstYear: 2015, lastYear: 2025, years: [] };
+    expect(MAP_MODES.status.yearCoverage(late)).toBe(late);
+    const none = { firstYear: null, lastYear: null, years: [] };
+    expect(MAP_MODES.status.yearCoverage(none)).toBe(none);
   });
 });

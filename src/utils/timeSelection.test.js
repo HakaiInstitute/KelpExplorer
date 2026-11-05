@@ -48,6 +48,7 @@ describe('resolveTimeSelection', () => {
       resolveTimeSelection({ ...selection, coverage: { ...landsat, years: [1984, 2000, 2013] } })
     ).toEqual({
       year: 1990,
+      yearCoverage: { ...landsat, years: [1984, 2000, 2013] },
       range: [2000, 2010],
       referencePeriod: { firstYear: 1984, lastYear: 2013 },
       sliderKind: 'year',
@@ -67,5 +68,16 @@ describe('resolveTimeSelection', () => {
 
   it('has no reference period without reference years', () => {
     expect(resolveTimeSelection({ ...selection, coverage: drone }).referencePeriod).toBeNull();
+  });
+
+  it('resolves a year before the reference period to 2014 in status mode', () => {
+    const view = resolveTimeSelection({ ...selection, mode: 'status' });
+    expect(view.year).toBe(2014);
+    expect(view.yearCoverage.firstYear).toBe(2014);
+    expect(resolveTimeSelection({ ...selection, mode: 'annual' }).year).toBe(1990);
+  });
+
+  it('keeps a year after the reference period in status mode', () => {
+    expect(resolveTimeSelection({ ...selection, year: 2020, mode: 'status' }).year).toBe(2020);
   });
 });

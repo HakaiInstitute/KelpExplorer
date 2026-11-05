@@ -1,6 +1,11 @@
 import { useCallback, useState } from 'react';
 
-import { chosenTrendRange, clampYear, resolveTimeSelection } from '../utils/timeSelection';
+import {
+  chosenTrendRange,
+  clampYear,
+  modeYearCoverage,
+  resolveTimeSelection,
+} from '../utils/timeSelection';
 
 /**
  * The chosen year and trend range, and their resolved view for the active source.
@@ -18,9 +23,14 @@ export const useTimeSelection = ({ initialYear, initialRange, coverage, mode }) 
   const setYear = useCallback(
     (next) =>
       setChosenYear((prev) =>
-        clampYear(typeof next === 'function' ? next(clampYear(prev, coverage)) : next, coverage)
+        clampYear(
+          typeof next === 'function'
+            ? next(clampYear(prev, modeYearCoverage(mode, coverage)))
+            : next,
+          coverage
+        )
       ),
-    [coverage]
+    [coverage, mode]
   );
 
   /** Takes the dragged [start, end] and which thumb moved (0 = start, 1 = end) */

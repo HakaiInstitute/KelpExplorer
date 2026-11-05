@@ -312,7 +312,7 @@ function MapPage() {
           selectedDataSource={selectedDataSource}
           onPlayingChange={setIsTimeSliderPlaying}
           dimmed={isAoiPanelOpen}
-          yearCoverage={dataYears[selectedDataSource]}
+          yearCoverage={time.yearCoverage}
           sliderKind={time.sliderKind}
           trendRange={time.range}
           setTrendRange={time.setRange}

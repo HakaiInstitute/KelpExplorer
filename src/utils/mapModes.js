@@ -8,6 +8,8 @@
  * - `supports(dataSource, coverage)`: whether a source can be shown in the mode.
  * - `scale`: mode scale (modeScales.js) for single-value sources; species sources
  *   are always drawn with SPECIES_SCALE.
+ * - `yearCoverage(coverage)`: the coverage whose years the mode can show, narrowing the
+ *   source's; the slider spans it and a chosen year outside it resolves to its nearest end.
  * - `slider`: 'year' picks one year, 'range' picks the trend range.
  * - `popup(ctx)`: hover popup HTML, or null for the annual popup.
  *   `ctx` is `{ layerType, properties, year, coverage, trendRange }`.
@@ -31,6 +33,7 @@ import {
   REFERENCE_LAST_YEAR,
   referencePeriod,
   STATUS_PROPS,
+  statusYearCoverage,
   supportsStatusMap,
 } from './statusMap';
 import { resolveTrendRange, supportsTrendMap, TREND_PROPS } from './trendMap';
@@ -46,6 +49,7 @@ export const MAP_MODES = {
     },
     supports: () => true,
     scale: ANNUAL_SCALE,
+    yearCoverage: (coverage) => coverage,
     slider: 'year',
     popup: () => null,
     detail: () => ({ trendRange: null, trendMax: null, referencePeriod: null }),
@@ -59,6 +63,7 @@ export const MAP_MODES = {
     },
     supports: (dataSource) => supportsTrendMap(dataSource),
     scale: TREND_SCALE,
+    yearCoverage: (coverage) => coverage,
     slider: 'range',
     popup: ({ layerType, properties, coverage, trendRange }) =>
       properties[TREND_PROPS.status]
@@ -80,6 +85,7 @@ export const MAP_MODES = {
     },
     supports: supportsStatusMap,
     scale: STATUS_SCALE,
+    yearCoverage: statusYearCoverage,
     slider: 'year',
     popup: ({ layerType, properties, year, coverage }) =>
       properties[STATUS_PROPS.baseline]

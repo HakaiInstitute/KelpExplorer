@@ -60,6 +60,13 @@ export const referenceYears = (coverage) =>
 export const supportsStatusMap = (dataSource, coverage) =>
   DATASETS[dataSource]?.kind === 'single' && referenceYears(coverage).length >= MIN_REFERENCE_YEARS;
 
+/** The coverage status can show: years after the reference period (scoring a year against itself is circular) */
+export const statusYearCoverage = (coverage) => {
+  const firstYear = REFERENCE_LAST_YEAR + 1;
+  if (!Number.isFinite(coverage?.firstYear) || coverage.firstYear >= firstYear) return coverage;
+  return { ...coverage, firstYear: Math.min(firstYear, coverage.lastYear ?? firstYear) };
+};
+
 /** The reference period as `{ firstYear, lastYear }`, or null when there is none */
 export const referencePeriod = (coverage) => {
   const years = referenceYears(coverage);
