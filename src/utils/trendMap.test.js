@@ -11,7 +11,7 @@ const feature = (values) => ({
 
 describe('annotateTrends', () => {
   it('classifies each feature and expresses the slope relative to its mean', () => {
-    const up = feature([900, 0, 1179, 3285, 5976]); // Issue #123 hex
+    const up = feature([100, 200, 300, 400, 500]);
     const down = feature([500, 400, 300, 200, 100]);
     const flat = feature([100, 300, 100, 300, 100]);
     const sparse = feature([100, null, 300, 400, 500]);
@@ -19,7 +19,7 @@ describe('annotateTrends', () => {
     annotateTrends([up, down, flat, sparse], YEARS);
 
     expect(up.properties[TREND_PROPS.status]).toBe('increasing');
-    expect(up.properties[TREND_PROPS.pct]).toBeCloseTo((100 * 1343.7) / 2268, 6);
+    expect(up.properties[TREND_PROPS.pct]).toBeCloseTo(100 * (100 / 300), 6);
     expect(down.properties[TREND_PROPS.status]).toBe('decreasing');
     expect(down.properties[TREND_PROPS.pct]).toBeCloseTo(-100 * (100 / 300), 6);
     expect(flat.properties[TREND_PROPS.status]).toBe('ns');

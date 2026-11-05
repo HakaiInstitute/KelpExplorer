@@ -166,7 +166,7 @@ const AboutPage = () => {
     eyebrow: 'Trend analysis',
     title: 'Measuring change over time',
     content:
-      'Temporal trends in kelp canopy area are calculated using ordinary least squares (OLS) linear regression. For each selected area (hexagon, region, or survey site), the regression fits a line through annual kelp area measurements to estimate the rate of change over time.',
+      'Temporal trends in kelp canopy area are fitted with generalised least squares (GLS) and a continuous-time AR(1) error term, estimated by REML (the nlme::gls function in R, with corCAR1). For each selected area (hexagon, region, or survey site), the model fits a line through annual kelp area measurements to estimate the rate of change over time. The AR(1) term allows for neighbouring years being alike, and widens the uncertainty when they are.',
     stats: [
       {
         label: 'Slope (m²/yr)',
@@ -174,14 +174,14 @@ const AboutPage = () => {
           'The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.',
       },
       {
-        label: 'R²',
+        label: 'AR(1) φ',
         description:
-          'The coefficient of determination, representing the proportion of variance in kelp area explained by the linear trend. Values closer to 1 indicate a stronger linear relationship.',
+          'The year-to-year autocorrelation of the residuals, from 0 (each year independent) towards 1 (each year closely follows the last). Years further apart are correlated by φ raised to the gap, so unsurveyed years are handled. φ is capped at 0.99.',
       },
       {
         label: 'p-value',
         description:
-          'Statistical significance of the trend. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.',
+          'Statistical significance of the trend, from a t-test on the slope. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.',
       },
     ],
     considerations: [
