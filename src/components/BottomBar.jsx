@@ -21,6 +21,7 @@ import { TREND_SCALE } from '../utils/modeScales';
 import { statusCategory } from '../utils/statusMap';
 import LandsatTimeSeriesChart from './charts/LandsatTimeSeriesChart';
 import SpeciesTimeSeriesChart from './charts/SpeciesTimeSeriesChart';
+import MethodsInfo from './MethodsInfo';
 
 // One dataset's derived year coverage, as produced by extractYearCoverage
 const coverageShape = PropTypes.shape({
@@ -77,79 +78,91 @@ const SpeciesSummaryHeader = ({ selectedYear, summary, currentYearValue, allSpec
       </Typography>
 
       {summary && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          {summary.significant.length > 0 ? (
-            summary.significant.map((speciesTrend) => (
-              <Box
-                key={speciesTrend.species}
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  mb: 0.5,
-                  gap: 2,
-                }}
-              >
-                <Typography
-                  variant="caption"
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+            {summary.significant.length > 0 ? (
+              summary.significant.map((speciesTrend) => (
+                <Box
+                  key={speciesTrend.species}
                   sx={{
-                    color: getSpeciesColor(speciesTrend.species),
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    fontStyle: speciesTrend.species !== 'Mixed' ? 'italic' : 'normal',
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    alignItems: 'center',
+                    mb: 0.5,
+                    gap: 2,
                   }}
                 >
-                  {getSpeciesDisplayName(speciesTrend.species, true)}:
-                </Typography>
-
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <Box
-                    sx={{
-                      width: 24,
-                      height: 0,
-                      borderTop: `2px dashed ${getSpeciesColor(speciesTrend.species)}`,
-                    }}
-                  />
-                  <Typography variant="caption" sx={{ color: 'var(--ink-3)', fontSize: '0.7rem' }}>
-                    slope
-                  </Typography>
                   <Typography
                     variant="caption"
-                    sx={{ color: 'var(--ink-2)', fontWeight: 600, fontSize: '0.75rem', ml: 0.5 }}
+                    sx={{
+                      color: getSpeciesColor(speciesTrend.species),
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      fontStyle: speciesTrend.species !== 'Mixed' ? 'italic' : 'normal',
+                    }}
                   >
-                    {speciesTrend.slope > 0 ? '+' : ''}
-                    {speciesTrend.slope.toFixed(1)} m²/yr
+                    {getSpeciesDisplayName(speciesTrend.species, true)}:
                   </Typography>
+
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <Box
+                      sx={{
+                        width: 24,
+                        height: 0,
+                        borderTop: `2px dashed ${getSpeciesColor(speciesTrend.species)}`,
+                      }}
+                    />
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'var(--ink-3)', fontSize: '0.7rem' }}
+                    >
+                      slope
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'var(--ink-2)', fontWeight: 600, fontSize: '0.75rem', ml: 0.5 }}
+                    >
+                      {speciesTrend.slope > 0 ? '+' : ''}
+                      {speciesTrend.slope.toFixed(1)} m²/yr
+                    </Typography>
+                  </Box>
+
+                  <Divider orientation="vertical" flexItem />
+
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
+                    >
+                      R² = {speciesTrend.rSquared.toFixed(3)}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
+                    >
+                      {formatPValue(speciesTrend.pValue)}
+                    </Typography>
+                  </Box>
+
+                  <Divider orientation="vertical" flexItem />
+
+                  <TrendChip trend={speciesTrend} />
                 </Box>
-
-                <Divider orientation="vertical" flexItem />
-
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>
-                    R² = {speciesTrend.rSquared.toFixed(3)}
+              ))
+            ) : (
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                {!summary.insufficientData && (
+                  <Typography
+                    variant="caption"
+                    sx={{ color: 'var(--ink-3)', fontSize: '0.75rem', fontStyle: 'italic' }}
+                  >
+                    No significant trend
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}>
-                    {formatPValue(speciesTrend.pValue)}
-                  </Typography>
-                </Box>
-
-                <Divider orientation="vertical" flexItem />
-
-                <TrendChip trend={speciesTrend} />
+                )}
               </Box>
-            ))
-          ) : (
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-              {!summary.insufficientData && (
-                <Typography
-                  variant="caption"
-                  sx={{ color: 'var(--ink-3)', fontSize: '0.75rem', fontStyle: 'italic' }}
-                >
-                  No significant trend
-                </Typography>
-              )}
-            </Box>
-          )}
+            )}
+          </Box>
+          {summary.significant.length > 0 && <MethodsInfo method="trend" />}
         </Box>
       )}
     </Box>
@@ -424,6 +437,7 @@ const BottomBar = ({
                         {formatOrdinal(status.percentile)} percentile ·{' '}
                         {Math.round(status.percent).toLocaleString()}% of median
                       </Typography>
+                      <MethodsInfo method="status" />
                     </>
                   )}
                 </Box>
@@ -513,6 +527,7 @@ const BottomBar = ({
                       <Divider orientation="vertical" flexItem />
 
                       <TrendChip trend={trend} />
+                      <MethodsInfo method="trend" />
                     </>
                   ) : (
                     <Typography

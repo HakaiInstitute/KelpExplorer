@@ -14,6 +14,7 @@ import {
 } from '../utils/modeScales';
 import { STATUS_CATEGORIES } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
+import { METHODS, methodsPath } from './MethodsInfo';
 
 // Number of samples used to draw the gradient bar
 const GRADIENT_SAMPLES = 32;
@@ -288,10 +289,10 @@ AnnualScale.propTypes = {
 };
 
 // Link to a method's row in the About page Methods
-const MethodsLink = ({ anchor, children }) => (
+const MethodsLink = ({ method }) => (
   <Typography
     component={RouterLink}
-    to={`/about#${anchor}`}
+    to={methodsPath(method)}
     variant="caption"
     sx={{
       ...CAPTION_SX,
@@ -302,14 +303,11 @@ const MethodsLink = ({ anchor, children }) => (
       '&:hover, &:focus-visible': { textDecoration: 'underline' },
     }}
   >
-    {children}
+    {METHODS[method].label}
   </Typography>
 );
 
-MethodsLink.propTypes = {
-  anchor: PropTypes.string.isRequired,
-  children: PropTypes.node.isRequired,
-};
+MethodsLink.propTypes = { method: PropTypes.oneOf(Object.keys(METHODS)).isRequired };
 
 // Trend mode only shows datasets with a trendMax; without one there is no bar to draw
 const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
@@ -377,7 +375,7 @@ const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
         </Typography>
       </Box>
       <NoDataSwatch />
-      <MethodsLink anchor="kelp-trend">How kelp trends work</MethodsLink>
+      <MethodsLink method="trend" />
     </Box>
   ) : (
     <AnnualScale {...props} />
@@ -432,7 +430,7 @@ const StatusScale = ({ year, referencePeriod }) => {
         (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
       </Typography>
       <NoDataSwatch />
-      <MethodsLink anchor="kelp-status">How kelp status works</MethodsLink>
+      <MethodsLink method="status" />
     </Box>
   );
 };
