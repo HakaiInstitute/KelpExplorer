@@ -287,6 +287,30 @@ AnnualScale.propTypes = {
   dataType: PropTypes.string,
 };
 
+// Link to a method's row in the About page Methods
+const MethodsLink = ({ anchor, children }) => (
+  <Typography
+    component={RouterLink}
+    to={`/about#${anchor}`}
+    variant="caption"
+    sx={{
+      ...CAPTION_SX,
+      display: 'inline-block',
+      mt: 0.75,
+      color: 'var(--action)',
+      textDecoration: 'none',
+      '&:hover, &:focus-visible': { textDecoration: 'underline' },
+    }}
+  >
+    {children}
+  </Typography>
+);
+
+MethodsLink.propTypes = {
+  anchor: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired,
+};
+
 // Trend mode only shows datasets with a trendMax; without one there is no bar to draw
 const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
   max ? (
@@ -353,6 +377,7 @@ const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
         </Typography>
       </Box>
       <NoDataSwatch />
+      <MethodsLink anchor="kelp-trend">How kelp trends work</MethodsLink>
     </Box>
   ) : (
     <AnnualScale {...props} />
@@ -407,21 +432,7 @@ const StatusScale = ({ year, referencePeriod }) => {
         (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
       </Typography>
       <NoDataSwatch />
-      <Typography
-        component={RouterLink}
-        to="/about#kelp-status"
-        variant="caption"
-        sx={{
-          ...CAPTION_SX,
-          display: 'inline-block',
-          mt: 0.75,
-          color: 'var(--action)',
-          textDecoration: 'none',
-          '&:hover, &:focus-visible': { textDecoration: 'underline' },
-        }}
-      >
-        How kelp status works
-      </Typography>
+      <MethodsLink anchor="kelp-status">How kelp status works</MethodsLink>
     </Box>
   );
 };

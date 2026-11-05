@@ -55,13 +55,6 @@ export const trendLabel = (trend) => TREND_LABELS[trend?.status] ?? TREND_LABELS
 export const trendColor = (trend) =>
   trend?.slope > 0 ? 'var(--trend-up)' : trend?.slope < 0 ? 'var(--trend-down)' : 'var(--ink-3)';
 
-/** Hover text explaining the trend stats, shown in the detail panel */
-export const TREND_HELP =
-  "Trend is an ordinary least squares (OLS) fit. Change is the fitted change across the selected years as a % of the hexagon's mean area over those years. Significant when p < 0.05.";
-
-/** Path (under the app's base) of the About page's Methods section */
-export const METHODS_PATH = 'about#methods';
-
 /** Exact p-value to three places; below 0.001 it stops being informative */
 export const formatPValue = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(3)}`);
 

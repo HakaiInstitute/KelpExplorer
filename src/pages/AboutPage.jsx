@@ -220,6 +220,7 @@ const AboutPage = () => {
     methods: [
       {
         name: 'Trend',
+        id: 'kelp-trend',
         summary:
           'A straight line fitted through a hexagon’s or site’s annual kelp area, over the years chosen on the time slider.',
         shownIn: 'Trend map view, detail panel and area-of-interest charts',
