@@ -249,14 +249,7 @@ const LeftSidebar = ({
           />
 
           <AboutAccordion title={`About ${DATASETS[selectedDataSource]?.name ?? 'this'} data`}>
-            <Typography
-              variant="body2"
-              sx={{
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                lineHeight: 1.4,
-              }}
-            >
+            <Typography variant="body2" sx={ABOUT_TEXT_SX}>
               {selectedDataSource === 'landsat' && (
                 <>
                   Landsat kelp canopy data derived from 30 m resolution satellite imagery are
