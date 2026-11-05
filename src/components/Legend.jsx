@@ -266,8 +266,9 @@ const MethodsLink = ({ method }) => (
     variant="caption"
     sx={{
       ...CAPTION_SX,
+      fontWeight: 500,
       display: 'inline-block',
-      mt: 1,
+      mt: 1.25,
       color: 'var(--action)',
       textDecoration: 'none',
       '&:hover, &:focus-visible': { textDecoration: 'underline' },
@@ -387,96 +388,96 @@ StatusScale.propTypes = {
 /** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
 export const MODE_LEGENDS = { annual: AnnualScale, trend: TrendScale, status: StatusScale };
 
+/** The active mode's colour key */
 const Legend = ({
   maxKelp = 0,
   selectedDataSource = 'landsat',
   selectedYear = DEFAULT_YEAR,
-  extentVisible = false,
-  onExtentVisibilityChange,
-  yearCoverage = null,
   mapMode = DEFAULT_MAP_MODE,
   trendMax = null,
   trendRange = null,
   referencePeriod = null,
+}) => {
+  const ModeLegend = MODE_LEGENDS[mapMode];
+  return (
+    <ModeLegend
+      year={selectedYear}
+      maxKelp={maxKelp}
+      dataType={selectedDataSource}
+      referencePeriod={referencePeriod}
+      trendMax={trendMax}
+      trendRange={trendRange}
+    />
+  );
+};
+
+Legend.propTypes = {
+  maxKelp: PropTypes.number,
+  selectedDataSource: PropTypes.string,
+  selectedYear: PropTypes.number,
+  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
+};
+
+/** Overlay checkboxes for the active source: its footprint and its searched hexagons */
+export const MapLayers = ({
+  selectedDataSource = 'landsat',
+  extentVisible = false,
+  onExtentVisibilityChange,
+  yearCoverage = null,
   hasSearched = false,
   searchedVisible = false,
   onSearchedVisibilityChange,
 }) => {
-  const ModeLegend = MODE_LEGENDS[mapMode];
-  const showFootprintControl = hasFootprint(selectedDataSource);
-
   const proseRange = formatYearRange(yearCoverage, 'prose');
   const buildTooltip = FOOTPRINT_TOOLTIPS[selectedDataSource];
   const footprintTooltip =
     proseRange && buildTooltip ? buildTooltip(proseRange) : FOOTPRINT_TOOLTIP_FALLBACK;
 
   return (
-    <Box sx={{ width: '100%' }}>
-      <ModeLegend
-        year={selectedYear}
-        maxKelp={maxKelp}
-        dataType={selectedDataSource}
-        referencePeriod={referencePeriod}
-        trendMax={trendMax}
-        trendRange={trendRange}
-      />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+      {/* Footprint control, only for sources that ship a max-extent tileset */}
+      {hasFootprint(selectedDataSource) && (
+        <LayerToggle
+          checked={extentVisible}
+          onChange={(checked) => onExtentVisibilityChange?.(checked, selectedDataSource)}
+          swatch={
+            <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0 }} aria-hidden>
+              <polygon
+                points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+                fill="none"
+                stroke="var(--chart-mark)"
+                strokeWidth="1.5"
+                opacity="0.6"
+              />
+            </svg>
+          }
+          label="Kelp forest footprint"
+          detail={formatYearRange(yearCoverage)}
+          tooltip={footprintTooltip}
+        />
+      )}
 
-      {(showFootprintControl || hasSearched) && (
-        <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-          {/* Footprint control, only for sources that ship a max-extent tileset */}
-          {showFootprintControl && (
-            <LayerToggle
-              checked={extentVisible}
-              onChange={(checked) => onExtentVisibilityChange?.(checked, selectedDataSource)}
-              swatch={
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  style={{ flexShrink: 0 }}
-                  aria-hidden
-                >
-                  <polygon
-                    points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
-                    fill="none"
-                    stroke="var(--chart-mark)"
-                    strokeWidth="1.5"
-                    opacity="0.6"
-                  />
-                </svg>
-              }
-              label="Kelp forest footprint"
-              detail={formatYearRange(yearCoverage)}
-              tooltip={footprintTooltip}
-            />
-          )}
-
-          {hasSearched && (
-            <SearchedControl checked={searchedVisible} onChange={onSearchedVisibilityChange} />
-          )}
-        </Box>
+      {hasSearched && (
+        <SearchedControl checked={searchedVisible} onChange={onSearchedVisibilityChange} />
       )}
     </Box>
   );
 };
 
-Legend.propTypes = {
-  hasSearched: PropTypes.bool, // The source has hexagons searched without stats
-  searchedVisible: PropTypes.bool,
-  onSearchedVisibilityChange: PropTypes.func,
-  maxKelp: PropTypes.number,
+MapLayers.propTypes = {
   selectedDataSource: PropTypes.string,
-  selectedYear: PropTypes.number,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
   yearCoverage: PropTypes.shape({
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
-  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
-  trendMax: PropTypes.number,
-  trendRange: PropTypes.arrayOf(PropTypes.number),
-  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
+  hasSearched: PropTypes.bool, // The source has hexagons searched without stats
+  searchedVisible: PropTypes.bool,
+  onSearchedVisibilityChange: PropTypes.func,
 };
 
 export default Legend;

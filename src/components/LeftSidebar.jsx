@@ -22,9 +22,10 @@ import { useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, supportsMapMode } from '../utils/mapModes';
 import DataTypeToggle from './DataTypeToggle';
-import Legend from './Legend';
+import Legend, { MapLayers } from './Legend';
 
 const AOI_BUTTON_SX = {
   fontSize: '0.75rem',
@@ -63,7 +64,6 @@ const LeftSidebar = ({
   selectedYear,
   maxKelp,
   selectedDataSource,
-  currentZoom,
   onDataSourceChange,
   extentVisible,
   onExtentVisibilityChange,
@@ -315,15 +315,22 @@ const LeftSidebar = ({
           maxKelp={maxKelp}
           selectedDataSource={selectedDataSource}
           selectedYear={selectedYear}
-          currentZoom={currentZoom}
-          extentVisible={extentVisible}
-          onExtentVisibilityChange={onExtentVisibilityChange}
-          yearCoverage={yearCoverage}
-          hasSearched={hasSearched}
-          searchedVisible={searchedVisible}
-          onSearchedVisibilityChange={onSearchedVisibilityChange}
         />
       </Section>
+
+      {(hasFootprint(selectedDataSource) || hasSearched) && (
+        <Section label="Show on map">
+          <MapLayers
+            selectedDataSource={selectedDataSource}
+            extentVisible={extentVisible}
+            onExtentVisibilityChange={onExtentVisibilityChange}
+            yearCoverage={yearCoverage}
+            hasSearched={hasSearched}
+            searchedVisible={searchedVisible}
+            onSearchedVisibilityChange={onSearchedVisibilityChange}
+          />
+        </Section>
+      )}
 
       <Section label="Area of interest">
         <input
@@ -413,7 +420,6 @@ LeftSidebar.propTypes = {
   selectedYear: PropTypes.number,
   maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
-  currentZoom: PropTypes.number,
   onDataSourceChange: PropTypes.func.isRequired,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
