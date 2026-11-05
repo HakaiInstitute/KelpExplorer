@@ -29,20 +29,36 @@ const ChangeFormula = () => (
   </div>
 );
 
-// The five status categories in the map's own colours
+// The five status categories in the map's colours, each band as wide as its percentile span
 const StatusCategories = () => (
-  <ol className="about-status-scale">
-    {STATUS_CATEGORIES.map(({ score, label, range }) => (
-      <li key={score}>
-        <span
-          className="about-status-swatch"
-          style={{ backgroundColor: STATUS_SCALE.color(score) }}
-        />
-        <span className="about-status-label">{label}</span>
-        <span className="about-status-range">{range}</span>
-      </li>
-    ))}
-  </ol>
+  <figure className="about-status-rubric">
+    <ol
+      className="about-status-bands"
+      style={{
+        gridTemplateColumns: STATUS_CATEGORIES.map(
+          ({ percentiles: [from, to] }) => `${to - from}fr`
+        ).join(' '),
+      }}
+    >
+      {STATUS_CATEGORIES.map(({ score, label, range, percentiles: [from, to] }, index) => (
+        <li key={score} className="about-status-band">
+          <span className="about-status-tick">{from}</span>
+          {index === STATUS_CATEGORIES.length - 1 && (
+            <span className="about-status-tick about-status-tick--end">{to}</span>
+          )}
+          <span
+            className="about-status-swatch"
+            style={{ backgroundColor: STATUS_SCALE.color(score) }}
+          />
+          <span className="about-status-label">{label}</span>
+          <span className="about-status-range">{range}</span>
+        </li>
+      ))}
+    </ol>
+    <figcaption className="about-status-caption">
+      Percentile among the reference years, from 0 (lowest) to 100 (highest)
+    </figcaption>
+  </figure>
 );
 
 const CheckIcon = () => (
@@ -239,8 +255,13 @@ const AboutPage = () => {
       },
       {
         name: 'Status',
+        id: 'kelp-status',
         summary:
-          'How a year compares with the same hexagon before the 2014–2016 marine heatwave, following the Kelp Indicator of Frieder et al. (2025).',
+          'A visual indicator of kelp recovery since the 2014–2016 marine heatwave, which led to substantial kelp losses. It follows the indicator reporting developed by Frieder et al. (2025).',
+        citation: {
+          text: 'Read the indicator paper',
+          url: 'https://doi.org/10.1021/acs.est.5c07501',
+        },
         shownIn: 'Status map view and detail panel (Landsat, 2014 onward)',
         terms: [
           {
@@ -256,6 +277,11 @@ const AboutPage = () => {
             term: 'Category',
             categories: true,
             description: 'The percentile sorted into one of five categories:',
+          },
+          {
+            term: '% of reference median',
+            description:
+              'The selected year’s kelp area against the middle of its reference years, drawn as a dashed line on the detail chart.',
           },
         ],
       },
@@ -438,10 +464,23 @@ const AboutPage = () => {
         <p className="about-section-body">{methodsSection.content}</p>
 
         {methodsSection.methods.map((method) => (
-          <article className="about-method" key={method.name}>
+          <article className="about-method" id={method.id} key={method.name}>
             <header className="about-method-intro">
               <h3 className="about-method-name">{method.name}</h3>
               <p className="about-method-summary">{method.summary}</p>
+              {method.citation && (
+                <p className="about-method-citation">
+                  <a
+                    href={method.citation.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="about-section-link"
+                  >
+                    {method.citation.text}
+                    <ExternalLinkIcon />
+                  </a>
+                </p>
+              )}
               <p className="about-method-shown">Shown in: {method.shownIn}</p>
             </header>
 

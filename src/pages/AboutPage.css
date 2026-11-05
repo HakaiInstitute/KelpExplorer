@@ -287,6 +287,7 @@
   gap: 3rem;
   padding: 2.5rem 0;
   border-top: 1px solid rgba(94, 234, 212, 0.25);
+  scroll-margin-top: 1rem;
 }
 
 .about-method:last-child {
@@ -311,6 +312,10 @@
   font-size: 1.05rem;
   line-height: 1.7;
   color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 1rem;
+}
+
+.about-method-citation {
   margin-bottom: 1rem;
 }
 
@@ -385,39 +390,80 @@
   padding-top: 0.2rem;
 }
 
-.about-status-scale {
+/* Kelp status rubric — bands sized by their percentile span, in the map's colours */
+/* Runs back under the term column so the 10th-percentile bands fit their labels */
+.about-status-rubric {
+  margin: 1.25rem 0 0 -11rem;
+}
+
+.about-status-bands {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
-  margin: 0.9rem 0 0;
-  padding: 0;
+  column-gap: 3px;
   list-style: none;
+  margin: 0;
+  padding: 1.6rem 0 0;
+}
+
+.about-status-band {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.about-status-tick {
+  position: absolute;
+  top: -1.6rem;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.about-status-band:first-child .about-status-tick:not(.about-status-tick--end) {
+  transform: none;
+}
+
+.about-status-tick--end {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 .about-status-swatch {
-  display: block;
-  height: 0.9rem;
-  margin-bottom: 0.5rem;
+  height: 2.25rem;
+  margin-bottom: 0.8rem;
 }
 
-.about-status-scale li:first-child .about-status-swatch {
-  border-radius: 4px 0 0 4px;
+.about-status-band:first-child .about-status-swatch {
+  border-radius: 6px 0 0 6px;
 }
 
-.about-status-scale li:last-child .about-status-swatch {
-  border-radius: 0 4px 4px 0;
+.about-status-band:last-child .about-status-swatch {
+  border-radius: 0 6px 6px 0;
 }
 
 .about-status-label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1rem;
+  /* Two lines for every band, so the 10-point bands can wrap and ranges still align */
+  min-height: 2.5em;
+  font-weight: 500;
   color: white;
+  line-height: 1.25;
 }
 
 .about-status-range {
-  display: block;
-  font-size: 0.8rem;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.about-status-caption {
+  margin-top: 1.1rem;
+  font-size: 0.875rem;
   color: rgba(255, 255, 255, 0.6);
 }
 
@@ -645,22 +691,45 @@
     gap: 0.5rem;
   }
 
-  .about-status-scale {
-    grid-template-columns: 1fr;
+  .about-status-rubric {
+    margin-left: 0;
   }
 
-  .about-status-scale li {
+  /* Bands too narrow for labels: stack as a swatch list (overrides inline columns) */
+  .about-status-bands {
+    grid-template-columns: 1fr !important;
+    row-gap: 0.75rem;
+    padding-top: 0;
+  }
+
+  .about-status-band {
     display: grid;
-    grid-template-columns: 1.5rem 1fr auto;
-    align-items: center;
-    gap: 0.75rem;
+    grid-template-columns: 2.5rem 1fr;
+    column-gap: 0.9rem;
+    align-items: baseline;
   }
 
-  .about-status-scale .about-status-swatch,
-  .about-status-scale li:first-child .about-status-swatch,
-  .about-status-scale li:last-child .about-status-swatch {
+  .about-status-tick {
+    display: none;
+  }
+
+  .about-status-swatch,
+  .about-status-band:first-child .about-status-swatch,
+  .about-status-band:last-child .about-status-swatch {
+    grid-row: span 2;
+    align-self: center;
+    height: 1.5rem;
     margin: 0;
     border-radius: 4px;
+  }
+
+  .about-status-label {
+    min-height: 0;
+  }
+
+  .about-status-range {
+    grid-column: 2;
+    margin-top: 0;
   }
 
   .about-contact {
