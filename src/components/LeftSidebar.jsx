@@ -26,6 +26,57 @@ import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, supportsMapMode } from '../u
 import DataTypeToggle from './DataTypeToggle';
 import Legend from './Legend';
 
+const ABOUT_TEXT_SX = { fontSize: '0.75rem', color: 'text.secondary', lineHeight: 1.4 };
+
+const AboutAccordion = ({ title, children }) => {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <Accordion
+      expanded={expanded}
+      onChange={(_event, isExpanded) => setExpanded(isExpanded)}
+      disableGutters
+      elevation={0}
+      sx={{
+        backgroundColor: 'transparent',
+        '&:before': { display: 'none' },
+        '& .MuiAccordionSummary-root': {
+          minHeight: 32,
+          px: 0.5,
+          py: 0,
+          cursor: 'pointer',
+        },
+        '& .MuiAccordionSummary-content': {
+          margin: 0,
+        },
+        '& .MuiAccordionDetails-root': {
+          px: 0.5,
+          pt: 0,
+          pb: 0.5,
+        },
+      }}
+    >
+      <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ fontSize: '1rem' }} />}>
+        <Typography
+          variant="body2"
+          sx={{
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            color: 'text.secondary',
+          }}
+        >
+          {title}
+        </Typography>
+      </AccordionSummary>
+      <AccordionDetails>{children}</AccordionDetails>
+    </Accordion>
+  );
+};
+
+AboutAccordion.propTypes = {
+  title: PropTypes.string.isRequired,
+  children: PropTypes.node,
+};
+
 const LeftSidebar = ({
   selectedYear,
   maxKelp,
@@ -49,7 +100,6 @@ const LeftSidebar = ({
 }) => {
   const modeAvailable = (mode) => supportsMapMode(mode, selectedDataSource, yearCoverage);
 
-  const [aboutExpanded, setAboutExpanded] = useState(false);
   const [aoiError, setAoiError] = useState(null);
   const [aoiFileName, setAoiFileName] = useState(null);
   const fileInputRef = useRef(null);
@@ -198,106 +248,82 @@ const LeftSidebar = ({
             onSearchedVisibilityChange={onSearchedVisibilityChange}
           />
 
-          {/* Data Source Description - Collapsible */}
-          <Accordion
-            expanded={aboutExpanded}
-            onChange={(_event, isExpanded) => setAboutExpanded(isExpanded)}
-            disableGutters
-            elevation={0}
-            sx={{
-              backgroundColor: 'transparent',
-              '&:before': { display: 'none' },
-              '& .MuiAccordionSummary-root': {
-                minHeight: 32,
-                px: 0.5,
-                py: 0,
-                cursor: 'pointer',
-              },
-              '& .MuiAccordionSummary-content': {
-                margin: 0,
-              },
-              '& .MuiAccordionDetails-root': {
-                px: 0.5,
-                pt: 0,
-                pb: 0.5,
-              },
-            }}
-          >
-            <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ fontSize: '1rem' }} />}>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontSize: '0.75rem',
-                  fontWeight: 500,
-                  color: 'text.secondary',
-                }}
-              >
-                About {DATASETS[selectedDataSource]?.name ?? 'this'} data
+          <AboutAccordion title={`About ${DATASETS[selectedDataSource]?.name ?? 'this'} data`}>
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: '0.75rem',
+                color: 'text.secondary',
+                lineHeight: 1.4,
+              }}
+            >
+              {selectedDataSource === 'landsat' && (
+                <>
+                  Landsat kelp canopy data derived from 30 m resolution satellite imagery are
+                  summarized in 10 km² hexagons. These data inform long-term, regional trends in
+                  kelp forest canopy dynamics. Small, sparse and fringing kelp beds may not be
+                  detected with these data.
+                </>
+              )}
+              {selectedDataSource === 'sentinel' && (
+                <>
+                  Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite imagery
+                  are summarized within 5 km² hexagons. These data inform recent trends{' '}
+                  {formatYearRange(yearCoverage, 'parens')} in kelp forest canopy extent. Small,
+                  sparse and fringing kelp beds may not be detected with these data.
+                </>
+              )}
+              {selectedDataSource === 'planet' && (
+                <>
+                  Planet kelp canopy extent data derived from 3 m resolution satellite imagery are
+                  summarized within 1 km² hexagons. These data cover the Central Coast of British
+                  Columbia from {yearCoverage?.firstYear} onwards. Small, sparse and fringing kelp
+                  beds may not be detected with these data.
+                  <br />
+                  <br />
+                  <em>
+                    Planet satellite data are currently undergoing validation and are provided here
+                    to inform future decisions about data types and representation within
+                    KelpExplorer. These data have not yet been fully validated and should be
+                    interpreted with caution. Coverage across British Columbia is incomplete and may
+                    not yet be available for all regions and/or years.
+                  </em>
+                </>
+              )}
+              {selectedDataSource === 'aco' && (
+                <>
+                  Aircraft kelp canopy extent data derived from 0.1 m resolution fixed-wing imagery
+                  are summarized within 1 km² hexagons. The data show species-level kelp forest
+                  distribution between {formatYearRange(yearCoverage)}.
+                  <br />
+                  <em>Not all regions were surveyed each year.</em>
+                </>
+              )}
+              {selectedDataSource === 'drone' && (
+                <>
+                  Drone kelp canopy extent data derived from &lt;0.05 m resolution imagery
+                  summarized at the site level. The data show annual species-level kelp forest
+                  distribution from {yearCoverage?.firstYear}-present.
+                  <br />
+                  <em>Annual surveys at monitoring sites started in different years.</em>
+                </>
+              )}
+            </Typography>
+          </AboutAccordion>
+
+          {mapMode === 'status' && referencePeriod && (
+            <AboutAccordion title="About Kelp Status">
+              <Typography variant="body2" sx={ABOUT_TEXT_SX}>
+                Kelp status is provided as a visual indicator of kelp recovery since the 2014 marine
+                heatwave that led to substantial kelp losses. This follows the indicator reporting
+                developed by Frieder et al. (2025). Each hexagon&apos;s baseline is its own kelp
+                canopy extent in every year from {referencePeriod.firstYear}&ndash;
+                {referencePeriod.lastYear}. Each year is ranked against that baseline and reported
+                as one of five categories, from far below to far above the hexagon&apos;s typical
+                pre-heatwave extent.
               </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontSize: '0.75rem',
-                  color: 'text.secondary',
-                  lineHeight: 1.4,
-                }}
-              >
-                {selectedDataSource === 'landsat' && (
-                  <>
-                    Landsat kelp canopy data derived from 30 m resolution satellite imagery are
-                    summarized in 10 km² hexagons. These data inform long-term, regional trends in
-                    kelp forest canopy dynamics. Small, sparse and fringing kelp beds may not be
-                    detected with these data.
-                  </>
-                )}
-                {selectedDataSource === 'sentinel' && (
-                  <>
-                    Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite
-                    imagery are summarized within 5 km² hexagons. These data inform recent trends{' '}
-                    {formatYearRange(yearCoverage, 'parens')} in kelp forest canopy extent. Small,
-                    sparse and fringing kelp beds may not be detected with these data.
-                  </>
-                )}
-                {selectedDataSource === 'planet' && (
-                  <>
-                    Planet kelp canopy extent data derived from 3 m resolution satellite imagery are
-                    summarized within 1 km² hexagons. These data cover the Central Coast of British
-                    Columbia from {yearCoverage?.firstYear} onwards. Small, sparse and fringing kelp
-                    beds may not be detected with these data.
-                    <br />
-                    <br />
-                    <em>
-                      Planet satellite data are currently undergoing validation and are provided
-                      here to inform future decisions about data types and representation within
-                      KelpExplorer. These data have not yet been fully validated and should be
-                      interpreted with caution. Coverage across British Columbia is incomplete and
-                      may not yet be available for all regions and/or years.
-                    </em>
-                  </>
-                )}
-                {selectedDataSource === 'aco' && (
-                  <>
-                    Aircraft kelp canopy extent data derived from 0.1 m resolution fixed-wing
-                    imagery are summarized within 1 km² hexagons. The data show species-level kelp
-                    forest distribution between {formatYearRange(yearCoverage)}.
-                    <br />
-                    <em>Not all regions were surveyed each year.</em>
-                  </>
-                )}
-                {selectedDataSource === 'drone' && (
-                  <>
-                    Drone kelp canopy extent data derived from &lt;0.05 m resolution imagery
-                    summarized at the site level. The data show annual species-level kelp forest
-                    distribution from {yearCoverage?.firstYear}-present.
-                    <br />
-                    <em>Annual surveys at monitoring sites started in different years.</em>
-                  </>
-                )}
-              </Typography>
-            </AccordionDetails>
-          </Accordion>
+            </AboutAccordion>
+          )}
 
           {/* Upload Area of Interest */}
           <Box sx={{ px: 0.5 }}>
