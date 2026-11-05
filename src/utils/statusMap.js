@@ -28,11 +28,11 @@ export const statusScoreKey = (yearKey) => `_status_${yearKey}`;
  * bands are symmetric, so 25 and 75 both count as meeting.
  */
 export const STATUS_CATEGORIES = [
-  { score: -2, label: 'Far below', range: '< 10th' },
-  { score: -1, label: 'Below', range: '10th–25th' },
-  { score: 0, label: 'Meeting', range: '25th–75th' },
-  { score: 1, label: 'Above', range: '75th–90th' },
-  { score: 2, label: 'Far above', range: '> 90th' },
+  { score: -2, label: 'Far below', range: '< 10th', percentiles: [0, 10] },
+  { score: -1, label: 'Below', range: '10th–25th', percentiles: [10, 25] },
+  { score: 0, label: 'Meeting', range: '25th–75th', percentiles: [25, 75] },
+  { score: 1, label: 'Above', range: '75th–90th', percentiles: [75, 90] },
+  { score: 2, label: 'Far above', range: '> 90th', percentiles: [90, 100] },
 ];
 
 export const statusCategory = (score) => STATUS_CATEGORIES.find((c) => c.score === score) ?? null;

@@ -75,7 +75,7 @@ export const MAP_MODES = {
   status: {
     label: 'Status',
     tooltip: {
-      available: `Each year's kelp area ranked against its own years before ${REFERENCE_LAST_YEAR + 1}`,
+      available: "Each year's recovery relative to the 2014-2016 marine heatwave",
       unavailable: `Status needs a record reaching back before ${REFERENCE_LAST_YEAR + 1} (Landsat)`,
     },
     supports: supportsStatusMap,
