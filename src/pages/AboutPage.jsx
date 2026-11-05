@@ -312,7 +312,7 @@ const AboutPage = () => {
     eyebrow: 'Data quality',
     title: 'Why Are Some Areas Excluded?',
     content:
-      'Every hexagon that touches the kelp search area is checked, but only some get kelp statistics. For every satellite source, a hexagon gets statistics when the most kelp ever detected in it, in any year, covers at least 0.675% of its area (for Landsat, the share of its area with clear imagery rather than kelp pixels). Hexagons below that amount are not hidden: they are shown as light "searched areas" so you can tell they were looked at and had little or no kelp. Years without enough observations are hatched rather than shown as zero. Other thresholds vary by source, and Landsat follows the methods of Bell et al., 2023. Regions where kelp is ephemeral or consistently sparse therefore have no trend statistics, which keeps the trends shown ecologically meaningful.',
+      'Every hexagon that touches the kelp search area is checked, but only some get kelp statistics. For Sentinel-2 and Planet, a hexagon gets statistics when the most kelp ever detected in it, in any year, covers at least 0.675% of its area; for Landsat, when at least 0.675% of it was seen cloud-free, following Bell et al., 2023. Hexagons below that are not hidden: they show as light "searched areas", so you can tell they were looked at. Years without enough clear observations are hatched rather than shown as zero.',
   };
 
   const contactSection = {
