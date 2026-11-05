@@ -123,8 +123,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 ## Data Structure
 
 - **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 1985-2024)
-- **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2016-2025);
-  `hidden: true` in `DATASETS` until the data is approved for release
+- **Sentinel**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2016-2025)
 - **Planet**: 1km hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 2021-2026), file: `Planet_Kelp_1kmHex_20261019.geojson`
 - **Drone**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m², 2015-2025)
 - **ACO (Airplane)**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo` properties (m², 2020-2024)

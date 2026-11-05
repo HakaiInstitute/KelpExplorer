@@ -41,7 +41,6 @@ export const DATASETS = {
     popupTitle: 'Sentinel-2',
     panelTitle: 'Sentinel-2 satellite data',
     file: 'S2_Kelp_5kmHex_20261015.geojson',
-    hidden: true,
     sourceId: 'sentinel-hexagons',
     kind: 'single',
     priority: 1,
