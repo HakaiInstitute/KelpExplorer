@@ -22,15 +22,49 @@ import { useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
 import { DATASETS } from '../utils/dataSources';
+import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, supportsMapMode } from '../utils/mapModes';
 import DataTypeToggle from './DataTypeToggle';
-import Legend from './Legend';
+import Legend, { MapLayers } from './Legend';
+import { METHODS, MethodsLink } from './MethodsInfo';
+
+const AOI_BUTTON_SX = {
+  fontSize: '0.75rem',
+  textTransform: 'none',
+  borderColor: 'var(--line-control)',
+  color: 'var(--ink-2)',
+  py: 0.5,
+  '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: '1rem' },
+  '&:hover': {
+    borderColor: 'var(--action)',
+    backgroundColor: 'rgba(var(--action-rgb), 0.04)',
+  },
+};
+
+/** One block of the panel; blocks after the first are split by a hairline */
+const Section = ({ label, children }) => (
+  <Box
+    component="section"
+    sx={{ px: 1.75, py: 1.5, '& + &': { borderTop: '1px solid var(--line-2)' } }}
+  >
+    {label && (
+      <Typography
+        component="h2"
+        sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--ink-3)', mb: 0.75 }}
+      >
+        {label}
+      </Typography>
+    )}
+    {children}
+  </Box>
+);
+
+Section.propTypes = { label: PropTypes.string, children: PropTypes.node };
 
 const LeftSidebar = ({
   selectedYear,
   maxKelp,
   selectedDataSource,
-  currentZoom,
   onDataSourceChange,
   extentVisible,
   onExtentVisibilityChange,
@@ -114,82 +148,182 @@ const LeftSidebar = ({
   };
 
   return (
-    <>
-      <Paper
-        elevation={3}
-        sx={{
-          position: 'absolute',
-          top: 'calc(var(--header-height) + 10px)',
-          left: 10,
-          zIndex: 1000,
-          width: 260,
-          borderRadius: 3,
-          backgroundColor: 'var(--surface-glass)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <Stack spacing={1.5} sx={{ px: 0.5, py: 1 }}>
-          {/* Data Type Toggle (Scale) */}
+    <Paper
+      component="aside"
+      aria-label="Map controls"
+      elevation={3}
+      sx={{
+        position: 'absolute',
+        top: 'calc(var(--header-height) + 10px)',
+        left: 10,
+        zIndex: 1000,
+        width: 272,
+        maxHeight: 'calc(100vh - var(--header-height) - 20px)',
+        overflowY: 'auto',
+        borderRadius: 3,
+        backgroundColor: 'var(--surface-glass)',
+        backdropFilter: 'blur(8px)',
+      }}
+    >
+      <Section label="Dataset">
+        <Stack spacing={1}>
           <DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />
 
           {/* Map mode: one year's area, the trend over a range, or status vs. the reference */}
-          <Box sx={{ px: 0.5 }}>
-            <ToggleButtonGroup
-              value={mapMode}
-              exclusive
-              fullWidth
-              size="small"
+          <ToggleButtonGroup
+            value={mapMode}
+            exclusive
+            fullWidth
+            size="small"
+            aria-label="Map mode"
+            sx={{
+              '& .MuiToggleButton-root': {
+                flex: '1 1 0',
+                py: 0.375,
+                px: 0.5,
+                whiteSpace: 'nowrap',
+                fontSize: '0.75rem',
+                textTransform: 'none',
+              },
+            }}
+          >
+            {MAP_MODE_IDS.map((mode, i) => (
+              <Tooltip
+                key={mode}
+                title={MAP_MODES[mode].tooltip[modeAvailable(mode) ? 'available' : 'unavailable']}
+                placement="top"
+              >
+                {/* Span keeps the tooltip working on a disabled button */}
+                <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
+                  <ToggleButton
+                    value={mode}
+                    disabled={!modeAvailable(mode)}
+                    selected={mapMode === mode}
+                    onChange={() => onMapModeChange?.(mode)}
+                    sx={{
+                      // Only the end buttons keep the group's rounded outer edges
+                      ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
+                      ...(i < MAP_MODE_IDS.length - 1 && {
+                        borderTopRightRadius: 0,
+                        borderBottomRightRadius: 0,
+                      }),
+                    }}
+                  >
+                    {MAP_MODES[mode].label}
+                  </ToggleButton>
+                </Box>
+              </Tooltip>
+            ))}
+          </ToggleButtonGroup>
+        </Stack>
+
+        {/* Data Source Description - Collapsible */}
+        <Accordion
+          expanded={aboutExpanded}
+          onChange={(_event, isExpanded) => setAboutExpanded(isExpanded)}
+          disableGutters
+          elevation={0}
+          sx={{
+            mt: 1,
+            backgroundColor: 'transparent',
+            '&:before': { display: 'none' },
+            '& .MuiAccordionSummary-root': {
+              minHeight: 28,
+              px: 0,
+              justifyContent: 'flex-start',
+              gap: 0.25,
+            },
+            '& .MuiAccordionSummary-content': { margin: 0, flexGrow: 0 },
+            '& .MuiAccordionDetails-root': { px: 0, pt: 0.5, pb: 0 },
+          }}
+        >
+          <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ fontSize: '1rem' }} />}>
+            <Typography sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--action)' }}>
+              About {DATASETS[selectedDataSource]?.name ?? 'this'} data
+            </Typography>
+          </AccordionSummary>
+          <AccordionDetails>
+            <Typography
+              variant="body2"
               sx={{
-                '& .MuiToggleButton-root': {
-                  flex: '1 1 0',
-                  py: 0.25,
-                  fontSize: '0.75rem',
-                  textTransform: 'none',
-                },
+                fontSize: '0.75rem',
+                color: 'text.secondary',
+                lineHeight: 1.5,
               }}
             >
-              {MAP_MODE_IDS.map((mode, i) => (
-                <Tooltip
-                  key={mode}
-                  title={MAP_MODES[mode].tooltip[modeAvailable(mode) ? 'available' : 'unavailable']}
-                  placement="top"
-                >
-                  {/* Span keeps the tooltip working on a disabled button */}
-                  <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
-                    <ToggleButton
-                      value={mode}
-                      disabled={!modeAvailable(mode)}
-                      selected={mapMode === mode}
-                      onChange={() => onMapModeChange?.(mode)}
-                      sx={{
-                        // Only the end buttons keep the group's rounded outer edges
-                        ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
-                        ...(i < MAP_MODE_IDS.length - 1 && {
-                          borderTopRightRadius: 0,
-                          borderBottomRightRadius: 0,
-                        }),
-                      }}
-                    >
-                      {MAP_MODES[mode].label}
-                    </ToggleButton>
-                  </Box>
-                </Tooltip>
-              ))}
-            </ToggleButtonGroup>
-          </Box>
+              {selectedDataSource === 'landsat' && (
+                <>
+                  Landsat kelp canopy data derived from 30 m resolution satellite imagery are
+                  summarized in 10 km² hexagons. These data inform long-term, regional trends in
+                  kelp forest canopy dynamics. Small, sparse and fringing kelp beds may not be
+                  detected with these data.
+                </>
+              )}
+              {selectedDataSource === 'sentinel' && (
+                <>
+                  Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite imagery
+                  are summarized within 5 km² hexagons. These data inform recent trends{' '}
+                  {formatYearRange(yearCoverage, 'parens')} in kelp forest canopy extent. Small,
+                  sparse and fringing kelp beds may not be detected with these data.
+                </>
+              )}
+              {selectedDataSource === 'planet' && (
+                <>
+                  Planet kelp canopy extent data derived from 3 m resolution satellite imagery are
+                  summarized within 1 km² hexagons. These data cover the Central Coast of British
+                  Columbia from {yearCoverage?.firstYear} onwards. Small, sparse and fringing kelp
+                  beds may not be detected with these data.
+                  <br />
+                  <br />
+                  <em>
+                    Planet satellite data are currently undergoing validation and are provided here
+                    to inform future decisions about data types and representation within
+                    KelpExplorer. These data have not yet been fully validated and should be
+                    interpreted with caution. Coverage across British Columbia is incomplete and may
+                    not yet be available for all regions and/or years.
+                  </em>
+                </>
+              )}
+              {selectedDataSource === 'aco' && (
+                <>
+                  Aircraft kelp canopy extent data derived from 0.1 m resolution fixed-wing imagery
+                  are summarized within 1 km² hexagons. The data show species-level kelp forest
+                  distribution between {formatYearRange(yearCoverage)}.
+                  <br />
+                  <em>Not all regions were surveyed each year.</em>
+                </>
+              )}
+              {selectedDataSource === 'drone' && (
+                <>
+                  Drone kelp canopy extent data derived from &lt;0.05 m resolution imagery
+                  summarized at the site level. The data show annual species-level kelp forest
+                  distribution from {yearCoverage?.firstYear}-present.
+                  <br />
+                  <em>Annual surveys at monitoring sites started in different years.</em>
+                </>
+              )}
+            </Typography>
+          </AccordionDetails>
+        </Accordion>
+        {METHODS[mapMode] && <MethodsLink method={mapMode} />}
+      </Section>
 
-          {/* Legend */}
-          <Legend
-            mapMode={mapMode}
-            trendMax={trendMax}
-            trendRange={trendRange}
-            referencePeriod={referencePeriod}
-            maxKelp={maxKelp}
+      <Section>
+        <Legend
+          mapMode={mapMode}
+          trendMax={trendMax}
+          trendRange={trendRange}
+          referencePeriod={referencePeriod}
+          maxKelp={maxKelp}
+          selectedDataSource={selectedDataSource}
+          selectedYear={selectedYear}
+        />
+      </Section>
+
+      {(hasFootprint(selectedDataSource) || hasSearched) && (
+        <Section label="Show on map">
+          <MapLayers
             selectedDataSource={selectedDataSource}
-            selectedYear={selectedYear}
-            currentZoom={currentZoom}
             extentVisible={extentVisible}
             onExtentVisibilityChange={onExtentVisibilityChange}
             yearCoverage={yearCoverage}
@@ -197,223 +331,90 @@ const LeftSidebar = ({
             searchedVisible={searchedVisible}
             onSearchedVisibilityChange={onSearchedVisibilityChange}
           />
+        </Section>
+      )}
 
-          {/* Data Source Description - Collapsible */}
-          <Accordion
-            expanded={aboutExpanded}
-            onChange={(_event, isExpanded) => setAboutExpanded(isExpanded)}
-            disableGutters
-            elevation={0}
+      <Section label="Area of interest">
+        <input
+          type="file"
+          accept=".geojson,.json"
+          ref={fileInputRef}
+          onChange={handleAoiUpload}
+          style={{ display: 'none' }}
+        />
+        {aoiFileName || aoiGeojson ? (
+          <Box
             sx={{
-              backgroundColor: 'transparent',
-              '&:before': { display: 'none' },
-              '& .MuiAccordionSummary-root': {
-                minHeight: 32,
-                px: 0.5,
-                py: 0,
-                cursor: 'pointer',
-              },
-              '& .MuiAccordionSummary-content': {
-                margin: 0,
-              },
-              '& .MuiAccordionDetails-root': {
-                px: 0.5,
-                pt: 0,
-                pb: 0.5,
-              },
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 0.5,
+              backgroundColor: 'rgba(var(--action-rgb), 0.08)',
+              borderRadius: 1,
+              pl: 1,
+              pr: 0.5,
+              py: 0.5,
             }}
           >
-            <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ fontSize: '1rem' }} />}>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontSize: '0.75rem',
-                  fontWeight: 500,
-                  color: 'text.secondary',
-                }}
-              >
-                About {DATASETS[selectedDataSource]?.name ?? 'this'} data
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontSize: '0.75rem',
-                  color: 'text.secondary',
-                  lineHeight: 1.4,
-                }}
-              >
-                {selectedDataSource === 'landsat' && (
-                  <>
-                    Landsat kelp canopy data derived from 30 m resolution satellite imagery are
-                    summarized in 10 km² hexagons. These data inform long-term, regional trends in
-                    kelp forest canopy dynamics. Small, sparse and fringing kelp beds may not be
-                    detected with these data.
-                  </>
-                )}
-                {selectedDataSource === 'sentinel' && (
-                  <>
-                    Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite
-                    imagery are summarized within 5 km² hexagons. These data inform recent trends{' '}
-                    {formatYearRange(yearCoverage, 'parens')} in kelp forest canopy extent. Small,
-                    sparse and fringing kelp beds may not be detected with these data.
-                  </>
-                )}
-                {selectedDataSource === 'planet' && (
-                  <>
-                    Planet kelp canopy extent data derived from 3 m resolution satellite imagery are
-                    summarized within 1 km² hexagons. These data cover the Central Coast of British
-                    Columbia from {yearCoverage?.firstYear} onwards. Small, sparse and fringing kelp
-                    beds may not be detected with these data.
-                    <br />
-                    <br />
-                    <em>
-                      Planet satellite data are currently undergoing validation and are provided
-                      here to inform future decisions about data types and representation within
-                      KelpExplorer. These data have not yet been fully validated and should be
-                      interpreted with caution. Coverage across British Columbia is incomplete and
-                      may not yet be available for all regions and/or years.
-                    </em>
-                  </>
-                )}
-                {selectedDataSource === 'aco' && (
-                  <>
-                    Aircraft kelp canopy extent data derived from 0.1 m resolution fixed-wing
-                    imagery are summarized within 1 km² hexagons. The data show species-level kelp
-                    forest distribution between {formatYearRange(yearCoverage)}.
-                    <br />
-                    <em>Not all regions were surveyed each year.</em>
-                  </>
-                )}
-                {selectedDataSource === 'drone' && (
-                  <>
-                    Drone kelp canopy extent data derived from &lt;0.05 m resolution imagery
-                    summarized at the site level. The data show annual species-level kelp forest
-                    distribution from {yearCoverage?.firstYear}-present.
-                    <br />
-                    <em>Annual surveys at monitoring sites started in different years.</em>
-                  </>
-                )}
-              </Typography>
-            </AccordionDetails>
-          </Accordion>
-
-          {/* Upload Area of Interest */}
-          <Box sx={{ px: 0.5 }}>
             <Typography
-              variant="body2"
+              variant="caption"
               sx={{
                 fontSize: '0.75rem',
-                fontWeight: 500,
-                color: 'text.secondary',
-                mb: 0.5,
+                color: 'var(--action)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
               }}
             >
-              Area of Interest
+              {aoiFileName || 'Drawn polygon'}
             </Typography>
-            <input
-              type="file"
-              accept=".geojson,.json"
-              ref={fileInputRef}
-              onChange={handleAoiUpload}
-              style={{ display: 'none' }}
-            />
-            {aoiFileName || aoiGeojson ? (
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  backgroundColor: 'rgba(var(--action-rgb), 0.08)',
-                  borderRadius: 1,
-                  px: 1,
-                  py: 0.5,
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontSize: '0.7rem',
-                    color: 'var(--action)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    maxWidth: 180,
-                  }}
-                >
-                  {aoiFileName || 'Drawn polygon'}
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  {!aoiFileName && (
-                    <Tooltip title="Download GeoJSON" placement="top">
-                      <IconButton size="small" onClick={handleDownloadAoi} sx={{ p: 0.25 }}>
-                        <DownloadIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  <IconButton size="small" onClick={handleAoiClear} sx={{ p: 0.25 }}>
-                    <CloseIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
+            <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+              {!aoiFileName && (
+                <Tooltip title="Download GeoJSON" placement="top">
+                  <IconButton size="small" onClick={handleDownloadAoi} sx={{ p: 0.25 }}>
+                    <DownloadIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
                   </IconButton>
-                </Box>
-              </Box>
-            ) : (
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<FileUploadOutlinedIcon sx={{ fontSize: '1rem' }} />}
-                onClick={() => fileInputRef.current?.click()}
-                sx={{
-                  fontSize: '0.7rem',
-                  textTransform: 'none',
-                  borderColor: 'var(--line-control)',
-                  color: 'var(--ink-2)',
-                  py: 0.5,
-                  width: '100%',
-                  '&:hover': {
-                    borderColor: 'var(--action)',
-                    backgroundColor: 'rgba(var(--action-rgb), 0.04)',
-                  },
-                }}
-              >
-                Upload GeoJSON
-              </Button>
-            )}
-            {!aoiGeojson && (
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<PolylineIcon sx={{ fontSize: '1rem' }} />}
-                onClick={onStartDraw}
-                sx={{
-                  fontSize: '0.7rem',
-                  textTransform: 'none',
-                  borderColor: 'var(--line-control)',
-                  color: 'var(--ink-2)',
-                  py: 0.5,
-                  mt: 0.5,
-                  width: '100%',
-                  '&:hover': {
-                    borderColor: 'var(--action)',
-                    backgroundColor: 'rgba(var(--action-rgb), 0.04)',
-                  },
-                }}
-              >
-                Draw on Map
-              </Button>
-            )}
-            {aoiError && (
-              <Typography
-                variant="caption"
-                sx={{ fontSize: '0.65rem', color: 'var(--danger)', mt: 0.5, display: 'block' }}
-              >
-                {aoiError}
-              </Typography>
-            )}
+                </Tooltip>
+              )}
+              <Tooltip title="Remove area" placement="top">
+                <IconButton size="small" onClick={handleAoiClear} sx={{ p: 0.25 }}>
+                  <CloseIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
+                </IconButton>
+              </Tooltip>
+            </Box>
           </Box>
-        </Stack>
-      </Paper>
-    </>
+        ) : (
+          <Stack spacing={0.75}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<PolylineIcon />}
+              onClick={onStartDraw}
+              sx={AOI_BUTTON_SX}
+            >
+              Draw on map
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<FileUploadOutlinedIcon />}
+              onClick={() => fileInputRef.current?.click()}
+              sx={AOI_BUTTON_SX}
+            >
+              Upload file
+            </Button>
+          </Stack>
+        )}
+        {aoiError && (
+          <Typography
+            variant="caption"
+            sx={{ fontSize: '0.75rem', color: 'var(--danger)', mt: 0.5, display: 'block' }}
+          >
+            {aoiError}
+          </Typography>
+        )}
+      </Section>
+    </Paper>
   );
 };
 
@@ -421,7 +422,6 @@ LeftSidebar.propTypes = {
   selectedYear: PropTypes.number,
   maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
-  currentZoom: PropTypes.number,
   onDataSourceChange: PropTypes.func.isRequired,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,

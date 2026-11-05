@@ -13,7 +13,7 @@ import { useTimeSelection } from '../hooks/useTimeSelection';
 import { analyzeAOI } from '../utils/aoiAnalysis';
 import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { MAP_MODES, resolveMapMode, urlMapMode } from '../utils/mapModes';
-import { applyMapUrlState, DEFAULT_VIEW, parseMapUrlState } from '../utils/urlState';
+import { applyMapUrlState, parseMapUrlState } from '../utils/urlState';
 
 function MapPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,7 +28,6 @@ function MapPage() {
   const [sidebarType, setSidebarType] = useState(null); // A dataset id, or 'aoi'
   const [selectedDataSource, setSelectedDataSource] = useState(initialUrlState.dataSource); // Track selected data source
   const [maxKelp, setMaxKelp] = useState({}); // Colour-scale max (m²) per dataset
-  const [currentZoom, setCurrentZoom] = useState(initialUrlState.view?.zoom ?? DEFAULT_VIEW.zoom); // Track current map zoom level
   const [mapView, setMapView] = useState(initialUrlState.view); // Center/zoom, updated when a pan or zoom settles
   const [extentVisible, setExtentVisible] = useState(initialUrlState.extentVisible); // Kelp footprint layer toggle
   const [searchedVisible, setSearchedVisible] = useState(initialUrlState.searchedVisible); // Searched areas toggle, on by default
@@ -178,7 +177,6 @@ function MapPage() {
         selectedYear={time.year}
         maxKelp={maxKelp[selectedDataSource]}
         selectedDataSource={selectedDataSource}
-        currentZoom={currentZoom}
         onDataSourceChange={handleDataSourceChange}
         extentVisible={extentVisible}
         onExtentVisibilityChange={setExtentVisible}
@@ -340,7 +338,6 @@ function MapPage() {
         mapMode={effectiveMapMode}
         trendRange={time.chosenRange}
         setMaxKelp={handleMaxKelp}
-        setCurrentZoom={setCurrentZoom}
         initialView={initialUrlState.view}
         onViewChange={setMapView}
         isTimeSliderPlaying={isTimeSliderPlaying}

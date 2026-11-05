@@ -123,7 +123,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - Colour (`STATUS_SCALE` in `modeScales.js`): five even samples of `DIVERGING_RAMP`, pale
   neutral = Meeting; the legend is a swatch per category. The paper's red/yellow/green/blue
   palette was tried and dropped: red–green fails CVD and its lightness isn't ordered
-- The status legend links to the Status row of the About page Methods (`#kelp-status`), which draws the rubric from `STATUS_CATEGORIES` (`percentiles` sizes each band) and `STATUS_SCALE` colours
+- The sidebar links to the Status row of the About page Methods (`#kelp-status`), which draws the rubric from `STATUS_CATEGORIES` (`percentiles` sizes each band) and `STATUS_SCALE` colours
 - Popup and detail panel show the category, percentile and % of reference median (dashed line on the chart)
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)
@@ -149,15 +149,13 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Legend (`src/components/Legend.jsx`)
 
-- Dynamic gradient bar matching map color scale
-- Shows appropriate max values per data type
-- Different scales for landsat hexagons vs drone/ACO
-- Checkbox control to show/hide kelp extent boundary layers (default: unchecked/hidden)
-- Displays extent date ranges: landsat (1985-2023), drone (2015-2024), ACO (2020-2024)
+- `Legend` is the active mode's colour key (`MODE_LEGENDS`)
+- `MapLayers` holds the overlay checkboxes — footprint (default hidden, with the source's year
+  range) and searched areas — shown in their own "Show on map" sidebar section
 
 ### Sidebars & Panels
 
-- **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), legend with extent boundary control, AOI upload/draw buttons
+- **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), then labelled sections: legend, "Show on map" overlays (`MapLayers`), AOI upload/draw buttons
 - **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with linear regression
   - `sidebarType` is the dataset id; the panel picks LandsatTimeSeriesChart or SpeciesTimeSeriesChart by `kind`
   - Computes everything it shows during render from `featureSeries()` (value, trend over the
@@ -184,9 +182,9 @@ Interactive map visualization of kelp forest data across different scales (coast
   `linearTrend()`'s result
 - `formatPValue` / `trendLabel` / `trendColor` format a trend the same everywhere
 - Methods links: `METHODS` (`src/components/MethodsInfo.jsx`) maps trend/status to their About page
-  Methods rows (`#kelp-trend`, `#kelp-status`). The legend shows a text link (`MethodsLink`) and the
-  detail panel an ⓘ (`MethodsInfo`, new tab so the selection survives); not in the hover popup, which
-  follows the cursor
+  Methods rows (`#kelp-trend`, `#kelp-status`). The sidebar shows a text link (`MethodsLink`, under
+  "About … data", for the mode shown) and the detail panel an ⓘ (`MethodsInfo`, new tab so the
+  selection survives); not in the hover popup, which follows the cursor
 - No chart calls `linearTrend` or reports stats upward
 
 ### Charts (`src/components/charts/`)
@@ -224,7 +222,7 @@ pattern images in `src/utils/noDataPattern.js`, dark variant swapped by `applyMa
 it has stats. `useKelpData` splits each file: `reported` (or no status) → `datasets`;
 `below_threshold`/`no_kelp` → `searched`; `not_observed` is dropped. Nothing that reads kelp
 values sees searched hexagons. The controller draws them from a `<sourceId>-searched` source,
-under the fill. The Legend's "Show all searched areas" checkbox (`searchedVisible`, on by default;
+under the fill. The "All searched areas" checkbox (`MapLayers`) (`searchedVisible`, on by default;
 `?searched=0` when off) shows them for the active source. `-searched-fill` is a flat low-alpha wash
 with no resting edges, so neighbours merge into one band, and is the same in every year and
 mode. `-searched-outline` only draws the hovered hexagon's edge. The popup says which status it
