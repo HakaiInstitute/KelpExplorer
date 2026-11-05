@@ -250,34 +250,6 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-.about-trend-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.25rem;
-  margin: 0 0 2.25rem;
-}
-
-.about-trend-stat {
-  padding: 1.5rem 1.4rem;
-  border-radius: 12px;
-  border: 1px solid rgba(94, 234, 212, 0.2);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.about-trend-stat-label {
-  font-family: 'Fraunces', Georgia, serif;
-  font-size: 1.35rem;
-  font-weight: 500;
-  color: #5eead4;
-  margin-bottom: 0.6rem;
-}
-
-.about-trend-stat-description {
-  font-size: 0.925rem;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.8);
-}
-
 .about-section-list-block {
   margin-bottom: 0;
 }
@@ -305,6 +277,148 @@
 
 .about-section-list li::marker {
   color: #5eead4;
+}
+
+/* Methods — one row per method: name and summary beside a glossary of the
+   terms the app shows */
+.about-method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 3rem;
+  padding: 2.5rem 0;
+  border-top: 1px solid rgba(94, 234, 212, 0.25);
+}
+
+.about-method:last-child {
+  padding-bottom: 0;
+}
+
+.about-method-intro {
+  align-self: start;
+  position: sticky;
+  top: 2rem;
+}
+
+.about-method-name {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 500;
+  color: #5eead4;
+  margin-bottom: 0.75rem;
+}
+
+.about-method-summary {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 1rem;
+}
+
+.about-method-shown {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.about-method-terms {
+  margin: 0;
+}
+
+.about-method-term {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.about-method-term:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.about-method-term dt {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: white;
+}
+
+.about-method-term dd {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 0.975rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.about-method-notes {
+  margin-top: 1.75rem;
+}
+
+/* The one display moment: % change as an equation */
+.about-formula {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  margin-top: 1.1rem;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.6rem;
+  font-style: italic;
+  color: #5eead4;
+}
+
+.about-formula-fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.about-formula-fraction > span:first-child {
+  padding: 0 0.3rem 0.2rem;
+  border-bottom: 1px solid currentColor;
+}
+
+.about-formula-fraction > span:last-child {
+  padding-top: 0.2rem;
+}
+
+.about-status-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-status-swatch {
+  display: block;
+  height: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.about-status-scale li:first-child .about-status-swatch {
+  border-radius: 4px 0 0 4px;
+}
+
+.about-status-scale li:last-child .about-status-swatch {
+  border-radius: 0 4px 4px 0;
+}
+
+.about-status-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+}
+
+.about-status-range {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 /* Image-less full-width sections let body text span the whole container
@@ -490,8 +604,13 @@
     grid-template-columns: 1fr;
   }
 
-  .about-trend-stats {
+  .about-method {
     grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .about-method-intro {
+    position: static;
   }
 }
 
@@ -514,6 +633,34 @@
 
   .about-mapping {
     padding: 3.5rem 1.5rem;
+  }
+
+  .about-method-term {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .about-formula {
+    font-size: 1.15rem;
+    gap: 0.5rem;
+  }
+
+  .about-status-scale {
+    grid-template-columns: 1fr;
+  }
+
+  .about-status-scale li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .about-status-scale .about-status-swatch,
+  .about-status-scale li:first-child .about-status-swatch,
+  .about-status-scale li:last-child .about-status-swatch {
+    margin: 0;
+    border-radius: 4px;
   }
 
   .about-contact {

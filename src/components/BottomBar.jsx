@@ -1,10 +1,12 @@
 import CloseIcon from '@mui/icons-material/Close';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material';
+import { Box, Chip, Divider, IconButton, Paper, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
@@ -12,7 +14,9 @@ import { DATASETS } from '../utils/dataSources';
 import {
   featureSeries,
   formatPValue,
+  METHODS_PATH,
   speciesTrendSummary,
+  TREND_HELP,
   trendColor,
   trendLabel,
 } from '../utils/featureSeries';
@@ -37,6 +41,32 @@ const trendShape = PropTypes.shape({
   phi: PropTypes.number,
   pValue: PropTypes.number,
 });
+
+/** ⓘ explaining the trend stats, with a link to the About page's Methods */
+function TrendHelp() {
+  return (
+    <Tooltip
+      title={
+        <>
+          {TREND_HELP}{' '}
+          <Link
+            to={`/${METHODS_PATH}`}
+            target="_blank"
+            style={{ color: 'inherit', textDecoration: 'underline' }}
+          >
+            Methods
+          </Link>
+        </>
+      }
+    >
+      <InfoOutlinedIcon
+        tabIndex={0}
+        aria-label={TREND_HELP}
+        sx={{ fontSize: '0.95rem', color: 'var(--ink-3)', cursor: 'help' }}
+      />
+    </Tooltip>
+  );
+}
 
 /** Increasing / Decreasing chip, coloured like the trend map */
 const TrendChip = ({ trend }) => (
@@ -513,6 +543,7 @@ const BottomBar = ({
                       <Divider orientation="vertical" flexItem />
 
                       <TrendChip trend={trend} />
+                      <TrendHelp />
                     </>
                   ) : (
                     <Typography

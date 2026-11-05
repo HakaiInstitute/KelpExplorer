@@ -5,12 +5,44 @@ import { Link, useLocation } from 'react-router-dom';
 
 import ContactForm from '../components/ContactForm';
 import { CONTACT_EMAIL, CONTACT_HASH, CONTACT_MAILTO } from '../utils/contact';
+import { DATASETS } from '../utils/dataSources';
+import { STATUS_SCALE } from '../utils/modeScales';
+import { REFERENCE_LAST_YEAR, STATUS_CATEGORIES } from '../utils/statusMap';
 
 const ExternalLinkIcon = () => (
   <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
     <path d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 7.414V10a1 1 0 102 0V4a1 1 0 00-1-1h-5z" />
     <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
   </svg>
+);
+
+// % change, typeset the way it is computed
+const ChangeFormula = () => (
+  <div className="about-formula" role="math" aria-label="change = slope × years ÷ mean area × 100%">
+    <span>change</span>
+    <span>=</span>
+    <span className="about-formula-fraction">
+      <span>slope × years</span>
+      <span>mean area</span>
+    </span>
+    <span>× 100%</span>
+  </div>
+);
+
+// The five status categories in the map's own colours
+const StatusCategories = () => (
+  <ol className="about-status-scale">
+    {STATUS_CATEGORIES.map(({ score, label, range }) => (
+      <li key={score}>
+        <span
+          className="about-status-swatch"
+          style={{ backgroundColor: STATUS_SCALE.color(score) }}
+        />
+        <span className="about-status-label">{label}</span>
+        <span className="about-status-range">{range}</span>
+      </li>
+    ))}
+  </ol>
 );
 
 const CheckIcon = () => (
@@ -161,36 +193,72 @@ const AboutPage = () => {
     ],
   };
 
-  const trendAnalysisSection = {
-    id: 'how-we-analyze-trends',
-    eyebrow: 'Trend analysis',
-    title: 'Measuring change over time',
+  const referenceYears = `${DATASETS.landsat.fallbackYears.firstYear}–${REFERENCE_LAST_YEAR}`;
+
+  const methodsSection = {
+    id: 'methods',
+    eyebrow: 'Analysis',
+    title: 'How trends and status are calculated',
     content:
-      'Temporal trends in kelp canopy area are fitted with generalised least squares (GLS) and a continuous-time AR(1) error term, estimated by REML (the nlme::gls function in R, with corCAR1). For each selected area (hexagon, region, or survey site), the model fits a line through annual kelp area measurements to estimate the rate of change over time. The AR(1) term allows for neighbouring years being alike, and widens the uncertainty when they are.',
-    stats: [
+      'Every number in a hexagon’s detail panel and every colour in the Trend and Status map views comes from one of the two methods below.',
+    methods: [
       {
-        label: 'Slope (m²/yr)',
-        description:
-          'The estimated annual change in kelp canopy area. Positive values indicate increasing kelp coverage; negative values indicate decline.',
+        name: 'Trend',
+        summary:
+          'A straight line fitted through a hexagon’s or site’s annual kelp area, over the years chosen on the time slider.',
+        shownIn: 'Trend map view, detail panel and area-of-interest charts',
+        terms: [
+          {
+            term: 'Slope (m²/yr)',
+            description:
+              'How much kelp area the fitted line gains or loses each year. The line is a generalized least squares (GLS) fit whose errors follow a continuous-time AR(1) process, estimated by REML, as in R’s nlme::gls with corCAR1.',
+          },
+          {
+            term: 'Change',
+            formula: true,
+            description:
+              'The fitted change across the selected years, as a percentage of the mean kelp area over those same years. This is what colours the Trend map view.',
+          },
+          {
+            term: 'p-value',
+            description:
+              'A trend counts as significant when p < 0.05. Hexagons without a significant trend are grey on the map.',
+          },
+          {
+            term: 'AR(1) φ',
+            description:
+              'How strongly each year’s kelp area follows the year before, from 0 (independent) to 1. Accounting for it keeps a run of similar years from making a trend look more certain than it is. The continuous-time form spaces unsurveyed years correctly.',
+          },
+        ],
+        notes: [
+          'At least five years of data are needed for a trend.',
+          'Years with too little clear imagery are left out; years observed with no kelp count as zero.',
+          'For drone and aircraft data, each kelp species gets its own trend where there is enough data.',
+          'A straight line can miss short-term swings and non-linear change.',
+        ],
       },
       {
-        label: 'AR(1) φ',
-        description:
-          'The year-to-year autocorrelation of the residuals, from 0 (each year independent) towards 1 (each year closely follows the last). Years further apart are correlated by φ raised to the gap, so unsurveyed years are handled. φ is capped at 0.99.',
+        name: 'Status',
+        summary:
+          'How a year compares with the same hexagon before the 2014–2016 marine heatwave, following the Kelp Indicator of Frieder et al. (2025).',
+        shownIn: 'Status map view and detail panel (Landsat, 2014 onward)',
+        terms: [
+          {
+            term: 'Reference years',
+            description: `Each hexagon’s own kelp area in every surveyed year from ${referenceYears}. Hexagons with kelp in fewer than half of those years have no reference and are hatched.`,
+          },
+          {
+            term: 'Percentile',
+            description:
+              'Where the selected year’s kelp area ranks among the reference years: 50 means a typical pre-heatwave year.',
+          },
+          {
+            term: 'Category',
+            categories: true,
+            description: 'The percentile sorted into one of five categories:',
+          },
+        ],
       },
-      {
-        label: 'p-value',
-        description:
-          'Statistical significance of the trend, from a t-test on the slope. Trends are only displayed when p < 0.05, indicating less than 5% probability that the observed trend occurred by chance.',
-      },
-    ],
-    considerations: [
-      'Trends are calculated using only years with valid data; years with insufficient satellite coverage are excluded from the regression, while years observed with no kelp count as zero.',
-      'A minimum of five years of data is required to display a trend line.',
-      'Trends reflect long-term patterns and may not capture short-term variability or non-linear changes in kelp populations.',
-      'For drone and ACO data, separate trend lines are calculated for each kelp species where sufficient data exists.',
-      'The Trend map view colours each satellite hexagon by its trend over the years chosen on the time slider (the full record by default), expressed as the fitted change across those years as a percentage of its mean kelp area; hexagons without a significant trend are shown in grey. Clicking a hexagon in this view shows its trend fitted over the same years.',
-      "The Status map view (Landsat) follows the Kelp Indicator developed for U.S. West Coast ocean report cards (Environ. Sci. Technol., 2025, doi:10.1021/acs.est.5c07501): each hexagon's kelp area in the selected year is ranked among its own areas from 1984–2013, the years before the 2014–2016 marine heatwave, and shown as one of five categories from Far below to Far above. Hexagons with kelp in fewer than half of those years have no reference and are hatched.",
     ],
   };
 
@@ -231,7 +299,7 @@ const AboutPage = () => {
     { label: 'Kelp Forests', hash: imageSections[0].id },
     { label: 'Why Map Kelp', hash: whyMapSection.id },
     { label: 'How We Map', hash: mappingSection.id },
-    { label: 'Trend Analysis', hash: trendAnalysisSection.id },
+    { label: 'Methods', hash: methodsSection.id },
     { label: 'Hexagons', hash: hexagonSection.id },
     { label: 'Excluded Areas', hash: excludedSection.id },
     { label: 'Get in Touch', hash: contactSection.id },
@@ -363,32 +431,47 @@ const AboutPage = () => {
         </div>
       </section>
 
-      {/* Trend analysis — full-width methodology section */}
-      <section
-        id={trendAnalysisSection.id}
-        className="about-mapping about-mapping--text about-reveal"
-      >
-        <p className="about-section-eyebrow">{trendAnalysisSection.eyebrow}</p>
-        <h2 className="about-section-title">{trendAnalysisSection.title}</h2>
-        <p className="about-section-body">{trendAnalysisSection.content}</p>
+      {/* Methods — target of the info link in the detail panel */}
+      <section id={methodsSection.id} className="about-mapping about-reveal">
+        <p className="about-section-eyebrow">{methodsSection.eyebrow}</p>
+        <h2 className="about-section-title">{methodsSection.title}</h2>
+        <p className="about-section-body">{methodsSection.content}</p>
 
-        <div className="about-trend-stats">
-          {trendAnalysisSection.stats.map((stat, index) => (
-            <div className="about-trend-stat" key={index}>
-              <p className="about-trend-stat-label">{stat.label}</p>
-              <p className="about-trend-stat-description">{stat.description}</p>
+        {methodsSection.methods.map((method) => (
+          <article className="about-method" key={method.name}>
+            <header className="about-method-intro">
+              <h3 className="about-method-name">{method.name}</h3>
+              <p className="about-method-summary">{method.summary}</p>
+              <p className="about-method-shown">Shown in: {method.shownIn}</p>
+            </header>
+
+            <div>
+              <dl className="about-method-terms">
+                {method.terms.map((item) => (
+                  <div className="about-method-term" key={item.term}>
+                    <dt>{item.term}</dt>
+                    <dd>
+                      <p>{item.description}</p>
+                      {item.formula && <ChangeFormula />}
+                      {item.categories && <StatusCategories />}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              {method.notes && (
+                <div className="about-method-notes">
+                  <h4 className="about-section-subheading">Keep in mind</h4>
+                  <ul className="about-section-list">
+                    {method.notes.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-          ))}
-        </div>
-
-        <div className="about-section-list-block">
-          <h4 className="about-section-subheading">Important considerations</h4>
-          <ul className="about-section-list">
-            {trendAnalysisSection.considerations.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
-        </div>
+          </article>
+        ))}
       </section>
 
       {/* Hexagons — two-column section with the map preview image */}
