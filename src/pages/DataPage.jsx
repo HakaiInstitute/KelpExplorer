@@ -16,6 +16,22 @@ const ExternalLinkIcon = () => (
   </svg>
 );
 
+// Shared annual-area rules; each source supplies its own pixel numbers
+const annualKelpMethods = ({ hexArea, pixelSize, pixels, minPixels, pixelArea }) => [
+  'Grid: the kelp search area is divided into hexagons, and every hexagon that touches it is checked.',
+  `Which hexagons get statistics: a pixel counts as kelp in a year when it is detected as kelp at least 3 times that year. A hexagon gets statistics when the most kelp ever detected in it, in any year, covers at least 0.675% of its area (${hexArea} at ${pixelSize} is ${pixels} pixels, so ${minPixels} kelp pixels). Hexagons searched without reaching that amount have no statistics and show as the light "searched areas" wash on the map. Hexagons with no valid imagery are not shown.`,
+  "Which years get a value: a pixel counts as observed in a year when it was viewed at least 3 times. A year gets a value when the observed pixels reach 75% of the hexagon's peak kelp pixel count. Years without enough observations stay blank and are hatched on the map.",
+  `Annual area: the number of kelp pixels in that year multiplied by the area of one pixel (${pixelArea}).`,
+];
+
+// Landsat counts clear-look habitat and works by quarter (Bell et al. 2023)
+const LANDSAT_METHODS = [
+  'Grid: 10 km² hexagons that touch the potential kelp area.',
+  'Which hexagons get statistics: Landsat counts habitat rather than kelp, meaning pixels with a clear (cloud-free) look in at least one quarter. A hexagon gets statistics when that habitat covers at least 0.675% of its area (75 of its 11,111 pixels of 30 m). Hexagons below that had too little clear habitat seen, and show as the light "searched areas" wash on the map. A hexagon with enough habitat but no kelp is reported as 0 m².',
+  "Which years get a value: a quarter passes when its clear pixels reach 75% of the hexagon's habitat. A year is blank (hatched on the map) when the July to September quarter fails or two or more quarters fail; if the data hold only one quarter that year, that one must pass.",
+  "Annual area: detection-scaled area. Each pixel contributes 900 m² multiplied by the share of its clear looks in a quarter that saw kelp, taking each pixel's highest quarter of the year (maximum extent).",
+];
+
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DataPage = () => {
@@ -89,6 +105,7 @@ const DataPage = () => {
         },
         { label: 'Data Type', value: 'Tiff files (currently under review)' },
       ],
+      methods: LANDSAT_METHODS,
       description:
         'Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.',
       bestFor: [
@@ -136,6 +153,13 @@ const DataPage = () => {
         { label: 'Temporal Range', value: datasetRange('sentinel') },
         { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
       ],
+      methods: annualKelpMethods({
+        hexArea: '5 km²',
+        pixelSize: '10 m',
+        pixels: '50,000',
+        minPixels: '338',
+        pixelArea: '100 m²',
+      }),
       description:
         'The Sentinel-2 constellation (2A and 2B) collects medium-resolution imagery (10 m) at a coast-wide scale every 2–5 days. These more frequent revisit times provide improved chances of capturing low-tide, cloud-free imagery, filling the gap between the long Landsat record and higher-resolution commercial imagery.',
       bestFor: [
@@ -180,6 +204,13 @@ const DataPage = () => {
         { label: 'Temporal Range', value: datasetRange('planet') },
         { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
       ],
+      methods: annualKelpMethods({
+        hexArea: '1 km²',
+        pixelSize: '3 m',
+        pixels: 'about 111,111',
+        minPixels: 'about 750',
+        pixelArea: '9 m²',
+      }),
       description:
         "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery.",
       bestFor: [
@@ -357,6 +388,17 @@ const DataPage = () => {
             )}
 
             {section.description && <p className="data-section-body">{section.description}</p>}
+
+            {section.methods && (
+              <div className="data-section-list-block">
+                <h3 className="data-section-subheading">How annual kelp area is calculated</h3>
+                <ol className="data-section-list">
+                  {section.methods.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
 
             {section.bestFor && section.bestFor.length > 0 && (
               <div className="data-section-list-block">

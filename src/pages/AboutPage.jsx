@@ -312,7 +312,7 @@ const AboutPage = () => {
     eyebrow: 'Data quality',
     title: 'Why Are Some Areas Excluded?',
     content:
-      "Certain coastal areas are excluded from KelpExplorer because they don't meet a minimum threshold of kelp canopy based on the full time series. Specifically, hexagons are only included if they exceed a minimum amount of maximum kelp ever observed in that area. This means regions where kelp is super ephemeral or consistently sparse are excluded, as these areas don't provide reliable data for tracking meaningful trends over time. By focusing on areas with sufficient and consistent kelp presence, we ensure that the patterns and trends shown in KelpExplorer are ecologically meaningful and statistically reliable.",
+      'Every hexagon that touches the kelp search area is checked, but only some get kelp statistics. For every satellite source, a hexagon gets statistics when the most kelp ever detected in it, in any year, covers at least 0.675% of its area (for Landsat, the share of its area with clear imagery rather than kelp pixels). Hexagons below that amount are not hidden: they are shown as light "searched areas" so you can tell they were looked at and had little or no kelp. Years without enough observations are hatched rather than shown as zero. Other thresholds vary by source, and Landsat follows the methods of Bell et al., 2023. Regions where kelp is ephemeral or consistently sparse therefore have no trend statistics, which keeps the trends shown ecologically meaningful.',
   };
 
   const contactSection = {
@@ -536,7 +536,13 @@ const AboutPage = () => {
       <section id={excludedSection.id} className="about-mapping about-mapping--text about-reveal">
         <p className="about-section-eyebrow">{excludedSection.eyebrow}</p>
         <h2 className="about-section-title">{excludedSection.title}</h2>
-        <p className="about-section-body">{excludedSection.content}</p>
+        <p className="about-section-body">
+          {excludedSection.content} Per-source details are on the{' '}
+          <Link to="/data" className="about-inline-link">
+            Data page
+          </Link>
+          .
+        </p>
       </section>
 
       {/* Get in touch — closing contact band with the feedback form */}
