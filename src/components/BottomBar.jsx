@@ -42,8 +42,7 @@ const trendShape = PropTypes.shape({
   pValue: PropTypes.number,
 });
 
-/** Increasing / Decreasing chip, coloured like the trend map */
-// ⓘ explaining the trend stats, with a link to the About page's Methods
+/** ⓘ explaining the trend stats, with a link to the About page's Methods */
 function TrendHelp() {
   return (
     <Tooltip
@@ -69,6 +68,7 @@ function TrendHelp() {
   );
 }
 
+/** Increasing / Decreasing chip, coloured like the trend map */
 const TrendChip = ({ trend }) => (
   <Chip
     icon={

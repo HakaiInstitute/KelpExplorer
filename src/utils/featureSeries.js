@@ -55,7 +55,7 @@ export const trendLabel = (trend) => TREND_LABELS[trend?.status] ?? TREND_LABELS
 export const trendColor = (trend) =>
   trend?.slope > 0 ? 'var(--trend-up)' : trend?.slope < 0 ? 'var(--trend-down)' : 'var(--ink-3)';
 
-/** Hover text explaining the trend stats, shared by the popup and the detail panel */
+/** Hover text explaining the trend stats, shown in the detail panel */
 export const TREND_HELP =
   "Trend is a generalized least squares fit with a continuous-time AR(1) term, which accounts for year-to-year autocorrelation. Change is the fitted change across the selected years as a % of the hexagon's mean area over those years. Significant when p < 0.05.";
 

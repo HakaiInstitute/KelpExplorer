@@ -1,13 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { TREND_HELP } from './featureSeries';
 import {
   calculateKelpData,
   createKelpPopupHTML,
   createLayerEventHandlers,
-  createTrendPopupHTML,
 } from './mapEventHandlers';
-import { TREND_PROPS } from './trendMap';
 
 describe('createKelpPopupHTML', () => {
   it('shows the kelp area when a value exists', () => {
@@ -110,31 +107,6 @@ describe('createKelpPopupHTML', () => {
 
     expect(shapes[1]).toBe(shapes[0]);
     expect(shapes[2]).toBe(shapes[0]);
-  });
-});
-
-describe('createTrendPopupHTML', () => {
-  const properties = {
-    [TREND_PROPS.status]: 'increasing',
-    [TREND_PROPS.pValue]: 0.01,
-    [TREND_PROPS.change]: 12,
-    [TREND_PROPS.pct]: 1,
-    [TREND_PROPS.slope]: 5,
-  };
-
-  it('explains the stats and links to Methods', () => {
-    const html = createTrendPopupHTML({ layerType: 'landsat', properties, period: '2000–2020' });
-    expect(html).toContain(`title="${TREND_HELP}"`);
-    expect(html).toContain('about#methods');
-  });
-
-  it('omits the help when there is no trend to explain', () => {
-    const html = createTrendPopupHTML({
-      layerType: 'landsat',
-      properties: { [TREND_PROPS.status]: 'insufficient' },
-      period: '2000–2020',
-    });
-    expect(html).not.toContain('Methods');
   });
 });
 
