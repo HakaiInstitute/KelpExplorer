@@ -106,7 +106,6 @@ const Map = ({
   extentVisible = false, // Footprint outline of the active dataset
   searchedVisible = false, // Hexagons of the active dataset searched without stats
   setMaxKelp, // Reports (key, m²) once a dataset's colour-scale max is known
-  setCurrentZoom,
   mapMode = DEFAULT_MAP_MODE, // A MAP_MODES id, already resolved for the active source
   trendRange = null, // [start, end] the trend is fitted over, clamped per source; null = full record
   initialView = null, // Center/zoom from the URL; null means fit to the data
@@ -611,11 +610,6 @@ const Map = ({
       map.current.on('load', async () => {
         setMapLoaded(true);
         setIsMapReady(true); // Trigger layer setup effect
-        // Set initial zoom level
-        if (setCurrentZoom) {
-          setCurrentZoom(map.current.getZoom());
-        }
-
         // Initialize MapboxDraw for polygon drawing/editing
         const draw = new MapboxDraw({
           displayControlsDefault: false,
@@ -683,13 +677,6 @@ const Map = ({
         map.current.on('draw.delete', () => {
           if (onDrawDelete) onDrawDelete();
         });
-      });
-
-      // Listen for zoom changes
-      map.current.on('zoom', () => {
-        if (setCurrentZoom && map.current) {
-          setCurrentZoom(map.current.getZoom());
-        }
       });
 
       // Report the view once the gesture settles — 'move' would rewrite the URL
@@ -907,7 +894,6 @@ Map.propTypes = {
   extentVisible: PropTypes.bool,
   searchedVisible: PropTypes.bool,
   setMaxKelp: PropTypes.func,
-  setCurrentZoom: PropTypes.func,
   mapMode: PropTypes.oneOf(MAP_MODE_IDS),
   trendRange: PropTypes.arrayOf(PropTypes.number),
   initialView: PropTypes.shape({
