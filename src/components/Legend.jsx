@@ -1,5 +1,6 @@
 import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
+import { Link as RouterLink } from 'react-router-dom';
 
 import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
@@ -13,6 +14,7 @@ import {
 } from '../utils/modeScales';
 import { STATUS_CATEGORIES } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
+import { METHODS, methodsPath } from './MethodsInfo';
 
 // Number of samples used to draw the gradient bar
 const GRADIENT_SAMPLES = 32;
@@ -286,6 +288,27 @@ AnnualScale.propTypes = {
   dataType: PropTypes.string,
 };
 
+// Link to a method's row in the About page Methods
+const MethodsLink = ({ method }) => (
+  <Typography
+    component={RouterLink}
+    to={methodsPath(method)}
+    variant="caption"
+    sx={{
+      ...CAPTION_SX,
+      display: 'inline-block',
+      mt: 0.75,
+      color: 'var(--action)',
+      textDecoration: 'none',
+      '&:hover, &:focus-visible': { textDecoration: 'underline' },
+    }}
+  >
+    {METHODS[method].label}
+  </Typography>
+);
+
+MethodsLink.propTypes = { method: PropTypes.oneOf(Object.keys(METHODS)).isRequired };
+
 // Trend mode only shows datasets with a trendMax; without one there is no bar to draw
 const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
   max ? (
@@ -352,6 +375,7 @@ const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
         </Typography>
       </Box>
       <NoDataSwatch />
+      <MethodsLink method="trend" />
     </Box>
   ) : (
     <AnnualScale {...props} />
@@ -406,6 +430,7 @@ const StatusScale = ({ year, referencePeriod }) => {
         (percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas)
       </Typography>
       <NoDataSwatch />
+      <MethodsLink method="status" />
     </Box>
   );
 };
