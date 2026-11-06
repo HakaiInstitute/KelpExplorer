@@ -1,7 +1,7 @@
-import CheckIcon from '@mui/icons-material/Check';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import PolylineIcon from '@mui/icons-material/Polyline';
+import CheckIcon from '@mui/icons-material/esm/Check';
+import DeleteIcon from '@mui/icons-material/esm/Delete';
+import EditIcon from '@mui/icons-material/esm/Edit';
+import PolylineIcon from '@mui/icons-material/esm/Polyline';
 import { Divider, IconButton, Paper, Tooltip } from '@mui/material';
 import PropTypes from 'prop-types';
 

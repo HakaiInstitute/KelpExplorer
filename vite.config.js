@@ -23,33 +23,31 @@ export default defineConfig({
   ],
   base: base,
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // Split the big third-party libs out of the entry chunk so they cache
         // independently of app code — a src/ change no longer invalidates all of them.
-        // Matched by path: the object form also pulls shared helpers into these
-        // chunks, which made every page load Mapbox.
-        manualChunks: (id) => {
-          // Rollup's CommonJS interop and Vite's preload helpers, needed by every page
-          if (id.includes('commonjsHelpers') || id.includes('vite/preload-helper')) {
-            return 'vendor-react';
-          }
-          const match = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id);
-          if (!match) return undefined;
-          const pkg = match[1];
-          // Mapbox's ESM build loads its optional modules on demand; only its
-          // entry and core go in the vendor chunk
-          if (pkg === 'mapbox-gl') {
-            return /\/esm\/(mapbox-gl|core|shared)\.js$/.test(id) ? 'vendor-mapbox' : undefined;
-          }
-          if (pkg.startsWith('@mapbox/')) return 'vendor-mapbox';
-          if (/^(react|react-dom|react-router|react-router-dom|scheduler)$/.test(pkg)) {
-            return 'vendor-react';
-          }
-          if (pkg.startsWith('@mui/') || pkg.startsWith('@emotion/')) return 'vendor-mui';
-          if (pkg === 'd3' || pkg.startsWith('d3-')) return 'vendor-d3';
-          if (pkg.startsWith('@turf/')) return 'vendor-turf';
-          return undefined;
+        // Higher priority claims a module first.
+        codeSplitting: {
+          groups: [
+            {
+              // Mapbox's ESM build loads its optional modules on demand; only its
+              // entry and core go in the vendor chunk
+              name: 'vendor-mapbox',
+              test: /node_modules[\\/](mapbox-gl[\\/]dist[\\/]esm[\\/](mapbox-gl|core|shared)\.js$|@mapbox[\\/])/,
+              priority: 20,
+            },
+            {
+              // Also Vite's preload helper, which every page needs; left unclaimed
+              // it lands in vendor-mapbox and drags that onto every page
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]|vite\/preload-helper/,
+              priority: 30,
+            },
+            { name: 'vendor-mui', test: /node_modules[\\/]@(mui|emotion)[\\/]/, priority: 10 },
+            { name: 'vendor-d3', test: /node_modules[\\/]d3(-[^\\/]+)?[\\/]/, priority: 10 },
+            { name: 'vendor-turf', test: /node_modules[\\/]@turf[\\/]/, priority: 10 },
+          ],
         },
       },
     },
