@@ -3,7 +3,8 @@ import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import bbox from '@turf/bbox';
-import mapboxgl from 'mapbox-gl';
+import mapboxWorkerUrl from 'mapbox-gl/dist/esm/worker.js?worker&url';
+import * as mapboxgl from 'mapbox-gl/esm';
 import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -17,14 +18,15 @@ import { searchedSourceId } from '../utils/searchStatus';
 import { createSourceController } from '../utils/sourceController';
 import { DATA_SOURCES, DEFAULT_DATA_SOURCE, DEFAULT_VIEW, DEFAULT_YEAR } from '../utils/urlState';
 
-// Set your Mapbox access token
-mapboxgl.accessToken =
-  'pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg';
+// Vite can't see the worker Mapbox's ESM build creates, so it's bundled here
+mapboxgl.setWorkerUrl(mapboxWorkerUrl);
+// Start the workers now rather than when the map is created
+mapboxgl.prewarm();
 
-// Validate token
-if (!mapboxgl.accessToken || mapboxgl.accessToken === '') {
-  console.error('Mapbox access token is not set!');
-}
+// Set your Mapbox access token
+mapboxgl.setAccessToken(
+  'pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg'
+);
 
 // Passed to every layer's handlers so higher-priority layers (drone over ACO
 // over the coastal sources) keep winning hover and clicks where they overlap
