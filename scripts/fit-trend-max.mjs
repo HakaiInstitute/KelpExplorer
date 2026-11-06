@@ -70,6 +70,6 @@ if (files.length) {
 } else {
   Object.values(DATASETS)
     .filter((dataset) => dataset.kind === 'single' && dataset.file)
-    .forEach((dataset) => report(join('public', dataset.file), dataset.trendMax));
+    .forEach((dataset) => report(join('data', dataset.file), dataset.trendMax));
 }
 await vite.close();

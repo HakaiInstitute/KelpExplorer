@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 
+import { readDataset, shippedFile } from '../utils/datasetFile';
 import { extractYearCoverage } from '../utils/datasetYears';
 import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { splitBySearchStatus } from '../utils/searchStatus';
 
 /**
- * Fetch every dataset that ships a file, in one batch.
+ * Fetch every dataset that ships a file. Each one is published as soon as it
+ * arrives, so a small dataset doesn't wait on a large one; a dataset missing
+ * from `datasets` is still loading.
  *
  * Features are given ids here so hover and selection work through Mapbox feature
  * state: single-value features keep any GeoJSON id they have, species features
@@ -19,59 +22,52 @@ import { splitBySearchStatus } from '../utils/searchStatus';
  * @returns {{datasets: Object<string, Object>, searched: Object<string, Object>,
  *   dataYears: Object, loading: boolean, error: ?string}}
  *   `datasets` and `searched` are keyed by dataset id; `dataYears` holds each
- *   dataset's derived coverage, or its fallback when it has no file
+ *   dataset's derived coverage, or its fallback until its file loads
  */
 export const useKelpData = () => {
   const [datasets, setDatasets] = useState({});
   const [searched, setSearched] = useState({});
   const [dataYears, setDataYears] = useState(DEFAULT_DATA_YEARS);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        setLoading(true);
+    let cancelled = false;
 
-        const loaded = await Promise.all(
-          LOADED_DATASETS.map(async (key) => {
-            const response = await fetch(`${import.meta.env.BASE_URL}${DATASETS[key].file}`);
-            if (!response.ok) throw new Error(`Failed to fetch ${DATASETS[key].file}`);
-            return [key, await response.json()];
-          })
-        );
+    const loadDataset = async (key) => {
+      const { file, kind } = DATASETS[key];
+      const response = await fetch(`${import.meta.env.BASE_URL}${shippedFile(file)}`);
+      if (!response.ok) throw new Error(`Failed to fetch ${shippedFile(file)}`);
+      const json = await readDataset(response);
 
-        loaded.forEach(([key, json]) => {
-          const { kind } = DATASETS[key];
-          json.features?.forEach((feature, index) => {
-            if (kind === 'species') {
-              feature.properties = feature.properties || {};
-              feature.properties._featureId = index;
-            } else if (!feature.id) {
-              feature.id = index;
-            }
-          });
-        });
+      json.features?.forEach((feature, index) => {
+        if (kind === 'species') {
+          feature.properties = feature.properties || {};
+          feature.properties._featureId = index;
+        } else if (!feature.id) {
+          feature.id = index;
+        }
+      });
 
-        const split = loaded.map(([key, json]) => [key, splitBySearchStatus(json)]);
-        setSearched(Object.fromEntries(split.map(([key, { searched: s }]) => [key, s])));
-
-        // Years and species come from the property names, never from a literal
-        setDatasets(Object.fromEntries(split.map(([key, { reported }]) => [key, reported])));
-        setDataYears({
-          ...DEFAULT_DATA_YEARS,
-          ...Object.fromEntries(loaded.map(([key, json]) => [key, extractYearCoverage(json)])),
-        });
-        setLoading(false);
-      } catch (err) {
-        console.error('Error loading kelp data:', err);
-        setError(err.message);
-        setLoading(false);
-      }
+      if (cancelled) return;
+      const split = splitBySearchStatus(json);
+      // Years and species come from the property names, never from a literal
+      setDatasets((prev) => ({ ...prev, [key]: split.reported }));
+      setSearched((prev) => ({ ...prev, [key]: split.searched }));
+      setDataYears((prev) => ({ ...prev, [key]: extractYearCoverage(json) }));
     };
 
-    loadData();
+    LOADED_DATASETS.forEach((key) =>
+      loadDataset(key).catch((err) => {
+        console.error(`Error loading ${key} kelp data:`, err);
+        if (!cancelled) setError(err.message);
+      })
+    );
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  const loading = !error && LOADED_DATASETS.some((key) => !datasets[key]);
   return { datasets, searched, dataYears, loading, error };
 };
