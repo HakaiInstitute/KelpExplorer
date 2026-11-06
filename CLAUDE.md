@@ -211,6 +211,14 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **Drone**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo/Mixed` properties (m², 2015-2025)
 - **ACO (Airplane)**: Hexagons with `nKelp_Sum_YYYY_Macro/Nereo` properties (m², 2020-2024)
 - **Conversion**: Every source is pre-scaled to m² in its JSON, so no pixel conversion is applied
+- **Shipped files**: sources live in `data/`; `scripts/prepare-data.mjs` (runs before `dev`/`build`)
+  trims each to what the app reads (year values, non-default `status`, `labelField`; drops
+  `not_observed` hexagons and nulls) and gzips it to `public/<name>.json.gz` (not committed).
+  `src/utils/datasetFile.js` holds the trim and `readDataset()`, which inflates in the browser —
+  Amplify doesn't compress GeoJSON. The script fails if trimming changes a file's coverage
+- **Loading**: `useKelpData` publishes each dataset as it arrives. Map builds the default (Landsat)
+  first and reveals the map, then the rest in arrival order; a source still loading shows a
+  "Loading … data" pill. AOI analysis waits for all
 
 ## Map Layers
 
@@ -285,7 +293,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 
 ### Adding a Dataset
 
-1. Put the GeoJSON in `public/` (pre-scaled to m², `nKelp_Sum_YYYY[_Species]` properties)
+1. Put the GeoJSON in `data/` (pre-scaled to m², `nKelp_Sum_YYYY[_Species]` properties)
 2. Add an entry to `DATASETS` in `src/utils/dataSources.js` — the doc comment there lists
    every field; `dataSources.test.js` fails until it's complete and its fallback years
    match the file. Entry order is the picker order

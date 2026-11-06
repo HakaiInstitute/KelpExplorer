@@ -35,6 +35,10 @@ const LAYER_CONFIGS = Object.entries(DATASETS).map(([key, { sourceId }]) => ({
 
 const INTERACTIVE_FILL_LAYERS = LAYER_CONFIGS.map(({ sourceId }) => `${sourceId}-fill`);
 
+const AOI_SOURCE = 'aoi-polygon';
+const AOI_FILL = 'aoi-polygon-fill';
+const AOI_OUTLINE = 'aoi-polygon-outline';
+
 /**
  * Add a vector-tile extent outline layer, hidden until the Legend checkbox enables it.
  * @param {Object} map Mapbox GL map instance
@@ -126,7 +130,10 @@ const Map = ({
   // registered once too, so it reads the current callback through a ref
   const initialViewRef = useRef(initialView);
   const onViewChangeRef = useRef(onViewChange);
-  const layersInitializedRef = useRef(false);
+  // Datasets whose source has been built (or failed to), in the order their data arrived
+  const builtSourcesRef = useRef(new Set());
+  const [builtCount, setBuiltCount] = useState(0);
+  // The default dataset is built and has framed the map
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
   const { mode: colorMode } = useColorMode();
@@ -134,9 +141,6 @@ const Map = ({
   useEffect(() => {
     onViewChangeRef.current = onViewChange;
   }, [onViewChange]);
-
-  // Every dataset with a file is fetched as one batch, so the map waits for all
-  const requiredDataReady = LOADED_DATASETS.every((key) => datasets[key]);
 
   // Track the previous dataset to detect switching to a fitOnSelect one
   const prevDataSourceRef = useRef(dataSource);
@@ -445,23 +449,25 @@ const Map = ({
       const visible = extentVisible && dataSources.includes(dataSource);
       map.current.setLayoutProperty(layerId, 'visibility', visible ? 'visible' : 'none');
     });
-  }, [extentVisible, dataSource, isDataLoaded]);
+  }, [extentVisible, dataSource, isDataLoaded, builtCount]);
 
-  // Repaint the basemap and outlines for the colour mode. Runs again once the
-  // data layers exist so they pick it up too.
+  // Repaint the basemap and outlines for the colour mode. Runs again as data
+  // layers are built so they pick it up too.
   useEffect(() => {
     if (!map.current || !isMapReady) return;
     applyMapColorMode(map.current, colorMode);
-  }, [colorMode, isMapReady, isDataLoaded]);
+  }, [colorMode, isMapReady, builtCount]);
 
-  // Build every source once, when both the map and the data are ready
+  // Build each source once, as its data arrives. The default dataset frames the
+  // map, so the others wait for it; after that they're built in arrival order.
   useEffect(() => {
-    if (!map.current || !isMapReady || !requiredDataReady) return;
-    if (layersInitializedRef.current) return;
-    layersInitializedRef.current = true;
+    if (!map.current || !isMapReady) return;
+    const built = builtSourcesRef.current;
+    if (!built.has(DEFAULT_DATA_SOURCE) && !datasets[DEFAULT_DATA_SOURCE]) return;
 
-    const build = (key) =>
-      addSource(
+    const build = (key) => {
+      built.add(key);
+      return addSource(
         key,
         datasets[key],
         dataYears[key],
@@ -474,41 +480,54 @@ const Map = ({
         },
         searched[key]
       );
+    };
 
-    // The default dataset frames the map, so a failure here is fatal
-    if (!build(DEFAULT_DATA_SOURCE)) {
-      setMapError('Failed to setup kelp layers');
-      return;
-    }
-
-    // Fit the map to the default dataset before revealing it, unless the URL
-    // asked for a specific view
-    if (!initialViewRef.current) {
-      const bounds = featureBounds(datasets[DEFAULT_DATA_SOURCE]);
-      if (!bounds.isEmpty()) {
-        map.current.fitBounds(bounds, { padding: 50, duration: 0 });
+    if (!built.has(DEFAULT_DATA_SOURCE)) {
+      // The default dataset frames the map, so a failure here is fatal
+      if (!build(DEFAULT_DATA_SOURCE)) {
+        setMapError('Failed to setup kelp layers');
+        return;
       }
+
+      // Fit the map to the default dataset before revealing it, unless the URL
+      // asked for a specific view
+      if (!initialViewRef.current) {
+        const bounds = featureBounds(datasets[DEFAULT_DATA_SOURCE]);
+        if (!bounds.isEmpty()) {
+          map.current.fitBounds(bounds, { padding: 50, duration: 0 });
+        }
+      }
+
+      // Now that bounds are set, show the map
+      setIsDataLoaded(true);
     }
 
-    // Now that bounds are set, show the map. Marks the Mapbox sources as built.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsDataLoaded(true);
+    const arrived = LOADED_DATASETS.filter((key) => datasets[key] && !built.has(key));
+    arrived.forEach(build);
 
-    LOADED_DATASETS.filter((key) => key !== DEFAULT_DATA_SOURCE).forEach(build);
+    // Each extent outline once its sources are built, so its beforeId hexagon
+    // fill exists. They stay hidden until the Legend checkbox enables them, and
+    // a source whose hexagons failed to load still gets its outline.
+    Object.entries(EXTENT_TILESETS).forEach(([layerId, { dataSources }]) => {
+      if (dataSources.every((key) => built.has(key))) addExtentTileLayer(map.current, layerId);
+    });
 
-    // Extent outlines last, so each one's beforeId hexagon fill already
-    // exists. They stay hidden until the Legend checkbox enables them, and a
-    // source whose hexagons failed to load still gets its outline.
-    Object.keys(EXTENT_TILESETS).forEach((layerId) => addExtentTileLayer(map.current, layerId));
+    // A late source would otherwise draw over the AOI polygon
+    if (map.current.getLayer(AOI_FILL)) {
+      map.current.moveLayer(AOI_FILL);
+      map.current.moveLayer(AOI_OUTLINE);
+    }
+
+    // Marks the new layers for the effects that style them
+    setBuiltCount(built.size);
   }, [
     isMapReady,
-    requiredDataReady,
     datasets,
     searched,
     dataYears,
     addSource,
     setMapError,
-    // Read once, for the initial paint; the repaint effect follows them after
+    // Read when each source is built; the repaint effect follows them after
     selectedYear,
     mapMode,
     trendRange,
@@ -694,7 +713,7 @@ const Map = ({
         // Drawing/editing an AOI — leave selections alone
         if (aoiDrawingRef.current) return;
 
-        const layers = [...INTERACTIVE_FILL_LAYERS, 'aoi-polygon-fill'].filter((layerId) =>
+        const layers = [...INTERACTIVE_FILL_LAYERS, AOI_FILL].filter((layerId) =>
           map.current.getLayer(layerId)
         );
         if (map.current.queryRenderedFeatures(e.point, { layers }).length > 0) return;
@@ -717,7 +736,7 @@ const Map = ({
     // Cleanup
     return () => {
       initializingRef.current = false; // Reset flag on cleanup
-      layersInitializedRef.current = false;
+      builtSourcesRef.current = new Set();
       hoverCleanupsRef.current = {};
       selectedIdsRef.current = {};
       controllersRef.current = {};
@@ -736,10 +755,6 @@ const Map = ({
   // AOI polygon layer management — skip when draw/edit mode is active (MapboxDraw manages its own layers)
   useEffect(() => {
     if (!map.current || !map.current.isStyleLoaded()) return;
-
-    const AOI_SOURCE = 'aoi-polygon';
-    const AOI_FILL = 'aoi-polygon-fill';
-    const AOI_OUTLINE = 'aoi-polygon-outline';
 
     // Clean up existing AOI layers/source
     if (map.current.getLayer(AOI_FILL)) map.current.removeLayer(AOI_FILL);
@@ -860,6 +875,29 @@ const Map = ({
           </div>
         </div>
       </div>
+
+      {/* The source picked is still loading; the default one is up */}
+      {isDataLoaded && !datasets[dataSource] && (
+        <div
+          role="status"
+          style={{
+            position: 'absolute',
+            top: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 2,
+            padding: '6px 14px',
+            borderRadius: 16,
+            backgroundColor: 'var(--surface)',
+            border: '1px solid var(--line)',
+            color: 'var(--ink-2)',
+            fontSize: 13,
+            pointerEvents: 'none',
+          }}
+        >
+          Loading {DATASETS[dataSource].name} data…
+        </div>
+      )}
 
       {/* Map container */}
       <div
