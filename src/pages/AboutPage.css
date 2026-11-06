@@ -469,7 +469,7 @@
 
 /* Image-less full-width sections let body text span the whole container
    instead of the default 62ch reading-width cap */
-.about-mapping--text .about-section-body {
+.about-mapping .about-section-body {
   max-width: none;
 }
 
