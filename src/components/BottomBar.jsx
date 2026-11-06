@@ -123,7 +123,7 @@ const SpeciesSummaryHeader = ({ selectedYear, summary, currentYearValue, allSpec
                       sx={{ color: 'var(--ink-2)', fontWeight: 600, fontSize: '0.75rem', ml: 0.5 }}
                     >
                       {speciesTrend.slope > 0 ? '+' : ''}
-                      {speciesTrend.slope.toFixed(1)} m²/yr
+                      {Math.round(speciesTrend.slope).toLocaleString()} m²/yr
                     </Typography>
                   </Box>
 
@@ -488,7 +488,7 @@ const BottomBar = ({
                           }}
                         >
                           {trend.slope > 0 ? '+' : ''}
-                          {trend.slope.toFixed(1)} m²/yr
+                          {Math.round(trend.slope).toLocaleString()} m²/yr
                         </Typography>
                         <Typography
                           variant="caption"
@@ -526,8 +526,10 @@ const BottomBar = ({
 
                       <Divider orientation="vertical" flexItem />
 
-                      <TrendChip trend={trend} />
-                      <MethodsInfo method="trend" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <TrendChip trend={trend} />
+                        <MethodsInfo method="trend" />
+                      </Box>
                     </>
                   ) : (
                     <Typography
