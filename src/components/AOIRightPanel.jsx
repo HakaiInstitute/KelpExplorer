@@ -50,7 +50,8 @@ const AOIRightPanel = ({
       const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
-        backgroundColor: 'var(--surface)',
+        // html2canvas can't parse var(), so pass the resolved colour
+        backgroundColor: getComputedStyle(el).getPropertyValue('--surface').trim(),
       });
 
       const imgData = canvas.toDataURL('image/png');
