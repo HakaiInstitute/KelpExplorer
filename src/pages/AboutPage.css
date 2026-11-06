@@ -576,6 +576,7 @@
 .about-area-table {
   width: 100%;
   min-width: 640px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.95rem;
   line-height: 1.5;
@@ -590,6 +591,10 @@
   vertical-align: top;
 }
 
+.about-area-table thead td {
+  width: 22%;
+}
+
 .about-area-table thead th {
   font-family: 'Fraunces', Georgia, serif;
   font-size: 1.2rem;
@@ -601,7 +606,6 @@
 .about-area-table tbody th {
   position: sticky;
   left: 0;
-  width: 22%;
   font-weight: 600;
   color: white;
   background: #032823;
