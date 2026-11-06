@@ -1,7 +1,7 @@
 import './App.css';
 
-import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { Route, Routes, useMatch } from 'react-router-dom';
 
 import Header from './components/Header';
 import { prefetchKelpData } from './hooks/useKelpData';
@@ -34,22 +34,28 @@ const mapFallback = (
 );
 
 function App() {
+  const onMap = Boolean(useMatch('/map'));
+  // Once opened, the map page stays mounted and is only hidden, so coming back
+  // to it doesn't rebuild the map
+  const [mapOpened, setMapOpened] = useState(onMap);
+  if (onMap && !mapOpened) setMapOpened(true);
+
   return (
     <>
       <Header />
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route
-          path="/map"
-          element={
-            <Suspense fallback={mapFallback}>
-              <MapPage />
-            </Suspense>
-          }
-        />
+        <Route path="/map" element={null} />
         <Route path="/data" element={<DataPage />} />
         <Route path="/about" element={<AboutPage />} />
       </Routes>
+      {mapOpened && (
+        <div style={{ display: onMap ? undefined : 'none' }}>
+          <Suspense fallback={mapFallback}>
+            <MapPage active={onMap} />
+          </Suspense>
+        </div>
+      )}
     </>
   );
 }
