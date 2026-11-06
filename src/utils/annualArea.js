@@ -15,12 +15,6 @@ export const AREA_METHOD_ROWS = [
   { key: 'area', label: 'Annual area' },
 ];
 
-const kelpPixelMethod = (pixelArea) => ({
-  kelpPixel: 'Detected as kelp at least 3 times within the July–September window',
-  year: 'Pixels seen at least 3 times reach 75% of the hexagon’s peak kelp pixel count in July–September',
-  area: `Kelp pixels × ${pixelArea}`,
-});
-
 /** Each single-value dataset's annual-area numbers, keyed like `DATASETS` */
 export const AREA_METHODS = {
   // Bell et al. (2023): counts clear habitat and works by quarter
@@ -30,7 +24,7 @@ export const AREA_METHODS = {
     pixels: '11,111',
     included: 'Clear habitat covers 0.675% (75 pixels)',
     kelpPixel:
-      'Pixels count in part, by how often kelp was seen: kelp in 2 of 4 cloud-free images counts as half a pixel',
+      'Pixels are counted by how often kelp is detected by the nearest neighbour classifier: kelp in 2 of 4 cloud-free images counts as half a pixel (450 m²)',
     year: 'Clear views cover 75% of the hexagon’s habitat in July–September, with at most one other quarter falling short',
     area: 'Kelp pixels × 900 m²',
   },
@@ -39,14 +33,20 @@ export const AREA_METHODS = {
     pixel: '10 m (100 m²)',
     pixels: '50,000',
     included: 'Kelp covered 0.675% in some year (338 pixels)',
-    ...kelpPixelMethod('100 m²'),
+    kelpPixel:
+      'Detected as kelp at least 3 times within the July–September window by a neural network model',
+    year: 'Pixels seen at least 3 times reach 75% of the hexagon’s peak kelp pixel count in July–September',
+    area: 'Kelp pixels × 100 m²',
   },
   planet: {
     hexagon: '1 km²',
     pixel: '3 m (9 m²)',
     pixels: 'about 111,111',
     included: 'Kelp covered 0.675% in some year (about 750 pixels)',
-    ...kelpPixelMethod('9 m²'),
+    kelpPixel:
+      'Detected as kelp at least 3 times within the July–September window by a neural network model',
+    year: 'Pixels seen at least 3 times reach 75% of the hexagon’s peak kelp pixel count in July–September',
+    area: 'Kelp pixels × 9 m²',
   },
 };
 
