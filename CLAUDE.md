@@ -163,7 +163,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Sidebars & Panels
 
-- **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), then labelled sections: legend, "Show on map" overlays (`MapLayers`), AOI upload/draw buttons
+- **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone),
+  map mode toggle, an "About … data" link to the dataset's Data page section (`dataSectionPath()`,
+  `SidebarLink`), then labelled sections: legend, "Show on map" overlays (`MapLayers`), AOI upload/draw buttons
 - **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis (GLS with AR(1) errors)
   - `sidebarType` is the dataset id; the panel picks LandsatTimeSeriesChart or SpeciesTimeSeriesChart by `kind`
   - Computes everything it shows during render from `featureSeries()` (value, trend over the
@@ -308,7 +310,7 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 2. Add an entry to `DATASETS` in `src/utils/dataSources.js` — the doc comment there lists
    every field; `dataSources.test.js` fails until it's complete and its fallback years
    match the file. Entry order is the picker order
-3. Write its prose: a description block in `LeftSidebar.jsx` and a section in `DataPage.jsx`
+3. Write its prose: a section in `DataPage.jsx` with `id: dataSectionId('<key>')` — the sidebar links there
 4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`.
    A `single` dataset also needs a `trendMax` — run `scripts/fit-trend-max.mjs` for it
    and an `AREA_METHODS` entry (`src/utils/annualArea.js`) — its column in the annual-area

@@ -115,6 +115,10 @@ export const DATASET_SERIES = LOADED_DATASETS.map((key) => ({
 export const aoiTitle = (key) =>
   `${DATASETS[key].name} ${DATASETS[key].kind === 'species' ? 'Survey' : 'Satellite'}`;
 
+/** Anchor of a dataset's Data page section; the sidebar links to it */
+export const dataSectionId = (key) => `${key}-kelp-data`;
+export const dataSectionPath = (key) => `/data#${dataSectionId(key)}`;
+
 const yearsBetween = (firstYear, lastYear) =>
   Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
 

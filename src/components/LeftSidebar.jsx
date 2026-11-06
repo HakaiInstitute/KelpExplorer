@@ -1,12 +1,8 @@
 import CloseIcon from '@mui/icons-material/esm/Close';
 import DownloadIcon from '@mui/icons-material/esm/Download';
-import ExpandMoreIcon from '@mui/icons-material/esm/ExpandMore';
 import FileUploadOutlinedIcon from '@mui/icons-material/esm/FileUploadOutlined';
 import PolylineIcon from '@mui/icons-material/esm/Polyline';
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Box,
   Button,
   IconButton,
@@ -20,13 +16,13 @@ import {
 import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
 
-import { formatYearRange } from '../utils/datasetYears';
-import { DATASETS } from '../utils/dataSources';
+import { dataSectionPath, DATASETS } from '../utils/dataSources';
 import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, supportsMapMode } from '../utils/mapModes';
 import DataTypeToggle from './DataTypeToggle';
 import Legend, { MapLayers } from './Legend';
 import { METHODS, MethodsLink } from './MethodsInfo';
+import SidebarLink from './SidebarLink';
 
 const AOI_BUTTON_SX = {
   fontSize: '0.75rem',
@@ -83,7 +79,6 @@ const LeftSidebar = ({
 }) => {
   const modeAvailable = (mode) => supportsMapMode(mode, selectedDataSource, yearCoverage);
 
-  const [aboutExpanded, setAboutExpanded] = useState(false);
   const [aoiError, setAoiError] = useState(null);
   const [aoiFileName, setAoiFileName] = useState(null);
   const fileInputRef = useRef(null);
@@ -217,95 +212,12 @@ const LeftSidebar = ({
           </ToggleButtonGroup>
         </Stack>
 
-        {/* Data Source Description - Collapsible */}
-        <Accordion
-          expanded={aboutExpanded}
-          onChange={(_event, isExpanded) => setAboutExpanded(isExpanded)}
-          disableGutters
-          elevation={0}
-          sx={{
-            mt: 1,
-            backgroundColor: 'transparent',
-            '&:before': { display: 'none' },
-            '& .MuiAccordionSummary-root': {
-              minHeight: 28,
-              px: 0,
-              justifyContent: 'flex-start',
-              gap: 0.25,
-            },
-            '& .MuiAccordionSummary-content': { margin: 0, flexGrow: 0 },
-            '& .MuiAccordionDetails-root': { px: 0, pt: 0.5, pb: 0 },
-          }}
-        >
-          <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ fontSize: '1rem' }} />}>
-            <Typography sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--action)' }}>
-              About {DATASETS[selectedDataSource]?.name ?? 'this'} data
-            </Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <Typography
-              variant="body2"
-              sx={{
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                lineHeight: 1.5,
-              }}
-            >
-              {selectedDataSource === 'landsat' && (
-                <>
-                  Landsat kelp canopy data derived from 30 m resolution satellite imagery are
-                  summarized in 10 km² hexagons. These data inform long-term, regional trends in
-                  kelp forest canopy dynamics. Small, sparse and fringing kelp beds may not be
-                  detected with these data.
-                </>
-              )}
-              {selectedDataSource === 'sentinel' && (
-                <>
-                  Sentinel-2 kelp canopy extent data derived from 10 m resolution satellite imagery
-                  are summarized within 5 km² hexagons. These data inform recent trends{' '}
-                  {formatYearRange(yearCoverage, 'parens')} in kelp forest canopy extent. Small,
-                  sparse and fringing kelp beds may not be detected with these data.
-                </>
-              )}
-              {selectedDataSource === 'planet' && (
-                <>
-                  Planet kelp canopy extent data derived from 3 m resolution satellite imagery are
-                  summarized within 1 km² hexagons. These data cover the Central Coast of British
-                  Columbia from {yearCoverage?.firstYear} onwards. Small, sparse and fringing kelp
-                  beds may not be detected with these data.
-                  <br />
-                  <br />
-                  <em>
-                    Planet satellite data are currently undergoing validation and are provided here
-                    to inform future decisions about data types and representation within
-                    KelpExplorer. These data have not yet been fully validated and should be
-                    interpreted with caution. Coverage across British Columbia is incomplete and may
-                    not yet be available for all regions and/or years.
-                  </em>
-                </>
-              )}
-              {selectedDataSource === 'aco' && (
-                <>
-                  Aircraft kelp canopy extent data derived from 0.1 m resolution fixed-wing imagery
-                  are summarized within 1 km² hexagons. The data show species-level kelp forest
-                  distribution between {formatYearRange(yearCoverage)}.
-                  <br />
-                  <em>Not all regions were surveyed each year.</em>
-                </>
-              )}
-              {selectedDataSource === 'drone' && (
-                <>
-                  Drone kelp canopy extent data derived from &lt;0.05 m resolution imagery
-                  summarized at the site level. The data show annual species-level kelp forest
-                  distribution from {yearCoverage?.firstYear}-present.
-                  <br />
-                  <em>Annual surveys at monitoring sites started in different years.</em>
-                </>
-              )}
-            </Typography>
-          </AccordionDetails>
-        </Accordion>
-        {METHODS[mapMode] && <MethodsLink method={mapMode} />}
+        <Box sx={{ mt: 1 }}>
+          <SidebarLink to={dataSectionPath(selectedDataSource)}>
+            About {DATASETS[selectedDataSource].name} data
+          </SidebarLink>
+          {METHODS[mapMode] && <MethodsLink method={mapMode} />}
+        </Box>
       </Section>
 
       <Section>
