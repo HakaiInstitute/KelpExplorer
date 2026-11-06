@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { formatYearRange } from '../utils/datasetYears';
 import { aoiTitle, DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
+import { fetchDataUrl } from '../utils/fetchDataUrl';
 import { addResponsibleUsePage } from '../utils/responsibleUse';
 import AOIDataSection from './AOIDataSection';
 import AOIComparisonChart from './charts/AOIComparisonChart';
@@ -29,10 +30,25 @@ const AOIRightPanel = ({
     if (!contentRef.current || downloading) return;
     setDownloading(true);
 
-    const el = contentRef.current;
-    const prevOverflow = el.style.overflow;
-    const prevHeight = el.style.height;
-    const prevMaxHeight = el.style.maxHeight;
+    // The PDF is always light, for printing. html2canvas copies computed styles
+    // as it clones, so it draws a light copy of the panel, kept behind the page
+    const copy = contentRef.current.cloneNode(true);
+    copy.dataset.theme = 'light';
+    Object.assign(copy.style, {
+      position: 'fixed',
+      top: '0',
+      left: '0',
+      zIndex: '-1',
+      width: `${contentRef.current.clientWidth}px`,
+      height: 'auto',
+      maxHeight: 'none',
+      overflow: 'visible',
+      background: 'var(--surface)',
+      // Outside MUI's Paper, which bakes its text colour from the palette;
+      // chart axes inherit it via currentColor
+      color: 'var(--ink-1)',
+    });
+    document.body.appendChild(copy);
 
     try {
       // Loaded on demand — together these are ~1.1 MB and only the PDF export needs them,
@@ -40,21 +56,20 @@ const AOIRightPanel = ({
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
         import('html2canvas'),
         import('jspdf'),
+        // Mini-maps drawn in dark mode carry their light basemap's URL
+        ...[...copy.querySelectorAll('image[data-light-basemap]')].map(async (image) =>
+          image.setAttribute('href', await fetchDataUrl(image.dataset.lightBasemap))
+        ),
       ]);
 
-      // Expand to full content height so html2canvas captures everything
-      el.style.overflow = 'visible';
-      el.style.height = 'auto';
-      el.style.maxHeight = 'none';
-
-      const canvas = await html2canvas(el, {
+      const canvas = await html2canvas(copy, {
         scale: 2,
         useCORS: true,
-        // html2canvas can't parse var(), so pass the resolved colour
-        backgroundColor: getComputedStyle(el).getPropertyValue('--surface').trim(),
+        backgroundColor: '#ffffff',
       });
 
-      const imgData = canvas.toDataURL('image/png');
+      // JPEG keeps a chart-heavy report a few MB instead of ~18 MB as PNG
+      const imgData = canvas.toDataURL('image/jpeg', 0.9);
       const imgWidth = canvas.width;
       const imgHeight = canvas.height;
 
@@ -68,14 +83,11 @@ const AOIRightPanel = ({
         format: [pdfWidth, Math.max(pdfHeight + 10, 297)],
       });
 
-      pdf.addImage(imgData, 'PNG', 0, 5, pdfWidth, pdfHeight);
+      pdf.addImage(imgData, 'JPEG', 0, 5, pdfWidth, pdfHeight);
       addResponsibleUsePage(pdf);
       pdf.save('kelpexplorer-aoi-report.pdf');
     } finally {
-      // Restore scroll
-      el.style.overflow = prevOverflow;
-      el.style.height = prevHeight;
-      el.style.maxHeight = prevMaxHeight;
+      copy.remove();
       setDownloading(false);
     }
   }, [downloading]);

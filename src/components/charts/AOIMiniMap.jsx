@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 import { useColorMode } from '../../hooks/useColorMode';
+import { fetchDataUrl } from '../../utils/fetchDataUrl';
 
 const MAPBOX_TOKEN =
   'pk.eyJ1IjoiaGFrYWkiLCJhIjoiY20wbXh4emprMDc3cjJrcTI5czI3cXRjbCJ9.XNfWqelIzmfMTVRJlc7nIg';
@@ -78,22 +79,21 @@ const AOIMiniMap = ({
     const pathGen = d3.geoPath().projection(projection);
 
     // Mapbox Static Images API URL with the same padded bbox
-    const staticUrl = `https://api.mapbox.com/styles/v1/mapbox/${mode === 'dark' ? 'dark' : 'light'}-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}&logo=false&attribution=false`;
+    const basemapUrl = (style) =>
+      `https://api.mapbox.com/styles/v1/mapbox/${style}-v11/static/[${pW},${pS},${pE},${pN}]/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}&logo=false&attribution=false`;
+    const staticUrl = basemapUrl(mode === 'dark' ? 'dark' : 'light');
 
     // Basemap image — fetched as data URL so html2canvas can capture it for PDF export
     const imageEl = svg
       .append('image')
       .attr('width', width)
       .attr('height', height)
-      .attr('preserveAspectRatio', 'xMidYMid slice');
+      .attr('preserveAspectRatio', 'xMidYMid slice')
+      // The PDF is always light; the export swaps this in (AOIRightPanel)
+      .attr('data-light-basemap', mode === 'dark' ? basemapUrl('light') : null);
 
-    fetch(staticUrl, { mode: 'cors' })
-      .then((res) => res.blob())
-      .then((blob) => {
-        const reader = new FileReader();
-        reader.onload = () => imageEl.attr('href', reader.result);
-        reader.readAsDataURL(blob);
-      })
+    fetchDataUrl(staticUrl)
+      .then((href) => imageEl.attr('href', href))
       .catch(() => {
         // Fallback: external URL works for display but not PDF
         imageEl.attr('href', staticUrl);
