@@ -1,10 +1,11 @@
 /**
  * One descriptor per dataset — everything the map, sidebars, popups, panels and
  * charts need to know about a data source. Adding a dataset means adding an
- * entry here, its file in public/, and its prose (LeftSidebar description and
+ * entry here, its file in data/, and its prose (LeftSidebar description and
  * DataPage section); nothing else names datasets individually.
  *
- * - `file`: GeoJSON in public/. A dataset without one is not loaded or offered.
+ * - `file`: source GeoJSON in data/, shipped trimmed and gzipped (datasetFile.js).
+ *   A dataset without one is not loaded or offered.
  * - `hidden`: ships its file but is not loaded or offered yet (awaiting approval).
  * - `kind`: 'single' carries one total per year (`nKelp_Sum_YYYY`); 'species'
  *   splits each year across species columns (`nKelp_Sum_YYYY_Macro`, ...).
@@ -21,7 +22,7 @@
  * before the GeoJSON has loaded, and they are all a dataset without a `file` ever
  * has. Once a file loads, its derived coverage wins — see `extractYearCoverage` in
  * datasetYears.js. The guard tests in dataSources.test.js keep these in step with
- * the files in public/ and check every entry is complete.
+ * the files in data/ and check every entry is complete.
  */
 export const DATASETS = {
   landsat: {

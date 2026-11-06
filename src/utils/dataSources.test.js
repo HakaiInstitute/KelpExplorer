@@ -13,7 +13,7 @@ import {
 } from './dataSources';
 
 const readDataset = (file) =>
-  JSON.parse(readFileSync(fileURLToPath(new URL(`../../public/${file}`, import.meta.url)), 'utf8'));
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/${file}`, import.meta.url)), 'utf8'));
 
 const withFile = Object.entries(DATASETS).filter(([, dataset]) => dataset.file);
 
