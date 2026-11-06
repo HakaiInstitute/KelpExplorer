@@ -351,6 +351,7 @@ const AboutPage = () => {
       {
         name: 'Trend',
         id: 'kelp-trend',
+        navLabel: 'How Trends Work',
         summary:
           'A straight line fitted through a hexagon’s or site’s annual kelp area, over the years chosen on the time slider.',
         shownIn: 'Trend map view, detail panel and area-of-interest charts',
@@ -387,6 +388,7 @@ const AboutPage = () => {
       {
         name: 'Status',
         id: 'kelp-status',
+        navLabel: 'How Status Works',
         summary:
           'A visual indicator of kelp recovery since the 2014–2016 marine heatwave, which led to substantial kelp losses. It follows the indicator reporting developed by Frieder et al. (2025).',
         citation: {
@@ -450,7 +452,7 @@ const AboutPage = () => {
     { label: 'How We Map', hash: mappingSection.id },
     { label: 'Why Hexagons', hash: hexagonSection.id },
     ...methodsSection.methods.map((method) => ({
-      label: `${method.name} Method`,
+      label: method.navLabel,
       hash: method.id,
     })),
     { label: 'Contact', hash: contactSection.id },
