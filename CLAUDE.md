@@ -128,6 +128,10 @@ Interactive map visualization of kelp forest data across different scales (coast
   neutral = Meeting; the legend is a swatch per category. The paper's red/yellow/green/blue
   palette was tried and dropped: red–green fails CVD and its lightness isn't ordered
 - The sidebar links to the Status row of the About page Methods (`#kelp-status`), which draws the rubric from `STATUS_CATEGORIES` (`percentiles` sizes each band) and `STATUS_SCALE` colours
+- Only years after the reference period are shown: `MAP_MODES.status.yearCoverage` narrows the
+  coverage (`statusYearCoverage()`), so the slider starts at 2014 and an earlier chosen year
+  resolves to 2014 while the choice is kept for annual. `resolveTimeSelection()` returns the
+  narrowed `yearCoverage`, which TimeSlider reads
 - Popup and detail panel show the category, percentile and % of reference median (dashed line on the chart)
 
 ### Light/Dark Mode (`src/utils/colorMode.js`, `src/components/ColorModeProvider.jsx`)

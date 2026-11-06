@@ -30,6 +30,9 @@ export const chosenTrendRange = (dragged, coverage, moved = 'start') => {
   return range[0] === coverage.firstYear && range[1] === coverage.lastYear ? null : range;
 };
 
+/** The coverage the mode can show years from: the source's, narrowed by the mode */
+export const modeYearCoverage = (mode, coverage) => MAP_MODES[mode].yearCoverage(coverage);
+
 /**
  * The view every consumer reads.
  *
@@ -38,11 +41,15 @@ export const chosenTrendRange = (dragged, coverage, moved = 'start') => {
  * @param {?number[]} selection.range - Chosen trend range; null = full record
  * @param {Object} selection.coverage - The active source's coverage
  * @param {string} selection.mode - Effective map mode
- * @returns {{year: number, range: ?number[], referencePeriod: ?Object, sliderKind: string}}
+ * @returns {{year: number, yearCoverage: Object, range: ?number[], referencePeriod: ?Object, sliderKind: string}}
  */
-export const resolveTimeSelection = ({ year, range, coverage, mode }) => ({
-  year: clampYear(year, coverage),
-  range: resolveTrendRange(range, coverage),
-  referencePeriod: referencePeriod(coverage),
-  sliderKind: MAP_MODES[mode].slider,
-});
+export const resolveTimeSelection = ({ year, range, coverage, mode }) => {
+  const yearCoverage = modeYearCoverage(mode, coverage);
+  return {
+    year: clampYear(year, yearCoverage),
+    yearCoverage,
+    range: resolveTrendRange(range, coverage),
+    referencePeriod: referencePeriod(coverage),
+    sliderKind: MAP_MODES[mode].slider,
+  };
+};
