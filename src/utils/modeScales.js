@@ -6,7 +6,7 @@
  * (`color`, `positionOf`, `rampStops`) is what the legend and charts sample, and
  * modeScales.test.js evaluates the expressions to pin the two together.
  *
- * Every scale method takes one context: `{ yearKey, maxKelp, dataType, species }`.
+ * Every scale method takes one context: `{ yearKey, maxKelp, dataType, species, trendMax }`.
  */
 
 import {
@@ -15,7 +15,21 @@ import {
   kelpColorScale,
   normalizedValueAtColorPosition,
 } from './colorScale';
+import { DIVERGING_RAMP, divergingStops } from './divergingRamp';
 import { fillOpacity } from './fillOpacity';
+import { STATUS_CATEGORIES, statusScoreKey } from './statusMap';
+import { TREND_PROPS } from './trendMap';
+
+export const NOT_SIGNIFICANT_COLOR = '#8c8c8c';
+
+// Intervals of the diverging ramp handed to Mapbox
+const TREND_COLOR_STOPS = 16;
+
+const clampUnit = (value) => Math.max(-1, Math.min(1, value));
+
+/** Even samples of a diverging scale's ramp as [0..1, colour] */
+const divergingRampStops = (samples) =>
+  Array.from({ length: samples + 1 }, (_, i) => [i / samples, DIVERGING_RAMP(i / samples)]);
 
 // Null is coalesced to -1, below every real value
 const singleValueExpression = (yearKey) => ['coalesce', ['get', yearKey], -1];
@@ -58,6 +72,48 @@ export const SPECIES_SCALE = annualScale({
   visible: speciesHasDataExpression,
   position: (ctx) => ['case', speciesHasDataExpression(ctx), speciesSumExpression(ctx), -1],
 });
+
+/** Trend as % change across the range, −trendMax..trendMax on the diverging ramp */
+export const TREND_SCALE = {
+  visible: () => ['!=', ['get', TREND_PROPS.status], 'insufficient'],
+  position: ({ trendMax }) => ['max', -1, ['min', 1, ['/', ['get', TREND_PROPS.change], trendMax]]],
+  fillColor: (ctx) => [
+    'match',
+    ['get', TREND_PROPS.status],
+    ['increasing', 'decreasing'],
+    ['interpolate', ['linear'], TREND_SCALE.position(ctx), ...divergingStops(TREND_COLOR_STOPS)],
+    NOT_SIGNIFICANT_COLOR,
+  ],
+  positionOf: (change, { trendMax }) => clampUnit(change / trendMax),
+  /** Colour of a significant trend; clamps beyond ±trendMax */
+  color: (change, ctx) => DIVERGING_RAMP((TREND_SCALE.positionOf(change, ctx) + 1) / 2),
+  rampStops: divergingRampStops,
+};
+
+// Five even samples of the diverging ramp, Far below → Far above
+const STATUS_COLORS = STATUS_CATEGORIES.map(({ score }) => DIVERGING_RAMP((score + 2) / 4));
+
+const statusScoreExpression = ({ yearKey }) => ['get', statusScoreKey(yearKey)];
+
+/** Status category score (−2..2) read from the per-year score annotateStatusBaselines writes */
+export const STATUS_SCALE = {
+  visible: (ctx) => ['!=', statusScoreExpression(ctx), null],
+  position: (ctx) => ['/', ['coalesce', statusScoreExpression(ctx), 0], 2],
+  fillColor: (ctx) => [
+    'match',
+    statusScoreExpression(ctx),
+    ...STATUS_CATEGORIES.flatMap(({ score }, i) => [score, STATUS_COLORS[i]]),
+    'rgba(0, 0, 0, 0)',
+  ],
+  positionOf: (score) => score / 2,
+  color: (score) => STATUS_COLORS[STATUS_CATEGORIES.findIndex((c) => c.score === score)],
+  // Hard-edged bands, one per category
+  rampStops: () =>
+    STATUS_COLORS.flatMap((color, i) => [
+      [i / STATUS_COLORS.length, color],
+      [(i + 1) / STATUS_COLORS.length, color],
+    ]),
+};
 
 /**
  * Fill paint and `-nodata` filter for a scale. The filter is the inverse of the

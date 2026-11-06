@@ -3,8 +3,9 @@ import './DataPage.css';
 import { useEffect } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
+import { ANNUAL_AREA_PATH } from '../utils/annualArea';
 import { formatYearRange } from '../utils/datasetYears';
-import { DATASETS } from '../utils/dataSources';
+import { dataSectionId, DATASETS } from '../utils/dataSources';
 
 // This page loads no kelp data, so the static fallbacks are the year source
 const datasetRange = (key) => formatYearRange(DATASETS[key].fallbackYears);
@@ -75,20 +76,22 @@ const DataPage = () => {
 
   const datasetSections = [
     {
-      id: 'landsat-kelp-data',
+      id: dataSectionId('landsat'),
       title: 'Landsat-Derived Kelp Data',
       navLabel: 'Landsat',
       eyebrow: 'Satellite · 30 m',
       metadata: [
         { label: 'Resolution', value: 'Moderate (30-meter pixels)' },
-        { label: 'Coverage', value: 'Central and North Coast (Coastwide coming soon)' },
+        { label: 'Coverage', value: 'Coastwide' },
         { label: 'Temporal Range', value: `Annual (${datasetRange('landsat')})` },
         {
           label: 'Representation',
           value: 'Raster of kelp detections as percentage of satellite passes',
         },
-        { label: 'Data Type', value: 'Tiff files (available upon request)' },
+        { label: 'Data Type', value: 'Tiff files (currently under review)' },
       ],
+      annualArea:
+        'Each hexagon’s yearly area adds 900 m² per pixel, scaled by how often that pixel showed kelp in clear views. Hexagons with too little clear habitat show as searched areas.',
       description:
         'Landsat provides the longest continuous satellite record of kelp canopy extent. These datasets enable analysis of long-term trends, seasonal patterns, and responses to climatic events across entire coastlines.',
       bestFor: [
@@ -97,8 +100,10 @@ const DataPage = () => {
         'Climate impact studies',
         'Seasonal and interannual variability',
       ],
-      limitations:
-        'Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.',
+      limitations: [
+        'Moderate resolution may miss small, sparse and nearshore kelp forests',
+        'Cloud cover can limit data availability',
+      ],
       links: [
         {
           text: 'Metadata Record',
@@ -122,7 +127,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'sentinel-kelp-data',
+      id: dataSectionId('sentinel'),
       title: 'Sentinel-2-Derived Kelp Data',
       navLabel: 'Sentinel-2',
       hidden: DATASETS.sentinel.hidden,
@@ -136,15 +141,20 @@ const DataPage = () => {
         { label: 'Temporal Range', value: datasetRange('sentinel') },
         { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
       ],
+      annualArea:
+        'Each hexagon’s yearly area is its kelp pixels × 100 m². Hexagons where kelp never covered 0.675% of the area show as searched areas.',
       description:
-        'The Sentinel-2 constellation (2A and 2B) collects medium-resolution imagery (10 m) at a coast-wide scale every 2–5 days. These more frequent revisit times provide improved chances of capturing low-tide, cloud-free imagery, filling the gap between the long Landsat record and higher-resolution commercial imagery.',
+        'The Sentinel-2 constellation (2A and 2B) collects medium-resolution imagery (10 m) at a coast-wide scale every 2–5 days. These more frequent revisit times provide improved chances of capturing low-tide, cloud-free imagery, filling the gap between the long Landsat record and higher-resolution commercial imagery. Each year’s map uses only summer imagery: clear scenes collected between July 1 and September 30.',
       bestFor: [
         'Regional and coast-wide kelp mapping',
         'Monitoring recent change in kelp forest extent',
         'Complementing the longer Landsat record at finer resolution',
       ],
-      limitations:
-        "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast. At 10 m, fringing and sparse kelp beds are less likely to be detected.",
+      limitations: [
+        'Shorter temporal record limits long-term trend analysis',
+        "Cloud cover can reduce data availability, particularly along BC's coast",
+        'At 10 m, fringing and sparse kelp beds are less likely to be detected',
+      ],
       links: [
         {
           text: 'Publication: Ghanbari et al. (2026)',
@@ -167,7 +177,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'planet-kelp-data',
+      id: dataSectionId('planet'),
       title: 'Planet-Derived Kelp Data',
       navLabel: 'Planet',
       eyebrow: 'Satellite · 3 m',
@@ -176,20 +186,25 @@ const DataPage = () => {
         'Planet satellite data are currently undergoing validation and are provided here to inform future decisions about data types and representation within KelpExplorer. These data have not yet been fully validated and should be interpreted with caution. Coverage across British Columbia is incomplete and may not yet be available for all regions and/or years.',
       metadata: [
         { label: 'Resolution', value: 'High (3 m)' },
-        { label: 'Coverage', value: 'Central Coast (coast-wide coming soon)' },
+        { label: 'Coverage', value: 'Coastwide' },
         { label: 'Temporal Range', value: datasetRange('planet') },
         { label: 'Representation', value: 'Annual maximum surface canopy extent (rasters)' },
       ],
+      annualArea:
+        'Each hexagon’s yearly area is its kelp pixels × 9 m². Hexagons where kelp never covered 0.675% of the area show as searched areas.',
       description:
-        "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery.",
+        "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery. Each year’s map uses only summer imagery: clear scenes collected between July 1 and September 30.",
       bestFor: [
         'Fine-scale kelp mapping',
         'Detecting small and nearshore kelp beds',
-        'Monitoring short-term and seasonal change',
+        'Monitoring short-term change',
         'Validating and complementing other satellite-derived products (e.g. Landsat)',
       ],
-      limitations:
-        "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
+      limitations: [
+        'Shorter temporal record limits long-term trend analysis',
+        "Cloud cover can reduce data availability, particularly along BC's coast",
+        'Data access and processing costs are higher than open-access sensors such as Landsat',
+      ],
       links: [],
       imageSrc: 'images/Planet_v2.jpg',
       imagePlaceholder: 'Planet image of kelp',
@@ -201,7 +216,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'aco-kelp-data',
+      id: dataSectionId('aco'),
       title: 'Airborne Coastal Observatory (ACO)-Derived Kelp Data',
       navLabel: 'ACO',
       eyebrow: 'Aircraft · 10–20 cm',
@@ -219,7 +234,7 @@ const DataPage = () => {
         'Detailed coastline mapping',
         'Ground truthing and validation of satellite-derived products',
       ],
-      limitations: 'Campaign-based availability; not continuous temporal coverage.',
+      limitations: ['Campaign-based availability, not continuous temporal coverage'],
       links: [
         {
           text: 'Metadata Record 2020-2022',
@@ -244,7 +259,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'drone-kelp-data',
+      id: dataSectionId('drone'),
       title: 'Drone-Derived Kelp Data',
       navLabel: 'Drone',
       eyebrow: 'Drone · cm scale',
@@ -256,13 +271,19 @@ const DataPage = () => {
         { label: 'Data Type', value: 'File Geodatabase Feature Class' },
       ],
       description:
-        'This data package includes a geodatabase which includes:\n• Polygon vector features of canopy kelp\n• Polygon vector features of the area of interest (AOI) of each monitoring site\n• A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent.\n• Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.',
+        'Drone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.',
+      contents: [
+        'Polygon vector features of canopy kelp',
+        'Polygon vector features of the area of interest (AOI) of each monitoring site',
+        'A metadata report (.pdf) describing methods for imagery collection, generating orthomosaics and delineating kelp extent',
+        'A data dictionary (spreadsheet) describing the attributes of the canopy kelp polygons',
+      ],
       bestFor: [
         'Detailed site assessments of species-level canopy extent',
         'Monitoring small-scale restoration projects',
         'Research requiring fine-scale canopy metrics',
       ],
-      limitations: 'Limited geographic extent; data availability depends on survey campaigns.',
+      limitations: ['Limited geographic extent', 'Data availability depends on survey campaigns'],
       links: [
         {
           text: 'Metadata Record',
@@ -345,6 +366,17 @@ const DataPage = () => {
               </div>
             )}
 
+            {section.description && <p className="data-section-body">{section.description}</p>}
+
+            {section.annualArea && (
+              <p className="data-section-body">
+                {section.annualArea}{' '}
+                <RouterLink to={ANNUAL_AREA_PATH} className="data-inline-link">
+                  How annual area is calculated
+                </RouterLink>
+              </p>
+            )}
+
             {section.metadata && (
               <dl className="data-meta">
                 {section.metadata.map((item, index) => (
@@ -356,25 +388,35 @@ const DataPage = () => {
               </dl>
             )}
 
-            {section.description && <p className="data-section-body">{section.description}</p>}
-
-            {section.bestFor && section.bestFor.length > 0 && (
+            {section.contents && (
               <div className="data-section-list-block">
-                <h3 className="data-section-subheading">Best for</h3>
+                <h3 className="data-section-subheading">In the data package</h3>
                 <ul className="data-section-list">
-                  {section.bestFor.map((item, index) => (
-                    <li key={index}>{item}</li>
+                  {section.contents.map((item) => (
+                    <li key={item}>{item}</li>
                   ))}
                 </ul>
               </div>
             )}
 
-            {section.limitations && (
-              <div className="data-section-list-block">
-                <h3 className="data-section-subheading">Limitations</h3>
-                <p className="data-section-body data-section-body--tight">{section.limitations}</p>
-              </div>
-            )}
+            <div className="data-section-pair">
+              {[
+                ['Best for', section.bestFor],
+                ['Limitations', section.limitations],
+              ].map(
+                ([heading, items]) =>
+                  items?.length > 0 && (
+                    <div className="data-section-list-block" key={heading}>
+                      <h3 className="data-section-subheading">{heading}</h3>
+                      <ul className="data-section-list">
+                        {items.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+              )}
+            </div>
 
             {section.attribution && (
               <div className="data-attribution">

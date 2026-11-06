@@ -1,10 +1,11 @@
 /**
  * One descriptor per dataset — everything the map, sidebars, popups, panels and
  * charts need to know about a data source. Adding a dataset means adding an
- * entry here, its file in public/, and its prose (LeftSidebar description and
+ * entry here, its file in data/, and its prose (LeftSidebar description and
  * DataPage section); nothing else names datasets individually.
  *
- * - `file`: GeoJSON in public/. A dataset without one is not loaded or offered.
+ * - `file`: source GeoJSON in data/, shipped trimmed and gzipped (datasetFile.js).
+ *   A dataset without one is not loaded or offered.
  * - `hidden`: ships its file but is not loaded or offered yet (awaiting approval).
  * - `kind`: 'single' carries one total per year (`nKelp_Sum_YYYY`); 'species'
  *   splits each year across species columns (`nKelp_Sum_YYYY_Macro`, ...).
@@ -14,12 +15,14 @@
  * - `priority`: wins hover/click over lower priorities where layers overlap.
  * - `labelField`: optional property drawn as a text label on each feature.
  * - `fitOnSelect`: zoom to the dataset when it's picked from far out.
+ * - `trendMax`: 'single' only — trend map colour-scale max, as the fitted change
+ *   across the range in % of mean area. Refit with scripts/fit-trend-max.mjs.
  *
  * `fallbackYears` / `fallbackSpecies` are a rendering safety net: they seed the UI
  * before the GeoJSON has loaded, and they are all a dataset without a `file` ever
  * has. Once a file loads, its derived coverage wins — see `extractYearCoverage` in
  * datasetYears.js. The guard tests in dataSources.test.js keep these in step with
- * the files in public/ and check every entry is complete.
+ * the files in data/ and check every entry is complete.
  */
 export const DATASETS = {
   landsat: {
@@ -27,12 +30,13 @@ export const DATASETS = {
     label: 'Landsat',
     popupTitle: 'Landsat',
     panelTitle: 'Landsat satellite data',
-    file: 'Landsat_Kelp_10kmHex_20261015.geojson',
+    file: 'Landsat_Kelp_10kmHex_20261103.geojson',
     sourceId: 'landsat-hexagons',
     kind: 'single',
     priority: 1,
     popup: { accent: '#08519c', bg: '#eef4fb' },
     color: '#7c3aed',
+    trendMax: 200,
     fallbackYears: { firstYear: 1984, lastYear: 2025 },
   },
   sentinel: {
@@ -40,13 +44,14 @@ export const DATASETS = {
     label: 'Sentinel-2 - Beta',
     popupTitle: 'Sentinel-2',
     panelTitle: 'Sentinel-2 satellite data',
-    file: 'S2_Kelp_5kmHex_20261015.geojson',
+    file: 'S2_Kelp_5kmHex_20261103.geojson',
     hidden: true,
     sourceId: 'sentinel-hexagons',
     kind: 'single',
     priority: 1,
     popup: { accent: '#0e7490', bg: '#edf7fa' },
     color: '#2563eb',
+    trendMax: 300,
     fallbackYears: { firstYear: 2016, lastYear: 2025 },
   },
   planet: {
@@ -54,12 +59,13 @@ export const DATASETS = {
     label: 'Planet - Beta',
     popupTitle: 'Planet',
     panelTitle: 'Planet satellite data',
-    file: 'Planet_Kelp_1kmHex_20261020.geojson',
+    file: 'Planet_Kelp_1kmHex_20261103.geojson',
     sourceId: 'planet-hexagons',
     kind: 'single',
     priority: 1,
     popup: { accent: '#047857', bg: '#edf8f3' },
     color: '#0891b2',
+    trendMax: 300,
     fallbackYears: { firstYear: 2020, lastYear: 2026 },
   },
   aco: {
@@ -109,6 +115,10 @@ export const DATASET_SERIES = LOADED_DATASETS.map((key) => ({
 /** Heading for a dataset's AOI section, e.g. "Planet Satellite" or "Drone Survey" */
 export const aoiTitle = (key) =>
   `${DATASETS[key].name} ${DATASETS[key].kind === 'species' ? 'Survey' : 'Satellite'}`;
+
+/** Anchor of a dataset's Data page section; the sidebar links to it */
+export const dataSectionId = (key) => `${key}-kelp-data`;
+export const dataSectionPath = (key) => `/data#${dataSectionId(key)}`;
 
 const yearsBetween = (firstYear, lastYear) =>
   Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);

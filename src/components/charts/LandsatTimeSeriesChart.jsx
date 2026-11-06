@@ -6,53 +6,36 @@ import { useEffect, useRef } from 'react';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
-import { linearTrend } from '../../utils/trend';
 
+/** Bars of one feature's yearly area, with the trend and reference median the panel computed */
 const LandsatTimeSeriesChart = ({
-  data,
+  points, // featureSeries points: [{ year, value }], null = not surveyed
+  trend = null, // trendOf result to draw; null for none
   selectedYear,
-  onTrendInfoChange,
-  gradientId = 'landsatGradient',
   dataType = 'landsat',
   layerMaxKelp = null,
   yearCoverage = null,
+  trendRange = null, // [start, end] the trend was fitted over; other years fade. null = every year
+  referenceMedian = null, // m²; drawn as a dashed line in status mode
 }) => {
   const svgRef = useRef(null);
-
-  // Store callback in ref to avoid infinite re-renders
-  const onTrendInfoChangeRef = useRef(onTrendInfoChange);
-  useEffect(() => {
-    onTrendInfoChangeRef.current = onTrendInfoChange;
-  }, [onTrendInfoChange]);
+  // Primitives, so a new array with the same years doesn't redraw the chart
+  const [trendStart, trendEnd] = trendRange ?? [-Infinity, Infinity];
 
   useEffect(() => {
-    if (!data) return;
+    if (!points) return;
 
     // Clear previous chart
     d3.select(svgRef.current).selectAll('*').remove();
-
-    // Extract time series data. Every source ships pre-scaled to m².
-    const values = [];
-    const hasData = []; // Track which years have actual data vs missing
 
     // Year axis comes from the dataset's derived coverage; the static fallback
     // only covers a render before the GeoJSON has loaded
     const coverage = yearCoverage?.years?.length
       ? yearCoverage
       : (DEFAULT_DATA_YEARS[dataType] ?? DEFAULT_DATA_YEARS.landsat);
-    const years = coverage.years;
-
-    // Walk the covered years, tracking missing data
-    years.forEach((year) => {
-      const key = `nKelp_Sum_${year}`;
-      if (data[key] !== undefined) {
-        values.push(data[key]);
-        hasData.push(true);
-      } else {
-        values.push(null); // Use null for missing data
-        hasData.push(false);
-      }
-    });
+    const years = points.map((point) => point.year);
+    const values = points.map((point) => point.value);
+    const hasData = values.map((value) => value !== null);
 
     // Fill missing values with the next available value (looking forward)
     const displayValues = values.map((val, i) => {
@@ -69,10 +52,7 @@ const LandsatTimeSeriesChart = ({
       return val;
     });
 
-    // Null years were not surveyed; zero is a real observation
-    const { slope, regressionLine, rSquared, pValue, isSignificant } = linearTrend(
-      years.map((year, i) => ({ year, value: values[i] }))
-    );
+    const inTrendRange = (year) => year >= trendStart && year <= trendEnd;
 
     // Set dimensions and margins to align with TimeSlider
     // TimeSlider now has: stacked play button + year (~60px) + gap (8px) + slider padding (16px) = ~84px left
@@ -96,7 +76,7 @@ const LandsatTimeSeriesChart = ({
 
     const yScale = d3
       .scaleLinear()
-      .domain([0, d3.max(displayValues) * 1.1]) // Add 10% padding at top for year label
+      .domain([0, Math.max(d3.max(displayValues), referenceMedian ?? 0) * 1.1]) // Add 10% padding at top for year label
       .nice()
       .range([height, 0]);
 
@@ -156,6 +136,12 @@ const LandsatTimeSeriesChart = ({
     const localMax = d3.max(displayValues) || 1;
     const maxKelpForColor = layerMaxKelp > 0 ? layerMaxKelp : localMax;
 
+    // Years outside the trend range fade back
+    const barOpacity = (i) => {
+      if (!hasData[i]) return 0.1;
+      return inTrendRange(years[i]) ? 0.8 : 0.25;
+    };
+
     // Add bars
     svg
       .selectAll('.bar')
@@ -175,7 +161,7 @@ const LandsatTimeSeriesChart = ({
       })
       .style('stroke', (d, i) => (hasData[i] ? 'none' : 'var(--chart-mark)'))
       .attr('stroke-width', (d, i) => (hasData[i] ? 0 : 1))
-      .attr('opacity', (d, i) => (hasData[i] ? 0.8 : 0.1))
+      .attr('opacity', (d, i) => barOpacity(i))
       .on('mouseover', function (event, d) {
         const i = displayValues.indexOf(d);
 
@@ -215,13 +201,13 @@ const LandsatTimeSeriesChart = ({
         const i = displayValues.indexOf(d);
         // Only reset opacity for bars with data
         if (hasData[i]) {
-          d3.select(this).attr('opacity', 0.8);
+          d3.select(this).attr('opacity', barOpacity(i));
         }
         d3.selectAll('.d3-tooltip').remove();
       });
 
     // Add the regression line only if statistically significant
-    if (regressionLine.length > 1 && isSignificant) {
+    if (trend?.isSignificant && trend.regressionLine.length > 1) {
       const lineGenerator = d3
         .line()
         .x((d) => xScale(d.x) + xScale.bandwidth() / 2)
@@ -229,33 +215,38 @@ const LandsatTimeSeriesChart = ({
 
       svg
         .append('path')
-        .datum(regressionLine)
+        .datum(trend.regressionLine)
         .attr('fill', 'none')
-        .attr('stroke', '#ef4444')
+        .style('stroke', trend.slope > 0 ? 'var(--trend-up)' : 'var(--trend-down)')
         .attr('stroke-width', 2)
         .attr('stroke-dasharray', '5,5')
         .attr('d', lineGenerator)
         .attr('opacity', 0.7);
     }
 
-    // Set trend info
-    const hasMissingData = hasData.some((d) => !d);
-    const trendText = slope > 0 ? 'Increasing' : slope < 0 ? 'Decreasing' : 'Stable';
-    const changePerYear = Math.abs(slope).toFixed(1);
-    const newTrendInfo = {
-      trend: trendText,
-      slope: slope,
-      changePerYear: changePerYear,
-      rSquared: rSquared,
-      pValue: pValue,
-      isSignificant: isSignificant,
-      hasMissingData: hasMissingData,
-    };
-    // Call callback if provided (using ref to avoid infinite re-renders)
-    if (onTrendInfoChangeRef.current) {
-      onTrendInfoChangeRef.current(newTrendInfo);
+    if (referenceMedian > 0) {
+      svg
+        .append('line')
+        .attr('x1', 0)
+        .attr('x2', width)
+        .attr('y1', yScale(referenceMedian))
+        .attr('y2', yScale(referenceMedian))
+        .style('stroke', 'var(--chart-mark)')
+        .attr('stroke-width', 2)
+        .attr('stroke-dasharray', '6,4')
+        .attr('opacity', 0.8);
     }
-  }, [data, selectedYear, gradientId, dataType, layerMaxKelp, yearCoverage]);
+  }, [
+    points,
+    trend,
+    selectedYear,
+    dataType,
+    layerMaxKelp,
+    yearCoverage,
+    trendStart,
+    trendEnd,
+    referenceMedian,
+  ]);
 
   return (
     <Box>
@@ -265,12 +256,14 @@ const LandsatTimeSeriesChart = ({
   );
 };
 
-// data holds dynamic `nKelp_Sum_<year>` keys, so it can't be a fixed shape
 LandsatTimeSeriesChart.propTypes = {
-  data: PropTypes.object,
+  points: PropTypes.arrayOf(PropTypes.shape({ year: PropTypes.number, value: PropTypes.number })),
+  trend: PropTypes.shape({
+    isSignificant: PropTypes.bool,
+    slope: PropTypes.number,
+    regressionLine: PropTypes.arrayOf(PropTypes.object),
+  }),
   selectedYear: PropTypes.number,
-  onTrendInfoChange: PropTypes.func,
-  gradientId: PropTypes.string,
   dataType: PropTypes.string,
   layerMaxKelp: PropTypes.number,
   yearCoverage: PropTypes.shape({
@@ -278,6 +271,8 @@ LandsatTimeSeriesChart.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  referenceMedian: PropTypes.number,
 };
 
 export default LandsatTimeSeriesChart;

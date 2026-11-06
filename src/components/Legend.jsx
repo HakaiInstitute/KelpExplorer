@@ -1,11 +1,17 @@
-import { Box, Checkbox, Divider, FormControlLabel, Tooltip, Typography } from '@mui/material';
+import { Box, Checkbox, FormControlLabel, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 
 import { normalizedValueAtColorPosition } from '../utils/colorScale';
 import { formatYearRange } from '../utils/datasetYears';
 import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS } from '../utils/mapModes';
-import { ANNUAL_SCALE } from '../utils/modeScales';
+import {
+  ANNUAL_SCALE,
+  NOT_SIGNIFICANT_COLOR,
+  STATUS_SCALE,
+  TREND_SCALE,
+} from '../utils/modeScales';
+import { STATUS_CATEGORIES } from '../utils/statusMap';
 import { DEFAULT_YEAR } from '../utils/urlState';
 
 // Number of samples used to draw the gradient bar
@@ -28,6 +34,14 @@ const buildGradient = (dataType) => {
     ([position, color]) => `${color} ${barPercent(position).toFixed(2)}%`
   );
   return `linear-gradient(to right, #ffffff 0%, ${stops.join(', ')})`;
+};
+
+/** A mode scale's ramp across the full width of the bar */
+const buildRampGradient = (scale, ctx) => {
+  const stops = scale
+    .rampStops(GRADIENT_SAMPLES, ctx)
+    .map(([position, color]) => `${color} ${(100 * position).toFixed(2)}%`);
+  return `linear-gradient(to right, ${stops.join(', ')})`;
 };
 
 // Per-source footprint blurb; the year range is filled in from the loaded data
@@ -55,9 +69,73 @@ const roundMax = (max) => {
   return Math.ceil(max / 100) * 100;
 };
 
+const CAPTION_SX = { fontSize: '0.75rem', fontWeight: 400, letterSpacing: '0.01em' };
+
+// What the bar measures, under its labels
+const NOTE_SX = {
+  ...CAPTION_SX,
+  display: 'block',
+  mt: 0.75,
+  lineHeight: 1.4,
+  color: 'var(--ink-3)',
+};
+
+/** The legend's title: what the map is showing, and when */
+const LegendTitle = ({ children }) => (
+  <Typography
+    component="h2"
+    sx={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--ink-1)', lineHeight: 1.3, mb: 1 }}
+  >
+    {children}
+  </Typography>
+);
+
+LegendTitle.propTypes = { children: PropTypes.node };
+
+/** Overlay checkbox with a map swatch; the label carries its explanation as a tooltip */
+const LayerToggle = ({ checked, onChange, swatch, label, tooltip, detail }) => (
+  <FormControlLabel
+    control={
+      <Checkbox
+        checked={checked}
+        onChange={(e) => onChange?.(e.target.checked)}
+        size="small"
+        sx={{ p: 0.5, color: 'var(--ink-muted)', '&.Mui-checked': { color: 'primary.main' } }}
+      />
+    }
+    label={
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+        {swatch}
+        <Tooltip title={tooltip} arrow placement="top">
+          <Typography
+            sx={{ fontSize: '0.8125rem', color: 'text.primary', cursor: 'help', lineHeight: 1.3 }}
+          >
+            {label}
+            {detail && (
+              <Box component="span" sx={{ display: 'block', ...CAPTION_SX, color: 'var(--ink-3)' }}>
+                {detail}
+              </Box>
+            )}
+          </Typography>
+        </Tooltip>
+      </Box>
+    }
+    sx={{ ml: -0.5, mr: 0, alignItems: 'center' }}
+  />
+);
+
+LayerToggle.propTypes = {
+  checked: PropTypes.bool,
+  onChange: PropTypes.func,
+  swatch: PropTypes.node,
+  label: PropTypes.string,
+  tooltip: PropTypes.string,
+  detail: PropTypes.string,
+};
+
 /** Hatch drawn by each source's -nodata layer */
 const NoDataSwatch = () => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.25 }}>
     <Box
       sx={{
         width: 24,
@@ -75,6 +153,23 @@ const NoDataSwatch = () => (
   </Box>
 );
 
+/** Checkbox for the searched hexagons (no kelp, or too little for stats), drawn as a wash */
+const SearchedControl = ({ checked, onChange }) => (
+  <LayerToggle
+    checked={checked}
+    onChange={onChange}
+    swatch={
+      <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0 }} aria-hidden>
+        <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="var(--searched-wash)" />
+      </svg>
+    }
+    label="All searched areas"
+    tooltip="Hexagons we searched that showed no kelp, or too little for statistics"
+  />
+);
+
+SearchedControl.propTypes = { checked: PropTypes.bool, onChange: PropTypes.func };
+
 /** One year's area on the Viridis bar */
 const AnnualScale = ({ year, maxKelp, dataType }) => {
   // The map scales every source to its sigma-clipped max, so the bar does too
@@ -85,32 +180,8 @@ const AnnualScale = ({ year, maxKelp, dataType }) => {
   }));
 
   return (
-    <Box sx={{ mb: 1 }}>
-      <Box
-        sx={{
-          backgroundColor: 'var(--surface-muted-2)',
-          padding: '4px 12px',
-          marginBottom: '12px',
-          marginLeft: '-4px',
-          marginRight: '-4px',
-          height: '32px',
-          display: 'flex',
-          alignItems: 'center',
-          borderRadius: 0,
-        }}
-      >
-        <Typography
-          variant="subtitle2"
-          sx={{
-            fontSize: '0.875rem',
-            fontWeight: 400,
-            color: 'var(--ink-strong)',
-            letterSpacing: '0.02em',
-          }}
-        >
-          Kelp Area {year}
-        </Typography>
-      </Box>
+    <Box>
+      <LegendTitle>Kelp area in {year}</LegendTitle>
 
       {/* Gradient bar: full reversed Viridis ramp, labels placed by the transform */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -120,23 +191,12 @@ const AnnualScale = ({ year, maxKelp, dataType }) => {
               width: '100%',
               height: 18,
               background: buildGradient(dataType),
-              // Size the gradient to the border box, or it repeats under the translucent
-              // border and each end shows the opposite end's colour
-              backgroundOrigin: 'border-box',
+              backgroundOrigin: 'border-box', // See TrendScale
               border: '1px solid var(--line-3)',
               borderRadius: 1,
             }}
           />
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              mt: 0.5,
-              fontSize: '0.75rem',
-              color: 'text.secondary',
-              position: 'relative',
-            }}
-          >
+          <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
             <Typography
               variant="caption"
               sx={{
@@ -179,24 +239,9 @@ const AnnualScale = ({ year, maxKelp, dataType }) => {
               }}
             >
               {/* Scale max is sigma-clipped, so the top bucket is open-ended */}
-              {`≥${maxValue.toLocaleString()}`}
+              {`≥${maxValue.toLocaleString()} m²`}
             </Typography>
           </Box>
-          {/* Add unit label */}
-          <Typography
-            variant="caption"
-            sx={{
-              display: 'block',
-              textAlign: 'center',
-              mt: 1.5,
-              fontSize: '0.75rem',
-              color: 'text.secondary',
-              fontStyle: 'italic',
-              letterSpacing: '0.01em',
-            }}
-          >
-            (m²)
-          </Typography>
         </Box>
       </Box>
 
@@ -211,125 +256,132 @@ AnnualScale.propTypes = {
   dataType: PropTypes.string,
 };
 
-/** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
-export const MODE_LEGENDS = { annual: AnnualScale };
+// Trend mode only shows datasets with a trendMax; without one there is no bar to draw
+const TrendScale = ({ trendMax: max, trendRange: range, ...props }) =>
+  max ? (
+    <Box>
+      <LegendTitle>
+        Kelp trend{range && `, ${formatYearRange({ firstYear: range[0], lastYear: range[1] })}`}
+      </LegendTitle>
 
+      <Box
+        sx={{
+          width: '100%',
+          height: 18,
+          background: buildRampGradient(TREND_SCALE, { trendMax: max }), // No change at the centre
+          // Size the gradient to the border box, or it repeats under the translucent
+          // border and each end shows the opposite end's colour
+          backgroundOrigin: 'border-box',
+          border: '1px solid var(--line-3)',
+          borderRadius: 1,
+        }}
+      />
+      <Box sx={{ position: 'relative', height: 18, mt: 0.5, color: 'text.secondary' }}>
+        <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', left: 0 }}>
+          {`≤−${max}%`}
+        </Typography>
+        <Typography
+          variant="caption"
+          sx={{ ...CAPTION_SX, position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}
+        >
+          0
+        </Typography>
+        <Typography variant="caption" sx={{ ...CAPTION_SX, position: 'absolute', right: 0 }}>
+          {`≥+${max}%`}
+        </Typography>
+      </Box>
+      <Typography variant="caption" sx={NOTE_SX}>
+        Change across the range, as % of mean area
+      </Typography>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.25 }}>
+        <Box
+          sx={{
+            width: 24,
+            height: 14,
+            flexShrink: 0,
+            backgroundColor: NOT_SIGNIFICANT_COLOR,
+            border: '1px solid var(--line-3)',
+            borderRadius: 0.5,
+          }}
+        />
+        <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
+          No significant trend (p ≥ 0.05)
+        </Typography>
+      </Box>
+      <NoDataSwatch />
+    </Box>
+  ) : (
+    <AnnualScale {...props} />
+  );
+
+TrendScale.propTypes = {
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+};
+
+const StatusScale = ({ year, referencePeriod }) => {
+  const period = formatYearRange(referencePeriod);
+  return (
+    <Box>
+      <LegendTitle>Kelp status in {year}</LegendTitle>
+
+      {[...STATUS_CATEGORIES].reverse().map(({ score, label, range }) => (
+        <Box key={score} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <Box
+            sx={{
+              width: 24,
+              height: 14,
+              flexShrink: 0,
+              backgroundColor: STATUS_SCALE.color(score),
+              border: '1px solid var(--line-3)',
+              borderRadius: 0.5,
+            }}
+          />
+          <Typography variant="caption" sx={{ ...CAPTION_SX, flex: 1 }}>
+            {label}
+          </Typography>
+          <Typography variant="caption" sx={{ ...CAPTION_SX, color: 'text.secondary' }}>
+            {range}
+          </Typography>
+        </Box>
+      ))}
+      <Typography variant="caption" sx={NOTE_SX}>
+        Percentile of each hexagon&apos;s {period ? `${period} ` : 'reference '}areas
+      </Typography>
+      <NoDataSwatch />
+    </Box>
+  );
+};
+
+StatusScale.propTypes = {
+  year: PropTypes.number,
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
+};
+
+/** Each map mode's legend, keyed like MAP_MODES; each takes the same props */
+export const MODE_LEGENDS = { annual: AnnualScale, trend: TrendScale, status: StatusScale };
+
+/** The active mode's colour key */
 const Legend = ({
   maxKelp = 0,
   selectedDataSource = 'landsat',
   selectedYear = DEFAULT_YEAR,
-  extentVisible = false,
-  onExtentVisibilityChange,
-  yearCoverage = null,
   mapMode = DEFAULT_MAP_MODE,
+  trendMax = null,
+  trendRange = null,
+  referencePeriod = null,
 }) => {
   const ModeLegend = MODE_LEGENDS[mapMode];
-  const showFootprintControl = hasFootprint(selectedDataSource);
-
-  const proseRange = formatYearRange(yearCoverage, 'prose');
-  const buildTooltip = FOOTPRINT_TOOLTIPS[selectedDataSource];
-  const footprintTooltip =
-    proseRange && buildTooltip ? buildTooltip(proseRange) : FOOTPRINT_TOOLTIP_FALLBACK;
-
   return (
-    <Box
-      sx={{
-        padding: 0,
-        width: '100%',
-        margin: 0,
-      }}
-    >
-      <ModeLegend year={selectedYear} maxKelp={maxKelp} dataType={selectedDataSource} />
-
-      <Divider sx={{ my: 0.5, borderColor: 'var(--line)' }} />
-
-      {/* Footprint control, only for sources that ship a max-extent tileset */}
-      {showFootprintControl && (
-        <>
-          {/* Kelp Extent Background Section with Checkbox */}
-          <Box
-            sx={{
-              mb: 0,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            {/* Checkbox to show/hide extent boundary */}
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={extentVisible}
-                  onChange={(e) => {
-                    if (onExtentVisibilityChange) {
-                      onExtentVisibilityChange(e.target.checked, selectedDataSource);
-                    }
-                  }}
-                  size="small"
-                  sx={{
-                    color: 'var(--ink-muted)',
-                    '&.Mui-checked': {
-                      color: 'primary.main',
-                    },
-                  }}
-                />
-              }
-              label={
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    style={{ flexShrink: 0, marginRight: 6 }}
-                  >
-                    <polygon
-                      points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
-                      fill="none"
-                      stroke="var(--chart-mark)"
-                      strokeWidth="1.5"
-                      opacity="0.6"
-                    />
-                  </svg>
-                  <Tooltip title={footprintTooltip} arrow placement="top">
-                    <Typography
-                      variant="subtitle2"
-                      sx={{
-                        fontSize: '0.875rem',
-                        fontWeight: 600,
-                        color: 'text.primary',
-                        letterSpacing: '0.02em',
-                        cursor: 'help',
-                      }}
-                    >
-                      Kelp Forest Footprint
-                    </Typography>
-                  </Tooltip>
-                </Box>
-              }
-              sx={{
-                ml: 0,
-                mb: 0.5,
-              }}
-            />
-
-            {/* Date range info - shown when available */}
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: '0.6875rem',
-                color: 'text.secondary',
-                fontStyle: 'italic',
-                display: 'block',
-                letterSpacing: '0.01em',
-                ml: 4,
-                mt: -0.5,
-              }}
-            >
-              {formatYearRange(yearCoverage, 'parens')}
-            </Typography>
-          </Box>
-        </>
-      )}
-    </Box>
+    <ModeLegend
+      year={selectedYear}
+      maxKelp={maxKelp}
+      dataType={selectedDataSource}
+      referencePeriod={referencePeriod}
+      trendMax={trendMax}
+      trendRange={trendRange}
+    />
   );
 };
 
@@ -337,13 +389,69 @@ Legend.propTypes = {
   maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
   selectedYear: PropTypes.number,
+  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
+  trendMax: PropTypes.number,
+  trendRange: PropTypes.arrayOf(PropTypes.number),
+  referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
+};
+
+/** Overlay checkboxes for the active source: its footprint and its searched hexagons */
+export const MapLayers = ({
+  selectedDataSource = 'landsat',
+  extentVisible = false,
+  onExtentVisibilityChange,
+  yearCoverage = null,
+  hasSearched = false,
+  searchedVisible = false,
+  onSearchedVisibilityChange,
+}) => {
+  const proseRange = formatYearRange(yearCoverage, 'prose');
+  const buildTooltip = FOOTPRINT_TOOLTIPS[selectedDataSource];
+  const footprintTooltip =
+    proseRange && buildTooltip ? buildTooltip(proseRange) : FOOTPRINT_TOOLTIP_FALLBACK;
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+      {/* Footprint control, only for sources that ship a max-extent tileset */}
+      {hasFootprint(selectedDataSource) && (
+        <LayerToggle
+          checked={extentVisible}
+          onChange={(checked) => onExtentVisibilityChange?.(checked, selectedDataSource)}
+          swatch={
+            <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0 }} aria-hidden>
+              <polygon
+                points="3,5 8,3 16,4 21,7 22,12 19,19 15,21 7,20 2,15 1,9"
+                fill="none"
+                stroke="var(--chart-mark)"
+                strokeWidth="1.5"
+                opacity="0.6"
+              />
+            </svg>
+          }
+          label="Kelp forest footprint"
+          detail={formatYearRange(yearCoverage)}
+          tooltip={footprintTooltip}
+        />
+      )}
+
+      {hasSearched && (
+        <SearchedControl checked={searchedVisible} onChange={onSearchedVisibilityChange} />
+      )}
+    </Box>
+  );
+};
+
+MapLayers.propTypes = {
+  selectedDataSource: PropTypes.string,
   extentVisible: PropTypes.bool,
   onExtentVisibilityChange: PropTypes.func,
   yearCoverage: PropTypes.shape({
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
-  mapMode: PropTypes.oneOf(MAP_MODE_IDS),
+  hasSearched: PropTypes.bool, // The source has hexagons searched without stats
+  searchedVisible: PropTypes.bool,
+  onSearchedVisibilityChange: PropTypes.func,
 };
 
 export default Legend;

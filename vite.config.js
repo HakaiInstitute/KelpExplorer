@@ -23,25 +23,37 @@ export default defineConfig({
   ],
   base: base,
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // Split the big third-party libs out of the entry chunk so they cache
         // independently of app code — a src/ change no longer invalidates all of them.
-        manualChunks: {
-          'vendor-mapbox': ['mapbox-gl', '@mapbox/mapbox-gl-draw'],
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-mui': [
-            '@mui/material',
-            '@mui/icons-material',
-            '@emotion/react',
-            '@emotion/styled',
+        // Higher priority claims a module first.
+        codeSplitting: {
+          groups: [
+            {
+              // Mapbox's ESM build loads its optional modules on demand; only its
+              // entry and core go in the vendor chunk
+              name: 'vendor-mapbox',
+              test: /node_modules[\\/](mapbox-gl[\\/]dist[\\/]esm[\\/](mapbox-gl|core|shared)\.js$|@mapbox[\\/])/,
+              priority: 20,
+            },
+            {
+              // Also Vite's preload helper, which every page needs; left unclaimed
+              // it lands in vendor-mapbox and drags that onto every page
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]|vite\/preload-helper/,
+              priority: 30,
+            },
+            { name: 'vendor-mui', test: /node_modules[\\/]@(mui|emotion)[\\/]/, priority: 10 },
+            { name: 'vendor-d3', test: /node_modules[\\/]d3(-[^\\/]+)?[\\/]/, priority: 10 },
+            { name: 'vendor-turf', test: /node_modules[\\/]@turf[\\/]/, priority: 10 },
           ],
-          'vendor-d3': ['d3', 'd3-scale-chromatic'],
-          'vendor-turf': ['@turf/area', '@turf/bbox', '@turf/boolean-intersects'],
         },
       },
     },
   },
+  // Mapbox's ESM worker imports its shared chunk, so it must be a module worker
+  worker: { format: 'es' },
   test: {
     environment: 'node',
   },
@@ -61,6 +73,6 @@ export default defineConfig({
   },
   optimizeDeps: {
     // Ensure mapbox-gl is properly pre-bundled
-    include: ['mapbox-gl'],
+    include: ['mapbox-gl/esm'],
   },
 });

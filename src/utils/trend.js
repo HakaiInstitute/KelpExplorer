@@ -1,5 +1,8 @@
 /**
- * OLS linear trend with a two-tailed t-test on the slope.
+ * Linear trend by REML generalised least squares with continuous-time AR(1) errors,
+ * the fit of R's nlme::gls(y ~ year, correlation = corCAR1(form = ~ year), method = "REML").
+ * Observations `d` years apart correlate as phi^d, so unsurveyed years are spaced
+ * honestly. The slope's two-tailed t-test has n - 2 degrees of freedom, as nlme reports.
  *
  * Points with a null/undefined value are skipped (not surveyed); zero is a
  * real observation (surveyed, no kelp) and is kept.
@@ -7,11 +10,13 @@
 
 export const MIN_TREND_YEARS = 5;
 export const SIGNIFICANCE_LEVEL = 0.05;
+// corCAR1's phi lives in (0, 1); the search stops short of 1, where the fit is singular
+export const MAX_PHI = 0.99;
 
 const NO_TREND = {
   slope: 0,
   intercept: 0,
-  rSquared: 0,
+  phi: 0,
   pValue: 1,
   isSignificant: false,
   n: 0,
@@ -19,55 +24,159 @@ const NO_TREND = {
 };
 
 /**
+ * GLS fit at a given phi. Whitening by the AR(1) Cholesky factor is a one-step
+ * recursion, so a fit costs O(n). Returns the REML profile log-likelihood
+ * (up to a constant), the coefficients, rss and (X'V^-1 X) entries.
+ * `xs` are centred years, sorted ascending.
+ */
+function glsFit(xs, ys, phi) {
+  const n = xs.length;
+  let s11 = 0;
+  let s12 = 0;
+  let s22 = 0;
+  let t1 = 0;
+  let t2 = 0;
+  let logDetV = 0;
+  // whitened (1, x, y) of the previous point's raw values
+  let pc = 0;
+  let px = 0;
+  let py = 0;
+  const wc = new Float64Array(n);
+  const wx = new Float64Array(n);
+  const wy = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let c = 1;
+    let x = xs[i];
+    let y = ys[i];
+    if (i > 0) {
+      const r = phi === 0 ? 0 : phi ** (xs[i] - xs[i - 1]);
+      const k = 1 / Math.sqrt(1 - r * r);
+      logDetV += Math.log(1 - r * r);
+      c = (1 - r * pc) * k;
+      x = (xs[i] - r * px) * k;
+      y = (ys[i] - r * py) * k;
+    }
+    pc = 1;
+    px = xs[i];
+    py = ys[i];
+    wc[i] = c;
+    wx[i] = x;
+    wy[i] = y;
+    s11 += c * c;
+    s12 += c * x;
+    s22 += x * x;
+    t1 += c * y;
+    t2 += x * y;
+  }
+  const det = s11 * s22 - s12 * s12;
+  const b0 = (s22 * t1 - s12 * t2) / det;
+  const b1 = (s11 * t2 - s12 * t1) / det;
+  let rss = 0;
+  for (let i = 0; i < n; i++) rss += (wy[i] - b0 * wc[i] - b1 * wx[i]) ** 2;
+  const logLik = -((n - 2) / 2) * Math.log(rss) - logDetV / 2 - Math.log(det) / 2;
+  return { logLik, b0, b1, rss, s11, det };
+}
+
+const GRID = 12;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+
+/** phi in [0, MAX_PHI] maximising the REML likelihood: coarse grid, then golden section */
+function fitPhi(xs, ys) {
+  const f = (phi) => glsFit(xs, ys, phi).logLik;
+  const values = [];
+  let best = 0;
+  for (let i = 0; i <= GRID; i++) {
+    values.push(f((i / GRID) * MAX_PHI));
+    if (values[i] > values[best]) best = i;
+  }
+  let lo = (Math.max(best - 1, 0) / GRID) * MAX_PHI;
+  let hi = (Math.min(best + 1, GRID) / GRID) * MAX_PHI;
+  let a = hi - GOLDEN * (hi - lo);
+  let b = lo + GOLDEN * (hi - lo);
+  let fa = f(a);
+  let fb = f(b);
+  while (hi - lo > 1e-6) {
+    if (fa < fb) {
+      lo = a;
+      a = b;
+      fa = fb;
+      b = lo + GOLDEN * (hi - lo);
+      fb = f(b);
+    } else {
+      hi = b;
+      b = a;
+      fb = fa;
+      a = hi - GOLDEN * (hi - lo);
+      fa = f(a);
+    }
+  }
+  const phi = (lo + hi) / 2;
+  // The optimum can sit on either end; take it if the interior search did not beat it
+  const candidates = [phi, 0, MAX_PHI];
+  return candidates.reduce((p, q) => (f(q) > f(p) ? q : p));
+}
+
+/**
  * @param {Array<{year: number, value: ?number}>} points
- * @returns {{slope: number, intercept: number, rSquared: number, pValue: number,
+ * @returns {{slope: number, intercept: number, phi: number, pValue: number,
  *   isSignificant: boolean, n: number, regressionLine: Array<{x: number, y: number}>}}
  */
 export function linearTrend(points) {
-  const valid = points.filter((d) => d.value !== null && d.value !== undefined);
+  const valid = points
+    .filter((d) => d.value !== null && d.value !== undefined)
+    .sort((a, b) => a.year - b.year);
   const n = valid.length;
   if (n < MIN_TREND_YEARS) return { ...NO_TREND, n };
 
-  const xs = valid.map((d) => d.year);
+  const meanX = valid.reduce((a, d) => a + d.year, 0) / n;
+  const meanY = valid.reduce((a, d) => a + d.value, 0) / n;
+  const xs = valid.map((d) => d.year - meanX);
   const ys = valid.map((d) => d.value);
-  const meanX = xs.reduce((a, b) => a + b, 0) / n;
-  const meanY = ys.reduce((a, b) => a + b, 0) / n;
-
-  let sxx = 0;
-  let sxy = 0;
-  let ssTotal = 0;
-  for (let i = 0; i < n; i++) {
-    sxx += (xs[i] - meanX) ** 2;
-    sxy += (xs[i] - meanX) * (ys[i] - meanY);
-    ssTotal += (ys[i] - meanY) ** 2;
-  }
+  const sxx = xs.reduce((a, x) => a + x * x, 0);
   if (sxx === 0) return { ...NO_TREND, n };
+  const repeatedYear = valid.some((d, i) => i > 0 && d.year === valid[i - 1].year);
 
-  const slope = sxy / sxx;
-  const intercept = meanY - slope * meanX;
-  const ssResidual = ys.reduce((acc, y, i) => acc + (y - (slope * xs[i] + intercept)) ** 2, 0);
-  const rSquared = ssTotal > 0 ? 1 - ssResidual / ssTotal : 0;
-
-  const df = n - 2;
+  const ssTotal = ys.reduce((a, y) => a + (y - meanY) ** 2, 0);
+  const ols = glsFit(xs, ys, 0);
+  let phi = 0;
+  let fit = ols;
   let pValue;
   if (ssTotal === 0) {
     pValue = 1;
-  } else if (ssResidual === 0) {
+  } else if (ols.rss <= 1e-24 * ssTotal) {
     pValue = 0;
   } else {
-    const se = Math.sqrt(ssResidual / df / sxx);
-    pValue = tTestPValue(slope / se, df);
+    // Repeated years have no spacing to correlate over: plain least squares
+    phi = repeatedYear ? 0 : fitPhi(xs, ys);
+    fit = glsFit(xs, ys, phi);
+    const df = n - 2;
+    const se = Math.sqrt((fit.rss / df) * (fit.s11 / fit.det));
+    pValue = tTestPValue(fit.b1 / se, df);
   }
 
+  const slope = ssTotal === 0 ? 0 : fit.b1;
+  const intercept = fit.b0 - slope * meanX;
   return {
     slope,
     intercept,
-    rSquared,
+    phi,
     pValue,
     isSignificant: pValue < SIGNIFICANCE_LEVEL,
     n,
-    regressionLine: xs.map((x) => ({ x, y: slope * x + intercept })),
+    regressionLine: valid.map((d) => ({ x: d.year, y: slope * d.year + intercept })),
   };
+}
+
+/**
+ * Slope as % of the mean of the surveyed points per year; 0 when the mean is 0.
+ *
+ * @param {Array<{year: number, value: ?number}>} points
+ * @param {number} slope
+ */
+export function percentPerYear(points, slope) {
+  const valid = points.filter((d) => d.value !== null && d.value !== undefined);
+  const mean = valid.reduce((acc, d) => acc + d.value, 0) / (valid.length || 1);
+  return mean > 0 ? (100 * slope) / mean : 0;
 }
 
 /** Two-tailed p-value for Student's t with `df` degrees of freedom. */

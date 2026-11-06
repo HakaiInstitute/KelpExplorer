@@ -250,34 +250,6 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-.about-trend-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.25rem;
-  margin: 0 0 2.25rem;
-}
-
-.about-trend-stat {
-  padding: 1.5rem 1.4rem;
-  border-radius: 12px;
-  border: 1px solid rgba(94, 234, 212, 0.2);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.about-trend-stat-label {
-  font-family: 'Fraunces', Georgia, serif;
-  font-size: 1.35rem;
-  font-weight: 500;
-  color: #5eead4;
-  margin-bottom: 0.6rem;
-}
-
-.about-trend-stat-description {
-  font-size: 0.925rem;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.8);
-}
-
 .about-section-list-block {
   margin-bottom: 0;
 }
@@ -307,10 +279,344 @@
   color: #5eead4;
 }
 
+/* Methods — one row per method: name and summary beside a glossary of the
+   terms the app shows */
+.about-method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 3rem;
+  padding: 2.5rem 0;
+  border-top: 1px solid rgba(94, 234, 212, 0.25);
+  scroll-margin-top: 1rem;
+}
+
+.about-method:last-child {
+  padding-bottom: 0;
+}
+
+.about-method-intro {
+  align-self: start;
+  position: sticky;
+  top: 2rem;
+}
+
+.about-method-name {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 500;
+  color: #5eead4;
+  margin-bottom: 0.75rem;
+}
+
+.about-method-summary {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 1rem;
+}
+
+.about-method-citation {
+  margin-bottom: 1rem;
+}
+
+.about-method-shown {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.about-method-terms {
+  margin: 0;
+}
+
+.about-method-term {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.about-method-term:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.about-method-term dt {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: white;
+}
+
+.about-method-term dd {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 0.975rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.about-method-notes {
+  margin-top: 1.75rem;
+}
+
+/* The one display moment: % change as an equation */
+.about-formula {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  margin-top: 1.1rem;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.6rem;
+  font-style: italic;
+  color: #5eead4;
+}
+
+.about-formula-fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.about-formula-fraction > span:first-child {
+  padding: 0 0.3rem 0.2rem;
+  border-bottom: 1px solid currentColor;
+}
+
+.about-formula-fraction > span:last-child {
+  padding-top: 0.2rem;
+}
+
+/* Kelp status rubric — bands sized by their percentile span, in the map's colours */
+/* Runs back under the term column so the 10th-percentile bands fit their labels */
+.about-status-rubric {
+  margin: 1.25rem 0 0 -11rem;
+}
+
+.about-status-bands {
+  display: grid;
+  column-gap: 3px;
+  list-style: none;
+  margin: 0;
+  padding: 1.6rem 0 0;
+}
+
+.about-status-band {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.about-status-tick {
+  position: absolute;
+  top: -1.6rem;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.about-status-band:first-child .about-status-tick:not(.about-status-tick--end) {
+  transform: none;
+}
+
+.about-status-tick--end {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.about-status-swatch {
+  height: 2.25rem;
+  margin-bottom: 0.8rem;
+}
+
+.about-status-band:first-child .about-status-swatch {
+  border-radius: 6px 0 0 6px;
+}
+
+.about-status-band:last-child .about-status-swatch {
+  border-radius: 0 6px 6px 0;
+}
+
+.about-status-label {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1rem;
+  /* Two lines for every band, so the 10-point bands can wrap and ranges still align */
+  min-height: 2.5em;
+  font-weight: 500;
+  color: white;
+  line-height: 1.25;
+}
+
+.about-status-range {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.about-status-caption {
+  margin-top: 1.1rem;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
 /* Image-less full-width sections let body text span the whole container
    instead of the default 62ch reading-width cap */
-.about-mapping--text .about-section-body {
+.about-mapping .about-section-body {
   max-width: none;
+}
+
+/* Annual-area method — steps, the to-scale inclusion floor and the per-satellite table.
+   Spans both columns of the Why Hexagons section, under its text and map */
+.about-area {
+  grid-column: 1 / -1;
+  scroll-margin-top: 1rem;
+}
+
+.about-area-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: white;
+  margin-bottom: 0.9rem;
+}
+
+.about-area-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3rem;
+  margin-bottom: 2.5rem;
+}
+
+.about-area-head {
+  max-width: 62ch;
+}
+
+.about-area-head .about-section-body {
+  margin-bottom: 0;
+}
+
+/* The steps are a real sequence, so they're numbered */
+.about-area-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+  margin: 0 0 3rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.about-area-steps li {
+  counter-increment: step;
+  padding-top: 1rem;
+  border-top: 2px solid rgba(94, 234, 212, 0.45);
+}
+
+.about-area-steps li::before {
+  content: counter(step);
+  display: block;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1;
+  color: #5eead4;
+  margin-bottom: 0.6rem;
+}
+
+.about-area-step-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: white;
+  margin-bottom: 0.4rem;
+}
+
+.about-area-steps p {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Map treatments, drawn as the dark map draws them (index.css dark tokens) */
+.about-swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  vertical-align: -0.2em;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.about-swatch--wash {
+  background: rgba(212, 212, 212, 0.3);
+}
+
+.about-swatch--hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(212, 212, 212, 0.7) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* Comparison table — scrolls sideways on narrow screens, row labels pinned */
+.about-area-table-wrap {
+  overflow-x: auto;
+}
+
+.about-area-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-area-table th,
+.about-area-table td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: left;
+  vertical-align: top;
+}
+
+.about-area-table thead th {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: white;
+  border-bottom-color: rgba(94, 234, 212, 0.45);
+}
+
+.about-area-table tbody th {
+  position: sticky;
+  left: 0;
+  width: 22%;
+  font-weight: 600;
+  color: white;
+  background: #032823;
+}
+
+.about-area-table td {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.about-area-note {
+  max-width: 80ch;
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 /* Get in touch — centred closing band, mirrors the homepage closing CTA */
@@ -475,6 +781,15 @@
 
 /* Responsive Design */
 @media (max-width: 960px) {
+  .about-area-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .about-area-intro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .about-section {
     grid-template-columns: 1fr;
     gap: 2.5rem;
@@ -490,12 +805,21 @@
     grid-template-columns: 1fr;
   }
 
-  .about-trend-stats {
+  .about-method {
     grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .about-method-intro {
+    position: static;
   }
 }
 
 @media (max-width: 768px) {
+  .about-area-steps {
+    grid-template-columns: 1fr;
+  }
+
   .about-intro {
     padding: 3.5rem 1.5rem 3rem;
   }
@@ -514,6 +838,57 @@
 
   .about-mapping {
     padding: 3.5rem 1.5rem;
+  }
+
+  .about-method-term {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .about-formula {
+    font-size: 1.15rem;
+    gap: 0.5rem;
+  }
+
+  .about-status-rubric {
+    margin-left: 0;
+  }
+
+  /* Bands too narrow for labels: stack as a swatch list (overrides inline columns) */
+  .about-status-bands {
+    grid-template-columns: 1fr !important;
+    row-gap: 0.75rem;
+    padding-top: 0;
+  }
+
+  .about-status-band {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    column-gap: 0.9rem;
+    align-items: baseline;
+  }
+
+  .about-status-tick {
+    display: none;
+  }
+
+  .about-status-swatch,
+  .about-status-band:first-child .about-status-swatch,
+  .about-status-band:last-child .about-status-swatch {
+    grid-row: span 2;
+    align-self: center;
+    height: 1.5rem;
+    margin: 0;
+    border-radius: 4px;
+  }
+
+  .about-status-label {
+    min-height: 0;
+  }
+
+  .about-status-range {
+    grid-column: 2;
+    margin-top: 0;
   }
 
   .about-contact {

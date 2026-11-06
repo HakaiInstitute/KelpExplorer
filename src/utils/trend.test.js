@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { linearTrend, tTestPValue } from './trend';
+import fixtures from './fixtures/gls-fixtures.json';
+import { linearTrend, percentPerYear, tTestPValue } from './trend';
 
 describe('tTestPValue', () => {
   it('matches two-tailed t-table critical values at p = 0.05', () => {
@@ -26,10 +27,9 @@ describe('linearTrend', () => {
       { year: 2025, value: 5976 },
     ]);
     expect(trend.n).toBe(5);
-    // scipy.stats.linregress: slope 1343.7, p 0.04523
-    expect(trend.slope).toBeCloseTo(1343.7, 6);
-    expect(trend.pValue).toBeCloseTo(0.04523, 5);
-    expect(trend.isSignificant).toBe(true);
+    // Zero stays an observation: dropping it would leave four points, no trend
+    expect(trend.phi).toBeCloseTo(0.99, 6);
+    expect(trend.slope).toBeCloseTo(1269.02, 1);
   });
 
   it('skips null years and needs five observations', () => {
@@ -45,13 +45,36 @@ describe('linearTrend', () => {
     expect(trend.regressionLine).toEqual([]);
   });
 
-  it('matches a reference OLS fit', () => {
-    // scipy.stats.linregress([1,2,3,4,5,6], [2,4,5,4,5,7])
-    const trend = linearTrend([2, 4, 5, 4, 5, 7].map((value, i) => ({ year: i + 1, value })));
-    expect(trend.slope).toBeCloseTo(0.7714286, 6);
-    expect(trend.intercept).toBeCloseTo(1.8, 6);
-    expect(trend.rSquared).toBeCloseTo(0.8783101 ** 2, 6);
-    expect(trend.pValue).toBeCloseTo(0.0213116, 6);
+  it('matches nlme::gls with corCAR1 and REML', () => {
+    for (const [name, ref] of Object.entries(fixtures)) {
+      const points = ref.year.map((year, i) => ({ year, value: ref.value[i] }));
+      const trend = linearTrend(points);
+      const rel = (got, want) => Math.abs(got - want) / Math.abs(want);
+      expect(trend.n, name).toBe(ref.n);
+      expect(rel(trend.slope, ref.slope), `${name} slope`).toBeLessThan(1e-4);
+      expect(rel(trend.intercept, ref.intercept), `${name} intercept`).toBeLessThan(1e-4);
+      expect(Math.abs(trend.pValue - ref.p) / Math.max(ref.p, 1e-3), `${name} p`).toBeLessThan(
+        1e-3
+      );
+      // nlme's own optimiser stops near its tolerance, and pins phi at 0 as ~1e-5
+      expect(Math.abs(trend.phi - ref.phi), `${name} phi`).toBeLessThan(2e-3);
+    }
+  });
+
+  it('caps phi at 0.99 where nlme runs to the boundary', () => {
+    const capped = Object.entries(fixtures).filter(([, ref]) => ref.capped);
+    expect(capped.length).toBeGreaterThan(0);
+    for (const [, ref] of capped) {
+      const points = ref.year.map((year, i) => ({ year, value: ref.value[i] }));
+      expect(linearTrend(points).phi).toBe(0.99);
+    }
+  });
+
+  it('fits an exact line with p = 0 and no autocorrelation', () => {
+    const trend = linearTrend([3, 5, 7, 9, 11].map((value, i) => ({ year: 2000 + i, value })));
+    expect(trend.slope).toBeCloseTo(2, 8);
+    expect(trend.pValue).toBe(0);
+    expect(trend.phi).toBe(0);
   });
 
   it('reports no trend for a flat series', () => {
@@ -59,5 +82,20 @@ describe('linearTrend', () => {
     expect(trend.slope).toBe(0);
     expect(trend.pValue).toBe(1);
     expect(trend.isSignificant).toBe(false);
+  });
+});
+
+describe('percentPerYear', () => {
+  it('divides the slope by the mean of the surveyed points', () => {
+    const points = [
+      { year: 2000, value: 100 },
+      { year: 2001, value: null },
+      { year: 2002, value: 300 },
+    ];
+    expect(percentPerYear(points, 20)).toBe(10);
+  });
+
+  it('is 0 when the mean is 0', () => {
+    expect(percentPerYear([{ year: 2000, value: 0 }], 5)).toBe(0);
   });
 });

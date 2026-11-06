@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Trim excess coordinate precision from the GeoJSON files in public/.
+ * Trim excess coordinate precision from the source GeoJSON files in data/.
  *
  * The exported data carries 14-17 decimal places (~nanometre precision) on every
  * coordinate, which dominates file size: Planet's 8,405 hexagons ship as 8 MB even
@@ -14,14 +14,14 @@
  *   node scripts/reduce-geojson-precision.mjs                 # report only (no writes)
  *   node scripts/reduce-geojson-precision.mjs --write         # rewrite files in place
  *   node scripts/reduce-geojson-precision.mjs --dp=5 --write  # custom precision
- *   node scripts/reduce-geojson-precision.mjs public/a.geojson --write
+ *   node scripts/reduce-geojson-precision.mjs data/a.geojson --write
  */
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const PUBLIC_DIR = 'public';
+const DATA_DIR = 'data';
 const MIN_BYTES = 256 * 1024; // Skip small files; the win isn't worth the churn
 
 const args = process.argv.slice(2);
@@ -70,9 +70,9 @@ const mb = (bytes) => (bytes / 1048576).toFixed(2);
 
 const candidates = explicitFiles.length
   ? explicitFiles
-  : readdirSync(PUBLIC_DIR)
+  : readdirSync(DATA_DIR)
       .filter((f) => f.endsWith('.geojson') || f.endsWith('.json'))
-      .map((f) => join(PUBLIC_DIR, f))
+      .map((f) => join(DATA_DIR, f))
       .filter((f) => statSync(f).size >= MIN_BYTES)
       .sort();
 
@@ -111,7 +111,7 @@ for (const file of candidates) {
   totalGzAfter += gzAfter;
 
   rows.push({
-    file: file.replace(`${PUBLIC_DIR}/`, ''),
+    file: file.replace(`${DATA_DIR}/`, ''),
     features: json.features.length,
     before,
     after,

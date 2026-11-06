@@ -16,6 +16,8 @@ dist-ssr
 public/Kelp_clipped_to_DroneAOIs_20250108.csv
 public/kelp_area_over_time_*.png
 *.csv.gz
+# Written from data/ by scripts/prepare-data.mjs
+public/*.json.gz
 # Editor directories and files
 .DS_Store
 *.suo
@@ -23,3 +25,6 @@ public/kelp_area_over_time_*.png
 *.njsproj
 *.sln
 *.sw?
+
+# Claude Code worktrees
+.claude/worktrees/

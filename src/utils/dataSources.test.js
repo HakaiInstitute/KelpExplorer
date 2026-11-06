@@ -13,7 +13,7 @@ import {
 } from './dataSources';
 
 const readDataset = (file) =>
-  JSON.parse(readFileSync(fileURLToPath(new URL(`../../public/${file}`, import.meta.url)), 'utf8'));
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/${file}`, import.meta.url)), 'utf8'));
 
 const withFile = Object.entries(DATASETS).filter(([, dataset]) => dataset.file);
 
@@ -53,6 +53,7 @@ describe('DATASETS descriptors', () => {
     expect(dataset.color).toMatch(/^#[0-9a-f]{6}$/i);
     expect(dataset.popup.accent).toMatch(/^#[0-9a-f]{6}$/i);
     expect(dataset.popup.bg).toMatch(/^#[0-9a-f]{6}$/i);
+    if (dataset.kind === 'single') expect(dataset.trendMax).toBeGreaterThan(0);
   });
 
   it('gives every dataset its own source id', () => {
