@@ -62,9 +62,11 @@ a:hover {
 /*
  * Colour tokens for the map chrome, header and charts. <html data-theme> is set
  * before first paint (index.html) and kept in step by ColorModeProvider; the MUI
- * palette in theme.js carries the same dark values.
+ * palette in theme.js carries the same dark values. [data-theme='light'] scopes the
+ * light ones to a subtree inside a dark page (the AOI PDF export).
  */
-:root {
+:root,
+[data-theme='light'] {
   --surface: #ffffff;
   --surface-end: #fafafa; /* bottom of the panel gradients */
   --surface-glass: rgba(255, 255, 255, 0.95);
