@@ -5,7 +5,7 @@ import { Link as RouterLink, useLocation } from 'react-router-dom';
 
 import { ANNUAL_AREA_PATH } from '../utils/annualArea';
 import { formatYearRange } from '../utils/datasetYears';
-import { DATASETS } from '../utils/dataSources';
+import { dataSectionId, DATASETS } from '../utils/dataSources';
 
 // This page loads no kelp data, so the static fallbacks are the year source
 const datasetRange = (key) => formatYearRange(DATASETS[key].fallbackYears);
@@ -76,7 +76,7 @@ const DataPage = () => {
 
   const datasetSections = [
     {
-      id: 'landsat-kelp-data',
+      id: dataSectionId('landsat'),
       title: 'Landsat-Derived Kelp Data',
       navLabel: 'Landsat',
       eyebrow: 'Satellite · 30 m',
@@ -127,7 +127,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'sentinel-kelp-data',
+      id: dataSectionId('sentinel'),
       title: 'Sentinel-2-Derived Kelp Data',
       navLabel: 'Sentinel-2',
       hidden: DATASETS.sentinel.hidden,
@@ -177,7 +177,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'planet-kelp-data',
+      id: dataSectionId('planet'),
       title: 'Planet-Derived Kelp Data',
       navLabel: 'Planet',
       eyebrow: 'Satellite · 3 m',
@@ -216,7 +216,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'aco-kelp-data',
+      id: dataSectionId('aco'),
       title: 'Airborne Coastal Observatory (ACO)-Derived Kelp Data',
       navLabel: 'ACO',
       eyebrow: 'Aircraft · 10–20 cm',
@@ -259,7 +259,7 @@ const DataPage = () => {
       },
     },
     {
-      id: 'drone-kelp-data',
+      id: dataSectionId('drone'),
       title: 'Drone-Derived Kelp Data',
       navLabel: 'Drone',
       eyebrow: 'Drone · cm scale',

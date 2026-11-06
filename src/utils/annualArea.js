@@ -4,9 +4,6 @@ import { DATASETS } from './dataSources';
 export const ANNUAL_AREA_HASH = 'annual-kelp-area';
 export const ANNUAL_AREA_PATH = `/about#${ANNUAL_AREA_HASH}`;
 
-/** Share of a hexagon that must be kelp (Landsat: clear habitat) for it to get statistics */
-export const KELP_FLOOR = 0.00675;
-
 /** Rows of the About page's annual-area table; each `AREA_METHODS` entry fills a column */
 export const AREA_METHOD_ROWS = [
   { key: 'hexagon', label: 'Hexagon size' },
@@ -19,7 +16,7 @@ export const AREA_METHOD_ROWS = [
 ];
 
 const kelpPixelMethod = (pixelArea) => ({
-  kelpPixel: 'Detected as kelp at least 3 times that year',
+  kelpPixel: 'Detected as kelp at least 3 times within the July–September window',
   year: 'Pixels seen at least 3 times reach 75% of the hexagon’s peak kelp pixel count in July–September',
   area: `Kelp pixels × ${pixelArea}`,
 });
@@ -32,9 +29,10 @@ export const AREA_METHODS = {
     pixel: '30 m (900 m²)',
     pixels: '11,111',
     included: 'Clear habitat covers 0.675% (75 pixels)',
-    kelpPixel: 'Not yes or no: each pixel adds the share of its clear views that saw kelp',
+    kelpPixel:
+      'Pixels count in part, by how often kelp was seen: kelp in 2 of 4 cloud-free images counts as half a pixel',
     year: 'Clear views cover 75% of the hexagon’s habitat in July–September, with at most one other quarter falling short',
-    area: '900 m² × each pixel’s kelp share in its best quarter, summed',
+    area: 'Kelp pixels × 900 m²',
   },
   sentinel: {
     hexagon: '5 km²',

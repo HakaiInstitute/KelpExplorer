@@ -469,7 +469,7 @@
 
 /* Image-less full-width sections let body text span the whole container
    instead of the default 62ch reading-width cap */
-.about-mapping--text .about-section-body {
+.about-mapping .about-section-body {
   max-width: none;
 }
 
@@ -499,33 +499,6 @@
 
 .about-area-head {
   max-width: 62ch;
-}
-
-.about-floor {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  max-width: 400px;
-  margin: 0;
-}
-
-.about-floor svg {
-  flex: 0 0 auto;
-  width: 150px;
-  height: 150px;
-}
-
-.about-floor-hex {
-  fill: rgba(255, 255, 255, 0.04);
-  stroke: rgba(94, 234, 212, 0.55);
-  stroke-width: 1.5;
-}
-
-.about-floor figcaption {
-  font-size: 0.875rem;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.65);
 }
 
 .about-area-head .about-section-body {
