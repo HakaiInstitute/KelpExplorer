@@ -288,8 +288,8 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 3. Write its prose: a description block in `LeftSidebar.jsx` and a section in `DataPage.jsx`
 4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`.
    A `single` dataset also needs a `trendMax` — run `scripts/fit-trend-max.mjs` for it
-   and an `AREA_METHODS` entry (`src/utils/annualArea.js`) — its column in the About page's
-   "From pixels to hexagons" table; `annualArea.test.js` fails without it
+   and an `AREA_METHODS` entry (`src/utils/annualArea.js`) — its column in the annual-area
+   table under the About page's "Why Hexagons?"; `annualArea.test.js` fails without it
 5. Not ready to show it? `hidden: true` keeps it out of `LOADED_DATASETS` (and its DataPage
    section out of the page) while its file and tests stay in place
 

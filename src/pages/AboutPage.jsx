@@ -154,17 +154,17 @@ const formatList = (items) =>
   new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(items);
 
 /** How each satellite's yearly kelp area is worked out: the steps, then each source's numbers */
-const AnnualAreaSection = () => {
+const AnnualAreaMethod = () => {
   const sources = areaMethodSources();
   return (
-    <section id={ANNUAL_AREA_HASH} className="about-mapping about-reveal">
+    <div id={ANNUAL_AREA_HASH} className="about-area">
       <div className="about-area-intro">
         <div className="about-area-head">
-          <p className="about-section-eyebrow">Satellite data</p>
-          <h2 className="about-section-title">From pixels to hexagons</h2>
+          <h3 className="about-area-title">How annual kelp area is calculated</h3>
           <p className="about-section-body">
-            {formatList(sources.map((key) => DATASETS[key].name))} are summarised into hexagons in
-            the same four steps. The table gives each satellite&apos;s own numbers.
+            Satellite pixels become a yearly kelp area for each hexagon in four steps.{' '}
+            {formatList(sources.map((key) => DATASETS[key].name))} follow the same steps, each with
+            its own numbers in the table below.
           </p>
         </div>
         <FloorDiagram />
@@ -221,7 +221,7 @@ const AnnualAreaSection = () => {
         with enough clear habitat but no kelp reads 0 m². Its quarters pass when 75% of the habitat
         was seen clearly; a year with only one quarter of data needs that quarter to pass.
       </p>
-    </section>
+    </div>
   );
 };
 
@@ -294,7 +294,7 @@ const AboutPage = () => {
 
   const mappingSection = {
     id: 'how-we-map-kelp-forests',
-    eyebrow: 'Methods',
+    eyebrow: 'Platforms',
     title: 'How do we map kelp forests?',
     content:
       'On KelpExplorer you will find kelp data for British Columbia from various remote sensing data sources, including: Drone surveys, Fixed-wing aircraft surveys, and Earth observation satellite imagery. Each of these mapping technologies has tradeoffs when it comes to kelp mapping.',
@@ -448,10 +448,12 @@ const AboutPage = () => {
     { label: 'Kelp Forests', hash: imageSections[0].id },
     { label: 'Why Map Kelp', hash: whyMapSection.id },
     { label: 'How We Map', hash: mappingSection.id },
-    { label: 'Hexagons', hash: hexagonSection.id },
-    { label: 'Pixels to Hexagons', hash: ANNUAL_AREA_HASH },
-    { label: 'Methods', hash: methodsSection.id },
-    { label: 'Get in Touch', hash: contactSection.id },
+    { label: 'Why Hexagons', hash: hexagonSection.id },
+    ...methodsSection.methods.map((method) => ({
+      label: `${method.name} Method`,
+      hash: method.id,
+    })),
+    { label: 'Contact', hash: contactSection.id },
   ];
 
   return (
@@ -580,7 +582,7 @@ const AboutPage = () => {
         </div>
       </section>
 
-      {/* Hexagons — two-column section with the map preview image */}
+      {/* Hexagons — the why beside the map preview, then the annual-area method full width */}
       <section id={hexagonSection.id} className="about-section about-reveal">
         <div className="about-section-text">
           <p className="about-section-eyebrow">{hexagonSection.eyebrow}</p>
@@ -596,10 +598,8 @@ const AboutPage = () => {
             />
           </div>
         </div>
+        <AnnualAreaMethod />
       </section>
-
-      {/* Pixels to hexagons — target of each satellite's link on the Data page */}
-      <AnnualAreaSection />
 
       {/* Methods — target of the info link in the detail panel */}
       <section id={methodsSection.id} className="about-mapping about-reveal">

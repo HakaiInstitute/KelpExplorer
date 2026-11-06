@@ -473,7 +473,22 @@
   max-width: none;
 }
 
-/* Pixels to hexagons — steps, the to-scale inclusion floor and the per-satellite table */
+/* Annual-area method — steps, the to-scale inclusion floor and the per-satellite table.
+   Spans both columns of the Why Hexagons section, under its text and map */
+.about-area {
+  grid-column: 1 / -1;
+  scroll-margin-top: 1rem;
+}
+
+.about-area-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: white;
+  margin-bottom: 0.9rem;
+}
+
 .about-area-intro {
   display: flex;
   align-items: center;
