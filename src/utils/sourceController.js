@@ -39,6 +39,10 @@ const SEARCHED_HOVER_PAINT = {
   'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0],
 };
 
+// Simplifying a hexagon saves nothing, and since Mapbox 3.34 it drops whole
+// tiles of small ones (Planet's 1 km hexagons) when zoomed out
+const GEOJSON_OPTIONS = { type: 'geojson', tolerance: 0 };
+
 // Every suffix a source's layers can use, so they can be toggled as a unit
 const SOURCE_LAYER_SUFFIXES = ['fill', 'nodata', 'outline', 'selected', 'labels'];
 const SEARCHED_LAYER_SUFFIXES = ['fill', 'outline'];
@@ -145,7 +149,7 @@ const addSearchedLayers = (map, { sourceId, data, visible }) => {
   const id = searchedSourceId(sourceId);
   const visibility = visible ? 'visible' : 'none';
 
-  map.addSource(id, { type: 'geojson', data });
+  map.addSource(id, { ...GEOJSON_OPTIONS, data });
   map.addLayer({
     id: `${id}-fill`,
     type: 'fill',
@@ -266,7 +270,7 @@ export function createSourceController(
     }
 
     map.addSource(sourceId, {
-      type: 'geojson',
+      ...GEOJSON_OPTIONS,
       data: source,
       ...(kind === 'species' && { promoteId: '_featureId' }),
     });

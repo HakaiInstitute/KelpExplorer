@@ -1,5 +1,5 @@
-import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
-import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import DarkModeOutlinedIcon from '@mui/icons-material/esm/DarkModeOutlined';
+import LightModeOutlinedIcon from '@mui/icons-material/esm/LightModeOutlined';
 
 import { useColorMode } from '../hooks/useColorMode';
 

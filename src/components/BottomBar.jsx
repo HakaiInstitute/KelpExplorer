@@ -1,7 +1,7 @@
-import CloseIcon from '@mui/icons-material/Close';
-import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import CloseIcon from '@mui/icons-material/esm/Close';
+import TrendingDownIcon from '@mui/icons-material/esm/TrendingDown';
+import TrendingFlatIcon from '@mui/icons-material/esm/TrendingFlat';
+import TrendingUpIcon from '@mui/icons-material/esm/TrendingUp';
 import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useMemo, useRef } from 'react';

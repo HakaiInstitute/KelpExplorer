@@ -6,7 +6,8 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ## Tech Stack
 
-- React + Vite
+- React + Vite 8 (Rolldown). `package.json` is `type: module`, so a default import of a CJS file
+  gets `module.exports`: import MUI icons from `@mui/icons-material/esm/<Icon>`
 - Mapbox GL JS for mapping
 - @mapbox/mapbox-gl-draw for AOI polygon drawing/editing
 - Material-UI (MUI) for components
@@ -17,6 +18,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Map Component (`src/components/Map.jsx`)
 
+- Imports Mapbox's ESM build (`mapbox-gl/esm`): its optional modules load on demand, and its worker
+  is bundled by Vite (`?worker&url` → `setWorkerUrl`, `worker.format: 'es'`) because Vite can't
+  see the one Mapbox creates. `codeSplitting` groups in `vite.config.js` keep Mapbox off the other pages
 - Map initialization and the React wiring around it: hover/click handlers, MapboxDraw, AOI layer
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Every source is aggregated into hexagons
@@ -212,7 +216,9 @@ Interactive map visualization of kelp forest data across different scales (coast
   `not_observed` hexagons and nulls) and gzips it to `public/<name>.json.gz` (not committed).
   `src/utils/datasetFile.js` holds the trim and `readDataset()`, which inflates in the browser —
   Amplify doesn't compress GeoJSON. The script fails if trimming changes a file's coverage
-- **Loading**: `useKelpData` publishes each dataset as it arrives. Map builds the default (Landsat)
+- **Loading**: `MapPage` is a lazy route (`App.jsx`) so other pages skip Mapbox; loading it calls
+  `prefetchKelpData()`, so the data downloads alongside the map code. Requests are cached per page
+  load, so returning to the map doesn't refetch. `useKelpData` publishes each dataset as it arrives. Map builds the default (Landsat)
   first and reveals the map, then the rest in arrival order; a source still loading shows a
   "Loading … data" pill. AOI analysis waits for all
 
