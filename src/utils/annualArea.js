@@ -20,7 +20,7 @@ export const AREA_METHOD_ROWS = [
 
 const kelpPixelMethod = (pixelArea) => ({
   kelpPixel: 'Detected as kelp at least 3 times that year',
-  year: 'Pixels seen at least 3 times reach 75% of the hexagon’s peak kelp pixel count',
+  year: 'In July–September imagery, pixels seen at least 3 times reach 75% of the hexagon’s peak kelp pixel count',
   area: `Kelp pixels × ${pixelArea}`,
 });
 

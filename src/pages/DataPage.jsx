@@ -197,7 +197,7 @@ const DataPage = () => {
       bestFor: [
         'Fine-scale kelp mapping',
         'Detecting small and nearshore kelp beds',
-        'Monitoring short-term and seasonal change',
+        'Monitoring short-term change',
         'Validating and complementing other satellite-derived products (e.g. Landsat)',
       ],
       limitations: [
