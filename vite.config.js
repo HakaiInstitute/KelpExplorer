@@ -30,12 +30,19 @@ export default defineConfig({
         // Matched by path: the object form also pulls shared helpers into these
         // chunks, which made every page load Mapbox.
         manualChunks: (id) => {
-          // Rollup's CommonJS interop helpers, needed by every page
-          if (id.includes('commonjsHelpers')) return 'vendor-react';
+          // Rollup's CommonJS interop and Vite's preload helpers, needed by every page
+          if (id.includes('commonjsHelpers') || id.includes('vite/preload-helper')) {
+            return 'vendor-react';
+          }
           const match = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id);
           if (!match) return undefined;
           const pkg = match[1];
-          if (pkg === 'mapbox-gl' || pkg.startsWith('@mapbox/')) return 'vendor-mapbox';
+          // Mapbox's ESM build loads its optional modules on demand; only its
+          // entry and core go in the vendor chunk
+          if (pkg === 'mapbox-gl') {
+            return /\/esm\/(mapbox-gl|core|shared)\.js$/.test(id) ? 'vendor-mapbox' : undefined;
+          }
+          if (pkg.startsWith('@mapbox/')) return 'vendor-mapbox';
           if (/^(react|react-dom|react-router|react-router-dom|scheduler)$/.test(pkg)) {
             return 'vendor-react';
           }
@@ -47,6 +54,8 @@ export default defineConfig({
       },
     },
   },
+  // Mapbox's ESM worker imports its shared chunk, so it must be a module worker
+  worker: { format: 'es' },
   test: {
     environment: 'node',
   },
@@ -66,6 +75,6 @@ export default defineConfig({
   },
   optimizeDeps: {
     // Ensure mapbox-gl is properly pre-bundled
-    include: ['mapbox-gl'],
+    include: ['mapbox-gl/esm'],
   },
 });
