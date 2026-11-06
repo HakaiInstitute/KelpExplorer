@@ -206,7 +206,14 @@
   white-space: pre-line;
 }
 
-.data-section-body--tight {
+/* Best for and Limitations side by side, so strengths and limits read together */
+.data-section-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+.data-section-pair .data-section-list-block {
   margin-bottom: 0;
 }
 
@@ -605,5 +612,10 @@
 
   .data-method-steps {
     grid-template-columns: 1fr;
+  }
+
+  .data-section-pair {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
   }
 }

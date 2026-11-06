@@ -245,8 +245,10 @@ const DataPage = () => {
         'Climate impact studies',
         'Seasonal and interannual variability',
       ],
-      limitations:
-        'Moderate resolution may miss small, sparse and nearshore kelp forests; cloud cover can limit data availability.',
+      limitations: [
+        'Moderate resolution may miss small, sparse and nearshore kelp forests',
+        'Cloud cover can limit data availability',
+      ],
       links: [
         {
           text: 'Metadata Record',
@@ -302,8 +304,11 @@ const DataPage = () => {
         'Monitoring recent change in kelp forest extent',
         'Complementing the longer Landsat record at finer resolution',
       ],
-      limitations:
-        "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast. At 10 m, fringing and sparse kelp beds are less likely to be detected.",
+      limitations: [
+        'Shorter temporal record limits long-term trend analysis',
+        "Cloud cover can reduce data availability, particularly along BC's coast",
+        'At 10 m, fringing and sparse kelp beds are less likely to be detected',
+      ],
       links: [
         {
           text: 'Publication: Ghanbari et al. (2026)',
@@ -358,8 +363,11 @@ const DataPage = () => {
         'Monitoring short-term and seasonal change',
         'Validating and complementing other satellite-derived products (e.g. Landsat)',
       ],
-      limitations:
-        "Shorter temporal record limits long-term trend analysis; cloud cover can reduce data availability, particularly along BC's coast; data access and processing costs are higher than open-access sensors such as Landsat.",
+      limitations: [
+        'Shorter temporal record limits long-term trend analysis',
+        "Cloud cover can reduce data availability, particularly along BC's coast",
+        'Data access and processing costs are higher than open-access sensors such as Landsat',
+      ],
       links: [],
       imageSrc: 'images/Planet_v2.jpg',
       imagePlaceholder: 'Planet image of kelp',
@@ -389,7 +397,7 @@ const DataPage = () => {
         'Detailed coastline mapping',
         'Ground truthing and validation of satellite-derived products',
       ],
-      limitations: 'Campaign-based availability; not continuous temporal coverage.',
+      limitations: ['Campaign-based availability, not continuous temporal coverage'],
       links: [
         {
           text: 'Metadata Record 2020-2022',
@@ -426,13 +434,19 @@ const DataPage = () => {
         { label: 'Data Type', value: 'File Geodatabase Feature Class' },
       ],
       description:
-        'This data package includes a geodatabase which includes:\n• Polygon vector features of canopy kelp\n• Polygon vector features of the area of interest (AOI) of each monitoring site\n• A metadata report (.pdf) which describes methods for imagery collection, generating orthomosaics and delineating kelp extent.\n• Data dictionary (spreadsheet) which describes the attributes of the polygon vector features for canopy kelp.\n\nDrone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.',
+        'Drone surveys capture the highest resolution imagery of kelp canopy available. These datasets provide centimeter-scale detail, enabling precise mapping of individual kelp plants and canopy structure.',
+      contents: [
+        'Polygon vector features of canopy kelp',
+        'Polygon vector features of the area of interest (AOI) of each monitoring site',
+        'A metadata report (.pdf) describing methods for imagery collection, generating orthomosaics and delineating kelp extent',
+        'A data dictionary (spreadsheet) describing the attributes of the canopy kelp polygons',
+      ],
       bestFor: [
         'Detailed site assessments of species-level canopy extent',
         'Monitoring small-scale restoration projects',
         'Research requiring fine-scale canopy metrics',
       ],
-      limitations: 'Limited geographic extent; data availability depends on survey campaigns.',
+      limitations: ['Limited geographic extent', 'Data availability depends on survey campaigns'],
       links: [
         {
           text: 'Metadata Record',
@@ -521,6 +535,17 @@ const DataPage = () => {
                 </div>
               )}
 
+              {section.description && <p className="data-section-body">{section.description}</p>}
+
+              {section.annualArea && (
+                <p className="data-section-body">
+                  {section.annualArea}{' '}
+                  <RouterLink to={`#${ANNUAL_AREA_ID}`} className="data-inline-link">
+                    How annual area is calculated
+                  </RouterLink>
+                </p>
+              )}
+
               {section.metadata && (
                 <dl className="data-meta">
                   {section.metadata.map((item, index) => (
@@ -532,36 +557,35 @@ const DataPage = () => {
                 </dl>
               )}
 
-              {section.description && <p className="data-section-body">{section.description}</p>}
-
-              {section.annualArea && (
-                <p className="data-section-body data-annual-area">
-                  {section.annualArea}{' '}
-                  <RouterLink to={`#${ANNUAL_AREA_ID}`} className="data-inline-link">
-                    How annual area is calculated
-                  </RouterLink>
-                </p>
-              )}
-
-              {section.bestFor && section.bestFor.length > 0 && (
+              {section.contents && (
                 <div className="data-section-list-block">
-                  <h3 className="data-section-subheading">Best for</h3>
+                  <h3 className="data-section-subheading">In the data package</h3>
                   <ul className="data-section-list">
-                    {section.bestFor.map((item, index) => (
-                      <li key={index}>{item}</li>
+                    {section.contents.map((item) => (
+                      <li key={item}>{item}</li>
                     ))}
                   </ul>
                 </div>
               )}
 
-              {section.limitations && (
-                <div className="data-section-list-block">
-                  <h3 className="data-section-subheading">Limitations</h3>
-                  <p className="data-section-body data-section-body--tight">
-                    {section.limitations}
-                  </p>
-                </div>
-              )}
+              <div className="data-section-pair">
+                {[
+                  ['Best for', section.bestFor],
+                  ['Limitations', section.limitations],
+                ].map(
+                  ([heading, items]) =>
+                    items?.length > 0 && (
+                      <div className="data-section-list-block" key={heading}>
+                        <h3 className="data-section-subheading">{heading}</h3>
+                        <ul className="data-section-list">
+                          {items.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )
+                )}
+              </div>
 
               {section.attribution && (
                 <div className="data-attribution">
