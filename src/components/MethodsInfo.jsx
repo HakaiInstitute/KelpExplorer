@@ -1,7 +1,9 @@
 import InfoOutlinedIcon from '@mui/icons-material/esm/InfoOutlined';
-import { IconButton, Tooltip, Typography } from '@mui/material';
+import { IconButton, Tooltip } from '@mui/material';
 import PropTypes from 'prop-types';
 import { Link as RouterLink } from 'react-router-dom';
+
+import SidebarLink from './SidebarLink';
 
 /** Each method's row in the About page Methods, linked from the sidebar and the detail panel */
 export const METHODS = {
@@ -31,23 +33,7 @@ MethodsInfo.propTypes = { method: PropTypes.oneOf(Object.keys(METHODS)).isRequir
 
 /** Text link to a method's row, under the sidebar's map mode toggle */
 export const MethodsLink = ({ method }) => (
-  <Typography
-    component={RouterLink}
-    to={methodsPath(method)}
-    sx={{
-      display: 'flex',
-      alignItems: 'center',
-      width: 'fit-content',
-      minHeight: 28, // Same row height as the About data toggle above it
-      fontSize: '0.75rem',
-      fontWeight: 500,
-      color: 'var(--action)',
-      textDecoration: 'none',
-      '&:hover, &:focus-visible': { textDecoration: 'underline' },
-    }}
-  >
-    {METHODS[method].label}
-  </Typography>
+  <SidebarLink to={methodsPath(method)}>{METHODS[method].label}</SidebarLink>
 );
 
 MethodsLink.propTypes = MethodsInfo.propTypes;
