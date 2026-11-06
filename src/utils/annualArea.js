@@ -24,7 +24,7 @@ export const AREA_METHODS = {
     pixels: '11,111',
     included: 'Clear habitat covers 0.675% (75 pixels)',
     kelpPixel:
-      'Pixels are counted by how often kelp is detected by the nearest neighbour classifier: kelp in 2 of 4 cloud-free images counts as half a pixel (450 m²)',
+      "Detected as kelp by a nearest neighbour classifier. Each pixel's area is scaled by the fraction of cloud-free images in which it is detected as kelp: kelp in 2 of 4 images counts as half a pixel (450 m²)",
     year: 'Clear views cover 75% of the hexagon’s habitat in July–September, with at most one other quarter falling short',
     area: 'Kelp pixels × 900 m²',
   },
