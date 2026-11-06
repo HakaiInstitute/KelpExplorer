@@ -368,9 +368,43 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.data-method-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3rem;
+  margin-bottom: 2.5rem;
+}
+
 .data-method-head {
   max-width: 62ch;
-  margin-bottom: 2.5rem;
+}
+
+.data-floor {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 400px;
+  margin: 0;
+}
+
+.data-floor svg {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 150px;
+}
+
+.data-floor-hex {
+  fill: rgba(255, 255, 255, 0.04);
+  stroke: rgba(94, 234, 212, 0.55);
+  stroke-width: 1.5;
+}
+
+.data-floor figcaption {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .data-method-head .data-section-body {
@@ -527,6 +561,11 @@
 
   .data-method-steps {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .data-method-intro {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .data-section {

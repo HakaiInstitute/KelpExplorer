@@ -53,19 +53,48 @@ const AREA_STEPS = [
 
 const ANNUAL_AREA_ID = 'annual-kelp-area';
 
+// Inclusion floor, drawn to scale: a circle holding 0.675% of a pointy-top hexagon
+const KELP_FLOOR = 0.00675;
+const HEX_RADIUS = 100;
+const HEX_POINTS = [0, 1, 2, 3, 4, 5]
+  .map((i) => {
+    const angle = ((60 * i - 90) * Math.PI) / 180;
+    return `${HEX_RADIUS * Math.cos(angle)},${HEX_RADIUS * Math.sin(angle)}`;
+  })
+  .join(' ');
+const HEX_AREA = ((3 * Math.sqrt(3)) / 2) * HEX_RADIUS ** 2;
+const FLOOR_RADIUS = Math.sqrt((KELP_FLOOR * HEX_AREA) / Math.PI);
+
+const FloorDiagram = () => (
+  <figure className="data-floor">
+    <svg viewBox="-104 -104 208 208" role="img" aria-labelledby="data-floor-caption">
+      <polygon points={HEX_POINTS} className="data-floor-hex" />
+      {/* Viridis' low end, the colour of a little kelp on the map */}
+      <circle cx="52" cy="22" r={FLOOR_RADIUS} fill="#fde725" />
+    </svg>
+    <figcaption id="data-floor-caption">
+      The yellow patch is 0.675% of the hexagon, to scale. That is all a hexagon needs to get
+      statistics.
+    </figcaption>
+  </figure>
+);
+
 const formatList = (items) =>
   new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(items);
 
 /** The shared annual-area method: the steps, then each satellite's numbers side by side */
 const AnnualAreaSection = ({ sources }) => (
   <section id={ANNUAL_AREA_ID} className="data-method data-reveal">
-    <div className="data-method-head">
-      <p className="data-section-eyebrow">Satellite datasets</p>
-      <h2 className="data-section-title">From pixels to hexagons</h2>
-      <p className="data-section-body">
-        {formatList(sources.map((source) => source.navLabel))} are summarised into hexagons in the
-        same four steps. The table gives each satellite&apos;s own numbers.
-      </p>
+    <div className="data-method-intro">
+      <div className="data-method-head">
+        <p className="data-section-eyebrow">Satellite datasets</p>
+        <h2 className="data-section-title">From pixels to hexagons</h2>
+        <p className="data-section-body">
+          {formatList(sources.map((source) => source.navLabel))} are summarised into hexagons in the
+          same four steps. The table gives each satellite&apos;s own numbers.
+        </p>
+      </div>
+      <FloorDiagram />
     </div>
 
     <ol className="data-method-steps">
