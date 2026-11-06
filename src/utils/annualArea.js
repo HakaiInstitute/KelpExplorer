@@ -33,7 +33,7 @@ export const AREA_METHODS = {
     pixels: '11,111',
     included: 'Clear habitat covers 0.675% (75 pixels)',
     kelpPixel: 'Not yes or no: each pixel adds the share of its clear views that saw kelp',
-    year: 'July–September and all but at most one other quarter saw 75% of the habitat clearly',
+    year: 'Clear views cover 75% of the hexagon’s habitat in July–September, with at most one other quarter falling short',
     area: '900 m² × each pixel’s kelp share in its best quarter, summed',
   },
   sentinel: {
