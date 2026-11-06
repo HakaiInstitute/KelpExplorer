@@ -341,6 +341,156 @@
   color: rgba(255, 255, 255, 0.65);
 }
 
+/* Per-dataset annual-area summary, linking to the shared method section */
+.data-inline-link {
+  color: #5eead4;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.data-inline-link:hover {
+  color: #99f6e4;
+  text-decoration: underline;
+}
+
+.data-inline-link:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 2px;
+}
+
+/* Shared annual-area method — full width, ruled off from the dataset rows */
+.data-method {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 5rem 3.5rem;
+  scroll-margin-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.data-method-head {
+  max-width: 62ch;
+  margin-bottom: 2.5rem;
+}
+
+.data-method-head .data-section-body {
+  margin-bottom: 0;
+}
+
+/* The steps are a real sequence, so they're numbered */
+.data-method-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+  margin: 0 0 3rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.data-method-steps li {
+  counter-increment: step;
+  padding-top: 1rem;
+  border-top: 2px solid rgba(94, 234, 212, 0.45);
+}
+
+.data-method-steps li::before {
+  content: counter(step);
+  display: block;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1;
+  color: #5eead4;
+  margin-bottom: 0.6rem;
+}
+
+.data-method-step-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: white;
+  margin-bottom: 0.4rem;
+}
+
+.data-method-steps p {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Map treatments, drawn as the dark map draws them (index.css dark tokens) */
+.data-swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  vertical-align: -0.2em;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.data-swatch--wash {
+  background: rgba(212, 212, 212, 0.3);
+}
+
+.data-swatch--hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(212, 212, 212, 0.7) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* Comparison table — scrolls sideways on narrow screens, row labels pinned */
+.data-method-table-wrap {
+  overflow-x: auto;
+}
+
+.data-method-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-method-table th,
+.data-method-table td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-method-table thead th {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: white;
+  border-bottom-color: rgba(94, 234, 212, 0.45);
+}
+
+.data-method-table tbody th {
+  position: sticky;
+  left: 0;
+  width: 22%;
+  font-weight: 600;
+  color: white;
+  background: #032823;
+}
+
+.data-method-table td {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.data-method-note {
+  max-width: 80ch;
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.65);
+}
+
 /* Scroll-triggered reveal — children rise in with a slight stagger */
 @media (prefers-reduced-motion: no-preference) {
   .data-reveal > * {
@@ -371,6 +521,14 @@
 
 /* Responsive Design */
 @media (max-width: 960px) {
+  .data-method {
+    padding: 3.5rem 1.5rem;
+  }
+
+  .data-method-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .data-section {
     grid-template-columns: 1fr;
     gap: 2.5rem;
@@ -404,5 +562,9 @@
   .data-meta-row {
     grid-template-columns: 1fr;
     gap: 0.15rem;
+  }
+
+  .data-method-steps {
+    grid-template-columns: 1fr;
   }
 }
