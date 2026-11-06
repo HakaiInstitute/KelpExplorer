@@ -6,7 +6,8 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ## Tech Stack
 
-- React + Vite
+- React + Vite 8 (Rolldown). `package.json` is `type: module`, so a default import of a CJS file
+  gets `module.exports`: import MUI icons from `@mui/icons-material/esm/<Icon>`
 - Mapbox GL JS for mapping
 - @mapbox/mapbox-gl-draw for AOI polygon drawing/editing
 - Material-UI (MUI) for components
@@ -17,6 +18,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ### Map Component (`src/components/Map.jsx`)
 
+- Imports Mapbox's ESM build (`mapbox-gl/esm`): its optional modules load on demand, and its worker
+  is bundled by Vite (`?worker&url` → `setWorkerUrl`, `worker.format: 'es'`) because Vite can't
+  see the one Mapbox creates. `codeSplitting` groups in `vite.config.js` keep Mapbox off the other pages
 - Map initialization and the React wiring around it: hover/click handlers, MapboxDraw, AOI layer
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Every source is aggregated into hexagons
@@ -79,7 +83,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Trend Map Mode (`src/utils/trendMap.js`)
 
 - `MAP_MODES.trend` (`src/utils/mapModes.js`) holds what the rest of the app knows about it; trend mode shades each single-value hexagon
-  (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
+  (Landsat, Planet) by its GLS trend over a range of years instead of one year's area
 - Its `slider: 'range'` makes TimeSlider a range slider (min `MIN_TREND_YEARS` = 5 wide) for
   that range. `resolveTrendRange()` clamps a range to a source's coverage and holds the
   minimum span (pushing the end that didn't move); Map's controllers resolve it per source
@@ -160,11 +164,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Sidebars & Panels
 
 - **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), then labelled sections: legend, "Show on map" overlays (`MapLayers`), AOI upload/draw buttons
-- **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with linear regression
+- **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis (GLS with AR(1) errors)
   - `sidebarType` is the dataset id; the panel picks LandsatTimeSeriesChart or SpeciesTimeSeriesChart by `kind`
   - Computes everything it shows during render from `featureSeries()` (value, trend over the
     range, status) and passes the series and trend to the chart, which only draws
-  - Displays R², p-value (`formatPValue`, same as the popup), slope (m²/yr), and a `TrendChip`
+  - Displays AR(1) φ, p-value (`formatPValue`, same as the popup), slope (m²/yr), and a `TrendChip`
     (`trendLabel`)
   - Increasing trends use `--trend-up` (blue #3b82f6), decreasing `--trend-down` (orange #d1490c);
     the detail chart's regression line too
@@ -181,6 +185,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - `featureSeries(properties, datasetKey, coverage)`: a feature's `points` (single) or `records`
   (species), `value(year)`, `trend(range)` and `status(year)`
+- `linearTrend()` (`src/utils/trend.js`) is REML GLS with continuous-time AR(1) errors, matching
+  R's `nlme::gls(y ~ year, correlation = corCAR1(form = ~ year), method = "REML")`: observations
+  `d` years apart correlate as `phi^d`. phi is searched in [0, `MAX_PHI` = 0.99] (nlme runs to ~1 on
+  some short series; the fixture reference fixes phi at 0.99 there), p is a t-test on n − 2 df, and
+  it returns `phi`, no R². `scripts/gls-fixtures.R` regenerates `src/utils/fixtures/gls-fixtures.json`
 - `trendOf(points, range)` is the one trend path — popups (via `annotateTrends`), the detail
   panel, species panels and AOI all use it; it adds `pctPerYear`, `change` and `status` to
   `linearTrend()`'s result
@@ -216,7 +225,9 @@ Interactive map visualization of kelp forest data across different scales (coast
   `not_observed` hexagons and nulls) and gzips it to `public/<name>.json.gz` (not committed).
   `src/utils/datasetFile.js` holds the trim and `readDataset()`, which inflates in the browser —
   Amplify doesn't compress GeoJSON. The script fails if trimming changes a file's coverage
-- **Loading**: `useKelpData` publishes each dataset as it arrives. Map builds the default (Landsat)
+- **Loading**: `MapPage` is a lazy route (`App.jsx`) so other pages skip Mapbox; loading it calls
+  `prefetchKelpData()`, so the data downloads alongside the map code. Requests are cached per page
+  load, so returning to the map doesn't refetch. `useKelpData` publishes each dataset as it arrives. Map builds the default (Landsat)
   first and reveals the map, then the rest in arrival order; a source still loading shows a
   "Loading … data" pill. AOI analysis waits for all
 
@@ -300,6 +311,8 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 3. Write its prose: a description block in `LeftSidebar.jsx` and a section in `DataPage.jsx`
 4. Optional: a footprint in `EXTENT_TILESETS`, a colour-scale exponent in `COLOR_SCALE_POWERS`.
    A `single` dataset also needs a `trendMax` — run `scripts/fit-trend-max.mjs` for it
+   and an `AREA_METHODS` entry (`src/utils/annualArea.js`) — its column in the annual-area
+   table under the About page's "Why Hexagons?"; `annualArea.test.js` fails without it
 5. Not ready to show it? `hidden: true` keeps it out of `LOADED_DATASETS` (and its DataPage
    section out of the page) while its file and tests stay in place
 
@@ -333,6 +346,7 @@ driven by one repaint effect in `Map.jsx`. `TimeSlider.jsx` only moves the year 
 - AOI mini-maps: `src/components/charts/AOIMiniMap.jsx`
 - AOI spatial analysis: `src/utils/aoiAnalysis.js`
 - Dataset descriptors: `src/utils/dataSources.js`
+- Annual-area method (About page table, linked from each satellite's Data page section): `src/utils/annualArea.js`
 - Charts: `src/components/charts/` (SpeciesTimeSeriesChart, LandsatTimeSeriesChart, AOISummaryChart, AOIComparisonChart, AOIPercentCoverChart, etc.)
 - Data hooks: `src/hooks/useKelpData.js` (called in MapPage; Map gets `datasets`/`dataYears` as props)
 - Map event handlers: `src/utils/mapEventHandlers.js`

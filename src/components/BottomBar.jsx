@@ -1,7 +1,7 @@
-import CloseIcon from '@mui/icons-material/Close';
-import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import CloseIcon from '@mui/icons-material/esm/Close';
+import TrendingDownIcon from '@mui/icons-material/esm/TrendingDown';
+import TrendingFlatIcon from '@mui/icons-material/esm/TrendingFlat';
+import TrendingUpIcon from '@mui/icons-material/esm/TrendingUp';
 import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useMemo, useRef } from 'react';
@@ -35,7 +35,7 @@ const coverageShape = PropTypes.shape({
 const trendShape = PropTypes.shape({
   status: PropTypes.string,
   slope: PropTypes.number,
-  rSquared: PropTypes.number,
+  phi: PropTypes.number,
   pValue: PropTypes.number,
 });
 
@@ -134,7 +134,7 @@ const SpeciesSummaryHeader = ({ selectedYear, summary, currentYearValue, allSpec
                       variant="caption"
                       sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                     >
-                      R² = {speciesTrend.rSquared.toFixed(3)}
+                      AR(1) φ {speciesTrend.phi.toFixed(2)}
                     </Typography>
                     <Typography
                       variant="caption"
@@ -514,7 +514,7 @@ const BottomBar = ({
                           variant="caption"
                           sx={{ color: 'var(--ink-2)', fontSize: '0.75rem' }}
                         >
-                          R² = {trend.rSquared.toFixed(3)}
+                          AR(1) φ {trend.phi.toFixed(2)}
                         </Typography>
                         <Typography
                           variant="caption"

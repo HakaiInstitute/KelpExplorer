@@ -473,6 +473,179 @@
   max-width: none;
 }
 
+/* Annual-area method — steps, the to-scale inclusion floor and the per-satellite table.
+   Spans both columns of the Why Hexagons section, under its text and map */
+.about-area {
+  grid-column: 1 / -1;
+  scroll-margin-top: 1rem;
+}
+
+.about-area-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: white;
+  margin-bottom: 0.9rem;
+}
+
+.about-area-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3rem;
+  margin-bottom: 2.5rem;
+}
+
+.about-area-head {
+  max-width: 62ch;
+}
+
+.about-floor {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 400px;
+  margin: 0;
+}
+
+.about-floor svg {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 150px;
+}
+
+.about-floor-hex {
+  fill: rgba(255, 255, 255, 0.04);
+  stroke: rgba(94, 234, 212, 0.55);
+  stroke-width: 1.5;
+}
+
+.about-floor figcaption {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.about-area-head .about-section-body {
+  margin-bottom: 0;
+}
+
+/* The steps are a real sequence, so they're numbered */
+.about-area-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+  margin: 0 0 3rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.about-area-steps li {
+  counter-increment: step;
+  padding-top: 1rem;
+  border-top: 2px solid rgba(94, 234, 212, 0.45);
+}
+
+.about-area-steps li::before {
+  content: counter(step);
+  display: block;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1;
+  color: #5eead4;
+  margin-bottom: 0.6rem;
+}
+
+.about-area-step-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: white;
+  margin-bottom: 0.4rem;
+}
+
+.about-area-steps p {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Map treatments, drawn as the dark map draws them (index.css dark tokens) */
+.about-swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  vertical-align: -0.2em;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.about-swatch--wash {
+  background: rgba(212, 212, 212, 0.3);
+}
+
+.about-swatch--hatch {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(212, 212, 212, 0.7) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* Comparison table — scrolls sideways on narrow screens, row labels pinned */
+.about-area-table-wrap {
+  overflow-x: auto;
+}
+
+.about-area-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-area-table th,
+.about-area-table td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: left;
+  vertical-align: top;
+}
+
+.about-area-table thead th {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: white;
+  border-bottom-color: rgba(94, 234, 212, 0.45);
+}
+
+.about-area-table tbody th {
+  position: sticky;
+  left: 0;
+  width: 22%;
+  font-weight: 600;
+  color: white;
+  background: #032823;
+}
+
+.about-area-table td {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.about-area-note {
+  max-width: 80ch;
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.65);
+}
+
 /* Get in touch — centred closing band, mirrors the homepage closing CTA */
 .about-contact {
   text-align: center;
@@ -635,6 +808,15 @@
 
 /* Responsive Design */
 @media (max-width: 960px) {
+  .about-area-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .about-area-intro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .about-section {
     grid-template-columns: 1fr;
     gap: 2.5rem;
@@ -661,6 +843,10 @@
 }
 
 @media (max-width: 768px) {
+  .about-area-steps {
+    grid-template-columns: 1fr;
+  }
+
   .about-intro {
     padding: 3.5rem 1.5rem 3rem;
   }

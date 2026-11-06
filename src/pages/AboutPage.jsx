@@ -4,6 +4,13 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import ContactForm from '../components/ContactForm';
+import {
+  ANNUAL_AREA_HASH,
+  AREA_METHOD_ROWS,
+  AREA_METHODS,
+  areaMethodSources,
+  KELP_FLOOR,
+} from '../utils/annualArea';
 import { CONTACT_EMAIL, CONTACT_HASH, CONTACT_MAILTO } from '../utils/contact';
 import { DATASETS } from '../utils/dataSources';
 import { STATUS_SCALE } from '../utils/modeScales';
@@ -95,6 +102,129 @@ const CrossIcon = () => (
   </svg>
 );
 
+const AREA_STEPS = [
+  {
+    name: 'Grid',
+    text: 'The coast is split into hexagons. Every hexagon that touches potential kelp habitat is searched.',
+  },
+  {
+    name: 'Included hexagons',
+    text: 'A hexagon gets statistics once kelp has covered at least 0.675% of it in some year. The rest show as',
+    swatch: 'wash',
+    swatchLabel: 'searched areas',
+  },
+  {
+    name: 'Counted years',
+    text: 'A year gets a value only if enough of the hexagon was seen clearly that year. Other years are',
+    swatch: 'hatch',
+    swatchLabel: 'hatched',
+  },
+  {
+    name: 'Annual area',
+    text: 'The kelp pixels found that year, multiplied by the area of one pixel.',
+  },
+];
+
+// Inclusion floor, drawn to scale: a circle holding KELP_FLOOR of a pointy-top hexagon
+const HEX_RADIUS = 100;
+const HEX_POINTS = [0, 1, 2, 3, 4, 5]
+  .map((i) => {
+    const angle = ((60 * i - 90) * Math.PI) / 180;
+    return `${HEX_RADIUS * Math.cos(angle)},${HEX_RADIUS * Math.sin(angle)}`;
+  })
+  .join(' ');
+const HEX_AREA = ((3 * Math.sqrt(3)) / 2) * HEX_RADIUS ** 2;
+const FLOOR_RADIUS = Math.sqrt((KELP_FLOOR * HEX_AREA) / Math.PI);
+
+const FloorDiagram = () => (
+  <figure className="about-floor">
+    <svg viewBox="-104 -104 208 208" role="img" aria-labelledby="about-floor-caption">
+      <polygon points={HEX_POINTS} className="about-floor-hex" />
+      {/* Viridis' low end, the colour of a little kelp on the map */}
+      <circle cx="52" cy="22" r={FLOOR_RADIUS} fill="#fde725" />
+    </svg>
+    <figcaption id="about-floor-caption">
+      The yellow patch is 0.675% of the hexagon, to scale. That is all a hexagon needs to get
+      statistics.
+    </figcaption>
+  </figure>
+);
+
+const formatList = (items) =>
+  new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(items);
+
+/** How each satellite's yearly kelp area is worked out: the steps, then each source's numbers */
+const AnnualAreaMethod = () => {
+  const sources = areaMethodSources();
+  return (
+    <div id={ANNUAL_AREA_HASH} className="about-area">
+      <div className="about-area-intro">
+        <div className="about-area-head">
+          <h3 className="about-area-title">How annual kelp area is calculated</h3>
+          <p className="about-section-body">
+            Satellite pixels become a yearly kelp area for each hexagon in four steps.{' '}
+            {formatList(sources.map((key) => DATASETS[key].name))} follow the same steps, each with
+            its own numbers in the table below.
+          </p>
+        </div>
+        <FloorDiagram />
+      </div>
+
+      <ol className="about-area-steps">
+        {AREA_STEPS.map((step) => (
+          <li key={step.name}>
+            <h3 className="about-area-step-name">{step.name}</h3>
+            <p>
+              {step.text}
+              {step.swatch && (
+                <>
+                  {' '}
+                  <span
+                    className={`about-swatch about-swatch--${step.swatch}`}
+                    aria-hidden="true"
+                  />
+                  {step.swatchLabel} on the map.
+                </>
+              )}
+            </p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="about-area-table-wrap">
+        <table className="about-area-table">
+          <thead>
+            <tr>
+              <td />
+              {sources.map((key) => (
+                <th scope="col" key={key}>
+                  {DATASETS[key].name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {AREA_METHOD_ROWS.map((row) => (
+              <tr key={row.key}>
+                <th scope="row">{row.label}</th>
+                {sources.map((key) => (
+                  <td key={key}>{AREA_METHODS[key][row.key]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="about-area-note">
+        Landsat follows Bell et al. (2023): it counts clear habitat rather than kelp, so a hexagon
+        with enough clear habitat but no kelp reads 0 m². Its quarters pass when 75% of the habitat
+        was seen clearly; a year with only one quarter of data needs that quarter to pass.
+      </p>
+    </div>
+  );
+};
+
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const AboutPage = () => {
@@ -164,7 +294,7 @@ const AboutPage = () => {
 
   const mappingSection = {
     id: 'how-we-map-kelp-forests',
-    eyebrow: 'Methods',
+    eyebrow: 'Platforms',
     title: 'How do we map kelp forests?',
     content:
       'On KelpExplorer you will find kelp data for British Columbia from various remote sensing data sources, including: Drone surveys, Fixed-wing aircraft surveys, and Earth observation satellite imagery. Each of these mapping technologies has tradeoffs when it comes to kelp mapping.',
@@ -221,6 +351,7 @@ const AboutPage = () => {
       {
         name: 'Trend',
         id: 'kelp-trend',
+        navLabel: 'How Trends Work',
         summary:
           'A straight line fitted through a hexagon’s or site’s annual kelp area, over the years chosen on the time slider.',
         shownIn: 'Trend map view, detail panel and area-of-interest charts',
@@ -228,7 +359,7 @@ const AboutPage = () => {
           {
             term: 'Slope (m²/yr)',
             description:
-              'How much kelp area the fitted line gains or loses each year. The line is an ordinary least squares (OLS) fit.',
+              'How much kelp area the fitted line gains or loses each year. The line is a generalized least squares (GLS) fit whose errors follow a continuous-time AR(1) process, estimated by REML, as in R’s nlme::gls with corCAR1.',
           },
           {
             term: 'Change',
@@ -242,9 +373,9 @@ const AboutPage = () => {
               'A trend counts as significant when p < 0.05. Hexagons without a significant trend are grey on the map.',
           },
           {
-            term: 'R²',
+            term: 'AR(1) φ',
             description:
-              'How much of the variation in kelp area the fitted line explains, from 0 (none) to 1 (all of it).',
+              'How strongly each year’s kelp area follows the year before, from 0 (independent) to 1. Accounting for it keeps a run of similar years from making a trend look more certain than it is. The continuous-time form spaces unsurveyed years correctly.',
           },
         ],
         notes: [
@@ -257,6 +388,7 @@ const AboutPage = () => {
       {
         name: 'Status',
         id: 'kelp-status',
+        navLabel: 'How Status Works',
         summary:
           'A visual indicator of kelp recovery since the 2014–2016 marine heatwave, which led to substantial kelp losses. It follows the indicator reporting developed by Frieder et al. (2025).',
         citation: {
@@ -307,14 +439,6 @@ const AboutPage = () => {
     imageSrc: 'images/map-preview.png',
   };
 
-  const excludedSection = {
-    id: 'why-excluded',
-    eyebrow: 'Data quality',
-    title: 'Why Are Some Areas Excluded?',
-    content:
-      "Certain coastal areas are excluded from KelpExplorer because they don't meet a minimum threshold of kelp canopy based on the full time series. Specifically, hexagons are only included if they exceed a minimum amount of maximum kelp ever observed in that area. This means regions where kelp is super ephemeral or consistently sparse are excluded, as these areas don't provide reliable data for tracking meaningful trends over time. By focusing on areas with sufficient and consistent kelp presence, we ensure that the patterns and trends shown in KelpExplorer are ecologically meaningful and statistically reliable.",
-  };
-
   const contactSection = {
     id: CONTACT_HASH,
     eyebrow: 'Contact',
@@ -326,10 +450,12 @@ const AboutPage = () => {
     { label: 'Kelp Forests', hash: imageSections[0].id },
     { label: 'Why Map Kelp', hash: whyMapSection.id },
     { label: 'How We Map', hash: mappingSection.id },
-    { label: 'Methods', hash: methodsSection.id },
-    { label: 'Hexagons', hash: hexagonSection.id },
-    { label: 'Excluded Areas', hash: excludedSection.id },
-    { label: 'Get in Touch', hash: contactSection.id },
+    { label: 'Why Hexagons', hash: hexagonSection.id },
+    ...methodsSection.methods.map((method) => ({
+      label: method.navLabel,
+      hash: method.id,
+    })),
+    { label: 'Contact', hash: contactSection.id },
   ];
 
   return (
@@ -458,6 +584,25 @@ const AboutPage = () => {
         </div>
       </section>
 
+      {/* Hexagons — the why beside the map preview, then the annual-area method full width */}
+      <section id={hexagonSection.id} className="about-section about-reveal">
+        <div className="about-section-text">
+          <p className="about-section-eyebrow">{hexagonSection.eyebrow}</p>
+          <h2 className="about-section-title">{hexagonSection.title}</h2>
+          <p className="about-section-body">{hexagonSection.content}</p>
+        </div>
+        <div className="about-section-media">
+          <div className="about-figure-frame">
+            <img
+              src={`${import.meta.env.BASE_URL}${hexagonSection.imageSrc}`}
+              alt={hexagonSection.imageAlt}
+              loading="lazy"
+            />
+          </div>
+        </div>
+        <AnnualAreaMethod />
+      </section>
+
       {/* Methods — target of the info link in the detail panel */}
       <section id={methodsSection.id} className="about-mapping about-reveal">
         <p className="about-section-eyebrow">{methodsSection.eyebrow}</p>
@@ -512,31 +657,6 @@ const AboutPage = () => {
             </div>
           </article>
         ))}
-      </section>
-
-      {/* Hexagons — two-column section with the map preview image */}
-      <section id={hexagonSection.id} className="about-section about-reveal">
-        <div className="about-section-text">
-          <p className="about-section-eyebrow">{hexagonSection.eyebrow}</p>
-          <h2 className="about-section-title">{hexagonSection.title}</h2>
-          <p className="about-section-body">{hexagonSection.content}</p>
-        </div>
-        <div className="about-section-media">
-          <div className="about-figure-frame">
-            <img
-              src={`${import.meta.env.BASE_URL}${hexagonSection.imageSrc}`}
-              alt={hexagonSection.imageAlt}
-              loading="lazy"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Excluded areas — full-width, no image */}
-      <section id={excludedSection.id} className="about-mapping about-mapping--text about-reveal">
-        <p className="about-section-eyebrow">{excludedSection.eyebrow}</p>
-        <h2 className="about-section-title">{excludedSection.title}</h2>
-        <p className="about-section-body">{excludedSection.content}</p>
       </section>
 
       {/* Get in touch — closing contact band with the feedback form */}

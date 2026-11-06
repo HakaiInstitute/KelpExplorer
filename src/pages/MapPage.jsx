@@ -1,4 +1,5 @@
 import { Box } from '@mui/material';
+import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
@@ -15,7 +16,12 @@ import { DATASETS, LOADED_DATASETS } from '../utils/dataSources';
 import { MAP_MODES, resolveMapMode, urlMapMode } from '../utils/mapModes';
 import { applyMapUrlState, parseMapUrlState } from '../utils/urlState';
 
-function MapPage() {
+/**
+ * @param {Object} props
+ * @param {boolean} [props.active] False while another page is shown; the page stays
+ *   mounted so the map survives, but leaves the URL alone
+ */
+function MapPage({ active = true }) {
   const [searchParams, setSearchParams] = useSearchParams();
   // Only the query string the page opened with seeds state; later edits flow the
   // other way, from state into the URL
@@ -73,6 +79,7 @@ function MapPage() {
   // Keep the query string in step with the map so the URL is always shareable.
   // Writes replace the history entry — panning shouldn't fill up the back button.
   useEffect(() => {
+    if (!active) return;
     const next = applyMapUrlState(searchParams, {
       dataSource: selectedDataSource,
       view: mapView,
@@ -96,7 +103,13 @@ function MapPage() {
     time.chosenRange,
     searchParams,
     setSearchParams,
+    active,
   ]);
+
+  // The map can't measure its container while hidden
+  useEffect(() => {
+    if (active) mapRef.current?.resize();
+  }, [active]);
 
   const handleMaxKelp = useCallback(
     (key, max) => setMaxKelp((prev) => ({ ...prev, [key]: max })),
@@ -373,5 +386,9 @@ function MapPage() {
     </div>
   );
 }
+
+MapPage.propTypes = {
+  active: PropTypes.bool,
+};
 
 export default MapPage;
