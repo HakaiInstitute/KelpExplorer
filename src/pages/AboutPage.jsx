@@ -359,7 +359,7 @@ const AboutPage = () => {
           {
             term: 'Slope (m²/yr)',
             description:
-              'How much kelp area the fitted line gains or loses each year. The line is an ordinary least squares (OLS) fit.',
+              'How much kelp area the fitted line gains or loses each year. The line is a generalized least squares (GLS) fit whose errors follow a continuous-time AR(1) process, estimated by REML, as in R’s nlme::gls with corCAR1.',
           },
           {
             term: 'Change',
@@ -373,9 +373,9 @@ const AboutPage = () => {
               'A trend counts as significant when p < 0.05. Hexagons without a significant trend are grey on the map.',
           },
           {
-            term: 'R²',
+            term: 'AR(1) φ',
             description:
-              'How much of the variation in kelp area the fitted line explains, from 0 (none) to 1 (all of it).',
+              'How strongly each year’s kelp area follows the year before, from 0 (independent) to 1. Accounting for it keeps a run of similar years from making a trend look more certain than it is. The continuous-time form spaces unsurveyed years correctly.',
           },
         ],
         notes: [

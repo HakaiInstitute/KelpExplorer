@@ -83,7 +83,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Trend Map Mode (`src/utils/trendMap.js`)
 
 - `MAP_MODES.trend` (`src/utils/mapModes.js`) holds what the rest of the app knows about it; trend mode shades each single-value hexagon
-  (Landsat, Planet) by its OLS trend over a range of years instead of one year's area
+  (Landsat, Planet) by its GLS trend over a range of years instead of one year's area
 - Its `slider: 'range'` makes TimeSlider a range slider (min `MIN_TREND_YEARS` = 5 wide) for
   that range. `resolveTrendRange()` clamps a range to a source's coverage and holds the
   minimum span (pushing the end that didn't move); Map's controllers resolve it per source
@@ -160,11 +160,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 ### Sidebars & Panels
 
 - **LeftSidebar**: Data type toggle (MUI Select dropdown: Landsat/Sentinel/Planet/Aircraft/Drone), then labelled sections: legend, "Show on map" overlays (`MapLayers`), AOI upload/draw buttons
-- **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis with linear regression
+- **BottomBar**: Detail panel for the selected feature of any dataset, trend analysis (GLS with AR(1) errors)
   - `sidebarType` is the dataset id; the panel picks LandsatTimeSeriesChart or SpeciesTimeSeriesChart by `kind`
   - Computes everything it shows during render from `featureSeries()` (value, trend over the
     range, status) and passes the series and trend to the chart, which only draws
-  - Displays R², p-value (`formatPValue`, same as the popup), slope (m²/yr), and a `TrendChip`
+  - Displays AR(1) φ, p-value (`formatPValue`, same as the popup), slope (m²/yr), and a `TrendChip`
     (`trendLabel`)
   - Increasing trends use `--trend-up` (blue #3b82f6), decreasing `--trend-down` (orange #d1490c);
     the detail chart's regression line too
@@ -181,6 +181,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - `featureSeries(properties, datasetKey, coverage)`: a feature's `points` (single) or `records`
   (species), `value(year)`, `trend(range)` and `status(year)`
+- `linearTrend()` (`src/utils/trend.js`) is REML GLS with continuous-time AR(1) errors, matching
+  R's `nlme::gls(y ~ year, correlation = corCAR1(form = ~ year), method = "REML")`: observations
+  `d` years apart correlate as `phi^d`. phi is searched in [0, `MAX_PHI` = 0.99] (nlme runs to ~1 on
+  some short series; the fixture reference fixes phi at 0.99 there), p is a t-test on n − 2 df, and
+  it returns `phi`, no R². `scripts/gls-fixtures.R` regenerates `src/utils/fixtures/gls-fixtures.json`
 - `trendOf(points, range)` is the one trend path — popups (via `annotateTrends`), the detail
   panel, species panels and AOI all use it; it adds `pctPerYear`, `change` and `status` to
   `linearTrend()`'s result
