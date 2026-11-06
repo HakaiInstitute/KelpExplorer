@@ -4,6 +4,13 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import ContactForm from '../components/ContactForm';
+import {
+  ANNUAL_AREA_HASH,
+  AREA_METHOD_ROWS,
+  AREA_METHODS,
+  areaMethodSources,
+  KELP_FLOOR,
+} from '../utils/annualArea';
 import { CONTACT_EMAIL, CONTACT_HASH, CONTACT_MAILTO } from '../utils/contact';
 import { DATASETS } from '../utils/dataSources';
 import { STATUS_SCALE } from '../utils/modeScales';
@@ -94,6 +101,129 @@ const CrossIcon = () => (
     />
   </svg>
 );
+
+const AREA_STEPS = [
+  {
+    name: 'Grid',
+    text: 'The coast is split into hexagons. Every hexagon that touches potential kelp habitat is searched.',
+  },
+  {
+    name: 'Included hexagons',
+    text: 'A hexagon gets statistics once kelp has covered at least 0.675% of it in some year. The rest show as',
+    swatch: 'wash',
+    swatchLabel: 'searched areas',
+  },
+  {
+    name: 'Counted years',
+    text: 'A year gets a value only if enough of the hexagon was seen clearly that year. Other years are',
+    swatch: 'hatch',
+    swatchLabel: 'hatched',
+  },
+  {
+    name: 'Annual area',
+    text: 'The kelp pixels found that year, multiplied by the area of one pixel.',
+  },
+];
+
+// Inclusion floor, drawn to scale: a circle holding KELP_FLOOR of a pointy-top hexagon
+const HEX_RADIUS = 100;
+const HEX_POINTS = [0, 1, 2, 3, 4, 5]
+  .map((i) => {
+    const angle = ((60 * i - 90) * Math.PI) / 180;
+    return `${HEX_RADIUS * Math.cos(angle)},${HEX_RADIUS * Math.sin(angle)}`;
+  })
+  .join(' ');
+const HEX_AREA = ((3 * Math.sqrt(3)) / 2) * HEX_RADIUS ** 2;
+const FLOOR_RADIUS = Math.sqrt((KELP_FLOOR * HEX_AREA) / Math.PI);
+
+const FloorDiagram = () => (
+  <figure className="about-floor">
+    <svg viewBox="-104 -104 208 208" role="img" aria-labelledby="about-floor-caption">
+      <polygon points={HEX_POINTS} className="about-floor-hex" />
+      {/* Viridis' low end, the colour of a little kelp on the map */}
+      <circle cx="52" cy="22" r={FLOOR_RADIUS} fill="#fde725" />
+    </svg>
+    <figcaption id="about-floor-caption">
+      The yellow patch is 0.675% of the hexagon, to scale. That is all a hexagon needs to get
+      statistics.
+    </figcaption>
+  </figure>
+);
+
+const formatList = (items) =>
+  new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(items);
+
+/** How each satellite's yearly kelp area is worked out: the steps, then each source's numbers */
+const AnnualAreaSection = () => {
+  const sources = areaMethodSources();
+  return (
+    <section id={ANNUAL_AREA_HASH} className="about-mapping about-reveal">
+      <div className="about-area-intro">
+        <div className="about-area-head">
+          <p className="about-section-eyebrow">Satellite data</p>
+          <h2 className="about-section-title">From pixels to hexagons</h2>
+          <p className="about-section-body">
+            {formatList(sources.map((key) => DATASETS[key].name))} are summarised into hexagons in
+            the same four steps. The table gives each satellite&apos;s own numbers.
+          </p>
+        </div>
+        <FloorDiagram />
+      </div>
+
+      <ol className="about-area-steps">
+        {AREA_STEPS.map((step) => (
+          <li key={step.name}>
+            <h3 className="about-area-step-name">{step.name}</h3>
+            <p>
+              {step.text}
+              {step.swatch && (
+                <>
+                  {' '}
+                  <span
+                    className={`about-swatch about-swatch--${step.swatch}`}
+                    aria-hidden="true"
+                  />
+                  {step.swatchLabel} on the map.
+                </>
+              )}
+            </p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="about-area-table-wrap">
+        <table className="about-area-table">
+          <thead>
+            <tr>
+              <td />
+              {sources.map((key) => (
+                <th scope="col" key={key}>
+                  {DATASETS[key].name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {AREA_METHOD_ROWS.map((row) => (
+              <tr key={row.key}>
+                <th scope="row">{row.label}</th>
+                {sources.map((key) => (
+                  <td key={key}>{AREA_METHODS[key][row.key]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="about-area-note">
+        Landsat follows Bell et al. (2023): it counts clear habitat rather than kelp, so a hexagon
+        with enough clear habitat but no kelp reads 0 m². Its quarters pass when 75% of the habitat
+        was seen clearly; a year with only one quarter of data needs that quarter to pass.
+      </p>
+    </section>
+  );
+};
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -307,14 +437,6 @@ const AboutPage = () => {
     imageSrc: 'images/map-preview.png',
   };
 
-  const excludedSection = {
-    id: 'why-excluded',
-    eyebrow: 'Data quality',
-    title: 'Why Are Some Areas Excluded?',
-    content:
-      'Every hexagon that touches the kelp search area is checked, but only some get kelp statistics. For Sentinel-2 and Planet, a hexagon gets statistics when the most kelp ever detected in it, in any year, covers at least 0.675% of its area; for Landsat, when at least 0.675% of it was seen cloud-free, following Bell et al., 2023. Hexagons below that are not hidden: they show as light "searched areas", so you can tell they were looked at. Years without enough clear observations are hatched rather than shown as zero.',
-  };
-
   const contactSection = {
     id: CONTACT_HASH,
     eyebrow: 'Contact',
@@ -326,9 +448,9 @@ const AboutPage = () => {
     { label: 'Kelp Forests', hash: imageSections[0].id },
     { label: 'Why Map Kelp', hash: whyMapSection.id },
     { label: 'How We Map', hash: mappingSection.id },
-    { label: 'Methods', hash: methodsSection.id },
     { label: 'Hexagons', hash: hexagonSection.id },
-    { label: 'Excluded Areas', hash: excludedSection.id },
+    { label: 'Pixels to Hexagons', hash: ANNUAL_AREA_HASH },
+    { label: 'Methods', hash: methodsSection.id },
     { label: 'Get in Touch', hash: contactSection.id },
   ];
 
@@ -458,6 +580,27 @@ const AboutPage = () => {
         </div>
       </section>
 
+      {/* Hexagons — two-column section with the map preview image */}
+      <section id={hexagonSection.id} className="about-section about-reveal">
+        <div className="about-section-text">
+          <p className="about-section-eyebrow">{hexagonSection.eyebrow}</p>
+          <h2 className="about-section-title">{hexagonSection.title}</h2>
+          <p className="about-section-body">{hexagonSection.content}</p>
+        </div>
+        <div className="about-section-media">
+          <div className="about-figure-frame">
+            <img
+              src={`${import.meta.env.BASE_URL}${hexagonSection.imageSrc}`}
+              alt={hexagonSection.imageAlt}
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Pixels to hexagons — target of each satellite's link on the Data page */}
+      <AnnualAreaSection />
+
       {/* Methods — target of the info link in the detail panel */}
       <section id={methodsSection.id} className="about-mapping about-reveal">
         <p className="about-section-eyebrow">{methodsSection.eyebrow}</p>
@@ -512,37 +655,6 @@ const AboutPage = () => {
             </div>
           </article>
         ))}
-      </section>
-
-      {/* Hexagons — two-column section with the map preview image */}
-      <section id={hexagonSection.id} className="about-section about-reveal">
-        <div className="about-section-text">
-          <p className="about-section-eyebrow">{hexagonSection.eyebrow}</p>
-          <h2 className="about-section-title">{hexagonSection.title}</h2>
-          <p className="about-section-body">{hexagonSection.content}</p>
-        </div>
-        <div className="about-section-media">
-          <div className="about-figure-frame">
-            <img
-              src={`${import.meta.env.BASE_URL}${hexagonSection.imageSrc}`}
-              alt={hexagonSection.imageAlt}
-              loading="lazy"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Excluded areas — full-width, no image */}
-      <section id={excludedSection.id} className="about-mapping about-mapping--text about-reveal">
-        <p className="about-section-eyebrow">{excludedSection.eyebrow}</p>
-        <h2 className="about-section-title">{excludedSection.title}</h2>
-        <p className="about-section-body">
-          {excludedSection.content} Per-source details are on the{' '}
-          <Link to="/data" className="about-inline-link">
-            Data page
-          </Link>
-          .
-        </p>
       </section>
 
       {/* Get in touch — closing contact band with the feedback form */}
