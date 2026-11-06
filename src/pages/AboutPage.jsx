@@ -9,7 +9,6 @@ import {
   AREA_METHOD_ROWS,
   AREA_METHODS,
   areaMethodSources,
-  KELP_FLOOR,
 } from '../utils/annualArea';
 import { CONTACT_EMAIL, CONTACT_HASH, CONTACT_MAILTO } from '../utils/contact';
 import { DATASETS } from '../utils/dataSources';
@@ -125,31 +124,6 @@ const AREA_STEPS = [
   },
 ];
 
-// Inclusion floor, drawn to scale: a circle holding KELP_FLOOR of a pointy-top hexagon
-const HEX_RADIUS = 100;
-const HEX_POINTS = [0, 1, 2, 3, 4, 5]
-  .map((i) => {
-    const angle = ((60 * i - 90) * Math.PI) / 180;
-    return `${HEX_RADIUS * Math.cos(angle)},${HEX_RADIUS * Math.sin(angle)}`;
-  })
-  .join(' ');
-const HEX_AREA = ((3 * Math.sqrt(3)) / 2) * HEX_RADIUS ** 2;
-const FLOOR_RADIUS = Math.sqrt((KELP_FLOOR * HEX_AREA) / Math.PI);
-
-const FloorDiagram = () => (
-  <figure className="about-floor">
-    <svg viewBox="-104 -104 208 208" role="img" aria-labelledby="about-floor-caption">
-      <polygon points={HEX_POINTS} className="about-floor-hex" />
-      {/* Viridis' low end, the colour of a little kelp on the map */}
-      <circle cx="52" cy="22" r={FLOOR_RADIUS} fill="#fde725" />
-    </svg>
-    <figcaption id="about-floor-caption">
-      The yellow patch is 0.675% of the hexagon, to scale. That is all a hexagon needs to get
-      statistics.
-    </figcaption>
-  </figure>
-);
-
 const formatList = (items) =>
   new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(items);
 
@@ -167,7 +141,6 @@ const AnnualAreaMethod = () => {
             its own numbers in the table below.
           </p>
         </div>
-        <FloorDiagram />
       </div>
 
       <ol className="about-area-steps">

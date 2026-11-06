@@ -4,9 +4,6 @@ import { DATASETS } from './dataSources';
 export const ANNUAL_AREA_HASH = 'annual-kelp-area';
 export const ANNUAL_AREA_PATH = `/about#${ANNUAL_AREA_HASH}`;
 
-/** Share of a hexagon that must be kelp (Landsat: clear habitat) for it to get statistics */
-export const KELP_FLOOR = 0.00675;
-
 /** Rows of the About page's annual-area table; each `AREA_METHODS` entry fills a column */
 export const AREA_METHOD_ROWS = [
   { key: 'hexagon', label: 'Hexagon size' },
