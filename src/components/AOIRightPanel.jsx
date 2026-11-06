@@ -1,5 +1,5 @@
-import CloseIcon from '@mui/icons-material/Close';
-import DownloadIcon from '@mui/icons-material/Download';
+import CloseIcon from '@mui/icons-material/esm/Close';
+import DownloadIcon from '@mui/icons-material/esm/Download';
 import { Box, CircularProgress, Divider, IconButton, Paper, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';

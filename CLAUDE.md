@@ -6,7 +6,8 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 ## Tech Stack
 
-- React + Vite
+- React + Vite 8 (Rolldown). `package.json` is `type: module`, so a default import of a CJS file
+  gets `module.exports`: import MUI icons from `@mui/icons-material/esm/<Icon>`
 - Mapbox GL JS for mapping
 - @mapbox/mapbox-gl-draw for AOI polygon drawing/editing
 - Material-UI (MUI) for components
@@ -19,7 +20,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 
 - Imports Mapbox's ESM build (`mapbox-gl/esm`): its optional modules load on demand, and its worker
   is bundled by Vite (`?worker&url` → `setWorkerUrl`, `worker.format: 'es'`) because Vite can't
-  see the one Mapbox creates. `manualChunks` in `vite.config.js` keeps Mapbox off the other pages
+  see the one Mapbox creates. `codeSplitting` groups in `vite.config.js` keep Mapbox off the other pages
 - Map initialization and the React wiring around it: hover/click handlers, MapboxDraw, AOI layer
 - Handles five data types: landsat (coastal), sentinel (coastal), planet (coastal), drone (local), ACO (local)
 - Every source is aggregated into hexagons

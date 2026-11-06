@@ -1,6 +1,6 @@
-import PauseIcon from '@mui/icons-material/Pause';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import ShowChartIcon from '@mui/icons-material/ShowChart';
+import PauseIcon from '@mui/icons-material/esm/Pause';
+import PlayArrowIcon from '@mui/icons-material/esm/PlayArrow';
+import ShowChartIcon from '@mui/icons-material/esm/ShowChart';
 import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';

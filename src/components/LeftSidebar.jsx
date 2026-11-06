@@ -1,8 +1,8 @@
-import CloseIcon from '@mui/icons-material/Close';
-import DownloadIcon from '@mui/icons-material/Download';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
-import PolylineIcon from '@mui/icons-material/Polyline';
+import CloseIcon from '@mui/icons-material/esm/Close';
+import DownloadIcon from '@mui/icons-material/esm/Download';
+import ExpandMoreIcon from '@mui/icons-material/esm/ExpandMore';
+import FileUploadOutlinedIcon from '@mui/icons-material/esm/FileUploadOutlined';
+import PolylineIcon from '@mui/icons-material/esm/Polyline';
 import {
   Accordion,
   AccordionDetails,
