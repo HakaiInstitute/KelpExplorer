@@ -144,7 +144,7 @@ const DataPage = () => {
       annualArea:
         'Each hexagon’s yearly area is its kelp pixels × 100 m². Hexagons where kelp never covered 0.675% of the area show as searched areas.',
       description:
-        'The Sentinel-2 constellation (2A and 2B) collects medium-resolution imagery (10 m) at a coast-wide scale every 2–5 days. These more frequent revisit times provide improved chances of capturing low-tide, cloud-free imagery, filling the gap between the long Landsat record and higher-resolution commercial imagery.',
+        'The Sentinel-2 constellation (2A and 2B) collects medium-resolution imagery (10 m) at a coast-wide scale every 2–5 days. These more frequent revisit times provide improved chances of capturing low-tide, cloud-free imagery, filling the gap between the long Landsat record and higher-resolution commercial imagery. Each year’s map uses only summer imagery: clear scenes collected between July 1 and September 30.',
       bestFor: [
         'Regional and coast-wide kelp mapping',
         'Monitoring recent change in kelp forest extent',
@@ -193,7 +193,7 @@ const DataPage = () => {
       annualArea:
         'Each hexagon’s yearly area is its kelp pixels × 9 m². Hexagons where kelp never covered 0.675% of the area show as searched areas.',
       description:
-        "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery.",
+        "Planet's constellation of satellites provides high-resolution imagery (3 m) that enables detection of smaller and fringing nearshore kelp beds that are missed by moderate-resolution sensors. More frequent revisit times (almost near daily) provide improved chances of capturing low-tide, cloud-free imagery. Each year’s map uses only summer imagery: clear scenes collected between July 1 and September 30.",
       bestFor: [
         'Fine-scale kelp mapping',
         'Detecting small and nearshore kelp beds',
