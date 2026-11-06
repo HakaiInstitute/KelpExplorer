@@ -27,17 +27,22 @@ export default defineConfig({
       output: {
         // Split the big third-party libs out of the entry chunk so they cache
         // independently of app code — a src/ change no longer invalidates all of them.
-        manualChunks: {
-          'vendor-mapbox': ['mapbox-gl', '@mapbox/mapbox-gl-draw'],
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-mui': [
-            '@mui/material',
-            '@mui/icons-material',
-            '@emotion/react',
-            '@emotion/styled',
-          ],
-          'vendor-d3': ['d3', 'd3-scale-chromatic'],
-          'vendor-turf': ['@turf/area', '@turf/bbox', '@turf/boolean-intersects'],
+        // Matched by path: the object form also pulls shared helpers into these
+        // chunks, which made every page load Mapbox.
+        manualChunks: (id) => {
+          // Rollup's CommonJS interop helpers, needed by every page
+          if (id.includes('commonjsHelpers')) return 'vendor-react';
+          const match = /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id);
+          if (!match) return undefined;
+          const pkg = match[1];
+          if (pkg === 'mapbox-gl' || pkg.startsWith('@mapbox/')) return 'vendor-mapbox';
+          if (/^(react|react-dom|react-router|react-router-dom|scheduler)$/.test(pkg)) {
+            return 'vendor-react';
+          }
+          if (pkg.startsWith('@mui/') || pkg.startsWith('@emotion/')) return 'vendor-mui';
+          if (pkg === 'd3' || pkg.startsWith('d3-')) return 'vendor-d3';
+          if (pkg.startsWith('@turf/')) return 'vendor-turf';
+          return undefined;
         },
       },
     },

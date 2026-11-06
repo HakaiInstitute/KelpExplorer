@@ -212,7 +212,9 @@ Interactive map visualization of kelp forest data across different scales (coast
   `not_observed` hexagons and nulls) and gzips it to `public/<name>.json.gz` (not committed).
   `src/utils/datasetFile.js` holds the trim and `readDataset()`, which inflates in the browser —
   Amplify doesn't compress GeoJSON. The script fails if trimming changes a file's coverage
-- **Loading**: `useKelpData` publishes each dataset as it arrives. Map builds the default (Landsat)
+- **Loading**: `MapPage` is a lazy route (`App.jsx`) so other pages skip Mapbox; loading it calls
+  `prefetchKelpData()`, so the data downloads alongside the map code. Requests are cached per page
+  load, so returning to the map doesn't refetch. `useKelpData` publishes each dataset as it arrives. Map builds the default (Landsat)
   first and reveals the map, then the rest in arrival order; a source still loading shows a
   "Loading … data" pill. AOI analysis waits for all
 
