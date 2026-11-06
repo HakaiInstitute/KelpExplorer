@@ -4,9 +4,6 @@ import { DATASETS } from './dataSources';
 export const ANNUAL_AREA_HASH = 'annual-kelp-area';
 export const ANNUAL_AREA_PATH = `/about#${ANNUAL_AREA_HASH}`;
 
-/** Share of a hexagon that must be kelp (Landsat: clear habitat) for it to get statistics */
-export const KELP_FLOOR = 0.00675;
-
 /** Rows of the About page's annual-area table; each `AREA_METHODS` entry fills a column */
 export const AREA_METHOD_ROWS = [
   { key: 'hexagon', label: 'Hexagon size' },
@@ -19,7 +16,7 @@ export const AREA_METHOD_ROWS = [
 ];
 
 const kelpPixelMethod = (pixelArea) => ({
-  kelpPixel: 'Detected as kelp at least 3 times that year',
+  kelpPixel: 'Detected as kelp at least 3 times within the July–September window',
   year: 'Pixels seen at least 3 times reach 75% of the hexagon’s peak kelp pixel count in July–September',
   area: `Kelp pixels × ${pixelArea}`,
 });
