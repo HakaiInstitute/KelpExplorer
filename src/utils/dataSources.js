@@ -44,7 +44,7 @@ export const DATASETS = {
     label: 'Sentinel-2 - Beta',
     popupTitle: 'Sentinel-2',
     panelTitle: 'Sentinel-2 satellite data',
-    file: 'S2_Kelp_5kmHex_20261103.geojson',
+    file: 'S2_Kelp_5kmHex_20261117.geojson',
     hidden: true,
     sourceId: 'sentinel-hexagons',
     kind: 'single',
@@ -52,7 +52,7 @@ export const DATASETS = {
     popup: { accent: '#0e7490', bg: '#edf7fa' },
     color: '#2563eb',
     trendMax: 300,
-    fallbackYears: { firstYear: 2016, lastYear: 2025 },
+    fallbackYears: { firstYear: 2016, lastYear: 2026 },
   },
   planet: {
     name: 'Planet',

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
 import react from '@vitejs/plugin-react';
 
@@ -56,6 +57,7 @@ export default defineConfig({
   worker: { format: 'es' },
   test: {
     environment: 'node',
+    exclude: [...configDefaults.exclude, '.claude/worktrees/**'],
   },
   server: {
     port: 5173,
