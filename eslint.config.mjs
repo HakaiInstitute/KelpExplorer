@@ -92,6 +92,7 @@ export default defineConfig(
       'build/**',
       '.next/**',
       'coverage/**',
+      '.claude/worktrees/**',
       '*.config.js',
       '*.config.mjs',
     ],
