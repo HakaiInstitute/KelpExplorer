@@ -79,7 +79,12 @@ const BottomSheet = ({
         overflow: 'hidden',
         background: 'linear-gradient(to bottom, var(--surface), var(--surface-end))',
         transform: open ? 'none' : 'translateY(110%)',
-        transition: dragHeight === null ? 'height 0.25s ease, transform 0.3s ease' : 'none',
+        // Hidden once it has slid away, so it can't show over what sits below it
+        visibility: open ? 'visible' : 'hidden',
+        transition:
+          dragHeight === null
+            ? `height 0.25s ease, transform 0.3s ease, visibility 0s linear ${open ? '0s' : '0.3s'}`
+            : 'none',
         pointerEvents: open ? 'auto' : 'none',
       }}
     >

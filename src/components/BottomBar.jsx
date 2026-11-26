@@ -577,6 +577,8 @@ const BottomBar = ({
         snap={sheetSnap}
         onSnapChange={setSheetSnap}
         onClose={() => setShowSidebar(false)}
+        // Title, year value and trend chip, with room for the trend stats to wrap
+        peekHeight={176}
         bottom="var(--mobile-bottom-inset, 82px)"
         fullHeight="calc(var(--viewport-height) - var(--header-height) - var(--mobile-bottom-inset, 82px) - 8px)"
         label={dataset.panelTitle}
