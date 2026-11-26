@@ -458,10 +458,10 @@ export const createLayerEventHandlers = (config) => {
  */
 /**
  * flyTo offset that centres a selected feature in the map left visible on a phone:
- * between the header, top bar and legend (`topCover`) and the opened detail sheet plus
- * TimeSlider (`bottomCover`, estimated before the sheet renders).
+ * between the header, top bar and legend (`topCover`) and the opened detail sheet
+ * (`bottomCover`, estimated before it renders; it covers the TimeSlider).
  */
-export const mobileSelectOffset = (viewportHeight, { topCover = 94, bottomCover = 470 } = {}) => {
+export const mobileSelectOffset = (viewportHeight, { topCover = 94, bottomCover = 400 } = {}) => {
   const bottom = Math.min(bottomCover, viewportHeight * 0.65);
   return [0, Math.round((topCover - bottom) / 2)];
 };

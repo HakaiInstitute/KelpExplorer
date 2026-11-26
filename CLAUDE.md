@@ -224,8 +224,7 @@ Interactive map visualization of kelp forest data across different scales (coast
 - `BottomSheet` (`src/components/BottomSheet.jsx`): non-modal bottom sheet with `peek` and `full`
   (content height, capped) snaps; drag or tap the handle, drag down from peek closes
 - BottomBar renders its content in a BottomSheet on mobile, opened at full (its content's height,
-  no peek; dragging down closes), above the TimeSlider
-  (`--mobile-bottom-inset`, default 82px)
+  no peek; dragging down closes). It covers the TimeSlider while open; the Layers sheet sits above it
 - Use `var(--viewport-height)` (dvh where supported), not `100vh`
 - Map taps: on touch (`isTouch`) map clicks go through `onTapOrClick()` (`Map.jsx`), which selects
   on a tap recognised from Mapbox touch events (`createTapDetector()`, 10px / 500ms). The browser's
