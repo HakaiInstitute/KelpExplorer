@@ -292,6 +292,7 @@ export const createLayerEventHandlers = (config) => {
     layerConfigs = [],
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
+    hoverDisabledRef, // Ref to suppress hover only (touch, where a tap selects instead)
     flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
     modePopup, // Optional (properties, year) => the map mode's popup HTML, or null for the kelp popup
   } = config;
@@ -320,7 +321,7 @@ export const createLayerEventHandlers = (config) => {
   const handleMouseMove = (e) => {
     // Interactions are disabled (e.g. an AOI is being drawn) — drop any
     // highlight, popup and cursor left over from before they were disabled
-    if (areInteractionsDisabled()) {
+    if (areInteractionsDisabled() || hoverDisabledRef?.current) {
       return handleMouseLeave();
     }
 

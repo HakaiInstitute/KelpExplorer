@@ -1,5 +1,6 @@
 import DarkModeOutlinedIcon from '@mui/icons-material/esm/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/esm/LightModeOutlined';
+import { Tooltip } from '@mui/material';
 
 import { useColorMode } from '../hooks/useColorMode';
 
@@ -10,16 +11,17 @@ function ColorModeToggle() {
   const Icon = mode === 'dark' ? LightModeOutlinedIcon : DarkModeOutlinedIcon;
 
   return (
-    <button
-      type="button"
-      className="color-mode-toggle"
-      onClick={toggleColorMode}
-      aria-label={label}
-      title={label}
-    >
-      {/* Keyed so the icon remounts and replays its turn-in on each toggle */}
-      <Icon key={mode} fontSize="inherit" />
-    </button>
+    <Tooltip title={label}>
+      <button
+        type="button"
+        className="color-mode-toggle"
+        onClick={toggleColorMode}
+        aria-label={label}
+      >
+        {/* Keyed so the icon remounts and replays its turn-in on each toggle */}
+        <Icon key={mode} fontSize="inherit" />
+      </button>
+    </Tooltip>
   );
 }
 

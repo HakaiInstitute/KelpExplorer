@@ -212,6 +212,9 @@ Interactive map visualization of kelp forest data across different scales (coast
 - AOI charts take their series (label, colour) from `DATASET_SERIES` in `dataSources.js`
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
+- Chart tooltips go through `bindTooltip()` (`src/utils/chartTouch.js`): pointer events, so a mouse
+  hovers as before and a tap shows the tooltip until a tap elsewhere. On mobile (`useDevice().isMobile`)
+  the left margin drops from 84 (TimeSlider alignment) to 48 and `leftAxis()` ticks are compact (`12k`)
 
 ## Data Structure
 
