@@ -223,6 +223,11 @@ Interactive map visualization of kelp forest data across different scales (coast
 - BottomBar renders its content in a BottomSheet on mobile, above the TimeSlider
   (`--mobile-bottom-inset`, default 82px)
 - Use `var(--viewport-height)` (dvh where supported), not `100vh`
+- LeftSidebar builds its pieces once (mode toggle, links, legend, layers, AOI controls) and on
+  mobile hands them to `MobileMapControls`: a top bar (dataset, mode, Layers button), a collapsible
+  legend strip above the TimeSlider, and a Layers sheet with the rest. No "Draw on map" on mobile
+- Mobile CSS vars in `index.css`: `--mobile-top-bar-height`, `--mobile-bottom-inset` (the TimeSlider,
+  pinned full-width), `--mobile-legend-height` (set by the strip; lifts Mapbox's bottom controls)
 
 ## Data Structure
 
