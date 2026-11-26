@@ -665,8 +665,14 @@ body {
     font-size: 0.9rem;
   }
 
+  /* Centred in the bar rather than hanging from its top edge, so it gets a full border */
+  .hakai-logo-link {
+    align-self: center;
+  }
+
   .hakai-logo-link img {
     height: 32px;
+    border-top: 1px solid var(--line-2);
   }
 
   .kelp-hero {
