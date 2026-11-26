@@ -5,6 +5,7 @@ import {
   createKelpPopupHTML,
   createLayerEventHandlers,
   createTapDetector,
+  mobileSelectOffset,
 } from './mapEventHandlers';
 
 describe('createKelpPopupHTML', () => {
@@ -440,5 +441,17 @@ describe('createTapDetector', () => {
     tap.start(touch(100, 100, 2));
     expect(tap.end(touch(100, 100))).toBe(false);
     expect(tap.end(touch(100, 100))).toBe(false);
+  });
+});
+
+describe('mobileSelectOffset', () => {
+  it('centres between the top bar and the opened sheet', () => {
+    // Sheet + slider capped at 65% of 700 = 455px; (94 - 455) / 2
+    expect(mobileSelectOffset(700)).toEqual([0, -180]);
+    expect(mobileSelectOffset(900)).toEqual([0, -188]);
+  });
+
+  it('caps the sheet estimate on short screens', () => {
+    expect(mobileSelectOffset(375)).toEqual([0, -75]);
   });
 });

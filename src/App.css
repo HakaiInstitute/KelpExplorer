@@ -731,3 +731,15 @@ body {
     padding: 0.5rem 0;
   }
 }
+
+/* After the 768px rules, which it narrows further */
+/* Narrow phones: at full size the header's items overrun ~330px and squeeze together */
+@media (max-width: 360px) {
+  .logo {
+    font-size: 1.15rem;
+  }
+
+  .hakai-logo-link img {
+    height: 28px;
+  }
+}
