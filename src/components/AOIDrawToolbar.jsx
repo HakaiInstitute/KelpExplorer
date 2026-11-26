@@ -5,12 +5,16 @@ import PolylineIcon from '@mui/icons-material/esm/Polyline';
 import { Divider, IconButton, Paper, Tooltip } from '@mui/material';
 import PropTypes from 'prop-types';
 
+import { useDevice } from '../hooks/useDevice';
+
 const AOIDrawToolbar = ({ drawMode, setDrawMode, aoiGeojson, onDelete, onDone }) => {
   const isDrawing = drawMode === 'draw';
   const isEditing = drawMode === 'edit';
   const hasPolygon = !!aoiGeojson;
+  const { isMobile } = useDevice();
 
-  if (!hasPolygon && !isDrawing) return null;
+  // Phones can upload an AOI but not draw one
+  if (isMobile || (!hasPolygon && !isDrawing)) return null;
 
   return (
     <Paper
