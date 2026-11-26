@@ -205,6 +205,52 @@ describe('createLayerEventHandlers interaction suppression', () => {
     );
   });
 
+  it('drops the hover popup but keeps click selection when hover is disabled', () => {
+    const hoverDisabledRef = { current: false };
+    const canvas = { style: { cursor: '' } };
+    const map = {
+      getCanvas: () => canvas,
+      setFeatureState: vi.fn(),
+      queryRenderedFeatures: vi.fn(() => []),
+      getLayoutProperty: vi.fn(() => 'visible'),
+      flyTo: vi.fn(),
+    };
+    const popup = {
+      setLngLat: vi.fn().mockReturnThis(),
+      setHTML: vi.fn().mockReturnThis(),
+      addTo: vi.fn().mockReturnThis(),
+      remove: vi.fn(),
+    };
+    const onSelect = vi.fn();
+    const handlers = createLayerEventHandlers({
+      map,
+      layerType: 'landsat',
+      sourceId: 'landsat-hexagons',
+      selectedYearRef: { current: 2020 },
+      popup,
+      hoverState: { current: null },
+      selectionState: { current: null },
+      callbacks: { onSelect },
+      hoverDisabledRef,
+    });
+
+    handlers.handleMouseMove(hexEvent);
+    expect(popup.addTo).toHaveBeenCalledTimes(1);
+
+    hoverDisabledRef.current = true;
+    const result = handlers.handleMouseMove(hexEvent);
+    expect(result.hoverId).toBeNull();
+    expect(popup.remove).toHaveBeenCalled();
+    expect(popup.addTo).toHaveBeenCalledTimes(1);
+
+    handlers.handleClick(hexEvent);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(map.setFeatureState).toHaveBeenCalledWith(
+      { source: 'landsat-hexagons', id: 7 },
+      { selected: true }
+    );
+  });
+
   it('still interacts when no suppression ref is provided', () => {
     const { handlers, popup } = setup(undefined);
 

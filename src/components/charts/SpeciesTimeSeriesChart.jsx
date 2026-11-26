@@ -4,6 +4,8 @@ import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 import { useContainerWidth } from '../../hooks/useContainerWidth';
+import { useDevice } from '../../hooks/useDevice';
+import { bindTooltip, chartMarginLeft, leftAxis } from '../../utils/chartTouch';
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
@@ -19,6 +21,7 @@ const SpeciesTimeSeriesChart = ({
 }) => {
   const svgRef = useRef(null);
   const observedWidth = useContainerWidth(svgRef);
+  const { isMobile } = useDevice();
 
   useEffect(() => {
     if (!data || data.length === 0) {
@@ -68,7 +71,7 @@ const SpeciesTimeSeriesChart = ({
     });
 
     // Set dimensions and margins to align with TimeSlider (similar to LandsatTimeSeriesChart)
-    const margin = { top: 20, right: 16, bottom: 25, left: 84 };
+    const margin = { top: 20, right: 16, bottom: 25, left: chartMarginLeft(isMobile) };
     const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
@@ -105,7 +108,7 @@ const SpeciesTimeSeriesChart = ({
       .style('text-anchor', 'middle');
 
     // Add Y axis
-    svg.append('g').call(d3.axisLeft(yScale));
+    svg.append('g').call(leftAxis(yScale, isMobile));
 
     // Add axis labels
     svg
@@ -125,6 +128,7 @@ const SpeciesTimeSeriesChart = ({
     // hasData=true means the area was surveyed (show data, even if 0)
     // hasData=false means no survey data exists (show "no data" bar)
     const zeroBarHeight = 1; // Small indicator bar for 0 values
+    const unbinds = [];
 
     // Grouped bars for drone and aco (showing species breakdown)
     if (speciesList.length > 1) {
@@ -145,7 +149,7 @@ const SpeciesTimeSeriesChart = ({
         .attr('transform', (d) => `translate(${xScale(d.year)},0)`);
 
       // Add "no data" background bar for years without data
-      yearGroups
+      const noDataBars = yearGroups
         .filter((d) => !d.hasData)
         .append('rect')
         .attr('class', 'no-data-bar')
@@ -156,36 +160,44 @@ const SpeciesTimeSeriesChart = ({
         .attr('fill', 'none')
         .style('stroke', 'var(--chart-mark)')
         .attr('stroke-width', 1)
-        .attr('opacity', 0.1)
-        .on('mouseover', function (event, d) {
-          d3.selectAll('.d3-tooltip').remove();
-          const tooltip = d3
-            .select('body')
-            .append('div')
-            .attr('class', 'd3-tooltip')
-            .style('position', 'absolute')
-            .style('background', 'var(--tooltip-bg)')
-            .style('color', 'var(--tooltip-ink)')
-            .style('padding', '8px')
-            .style('border-radius', '4px')
-            .style('font-size', '12px')
-            .style('pointer-events', 'none')
-            .style('z-index', '9999')
-            .style('opacity', 0);
+        .attr('opacity', 0.1);
 
-          tooltip.transition().duration(200).style('opacity', 0.9);
-          tooltip.html(`Year: ${d.year}<br/>No data available`);
+      const hideGrouped = () => {
+        svg.selectAll('.species-bar').attr('opacity', 0.8);
+        d3.selectAll('.d3-tooltip').remove();
+      };
 
-          const tooltipNode = tooltip.node();
-          const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-          const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
-          tooltip
-            .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
-            .style('top', event.pageY - 28 + 'px');
+      unbinds.push(
+        bindTooltip(noDataBars, {
+          hide: hideGrouped,
+          show(event, d) {
+            d3.selectAll('.d3-tooltip').remove();
+            const tooltip = d3
+              .select('body')
+              .append('div')
+              .attr('class', 'd3-tooltip')
+              .style('position', 'absolute')
+              .style('background', 'var(--tooltip-bg)')
+              .style('color', 'var(--tooltip-ink)')
+              .style('padding', '8px')
+              .style('border-radius', '4px')
+              .style('font-size', '12px')
+              .style('pointer-events', 'none')
+              .style('z-index', '9999')
+              .style('opacity', 0);
+
+            tooltip.transition().duration(200).style('opacity', 0.9);
+            tooltip.html(`Year: ${d.year}<br/>No data available`);
+
+            const tooltipNode = tooltip.node();
+            const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+            const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+            tooltip
+              .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
+              .style('top', event.pageY - 28 + 'px');
+          },
         })
-        .on('mouseout', function () {
-          d3.selectAll('.d3-tooltip').remove();
-        });
+      );
 
       // Add species bars for years with data
       yearGroups
@@ -198,6 +210,7 @@ const SpeciesTimeSeriesChart = ({
 
             group
               .append('rect')
+              .datum({ yearData, species, value })
               .attr('class', 'species-bar')
               .attr('x', subScale(species))
               .attr('y', value > 0 ? yScale(value) : height - zeroBarHeight)
@@ -206,54 +219,53 @@ const SpeciesTimeSeriesChart = ({
               .style('fill', value > 0 ? speciesColorScale(species) : 'var(--chart-zero)')
               .style('stroke', value === 0 ? 'var(--chart-zero-stroke)' : 'none')
               .attr('stroke-width', value === 0 ? 1 : 0)
-              .attr('opacity', 0.8)
-              .on('mouseover', function (event) {
-                d3.select(this).attr('opacity', 1);
-                d3.selectAll('.d3-tooltip').remove();
-
-                const tooltip = d3
-                  .select('body')
-                  .append('div')
-                  .attr('class', 'd3-tooltip')
-                  .style('position', 'absolute')
-                  .style('background', 'var(--tooltip-bg)')
-                  .style('color', 'var(--tooltip-ink)')
-                  .style('padding', '8px')
-                  .style('border-radius', '4px')
-                  .style('font-size', '12px')
-                  .style('pointer-events', 'none')
-                  .style('z-index', '9999')
-                  .style('opacity', 0);
-
-                tooltip.transition().duration(200).style('opacity', 0.9);
-
-                const totalText = `Total: ${Math.round(yearData.total).toLocaleString()} m²`;
-                const speciesText =
-                  species !== 'Mixed'
-                    ? `<i>${getSpeciesDisplayName(species)}</i>: ${Math.round(value).toLocaleString()} m²`
-                    : `${getSpeciesDisplayName(species)}: ${Math.round(value).toLocaleString()} m²`;
-
-                tooltip.html(`Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`);
-
-                const tooltipNode = tooltip.node();
-                const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-                const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
-                tooltip
-                  .style(
-                    'left',
-                    (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px'
-                  )
-                  .style('top', event.pageY - 28 + 'px');
-              })
-              .on('mouseout', function () {
-                d3.select(this).attr('opacity', 0.8);
-                d3.selectAll('.d3-tooltip').remove();
-              });
+              .attr('opacity', 0.8);
           });
         });
+
+      unbinds.push(
+        bindTooltip(yearGroups.selectAll('.species-bar'), {
+          hide: hideGrouped,
+          show(event, { yearData, species, value }) {
+            d3.select(this).attr('opacity', 1);
+            d3.selectAll('.d3-tooltip').remove();
+
+            const tooltip = d3
+              .select('body')
+              .append('div')
+              .attr('class', 'd3-tooltip')
+              .style('position', 'absolute')
+              .style('background', 'var(--tooltip-bg)')
+              .style('color', 'var(--tooltip-ink)')
+              .style('padding', '8px')
+              .style('border-radius', '4px')
+              .style('font-size', '12px')
+              .style('pointer-events', 'none')
+              .style('z-index', '9999')
+              .style('opacity', 0);
+
+            tooltip.transition().duration(200).style('opacity', 0.9);
+
+            const totalText = `Total: ${Math.round(yearData.total).toLocaleString()} m²`;
+            const speciesText =
+              species !== 'Mixed'
+                ? `<i>${getSpeciesDisplayName(species)}</i>: ${Math.round(value).toLocaleString()} m²`
+                : `${getSpeciesDisplayName(species)}: ${Math.round(value).toLocaleString()} m²`;
+
+            tooltip.html(`Year: ${yearData.year}<br/>${totalText}<br/>${speciesText}`);
+
+            const tooltipNode = tooltip.node();
+            const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+            const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+            tooltip
+              .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
+              .style('top', event.pageY - 28 + 'px');
+          },
+        })
+      );
     } else {
       // Single bars colored by value (for satellite data or single species)
-      svg
+      const bars = svg
         .selectAll('.bar')
         .data(dataByYear)
         .enter()
@@ -281,64 +293,72 @@ const SpeciesTimeSeriesChart = ({
           !d.hasData ? 'var(--chart-mark)' : d.total === 0 ? 'var(--chart-zero-stroke)' : 'none'
         )
         .attr('stroke-width', (d) => (!d.hasData ? 1 : d.total === 0 ? 1 : 0))
-        .attr('opacity', (d) => (d.hasData ? 0.8 : 0.1))
-        .on('mouseover', function (event, d) {
-          // Remove any existing tooltips first
-          d3.selectAll('.d3-tooltip').remove();
+        .attr('opacity', (d) => (d.hasData ? 0.8 : 0.1));
 
-          if (d.hasData) {
-            d3.select(this).attr('opacity', 1);
-          }
+      unbinds.push(
+        bindTooltip(bars, {
+          hide() {
+            bars.attr('opacity', (d) => (d.hasData ? 0.8 : 0.1));
+            d3.selectAll('.d3-tooltip').remove();
+          },
+          show(event, d) {
+            // Remove any existing tooltips first
+            d3.selectAll('.d3-tooltip').remove();
 
-          const tooltip = d3
-            .select('body')
-            .append('div')
-            .attr('class', 'd3-tooltip')
-            .style('position', 'absolute')
-            .style('background', 'var(--tooltip-bg)')
-            .style('color', 'var(--tooltip-ink)')
-            .style('padding', '8px')
-            .style('border-radius', '4px')
-            .style('font-size', '12px')
-            .style('pointer-events', 'none')
-            .style('z-index', '9999')
-            .style('opacity', 0);
+            if (d.hasData) {
+              d3.select(this).attr('opacity', 1);
+            }
 
-          tooltip.transition().duration(200).style('opacity', 0.9);
+            const tooltip = d3
+              .select('body')
+              .append('div')
+              .attr('class', 'd3-tooltip')
+              .style('position', 'absolute')
+              .style('background', 'var(--tooltip-bg)')
+              .style('color', 'var(--tooltip-ink)')
+              .style('padding', '8px')
+              .style('border-radius', '4px')
+              .style('font-size', '12px')
+              .style('pointer-events', 'none')
+              .style('z-index', '9999')
+              .style('opacity', 0);
 
-          if (d.hasData) {
-            // Build species breakdown for tooltip
-            const speciesBreakdown = speciesList
-              .filter((sp) => d[sp] > 0)
-              .map((sp) =>
-                sp !== 'Mixed'
-                  ? `<i>${getSpeciesDisplayName(sp)}</i>: ${Math.round(d[sp]).toLocaleString()} m²`
-                  : `${getSpeciesDisplayName(sp)}: ${Math.round(d[sp]).toLocaleString()} m²`
-              )
-              .join('<br/>');
+            tooltip.transition().duration(200).style('opacity', 0.9);
 
-            tooltip.html(
-              `Year: ${d.year}<br/>Total: ${Math.round(
-                d.total
-              ).toLocaleString()} m²${speciesBreakdown ? '<br/>' + speciesBreakdown : ''}`
-            );
-          } else {
-            tooltip.html(`Year: ${d.year}<br/>No data available`);
-          }
+            if (d.hasData) {
+              // Build species breakdown for tooltip
+              const speciesBreakdown = speciesList
+                .filter((sp) => d[sp] > 0)
+                .map((sp) =>
+                  sp !== 'Mixed'
+                    ? `<i>${getSpeciesDisplayName(sp)}</i>: ${Math.round(d[sp]).toLocaleString()} m²`
+                    : `${getSpeciesDisplayName(sp)}: ${Math.round(d[sp]).toLocaleString()} m²`
+                )
+                .join('<br/>');
 
-          {
-            const tooltipNode = tooltip.node();
-            const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-            const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
-            tooltip
-              .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
-              .style('top', event.pageY - 28 + 'px');
-          }
+              tooltip.html(
+                `Year: ${d.year}<br/>Total: ${Math.round(
+                  d.total
+                ).toLocaleString()} m²${speciesBreakdown ? '<br/>' + speciesBreakdown : ''}`
+              );
+            } else {
+              tooltip.html(`Year: ${d.year}<br/>No data available`);
+            }
+
+            {
+              const tooltipNode = tooltip.node();
+              const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
+              const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
+              tooltip
+                .style(
+                  'left',
+                  (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px'
+                )
+                .style('top', event.pageY - 28 + 'px');
+            }
+          },
         })
-        .on('mouseout', function (event, d) {
-          d3.select(this).attr('opacity', d.hasData ? 0.8 : 0.1);
-          d3.selectAll('.d3-tooltip').remove();
-        });
+      );
     }
 
     // Draw regression lines for each species with significant trends
@@ -386,6 +406,8 @@ const SpeciesTimeSeriesChart = ({
         .style('fill', 'var(--chart-mark)')
         .text(selectedYear);
     }
+
+    return () => unbinds.forEach((unbind) => unbind());
   }, [
     data,
     selectedYear,
@@ -395,6 +417,7 @@ const SpeciesTimeSeriesChart = ({
     speciesTrends,
     yearCoverage,
     observedWidth,
+    isMobile,
   ]);
 
   return (

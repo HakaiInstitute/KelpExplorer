@@ -24,6 +24,7 @@ const TimeSlider = ({
 }) => {
   const { isMobile } = useDevice();
   const [isPlaying, setIsPlaying] = useState(false);
+  const { isTouch } = useDevice();
   const isRange = sliderKind === 'range' && Boolean(trendRange);
 
   // Playback has nothing to animate over a range, so switching to one stops playback
@@ -185,7 +186,8 @@ const TimeSlider = ({
             max={maxYear}
             step={1}
             marks={marks}
-            valueLabelDisplay="auto"
+            // A finger hides the thumbs, so a range shows its years at all times
+            valueLabelDisplay={isTouch && isRange ? 'on' : 'auto'}
             sx={{
               transition: 'all 0.3s ease-in-out',
               '& .MuiSlider-track': {
@@ -194,6 +196,7 @@ const TimeSlider = ({
               '& .MuiSlider-thumb': {
                 backgroundColor: 'var(--surface)',
                 border: '2px solid currentColor',
+                ...(isTouch && { width: 28, height: 28 }),
                 '&:hover': {
                   boxShadow: '0 0 0 8px rgba(102, 126, 234, 0.16)',
                 },

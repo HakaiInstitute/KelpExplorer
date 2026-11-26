@@ -4,7 +4,9 @@ import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
 import { useContainerWidth } from '../../hooks/useContainerWidth';
+import { useDevice } from '../../hooks/useDevice';
 import { yearlyTotals } from '../../utils/aoiAnalysis';
+import { bindTooltip, chartMarginLeft, leftAxis } from '../../utils/chartTouch';
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DATASETS } from '../../utils/dataSources';
@@ -31,6 +33,7 @@ const hasSum = (d) => d.sum !== null;
 const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage }) => {
   const svgRef = useRef(null);
   const observedWidth = useContainerWidth(svgRef);
+  const { isMobile } = useDevice();
 
   function renderAreaChart(data, dataType, coverage, trendInfo) {
     const { years: axisYears, firstYear, lastYear } = resolveCoverage(coverage, data.years);
@@ -47,7 +50,7 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
 
     if (chartData.length === 0) return;
 
-    const margin = { top: 20, right: 16, bottom: 25, left: 84 };
+    const margin = { top: 20, right: 16, bottom: 25, left: chartMarginLeft(isMobile) };
     const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
@@ -76,7 +79,7 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
       .attr('transform', `translate(0,${height})`)
       .call(d3.axisBottom(xScale).tickValues(tickValues).tickFormat(d3.format('d')));
 
-    svg.append('g').call(d3.axisLeft(yScale));
+    svg.append('g').call(leftAxis(yScale, isMobile));
 
     // Y axis label
     svg
@@ -175,13 +178,16 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
       .attr('stroke-width', 2)
       .style('display', 'none');
 
-    svg
+    const overlay = svg
       .append('rect')
       .attr('width', width)
       .attr('height', height)
       .attr('fill', 'none')
-      .attr('pointer-events', 'all')
-      .on('mousemove', function (event) {
+      .attr('pointer-events', 'all');
+
+    const unbindTooltip = bindTooltip(overlay, {
+      follow: true,
+      show(event) {
         const [mx] = d3.pointer(event);
         const x0 = xScale.invert(mx);
         const idx = bisector(chartData, x0, 1);
@@ -220,12 +226,15 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
         d3.select('.d3-tooltip')
           .style('left', (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + 'px')
           .style('top', event.pageY - 28 + 'px');
-      })
-      .on('mouseout', function () {
+      },
+      hide() {
         focusLine.style('display', 'none');
         focusDot.style('display', 'none');
         d3.selectAll('.d3-tooltip').remove();
-      });
+      },
+    });
+
+    return unbindTooltip;
   }
 
   function renderStackedAreaChart(data, coverage, speciesTrends) {
@@ -251,7 +260,7 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
     const chartData = series.filter((d) => d.hasData);
     if (chartData.length === 0) return;
 
-    const margin = { top: 20, right: 16, bottom: 40, left: 84 };
+    const margin = { top: 20, right: 16, bottom: 40, left: chartMarginLeft(isMobile) };
     const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
@@ -287,7 +296,7 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
       .style('text-anchor', 'middle')
       .style('font-size', '10px');
 
-    svg.append('g').call(d3.axisLeft(yScale));
+    svg.append('g').call(leftAxis(yScale, isMobile));
 
     // Y axis label
     svg
@@ -361,13 +370,16 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
       .attr('stroke-dasharray', '3,3')
       .style('display', 'none');
 
-    svg
+    const overlay = svg
       .append('rect')
       .attr('width', width)
       .attr('height', height)
       .attr('fill', 'none')
-      .attr('pointer-events', 'all')
-      .on('mousemove', function (event) {
+      .attr('pointer-events', 'all');
+
+    const unbindTooltip = bindTooltip(overlay, {
+      follow: true,
+      show(event) {
         const [mx] = d3.pointer(event);
         const x0 = xScale.invert(mx);
         const idx = bisector(chartData, x0, 1);
@@ -414,11 +426,12 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
         d3.select('.d3-tooltip')
           .style('left', (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + 'px')
           .style('top', event.pageY - 28 + 'px');
-      })
-      .on('mouseout', function () {
+      },
+      hide() {
         focusLine.style('display', 'none');
         d3.selectAll('.d3-tooltip').remove();
-      });
+      },
+    });
 
     // Species legend below chart
     const legendG = svg
@@ -460,6 +473,8 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
           .attr('opacity', 0.7);
       }
     });
+
+    return unbindTooltip;
   }
 
   useEffect(() => {
@@ -470,11 +485,10 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
     const isSpeciesData = DATASETS[dataType]?.kind === 'species';
 
     if (isSpeciesData) {
-      renderStackedAreaChart(data, coverage, trend?.speciesTrends);
-    } else {
-      renderAreaChart(data, dataType, coverage, trend);
+      return renderStackedAreaChart(data, coverage, trend?.speciesTrends);
     }
-  }, [data, dataType, coverage, trend, observedWidth]);
+    return renderAreaChart(data, dataType, coverage, trend);
+  }, [data, dataType, coverage, trend, observedWidth, isMobile]);
 
   return (
     <Box>
