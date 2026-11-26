@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { bindTooltip, chartMarginLeft, compactTick, TIP_ATTR } from './chartTouch';
+import {
+  bindTooltip,
+  chartMarginLeft,
+  compactTick,
+  TIP_ATTR,
+  tooltipLeft,
+  zoomFilter,
+} from './chartTouch';
 
 describe('compactTick', () => {
   it('shortens thousands and millions and leaves small values bare', () => {
@@ -96,5 +103,40 @@ describe('bindTooltip', () => {
     const { doc, cleanup } = setup();
     cleanup();
     expect(doc.removeEventListener).toHaveBeenCalledWith('pointerdown', expect.any(Function));
+  });
+});
+
+describe('tooltipLeft', () => {
+  const vw = { viewportWidth: 375 };
+
+  it('sits right of the pointer when there is room', () => {
+    expect(tooltipLeft(100, 120, vw)).toBe(110);
+  });
+
+  it('flips left near the right edge', () => {
+    expect(tooltipLeft(300, 120, vw)).toBe(170);
+  });
+
+  it('stays on screen when neither side fits', () => {
+    // A 200px tooltip at x=200 on a 375px screen fits neither side
+    expect(tooltipLeft(200, 200, vw)).toBe(8);
+    expect(tooltipLeft(40, 120, { ...vw, preferLeft: true })).toBe(8);
+  });
+
+  it('honours preferLeft when it fits', () => {
+    expect(tooltipLeft(300, 120, { ...vw, gap: 12, preferLeft: true })).toBe(168);
+  });
+});
+
+describe('zoomFilter', () => {
+  it('leaves one finger to scroll the panel and zooms on two', () => {
+    expect(zoomFilter({ type: 'touchstart', touches: [{}] })).toBe(false);
+    expect(zoomFilter({ type: 'touchstart', touches: [{}, {}] })).toBe(true);
+  });
+
+  it("keeps d3's default for mouse and wheel", () => {
+    expect(zoomFilter({ type: 'mousedown', button: 0, ctrlKey: false })).toBe(true);
+    expect(zoomFilter({ type: 'mousedown', button: 2, ctrlKey: false })).toBe(false);
+    expect(zoomFilter({ type: 'wheel', button: 0, ctrlKey: true })).toBe(true);
   });
 });

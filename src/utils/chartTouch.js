@@ -22,6 +22,21 @@ export const leftAxis = (scale, isMobile) => {
 export const isTouchPointer = (event) => event?.pointerType === 'touch';
 
 /**
+ * Tooltip `left` (px) beside the pointer: right of it, or left when that would
+ * overflow (or `preferLeft`), then kept on screen so a narrow phone can't clip it.
+ */
+export const tooltipLeft = (
+  pageX,
+  width,
+  { gap = 10, preferLeft = false, viewportWidth = window.innerWidth } = {}
+) => {
+  const margin = 8;
+  const right = pageX + gap;
+  const x = preferLeft || right + width + margin > viewportWidth ? pageX - width - gap : right;
+  return Math.max(margin, Math.min(x, viewportWidth - width - margin));
+};
+
+/**
  * Wire a chart's tooltip marks to pointer events. A mouse behaves as hover
  * always did. A tap shows the tooltip, which stays until a tap off every
  * marked element or a scroll. `follow` is for overlays that track the pointer.
@@ -56,3 +71,15 @@ export const bindTooltip = (selection, { show, hide, follow = false }, doc = doc
   doc.addEventListener('pointerdown', onDocumentDown);
   return () => doc.removeEventListener('pointerdown', onDocumentDown);
 };
+
+/**
+ * d3.zoom filter for charts inside a scrolling panel: one finger is left to scroll
+ * the panel and two pinch-zoom the chart. Mouse and wheel keep d3's default.
+ */
+export const zoomFilter = (event) =>
+  event.type === 'touchstart'
+    ? event.touches.length > 1
+    : (!event.ctrlKey || event.type === 'wheel') && !event.button;
+
+/** Attach a zoom built with zoomFilter; undoes d3's touch-action: none so one finger scrolls */
+export const callZoom = (selection, zoom) => selection.call(zoom).style('touch-action', 'pan-y');
