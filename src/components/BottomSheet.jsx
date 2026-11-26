@@ -123,6 +123,8 @@ const BottomSheet = ({
           minHeight: 0,
           overflowY: snap === 'full' && dragHeight === null ? 'auto' : 'hidden',
           overscrollBehavior: 'contain',
+          // At the screen's edge, clear the home indicator
+          pb: bottom === 0 ? 'env(safe-area-inset-bottom)' : 0,
         }}
       >
         {children}

@@ -446,9 +446,9 @@ describe('createTapDetector', () => {
 
 describe('mobileSelectOffset', () => {
   it('centres between the top bar and the opened sheet', () => {
-    // Sheet + slider capped at 65% of 700 = 455px; (94 - 455) / 2
-    expect(mobileSelectOffset(700)).toEqual([0, -180]);
-    expect(mobileSelectOffset(900)).toEqual([0, -188]);
+    // (94 - 400) / 2
+    expect(mobileSelectOffset(700)).toEqual([0, -153]);
+    expect(mobileSelectOffset(900, { topCover: 180 })).toEqual([0, -110]);
   });
 
   it('caps the sheet estimate on short screens', () => {

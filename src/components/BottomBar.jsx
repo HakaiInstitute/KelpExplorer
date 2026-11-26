@@ -581,8 +581,9 @@ const BottomBar = ({
         snap="full"
         onSnapChange={(snap) => snap === 'peek' && setShowSidebar(false)}
         onClose={() => setShowSidebar(false)}
-        bottom="var(--mobile-bottom-inset, 82px)"
-        fullHeight="var(--mobile-sheet-max-height)"
+        // Covers the TimeSlider too, leaving more of the map above it
+        bottom={0}
+        fullHeight="calc(var(--viewport-height) - var(--header-height) - var(--mobile-top-bar-height) - 8px)"
         label={dataset.panelTitle}
       >
         {panel}
