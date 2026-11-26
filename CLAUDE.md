@@ -232,9 +232,11 @@ Interactive map visualization of kelp forest data across different scales (coast
   click is lost once a finger drifts past Mapbox's 3px pan threshold. Use it for any new map click
 - LeftSidebar builds its pieces once (mode toggle, links, legend, layers, AOI controls) and on
   mobile hands them to `MobileMapControls`: a top bar (dataset, mode, Layers button), a collapsible
-  legend strip above the TimeSlider, and a Layers sheet with the rest. No "Draw on map" on mobile
+  legend strip under it (at the top, so neither sheet covers it), and a Layers sheet with the rest.
+  No "Draw on map" on mobile
 - Mobile CSS vars in `index.css`: `--mobile-top-bar-height`, `--mobile-bottom-inset` (the TimeSlider,
-  pinned full-width), `--mobile-legend-height` (set by the strip; lifts Mapbox's bottom controls)
+  pinned full-width), `--mobile-legend-height` (set by the strip), `--mobile-map-top` (below the
+  legend: where pills over the map go), `--mobile-sheet-max-height` (sheets stop below the top bar)
 
 ## Data Structure
 

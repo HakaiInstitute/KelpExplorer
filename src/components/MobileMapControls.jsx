@@ -52,7 +52,7 @@ const MobileMapControls = ({
   const [legendOpen, setLegendOpen] = useState(false);
   const legendRef = useRef(null);
 
-  // Mapbox's bottom controls sit above the legend strip (see index.css)
+  // Pills over the map sit below the legend strip (--mobile-map-top in index.css)
   useEffect(() => {
     const el = legendRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -112,8 +112,9 @@ const MobileMapControls = ({
           position: 'fixed',
           left: 8,
           right: 8,
-          bottom: 'calc(var(--mobile-bottom-inset) + 6px)',
-          zIndex: 999,
+          // Top of the map, where neither sheet covers it
+          top: 'calc(var(--header-height) + var(--mobile-top-bar-height) + 6px)',
+          zIndex: 998,
           pl: 1.5,
           pr: 4.5,
           py: 1,
@@ -135,7 +136,7 @@ const MobileMapControls = ({
           onClick={() => setLegendOpen((v) => !v)}
           sx={{ position: 'absolute', top: 4, right: 4, color: 'var(--ink-3)' }}
         >
-          {legendOpen ? <ExpandMoreIcon fontSize="small" /> : <ExpandLessIcon fontSize="small" />}
+          {legendOpen ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
         </IconButton>
       </Paper>
 
@@ -145,7 +146,7 @@ const MobileMapControls = ({
         onSnapChange={(snap) => snap === 'peek' && setLayersOpen(false)}
         onClose={() => setLayersOpen(false)}
         bottom="var(--mobile-bottom-inset)"
-        fullHeight="calc(var(--viewport-height) - var(--header-height) - var(--mobile-bottom-inset) - 8px)"
+        fullHeight="var(--mobile-sheet-max-height)"
         label="Layers and more"
       >
         <Box

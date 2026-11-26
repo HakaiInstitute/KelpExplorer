@@ -582,7 +582,7 @@ const BottomBar = ({
         onSnapChange={(snap) => snap === 'peek' && setShowSidebar(false)}
         onClose={() => setShowSidebar(false)}
         bottom="var(--mobile-bottom-inset, 82px)"
-        fullHeight="calc(var(--viewport-height) - var(--header-height) - var(--mobile-bottom-inset, 82px) - 8px)"
+        fullHeight="var(--mobile-sheet-max-height)"
         label={dataset.panelTitle}
       >
         {panel}

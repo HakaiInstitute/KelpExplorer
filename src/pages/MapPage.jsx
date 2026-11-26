@@ -245,10 +245,8 @@ function MapPage({ active = true }) {
         <Box
           sx={{
             position: 'fixed',
-            // Below the mobile top bar
-            top: isMobile
-              ? 'calc(var(--header-height) + var(--mobile-top-bar-height, 44px) + 8px)'
-              : 62,
+            // Below the mobile top bar and legend strip
+            top: isMobile ? 'var(--mobile-map-top)' : 62,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 1000,

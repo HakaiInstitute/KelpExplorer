@@ -78,6 +78,8 @@ const BottomSheet = ({
         display: 'flex',
         flexDirection: 'column',
         borderRadius: '12px 12px 0 0',
+        // Shadow upward only; elevation's falls onto the TimeSlider below
+        boxShadow: '0 -4px 16px rgba(0, 0, 0, 0.3)',
         overflow: 'hidden',
         background: 'linear-gradient(to bottom, var(--surface), var(--surface-end))',
         transform: open ? 'none' : 'translateY(110%)',
