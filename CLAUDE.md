@@ -213,6 +213,17 @@ Interactive map visualization of kelp forest data across different scales (coast
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
 
+## Mobile Layout
+
+- `useDevice()` (`src/hooks/useDevice.js`): `isMobile` (≤768px, the header's CSS breakpoint) picks
+  layout; `isTouch` (`hover: none`) picks hover behaviour. Kept apart so a touch laptop keeps the
+  desktop layout. Desktop must render unchanged — gate mobile-only changes behind these
+- `BottomSheet` (`src/components/BottomSheet.jsx`): non-modal bottom sheet with `peek` and `full`
+  (content height, capped) snaps; drag or tap the handle, drag down from peek closes
+- BottomBar renders its content in a BottomSheet on mobile, above the TimeSlider
+  (`--mobile-bottom-inset`, default 82px)
+- Use `var(--viewport-height)` (dvh where supported), not `100vh`
+
 ## Data Structure
 
 - **Satellite (Landsat)**: Hexagons with `nKelp_Sum_YYYY` properties (pre-scaled to m², 1985-2024)
