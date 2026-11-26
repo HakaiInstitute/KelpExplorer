@@ -17,7 +17,7 @@ function Navigation() {
     setOpen(false);
   }
 
-  // Close menu when clicking outside
+  // Close menu on an outside click or tap
   useEffect(() => {
     if (!open) return;
     const handler = (e) => {
@@ -25,8 +25,8 @@ function Navigation() {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('pointerdown', handler);
+    return () => document.removeEventListener('pointerdown', handler);
   }, [open]);
 
   const links = [
