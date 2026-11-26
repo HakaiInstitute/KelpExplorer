@@ -16,6 +16,7 @@ const AOIDataSection = ({
   selectedYear,
   aoiGeojson,
   coverage,
+  stacked = false,
 }) => {
   const trendInfo = useMemo(() => aoiTrend(data, dataType, coverage), [data, dataType, coverage]);
 
@@ -65,8 +66,9 @@ const AOIDataSection = ({
       <Box
         sx={{
           display: 'flex',
-          alignItems: 'flex-start',
-          gap: 1.5,
+          flexDirection: stacked ? 'column-reverse' : 'row',
+          alignItems: stacked ? 'stretch' : 'flex-start',
+          gap: stacked ? 1 : 1.5,
           mb: 0.5,
         }}
       >
@@ -75,8 +77,9 @@ const AOIDataSection = ({
             aoiGeojson={aoiGeojson}
             geometries={data.geometries}
             hexColor={DATASETS[dataType]?.color ?? '#6b7280'}
-            width={180}
-            height={120}
+            width={stacked ? 360 : 180}
+            height={stacked ? 180 : 120}
+            fluid={stacked}
           />
         )}
 
@@ -202,6 +205,7 @@ AOIDataSection.propTypes = {
     firstYear: PropTypes.number,
     lastYear: PropTypes.number,
   }),
+  stacked: PropTypes.bool,
 };
 
 export default AOIDataSection;

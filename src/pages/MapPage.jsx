@@ -9,6 +9,7 @@ import BottomBar from '../components/BottomBar';
 import LeftSidebar from '../components/LeftSidebar';
 import Map from '../components/Map';
 import TimeSlider from '../components/TimeSlider';
+import { useDevice } from '../hooks/useDevice';
 import { useKelpData } from '../hooks/useKelpData';
 import { useTimeSelection } from '../hooks/useTimeSelection';
 import { analyzeAOI } from '../utils/aoiAnalysis';
@@ -44,6 +45,7 @@ function MapPage({ active = true }) {
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
   // Coverage is the fallback until the GeoJSON loads, then derived from it
   const { datasets, searched, dataYears, error: dataError } = useKelpData();
+  const { isMobile, isTouch } = useDevice();
   const dataReady = LOADED_DATASETS.every((key) => datasets[key]);
   const mapRef = useRef(null);
   const drawRef = useRef(null); // MapboxDraw instance
@@ -243,10 +245,14 @@ function MapPage({ active = true }) {
         <Box
           sx={{
             position: 'fixed',
-            top: 62,
+            // Below the mobile top bar
+            top: isMobile
+              ? 'calc(var(--header-height) + var(--mobile-top-bar-height, 44px) + 8px)'
+              : 62,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 1000,
+            maxWidth: 'calc(100vw - 32px)',
             backgroundColor: 'rgba(15, 23, 42, 0.82)',
             backdropFilter: 'blur(6px)',
             color: 'white',
@@ -283,10 +289,10 @@ function MapPage({ active = true }) {
               fontSize: '0.72rem',
               fontWeight: 500,
               letterSpacing: '0.01em',
-              whiteSpace: 'nowrap',
+              whiteSpace: isMobile ? 'normal' : 'nowrap',
             }}
           >
-            Click the polygon to open the analysis report
+            {isTouch ? 'Tap' : 'Click'} the polygon to open the analysis report
           </span>
         </Box>
       )}

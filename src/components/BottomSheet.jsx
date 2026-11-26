@@ -9,6 +9,7 @@ const TAP_SLOP = 5;
 /**
  * Non-modal sheet pinned to the bottom of the screen with two heights: `peek`
  * and `full` (the content's height, at most `fullHeight`). Drag or tap the handle to switch; dragging down from peek closes.
+ * `fill` makes `full` always `fullHeight`.
  */
 const BottomSheet = ({
   open,
@@ -19,6 +20,7 @@ const BottomSheet = ({
   fullHeight = 'calc(var(--viewport-height) * 0.85)',
   bottom = 0,
   zIndex = 1001,
+  fill = false,
   label,
   children,
 }) => {
@@ -56,7 +58,7 @@ const BottomSheet = ({
   };
 
   // Full fits the content, up to fullHeight
-  const height = dragHeight ?? (snap === 'full' ? 'auto' : peekHeight);
+  const height = dragHeight ?? (snap === 'full' ? (fill ? fullHeight : 'auto') : peekHeight);
 
   return (
     <Paper
@@ -136,6 +138,7 @@ BottomSheet.propTypes = {
   fullHeight: PropTypes.string,
   bottom: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   zIndex: PropTypes.number,
+  fill: PropTypes.bool,
   label: PropTypes.string.isRequired,
   children: PropTypes.node,
 };
