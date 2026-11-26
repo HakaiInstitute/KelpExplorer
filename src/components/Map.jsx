@@ -16,6 +16,7 @@ import {
   createLayerEventHandlers,
   createSearchedPopupHTML,
   createTapDetector,
+  mobileSelectOffset,
 } from '../utils/mapEventHandlers';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
@@ -161,7 +162,8 @@ const Map = ({
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
   const { mode: colorMode } = useColorMode();
-  const { isTouch } = useDevice();
+  const { isTouch, isMobile } = useDevice();
+  const isMobileRef = useRef(isMobile);
   // Read by the map's event handlers: on touch a tap selects instead of hovering
   const isTouchRef = useRef(isTouch);
 
@@ -275,6 +277,8 @@ const Map = ({
         isTimeSliderPlayingRef,
         interactionsDisabledRef: aoiDrawingRef,
         hoverDisabledRef: isTouchRef,
+        selectOffset: () =>
+          isMobileRef.current ? mobileSelectOffset(window.innerHeight) : [0, -50],
         modePopup,
       });
 
@@ -410,6 +414,10 @@ const Map = ({
   useEffect(() => {
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
+
+  useEffect(() => {
+    isMobileRef.current = isMobile;
+  }, [isMobile]);
 
   // Touch: pinch-zoom and pan only, no rotate or pitch
   useEffect(() => {

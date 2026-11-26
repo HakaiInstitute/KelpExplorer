@@ -294,6 +294,7 @@ export const createLayerEventHandlers = (config) => {
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
     hoverDisabledRef, // Ref to suppress hover only (touch, where a tap selects instead)
     flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
+    selectOffset = () => [0, -50], // flyTo offset (px) that keeps the feature clear of the detail panel
     modePopup, // Optional (properties, year) => the map mode's popup HTML, or null for the kelp popup
   } = config;
 
@@ -431,7 +432,7 @@ export const createLayerEventHandlers = (config) => {
           center: [sumLng / coordinates.length, sumLat / coordinates.length],
           duration: 1500,
           essential: true,
-          offset: [0, -50],
+          offset: selectOffset(),
         });
       }
 
@@ -455,6 +456,16 @@ export const createLayerEventHandlers = (config) => {
  * Tap recognition from Mapbox touch events. The browser's synthetic click is lost
  * once a finger drifts past Mapbox's 3px pan threshold, so touch selects from these.
  */
+/**
+ * flyTo offset that centres a selected feature in the map left visible on a phone:
+ * between the header and top bar (`topCover`) and the opened detail sheet plus
+ * TimeSlider (`bottomCover`, estimated before the sheet renders).
+ */
+export const mobileSelectOffset = (viewportHeight, { topCover = 94, bottomCover = 470 } = {}) => {
+  const bottom = Math.min(bottomCover, viewportHeight * 0.65);
+  return [0, Math.round((topCover - bottom) / 2)];
+};
+
 export const createTapDetector = ({ tolerance = 10, maxDuration = 500, now = Date.now } = {}) => {
   let start = null;
   return {

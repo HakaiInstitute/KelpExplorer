@@ -4,7 +4,7 @@ import TrendingFlatIcon from '@mui/icons-material/esm/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/esm/TrendingUp';
 import { Box, Chip, Divider, IconButton, Paper, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { useDevice } from '../hooks/useDevice';
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
@@ -302,13 +302,6 @@ const BottomBar = ({
   );
 
   const { isMobile } = useDevice();
-  const [sheetSnap, setSheetSnap] = useState('peek');
-  // Reopening starts from peek
-  const [wasShown, setWasShown] = useState(showSidebar);
-  if (showSidebar !== wasShown) {
-    setWasShown(showSidebar);
-    if (showSidebar) setSheetSnap('peek');
-  }
 
   // AOI data is shown in AOIRightPanel
   if (!showSidebar || !series) return null;
@@ -584,11 +577,10 @@ const BottomBar = ({
     return (
       <BottomSheet
         open={showSidebar}
-        snap={sheetSnap}
-        onSnapChange={setSheetSnap}
+        // Opens to its content's height; dragging down closes it
+        snap="full"
+        onSnapChange={(snap) => snap === 'peek' && setShowSidebar(false)}
         onClose={() => setShowSidebar(false)}
-        // Title, year value and trend chip, with room for the trend stats to wrap
-        peekHeight={176}
         bottom="var(--mobile-bottom-inset, 82px)"
         fullHeight="calc(var(--viewport-height) - var(--header-height) - var(--mobile-bottom-inset, 82px) - 8px)"
         label={dataset.panelTitle}
