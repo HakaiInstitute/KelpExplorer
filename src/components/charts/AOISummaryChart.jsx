@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { useDevice } from '../../hooks/useDevice';
 import { yearlyTotals } from '../../utils/aoiAnalysis';
-import { bindTooltip, chartMarginLeft, leftAxis } from '../../utils/chartTouch';
+import { bindTooltip, chartMarginLeft, leftAxis, tooltipLeft } from '../../utils/chartTouch';
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DATASETS } from '../../utils/dataSources';
@@ -222,9 +222,8 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
 
         const tooltipNode = d3.select('.d3-tooltip').node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         d3.select('.d3-tooltip')
-          .style('left', (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + 'px')
+          .style('left', tooltipLeft(event.pageX, tooltipWidth, { gap: 12 }) + 'px')
           .style('top', event.pageY - 28 + 'px');
       },
       hide() {
@@ -422,9 +421,8 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
 
         const tooltipNode = d3.select('.d3-tooltip').node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         d3.select('.d3-tooltip')
-          .style('left', (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + 'px')
+          .style('left', tooltipLeft(event.pageX, tooltipWidth, { gap: 12 }) + 'px')
           .style('top', event.pageY - 28 + 'px');
       },
       hide() {

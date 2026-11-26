@@ -6,7 +6,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { useDevice } from '../../hooks/useDevice';
 import { yearlyTotals } from '../../utils/aoiAnalysis';
-import { bindTooltip, chartMarginLeft, leftAxis } from '../../utils/chartTouch';
+import {
+  bindTooltip,
+  callZoom,
+  chartMarginLeft,
+  leftAxis,
+  tooltipLeft,
+  zoomFilter,
+} from '../../utils/chartTouch';
 import { mergeCoverage } from '../../utils/datasetYears';
 import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
@@ -272,7 +279,10 @@ const AOIComparisonChart = ({
         const tooltipNode = d3.select('.d3-tooltip').node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
         d3.select('.d3-tooltip')
-          .style('left', event.pageX - tooltipWidth - 12 + 'px')
+          .style(
+            'left',
+            tooltipLeft(event.pageX, tooltipWidth, { gap: 12, preferLeft: true }) + 'px'
+          )
           .style('top', event.pageY - 28 + 'px');
       },
       hide() {
@@ -284,6 +294,7 @@ const AOIComparisonChart = ({
     // Zoom behavior (x-axis only)
     const zoom = d3
       .zoom()
+      .filter(zoomFilter)
       .scaleExtent([1, 20])
       .translateExtent([
         [0, 0],
@@ -326,7 +337,7 @@ const AOIComparisonChart = ({
         });
       });
 
-    overlayRect.call(zoom);
+    callZoom(overlayRect, zoom);
     // Restore zoom state across re-renders (e.g. toggling series visibility)
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;

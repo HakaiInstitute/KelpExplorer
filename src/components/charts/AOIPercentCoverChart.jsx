@@ -6,7 +6,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { useDevice } from '../../hooks/useDevice';
 import { yearlyTotals } from '../../utils/aoiAnalysis';
-import { bindTooltip, chartMarginLeft, compactTick } from '../../utils/chartTouch';
+import {
+  bindTooltip,
+  callZoom,
+  chartMarginLeft,
+  compactTick,
+  tooltipLeft,
+  zoomFilter,
+} from '../../utils/chartTouch';
 import { mergeCoverage } from '../../utils/datasetYears';
 import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
@@ -142,7 +149,8 @@ const AOIPercentCoverChart = ({
       .attr('dy', '1em')
       .style('text-anchor', 'middle')
       .style('font-size', '12px')
-      .text('Kelp Cover (% of surveyed area)');
+      // The long title overruns the 220px chart's height on a phone
+      .text(isMobile ? 'Cover (% of surveyed)' : 'Kelp Cover (% of surveyed area)');
 
     // Clipped group for lines and dots
     const chartArea = svg.append('g').attr('clip-path', `url(#${CLIP_ID})`);
@@ -260,9 +268,8 @@ const AOIPercentCoverChart = ({
 
         const tooltipNode = d3.select('.d3-tooltip-pct').node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         d3.select('.d3-tooltip-pct')
-          .style('left', (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + 'px')
+          .style('left', tooltipLeft(event.pageX, tooltipWidth, { gap: 12 }) + 'px')
           .style('top', event.pageY - 28 + 'px');
       },
       hide() {
@@ -274,6 +281,7 @@ const AOIPercentCoverChart = ({
     // Zoom behavior (x-axis only)
     const zoom = d3
       .zoom()
+      .filter(zoomFilter)
       .scaleExtent([1, 20])
       .translateExtent([
         [0, 0],
@@ -315,7 +323,7 @@ const AOIPercentCoverChart = ({
         });
       });
 
-    overlayRect.call(zoom);
+    callZoom(overlayRect, zoom);
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;

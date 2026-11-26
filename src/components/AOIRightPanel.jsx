@@ -33,50 +33,53 @@ const reportReady = async (node, timeout = 10000) => {
   }
 };
 
-const ZoomHint = () => (
-  <Typography
-    variant="caption"
-    sx={{
-      fontSize: '0.62rem',
-      color: 'var(--ink-4)',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 0.4,
-    }}
-  >
-    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink: 0 }}>
-      <circle cx="4" cy="4" r="2.8" stroke="var(--ink-4)" strokeWidth="1.1" />
-      <line
-        x1="6.2"
-        y1="6.2"
-        x2="9"
-        y2="9"
-        stroke="var(--ink-4)"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      <line
-        x1="4"
-        y1="2.5"
-        x2="4"
-        y2="5.5"
-        stroke="var(--ink-4)"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-      <line
-        x1="2.5"
-        y1="4"
-        x2="5.5"
-        y2="4"
-        stroke="var(--ink-4)"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-    </svg>
-    scroll to zoom · drag to pan · charts linked
-  </Typography>
-);
+const ZoomHint = () => {
+  const { isTouch } = useDevice();
+  return (
+    <Typography
+      variant="caption"
+      sx={{
+        fontSize: '0.62rem',
+        color: 'var(--ink-4)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.4,
+      }}
+    >
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ flexShrink: 0 }}>
+        <circle cx="4" cy="4" r="2.8" stroke="var(--ink-4)" strokeWidth="1.1" />
+        <line
+          x1="6.2"
+          y1="6.2"
+          x2="9"
+          y2="9"
+          stroke="var(--ink-4)"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+        <line
+          x1="4"
+          y1="2.5"
+          x2="4"
+          y2="5.5"
+          stroke="var(--ink-4)"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+        <line
+          x1="2.5"
+          y1="4"
+          x2="5.5"
+          y2="4"
+          stroke="var(--ink-4)"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+      </svg>
+      {isTouch ? 'pinch to zoom · charts linked' : 'scroll to zoom · drag to pan · charts linked'}
+    </Typography>
+  );
+};
 
 /** The report body: shown in the panel and drawn again off-screen for the PDF. */
 const AOIReport = ({

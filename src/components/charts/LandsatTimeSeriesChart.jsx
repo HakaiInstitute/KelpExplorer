@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { useDevice } from '../../hooks/useDevice';
-import { bindTooltip, chartMarginLeft, leftAxis } from '../../utils/chartTouch';
+import { bindTooltip, chartMarginLeft, leftAxis, tooltipLeft } from '../../utils/chartTouch';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
@@ -199,9 +199,8 @@ const LandsatTimeSeriesChart = ({
 
         const tooltipNode = tooltip.node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         tooltip
-          .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
+          .style('left', tooltipLeft(event.pageX, tooltipWidth, { gap: 10 }) + 'px')
           .style('top', event.pageY - 28 + 'px');
       },
       hide() {
