@@ -81,7 +81,8 @@ const MobileMapControls = ({
           left: 0,
           right: 0,
           height: 'var(--mobile-top-bar-height)',
-          zIndex: 1000,
+          // Below the header (1000), so the header's menu opens over it
+          zIndex: 999,
           display: 'flex',
           alignItems: 'center',
           gap: 0.75,
