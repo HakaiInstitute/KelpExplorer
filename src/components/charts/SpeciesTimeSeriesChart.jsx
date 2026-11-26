@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { getKelpColor, getSpeciesColor, getSpeciesDisplayName } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
@@ -17,6 +18,7 @@ const SpeciesTimeSeriesChart = ({
   yearCoverage = null,
 }) => {
   const svgRef = useRef(null);
+  const observedWidth = useContainerWidth(svgRef);
 
   useEffect(() => {
     if (!data || data.length === 0) {
@@ -67,7 +69,7 @@ const SpeciesTimeSeriesChart = ({
 
     // Set dimensions and margins to align with TimeSlider (similar to LandsatTimeSeriesChart)
     const margin = { top: 20, right: 16, bottom: 25, left: 84 };
-    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
 
@@ -384,7 +386,16 @@ const SpeciesTimeSeriesChart = ({
         .style('fill', 'var(--chart-mark)')
         .text(selectedYear);
     }
-  }, [data, selectedYear, dataSource, noDataMessage, layerMaxKelp, speciesTrends, yearCoverage]);
+  }, [
+    data,
+    selectedYear,
+    dataSource,
+    noDataMessage,
+    layerMaxKelp,
+    speciesTrends,
+    yearCoverage,
+    observedWidth,
+  ]);
 
   return (
     <Box>

@@ -99,7 +99,7 @@ const AOIRightPanel = ({
         top: 50,
         right: isOpen ? 0 : -620,
         width: 600,
-        height: 'calc(100vh - 50px)',
+        height: 'calc(var(--viewport-height) - 50px)',
         zIndex: 1001,
         transition: 'right 0.3s ease-in-out',
         pointerEvents: isOpen ? 'auto' : 'none',

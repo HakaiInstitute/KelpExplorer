@@ -2,6 +2,16 @@ html {
   height: 100%;
 }
 
+/* Full viewport height; dvh excludes mobile browser chrome where supported */
+:root {
+  --viewport-height: 100vh;
+}
+@supports (height: 100dvh) {
+  :root {
+    --viewport-height: 100dvh;
+  }
+}
+
 :root {
   font-family: Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;
@@ -28,7 +38,7 @@ a:hover {
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+  min-height: var(--viewport-height);
 }
 
 h1 {
