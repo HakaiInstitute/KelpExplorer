@@ -4,6 +4,7 @@ import {
   calculateKelpData,
   createKelpPopupHTML,
   createLayerEventHandlers,
+  createTapDetector,
 } from './mapEventHandlers';
 
 describe('createKelpPopupHTML', () => {
@@ -403,5 +404,41 @@ describe('calculateKelpData', () => {
   it('reports no data for a species layer with no species list', () => {
     const result = calculateKelpData('aco', { nKelp_Sum_2024_Macro: 100 }, 2024);
     expect(result).toEqual({ totalKelp: 0, species: [], hasData: false });
+  });
+});
+
+describe('createTapDetector', () => {
+  const touch = (x, y, n = 1) => ({ point: { x, y }, points: Array(n).fill({ x, y }) });
+  const detector = () => {
+    let t = 0;
+    const clock = { tick: (ms) => (t += ms) };
+    return { tap: createTapDetector({ now: () => t }), clock };
+  };
+
+  it('counts a short touch with a few pixels of drift as a tap', () => {
+    const { tap, clock } = detector();
+    tap.start(touch(100, 100));
+    clock.tick(120);
+    expect(tap.end(touch(106, 104))).toBe(true);
+  });
+
+  it('ignores a drag', () => {
+    const { tap } = detector();
+    tap.start(touch(100, 100));
+    expect(tap.end(touch(130, 100))).toBe(false);
+  });
+
+  it('ignores a long press', () => {
+    const { tap, clock } = detector();
+    tap.start(touch(100, 100));
+    clock.tick(800);
+    expect(tap.end(touch(100, 100))).toBe(false);
+  });
+
+  it('ignores multi-finger gestures and touchends without a start', () => {
+    const { tap } = detector();
+    tap.start(touch(100, 100, 2));
+    expect(tap.end(touch(100, 100))).toBe(false);
+    expect(tap.end(touch(100, 100))).toBe(false);
   });
 });

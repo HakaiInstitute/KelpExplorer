@@ -12,7 +12,11 @@ import { useColorMode } from '../hooks/useColorMode';
 import { useDevice } from '../hooks/useDevice';
 import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
-import { createLayerEventHandlers, createSearchedPopupHTML } from '../utils/mapEventHandlers';
+import {
+  createLayerEventHandlers,
+  createSearchedPopupHTML,
+  createTapDetector,
+} from '../utils/mapEventHandlers';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
 import { searchedSourceId } from '../utils/searchStatus';
@@ -83,6 +87,23 @@ const addExtentTileLayer = (map, layerId) => {
 };
 
 /** Bounds of every polygon in a FeatureCollection */
+/**
+ * Run `handler` on a click, or on touch devices on a tap recognised from Mapbox's touch
+ * events: the browser's click is lost when a finger drifts past Mapbox's pan threshold.
+ * `layerId` null listens on the whole map.
+ */
+const onTapOrClick = (map, layerId, isTouchRef, handler) => {
+  const tap = createTapDetector();
+  const on = (type, fn) => (layerId ? map.on(type, layerId, fn) : map.on(type, fn));
+  on('click', (e) => {
+    if (!isTouchRef.current) handler(e);
+  });
+  on('touchstart', (e) => tap.start(e));
+  on('touchend', (e) => {
+    if (isTouchRef.current && tap.end(e)) handler(e);
+  });
+};
+
 const featureBounds = (data) => {
   const bounds = new mapboxgl.LngLatBounds();
   data?.features.forEach(({ geometry }) => {
@@ -263,7 +284,7 @@ const Map = ({
 
       mapInstance.on('mousemove', fillId, (e) => handlers.handleMouseMove(e));
       mapInstance.on('mouseleave', fillId, clearHover);
-      mapInstance.on('click', fillId, (e) => {
+      onTapOrClick(mapInstance, fillId, isTouchRef, (e) => {
         selectedIdsRef.current[sourceId] = handlers.handleClick(e)?.selectionId ?? null;
       });
     },
@@ -314,8 +335,8 @@ const Map = ({
       mapInstance.on('mouseleave', `${id}-fill`, () => {
         if (!isTouchRef.current) clearHover();
       });
-      // The basemap click handler clears it first, so a tap elsewhere closes it
-      mapInstance.on('click', `${id}-fill`, (e) => {
+      // On touch a tap shows it; the basemap handler runs first, so a tap elsewhere closes it
+      onTapOrClick(mapInstance, `${id}-fill`, isTouchRef, (e) => {
         if (isTouchRef.current) show(e);
       });
     },
@@ -739,7 +760,7 @@ const Map = ({
 
       // A click that misses every interactive layer is a click on the basemap,
       // which clears all selections
-      map.current.on('click', (e) => {
+      onTapOrClick(map.current, null, isTouchRef, (e) => {
         if (!e.point) return;
         // Drawing/editing an AOI — leave selections alone
         if (aoiDrawingRef.current) return;
@@ -835,7 +856,7 @@ const Map = ({
     );
 
     // Click handler
-    map.current.on('click', AOI_FILL, () => {
+    onTapOrClick(map.current, AOI_FILL, isTouchRef, () => {
       setSidebarType('aoi');
       setShowSidebar(true);
     });

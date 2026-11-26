@@ -22,9 +22,8 @@ const TimeSlider = ({
   trendRange = null,
   setTrendRange, // Called with the dragged [start, end] and the thumb that moved
 }) => {
-  const { isMobile } = useDevice();
+  const { isMobile, isTouch } = useDevice();
   const [isPlaying, setIsPlaying] = useState(false);
-  const { isTouch } = useDevice();
   const isRange = sliderKind === 'range' && Boolean(trendRange);
 
   // Playback has nothing to animate over a range, so switching to one stops playback
