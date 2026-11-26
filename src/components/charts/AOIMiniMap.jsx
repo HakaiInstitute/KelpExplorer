@@ -20,6 +20,7 @@ const AOIMiniMap = ({
   hexColor = '#6b7280',
   width = 180,
   height = 120,
+  fluid = false,
 }) => {
   const svgRef = useRef(null);
   const { mode } = useColorMode();
@@ -138,9 +139,12 @@ const AOIMiniMap = ({
       ref={svgRef}
       width={width}
       height={height}
+      viewBox={`0 0 ${width} ${height}`}
       style={{
         display: 'block',
         flexShrink: 0,
+        // Scales down to fit its container
+        ...(fluid && { width: '100%', maxWidth: width, height: 'auto' }),
         borderRadius: 4,
         overflow: 'hidden',
         backgroundColor: 'var(--minimap-bg)',
@@ -157,6 +161,7 @@ AOIMiniMap.propTypes = {
   hexColor: PropTypes.string,
   width: PropTypes.number,
   height: PropTypes.number,
+  fluid: PropTypes.bool,
 };
 
 export default AOIMiniMap;
