@@ -9,9 +9,14 @@ import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useColorMode } from '../hooks/useColorMode';
+import { useDevice } from '../hooks/useDevice';
 import { DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
 import { EXTENT_TILESETS } from '../utils/extentTilesets';
-import { createLayerEventHandlers, createSearchedPopupHTML } from '../utils/mapEventHandlers';
+import {
+  createLayerEventHandlers,
+  createSearchedPopupHTML,
+  createTapDetector,
+} from '../utils/mapEventHandlers';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES } from '../utils/mapModes';
 import { applyMapColorMode } from '../utils/mapTheme';
 import { searchedSourceId } from '../utils/searchStatus';
@@ -82,6 +87,23 @@ const addExtentTileLayer = (map, layerId) => {
 };
 
 /** Bounds of every polygon in a FeatureCollection */
+/**
+ * Run `handler` on a click, or on touch devices on a tap recognised from Mapbox's touch
+ * events: the browser's click is lost when a finger drifts past Mapbox's pan threshold.
+ * `layerId` null listens on the whole map.
+ */
+const onTapOrClick = (map, layerId, isTouchRef, handler) => {
+  const tap = createTapDetector();
+  const on = (type, fn) => (layerId ? map.on(type, layerId, fn) : map.on(type, fn));
+  on('click', (e) => {
+    if (!isTouchRef.current) handler(e);
+  });
+  on('touchstart', (e) => tap.start(e));
+  on('touchend', (e) => {
+    if (isTouchRef.current && tap.end(e)) handler(e);
+  });
+};
+
 const featureBounds = (data) => {
   const bounds = new mapboxgl.LngLatBounds();
   data?.features.forEach(({ geometry }) => {
@@ -139,6 +161,9 @@ const Map = ({
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
   const { mode: colorMode } = useColorMode();
+  const { isTouch } = useDevice();
+  // Read by the map's event handlers: on touch a tap selects instead of hovering
+  const isTouchRef = useRef(isTouch);
 
   useEffect(() => {
     onViewChangeRef.current = onViewChange;
@@ -249,6 +274,7 @@ const Map = ({
         layerConfigs: LAYER_CONFIGS,
         isTimeSliderPlayingRef,
         interactionsDisabledRef: aoiDrawingRef,
+        hoverDisabledRef: isTouchRef,
         modePopup,
       });
 
@@ -258,7 +284,7 @@ const Map = ({
 
       mapInstance.on('mousemove', fillId, (e) => handlers.handleMouseMove(e));
       mapInstance.on('mouseleave', fillId, clearHover);
-      mapInstance.on('click', fillId, (e) => {
+      onTapOrClick(mapInstance, fillId, isTouchRef, (e) => {
         selectedIdsRef.current[sourceId] = handlers.handleClick(e)?.selectionId ?? null;
       });
     },
@@ -266,8 +292,8 @@ const Map = ({
   );
 
   /**
-   * Hover popup and highlight for one source's searched hexagons. Not
-   * clickable: they have no series for the detail panel.
+   * Hover popup and highlight for one source's searched hexagons; on touch a
+   * tap shows them instead. No selection: they have no series for the detail panel.
    */
   const wireSearchedHover = useCallback(
     (key, sourceId) => {
@@ -289,7 +315,7 @@ const Map = ({
       };
       hoverCleanupsRef.current[id] = clearHover;
 
-      mapInstance.on('mousemove', `${id}-fill`, (e) => {
+      const show = (e) => {
         if (aoiDrawingRef.current) return clearHover();
         clearSourceHovers(id);
         const feature = e.features[0];
@@ -301,8 +327,18 @@ const Map = ({
           });
           popup.setLngLat(e.lngLat).setHTML(html).addTo(mapInstance);
         }
+      };
+
+      mapInstance.on('mousemove', `${id}-fill`, (e) => {
+        if (!isTouchRef.current) show(e);
       });
-      mapInstance.on('mouseleave', `${id}-fill`, clearHover);
+      mapInstance.on('mouseleave', `${id}-fill`, () => {
+        if (!isTouchRef.current) clearHover();
+      });
+      // On touch a tap shows it; the basemap handler runs first, so a tap elsewhere closes it
+      onTapOrClick(mapInstance, `${id}-fill`, isTouchRef, (e) => {
+        if (isTouchRef.current) show(e);
+      });
     },
     [clearSourceHovers]
   );
@@ -374,6 +410,20 @@ const Map = ({
   useEffect(() => {
     selectedYearRef.current = selectedYear;
   }, [selectedYear]);
+
+  // Touch: pinch-zoom and pan only, no rotate or pitch
+  useEffect(() => {
+    isTouchRef.current = isTouch;
+    const mapInstance = map.current;
+    if (!mapInstance || !isMapReady) return;
+    if (isTouch) {
+      mapInstance.touchZoomRotate.disableRotation();
+      mapInstance.touchPitch.disable();
+    } else {
+      mapInstance.touchZoomRotate.enableRotation();
+      mapInstance.touchPitch.enable();
+    }
+  }, [isTouch, isMapReady]);
 
   // Update the ref when isTimeSliderPlaying changes
   useEffect(() => {
@@ -710,10 +760,12 @@ const Map = ({
 
       // A click that misses every interactive layer is a click on the basemap,
       // which clears all selections
-      map.current.on('click', (e) => {
+      onTapOrClick(map.current, null, isTouchRef, (e) => {
         if (!e.point) return;
         // Drawing/editing an AOI — leave selections alone
         if (aoiDrawingRef.current) return;
+        // Touch popups stay up until the next tap; a searched hexagon's own handler reopens its
+        if (isTouchRef.current) clearSourceHovers();
 
         const layers = [...INTERACTIVE_FILL_LAYERS, AOI_FILL].filter((layerId) =>
           map.current.getLayer(layerId)
@@ -804,7 +856,7 @@ const Map = ({
     );
 
     // Click handler
-    map.current.on('click', AOI_FILL, () => {
+    onTapOrClick(map.current, AOI_FILL, isTouchRef, () => {
       setSidebarType('aoi');
       setShowSidebar(true);
     });

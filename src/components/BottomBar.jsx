@@ -2,7 +2,7 @@ import CloseIcon from '@mui/icons-material/esm/Close';
 import TrendingDownIcon from '@mui/icons-material/esm/TrendingDown';
 import TrendingFlatIcon from '@mui/icons-material/esm/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/esm/TrendingUp';
-import { Box, Chip, Divider, IconButton, Paper, Typography } from '@mui/material';
+import { Box, Chip, Divider, IconButton, Paper, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
 import { useMemo, useRef, useState } from 'react';
 
@@ -406,17 +406,18 @@ const BottomBar = ({
                 {status && (
                   <>
                     <Divider orientation="vertical" flexItem />
-                    <Typography
-                      variant="caption"
-                      title="The selected year's percentile among the reference years — what the status map colours"
-                      sx={{
-                        color: statusTextColor(status.score),
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {statusCategory(status.score).label}
-                    </Typography>
+                    <Tooltip title="The selected year's percentile among the reference years — what the status map colours">
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: statusTextColor(status.score),
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {statusCategory(status.score).label}
+                      </Typography>
+                    </Tooltip>
                     <Typography
                       variant="caption"
                       sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}
@@ -474,21 +475,22 @@ const BottomBar = ({
                         {trend.slope > 0 ? '+' : ''}
                         {Math.round(trend.slope).toLocaleString()} m²/yr
                       </Typography>
-                      <Typography
-                        variant="caption"
-                        title="Slope as % of this hexagon's mean area, per year and across the range — the trend map colours by the latter"
-                        sx={{
-                          // The hexagon's colour on the trend map
-                          color:
-                            trendMax && trendChange !== null
-                              ? TREND_SCALE.color(trendChange, { trendMax })
-                              : 'var(--ink-3)',
-                          fontSize: '0.75rem',
-                        }}
-                      >
-                        ({formatSignedFixed(trend.pctPerYear, 1)} %/yr
-                        {trendChange !== null && `, ${formatSignedFixed(trendChange, 0)} %`})
-                      </Typography>
+                      <Tooltip title="Slope as % of this hexagon's mean area, per year and across the range — the trend map colours by the latter">
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            // The hexagon's colour on the trend map
+                            color:
+                              trendMax && trendChange !== null
+                                ? TREND_SCALE.color(trendChange, { trendMax })
+                                : 'var(--ink-3)',
+                            fontSize: '0.75rem',
+                          }}
+                        >
+                          ({formatSignedFixed(trend.pctPerYear, 1)} %/yr
+                          {trendChange !== null && `, ${formatSignedFixed(trendChange, 0)} %`})
+                        </Typography>
+                      </Tooltip>
                     </Box>
 
                     <Divider orientation="vertical" flexItem />
