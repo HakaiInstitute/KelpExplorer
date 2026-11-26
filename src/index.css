@@ -12,6 +12,21 @@ html {
   }
 }
 
+/* Mobile map chrome; 768px is MOBILE_QUERY in src/hooks/useDevice.js */
+@media (max-width: 768px) {
+  :root {
+    --mobile-top-bar-height: 44px;
+    /* TimeSlider height; sheets and the legend strip sit above it */
+    --mobile-bottom-inset: calc(74px + env(safe-area-inset-bottom));
+  }
+
+  /* .mapboxgl-map outranks Mapbox's own stylesheet, which loads later */
+  .mapboxgl-map .mapboxgl-ctrl-bottom-left,
+  .mapboxgl-map .mapboxgl-ctrl-bottom-right {
+    bottom: calc(var(--mobile-bottom-inset) + var(--mobile-legend-height, 0px) + 6px);
+  }
+}
+
 :root {
   font-family: Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;
