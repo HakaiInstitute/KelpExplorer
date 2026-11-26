@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
@@ -19,6 +20,7 @@ const LandsatTimeSeriesChart = ({
   referenceMedian = null, // m²; drawn as a dashed line in status mode
 }) => {
   const svgRef = useRef(null);
+  const observedWidth = useContainerWidth(svgRef);
   // Primitives, so a new array with the same years doesn't redraw the chart
   const [trendStart, trendEnd] = trendRange ?? [-Infinity, Infinity];
 
@@ -59,7 +61,7 @@ const LandsatTimeSeriesChart = ({
     // TimeSlider has: slider padding (16px) = 16px right
     // Adjusted margins to use freed up space on the left by extending the chart more to the right
     const margin = { top: 20, right: 16, bottom: 25, left: 84 };
-    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
 
@@ -246,6 +248,7 @@ const LandsatTimeSeriesChart = ({
     trendStart,
     trendEnd,
     referenceMedian,
+    observedWidth,
   ]);
 
   return (
