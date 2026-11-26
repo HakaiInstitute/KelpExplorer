@@ -425,6 +425,16 @@
     font-size: 1.8rem;
   }
 
+  /* 40px tap height; tighter gaps give back the padding */
+  .data-section-links {
+    row-gap: 0;
+    margin-bottom: 1rem;
+  }
+
+  .data-section-link {
+    padding: 0.5rem 0;
+  }
+
   .data-meta-row {
     grid-template-columns: 1fr;
     gap: 0.15rem;

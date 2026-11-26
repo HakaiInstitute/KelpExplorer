@@ -820,6 +820,11 @@
 }
 
 @media (max-width: 768px) {
+  /* minmax(0) so the wide area table scrolls in its wrapper, not the page */
+  .about-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .about-area-steps {
     grid-template-columns: 1fr;
   }
@@ -834,6 +839,12 @@
 
   .about-section-title {
     font-size: 1.8rem;
+  }
+
+  /* 40px tap height; negative margin keeps the layout */
+  .about-section-link {
+    padding: 0.5rem 0;
+    margin: -0.5rem 0;
   }
 
   .about-figure-frame {
