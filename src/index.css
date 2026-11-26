@@ -18,12 +18,21 @@ html {
     --mobile-top-bar-height: 44px;
     /* TimeSlider height; sheets and the legend strip sit above it */
     --mobile-bottom-inset: calc(74px + env(safe-area-inset-bottom));
+    /* Sheets stop below the top bar */
+    --mobile-sheet-max-height: calc(
+      var(--viewport-height) - var(--header-height) - var(--mobile-top-bar-height) -
+        var(--mobile-bottom-inset) - 8px
+    );
+    /* Below the legend strip: where pills over the map go */
+    --mobile-map-top: calc(
+      var(--header-height) + var(--mobile-top-bar-height) + var(--mobile-legend-height, 0px) + 14px
+    );
   }
 
   /* .mapboxgl-map outranks Mapbox's own stylesheet, which loads later */
   .mapboxgl-map .mapboxgl-ctrl-bottom-left,
   .mapboxgl-map .mapboxgl-ctrl-bottom-right {
-    bottom: calc(var(--mobile-bottom-inset) + var(--mobile-legend-height, 0px) + 6px);
+    bottom: calc(var(--mobile-bottom-inset) + 6px);
   }
 }
 

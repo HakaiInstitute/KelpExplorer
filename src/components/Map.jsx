@@ -105,6 +105,8 @@ const onTapOrClick = (map, layerId, isTouchRef, handler) => {
   });
 };
 
+const rootStyle = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);
+
 const featureBounds = (data) => {
   const bounds = new mapboxgl.LngLatBounds();
   data?.features.forEach(({ geometry }) => {
@@ -278,7 +280,12 @@ const Map = ({
         interactionsDisabledRef: aoiDrawingRef,
         hoverDisabledRef: isTouchRef,
         selectOffset: () =>
-          isMobileRef.current ? mobileSelectOffset(window.innerHeight) : [0, -50],
+          isMobileRef.current
+            ? mobileSelectOffset(window.innerHeight, {
+                // Header, top bar and the legend strip under it
+                topCover: 100 + (parseFloat(rootStyle('--mobile-legend-height')) || 0),
+              })
+            : [0, -50],
         modePopup,
       });
 
@@ -944,7 +951,7 @@ const Map = ({
           role="status"
           style={{
             position: 'absolute',
-            top: 16,
+            top: isMobile ? 'var(--mobile-map-top)' : 16,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 2,
