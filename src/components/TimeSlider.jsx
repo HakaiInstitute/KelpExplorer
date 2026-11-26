@@ -5,6 +5,7 @@ import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/materi
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 
+import { useDevice } from '../hooks/useDevice';
 import { yearTicks } from '../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
 import { MIN_TREND_YEARS } from '../utils/trend';
@@ -21,6 +22,7 @@ const TimeSlider = ({
   trendRange = null,
   setTrendRange, // Called with the dragged [start, end] and the thumb that moved
 }) => {
+  const { isMobile } = useDevice();
   const [isPlaying, setIsPlaying] = useState(false);
   const isRange = sliderKind === 'range' && Boolean(trendRange);
 
@@ -102,6 +104,17 @@ const TimeSlider = ({
         background: 'linear-gradient(to bottom, var(--surface), var(--surface-end))',
         width: '90%',
         maxWidth: 700,
+        ...(isMobile && {
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          transform: 'none',
+          width: '100%',
+          maxWidth: 'none',
+          height: 'var(--mobile-bottom-inset)',
+          padding: '2px 6px calc(2px + env(safe-area-inset-bottom))',
+          borderRadius: 0,
+        }),
         zIndex: 1000,
         opacity: dimmed ? 0.35 : 1,
         pointerEvents: dimmed ? 'none' : 'auto',
