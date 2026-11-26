@@ -153,7 +153,7 @@ const LeftSidebar = ({
         left: 10,
         zIndex: 1000,
         width: 272,
-        maxHeight: 'calc(100vh - var(--header-height) - 20px)',
+        maxHeight: 'calc(var(--viewport-height) - var(--header-height) - 20px)',
         overflowY: 'auto',
         borderRadius: 3,
         backgroundColor: 'var(--surface-glass)',

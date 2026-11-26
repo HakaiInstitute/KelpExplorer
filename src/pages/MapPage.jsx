@@ -184,7 +184,7 @@ function MapPage({ active = true }) {
   };
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
+    <div style={{ width: '100vw', height: 'var(--viewport-height)', position: 'relative' }}>
       {/* Left Sidebar */}
       <LeftSidebar
         selectedYear={time.year}

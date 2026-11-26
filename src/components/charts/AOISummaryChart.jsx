@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { yearlyTotals } from '../../utils/aoiAnalysis';
 import { getSpeciesColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
@@ -29,6 +30,7 @@ const hasSum = (d) => d.sum !== null;
  */
 const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage }) => {
   const svgRef = useRef(null);
+  const observedWidth = useContainerWidth(svgRef);
 
   function renderAreaChart(data, dataType, coverage, trendInfo) {
     const { years: axisYears, firstYear, lastYear } = resolveCoverage(coverage, data.years);
@@ -46,7 +48,7 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
     if (chartData.length === 0) return;
 
     const margin = { top: 20, right: 16, bottom: 25, left: 84 };
-    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
 
@@ -250,7 +252,7 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
     if (chartData.length === 0) return;
 
     const margin = { top: 20, right: 16, bottom: 40, left: 84 };
-    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
 
@@ -472,7 +474,7 @@ const AOISummaryChart = ({ data, trend = null, dataType = 'landsat', coverage })
     } else {
       renderAreaChart(data, dataType, coverage, trend);
     }
-  }, [data, dataType, coverage, trend]);
+  }, [data, dataType, coverage, trend, observedWidth]);
 
   return (
     <Box>

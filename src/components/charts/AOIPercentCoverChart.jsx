@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { yearlyTotals } from '../../utils/aoiAnalysis';
 import { mergeCoverage } from '../../utils/datasetYears';
 import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
@@ -39,6 +40,7 @@ const AOIPercentCoverChart = ({
   onZoomChange,
 }) => {
   const svgRef = useRef(null);
+  const observedWidth = useContainerWidth(svgRef);
   const zoomStateRef = useRef(d3.zoomIdentity);
   const zoomBehaviorRef = useRef(null);
   const overlayRectRef = useRef(null);
@@ -90,7 +92,7 @@ const AOIPercentCoverChart = ({
     if (allPoints.length === 0) return;
 
     const margin = { top: 10, right: 16, bottom: 25, left: 84 };
-    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 220 - margin.top - margin.bottom;
 
@@ -310,7 +312,7 @@ const AOIPercentCoverChart = ({
     overlayRect.call(zoom.transform, zoomStateRef.current);
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-  }, [aoiAnalysis, visible, availableSources, xDomain, onZoomChange]);
+  }, [aoiAnalysis, visible, availableSources, xDomain, onZoomChange, observedWidth]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
