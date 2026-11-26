@@ -450,3 +450,25 @@ export const createLayerEventHandlers = (config) => {
     handleClick,
   };
 };
+
+/**
+ * Tap recognition from Mapbox touch events. The browser's synthetic click is lost
+ * once a finger drifts past Mapbox's 3px pan threshold, so touch selects from these.
+ */
+export const createTapDetector = ({ tolerance = 10, maxDuration = 500, now = Date.now } = {}) => {
+  let start = null;
+  return {
+    start(e) {
+      start = e.points?.length === 1 ? { x: e.point.x, y: e.point.y, time: now() } : null;
+    },
+    /** True when this touchend completes a tap */
+    end(e) {
+      const s = start;
+      start = null;
+      if (!s || e.points?.length > 1) return false;
+      return (
+        Math.hypot(e.point.x - s.x, e.point.y - s.y) < tolerance && now() - s.time < maxDuration
+      );
+    },
+  };
+};
