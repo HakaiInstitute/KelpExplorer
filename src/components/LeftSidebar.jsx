@@ -202,6 +202,7 @@ const LeftSidebar = ({
   );
   const legend = (
     <Legend
+      compact={isMobile}
       mapMode={mapMode}
       trendMax={trendMax}
       trendRange={trendRange}

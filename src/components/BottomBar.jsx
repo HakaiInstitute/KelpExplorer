@@ -362,6 +362,7 @@ const BottomBar = ({
               gap: 2,
               // Keep each value on one line; whole groups wrap if the panel is too narrow
               '& .MuiTypography-root': { whiteSpace: 'nowrap' },
+              ...(isMobile && { flexWrap: 'wrap', rowGap: 0.5 }),
             }}
           >
             {/* Current year value display */}
@@ -388,7 +389,14 @@ const BottomBar = ({
             </Box>
 
             {baseline && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  ...(isMobile && { flexWrap: 'wrap', rowGap: 0.5 }),
+                }}
+              >
                 <Box sx={{ width: 24, height: 0, borderTop: '2px dashed var(--chart-mark)' }} />
                 <Typography variant="caption" sx={{ color: 'var(--ink-3)', fontSize: '0.75rem' }}>
                   {formatYearRange(referencePeriod)} median

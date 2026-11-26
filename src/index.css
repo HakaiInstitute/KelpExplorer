@@ -27,6 +27,14 @@ html {
   }
 }
 
+/* Phones pinch to zoom, and rotation is off on touch; the zoom/compass buttons
+   only crowd the map, and in landscape they ran up under the top bar */
+@media (max-width: 768px) and (hover: none) {
+  .mapboxgl-map .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group {
+    display: none;
+  }
+}
+
 :root {
   font-family: Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;

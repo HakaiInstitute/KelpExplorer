@@ -76,7 +76,11 @@ const TimeSlider = ({
     setIsPlaying(!isPlaying);
   };
 
-  const marks = yearTicks(minYear, maxYear).map((value) => ({ value, label: String(value) }));
+  // Fewer labels on a phone, where ten crowd the track
+  const marks = yearTicks(minYear, maxYear, isMobile ? 6 : undefined).map((value) => ({
+    value,
+    label: String(value),
+  }));
 
   function getAriaValueText(value) {
     return `Year ${value}`;
@@ -186,7 +190,7 @@ const TimeSlider = ({
             step={1}
             marks={marks}
             // A finger hides the thumbs, so a range shows its years at all times
-            valueLabelDisplay={isTouch && isRange ? 'on' : 'auto'}
+            valueLabelDisplay="auto"
             sx={{
               transition: 'all 0.3s ease-in-out',
               '& .MuiSlider-track': {
