@@ -87,26 +87,34 @@ const addExtentTileLayer = (map, layerId) => {
   );
 };
 
-/** Bounds of every polygon in a FeatureCollection */
+// A tap's own click arrives this soon (ms) after its touchend
+const TAP_CLICK_WINDOW = 800;
+
 /**
  * Run `handler` on a click, or on touch devices on a tap recognised from Mapbox's touch
  * events: the browser's click is lost when a finger drifts past Mapbox's pan threshold.
- * `layerId` null listens on the whole map.
+ * A click right after a touch is that tap's and is skipped; any other (a mouse) still
+ * selects. `layerId` null listens on the whole map.
  */
 const onTapOrClick = (map, layerId, isTouchRef, handler) => {
   const tap = createTapDetector();
+  let lastTouchEnd = -Infinity;
   const on = (type, fn) => (layerId ? map.on(type, layerId, fn) : map.on(type, fn));
   on('click', (e) => {
-    if (!isTouchRef.current) handler(e);
+    if (!isTouchRef.current || Date.now() - lastTouchEnd > TAP_CLICK_WINDOW) handler(e);
   });
   on('touchstart', (e) => tap.start(e));
   on('touchend', (e) => {
+    lastTouchEnd = Date.now();
     if (isTouchRef.current && tap.end(e)) handler(e);
   });
 };
 
-const rootStyle = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);
+/** A px custom property on :root, as a number */
+const rootPx = (name) =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
+/** Bounds of every polygon in a FeatureCollection */
 const featureBounds = (data) => {
   const bounds = new mapboxgl.LngLatBounds();
   data?.features.forEach(({ geometry }) => {
@@ -282,8 +290,12 @@ const Map = ({
         selectOffset: () =>
           isMobileRef.current
             ? mobileSelectOffset(window.innerHeight, {
-                // Header, top bar and the legend strip under it
-                topCover: 100 + (parseFloat(rootStyle('--mobile-legend-height')) || 0),
+                // Header, top bar and the legend strip under it, plus a gap
+                topCover:
+                  rootPx('--header-height') +
+                  rootPx('--mobile-top-bar-height') +
+                  rootPx('--mobile-legend-height') +
+                  6,
               })
             : [0, -50],
         modePopup,

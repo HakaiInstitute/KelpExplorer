@@ -37,7 +37,7 @@ SheetSection.propTypes = { label: PropTypes.string, children: PropTypes.node };
 
 /**
  * LeftSidebar's contents on mobile: a top bar (dataset, mode, Layers button), the legend
- * as a strip above the TimeSlider, and everything else in a Layers sheet.
+ * as a strip under it, and everything else in a Layers sheet.
  */
 const MobileMapControls = ({
   datasetSelect,

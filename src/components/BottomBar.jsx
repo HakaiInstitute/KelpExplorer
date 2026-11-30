@@ -4,7 +4,7 @@ import TrendingFlatIcon from '@mui/icons-material/esm/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/esm/TrendingUp';
 import { Box, Chip, Divider, IconButton, Paper, Tooltip, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { useDevice } from '../hooks/useDevice';
 import { getSpeciesColor, getSpeciesDisplayName } from '../utils/colorScale';
@@ -276,10 +276,16 @@ const BottomBar = ({
   referencePeriod = null, // { firstYear, lastYear } of the status baseline; null outside status mode
 }) => {
   const chartRef = useRef(null);
+  const { isMobile } = useDevice();
+
+  // Closing clears the selection; the mobile sheet keeps the last one to slide out with
+  const [lastSelection, setLastSelection] = useState(selection);
+  if (selection && selection !== lastSelection) setLastSelection(selection);
+  const shown = isMobile ? (selection ?? lastSelection) : selection;
 
   const dataset = DATASETS[sidebarType];
   const coverage = dataYears?.[sidebarType];
-  const properties = selection?.key === sidebarType ? selection.properties : null;
+  const properties = shown?.key === sidebarType ? shown.properties : null;
   const isSpecies = dataset?.kind === 'species';
   // Primitives, so a new array with the same years doesn't refit
   const [trendStart, trendEnd] = trendRange ?? [];
@@ -301,10 +307,27 @@ const BottomBar = ({
     [series]
   );
 
-  const { isMobile } = useDevice();
+  // Mobile keeps the sheet mounted so it slides in and out
+  const mobileSheet = (content) => (
+    <BottomSheet
+      open={showSidebar && !!series}
+      // Opens to its content's height; dragging down closes it
+      snap="full"
+      onSnapChange={(snap) => snap === 'peek' && setShowSidebar(false)}
+      onClose={() => setShowSidebar(false)}
+      // Covers the TimeSlider too, leaving more of the map above it
+      bottom={0}
+      // Stops below the legend strip, so the colours keep their key
+      fullHeight="calc(var(--viewport-height) - var(--mobile-map-top))"
+      label={dataset?.panelTitle ?? 'Feature details'}
+    >
+      {content}
+    </BottomSheet>
+  );
 
   // AOI data is shown in AOIRightPanel
-  if (!showSidebar || !series) return null;
+  if (!series) return isMobile ? mobileSheet(null) : null;
+  if (!showSidebar && !isMobile) return null;
 
   const allSpecies = [...new Set((series.records ?? []).map((d) => d.species))];
   const currentValue = selectedYear ? series.value(selectedYear) : null;
@@ -573,23 +596,7 @@ const BottomBar = ({
     </>
   );
 
-  if (isMobile) {
-    return (
-      <BottomSheet
-        open={showSidebar}
-        // Opens to its content's height; dragging down closes it
-        snap="full"
-        onSnapChange={(snap) => snap === 'peek' && setShowSidebar(false)}
-        onClose={() => setShowSidebar(false)}
-        // Covers the TimeSlider too, leaving more of the map above it
-        bottom={0}
-        fullHeight="calc(var(--viewport-height) - var(--header-height) - var(--mobile-top-bar-height) - 8px)"
-        label={dataset.panelTitle}
-      >
-        {panel}
-      </BottomSheet>
-    );
-  }
+  if (isMobile) return mobileSheet(panel);
 
   return (
     <Box

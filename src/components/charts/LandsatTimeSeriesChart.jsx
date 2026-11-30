@@ -150,28 +150,26 @@ const LandsatTimeSeriesChart = ({
     // Add bars
     const bars = svg
       .selectAll('.bar')
-      .data(displayValues)
+      .data(displayValues.map((value, i) => ({ value, i })))
       .enter()
       .append('rect')
       .attr('class', 'bar')
-      .attr('x', (d, i) => xScale(years[i]))
-      .attr('y', (d, i) => (hasData[i] ? yScale(d) : 0))
+      .attr('x', ({ i }) => xScale(years[i]))
+      .attr('y', ({ value, i }) => (hasData[i] ? yScale(value) : 0))
       .attr('width', xScale.bandwidth())
-      .attr('height', (d, i) => (hasData[i] ? height - yScale(d) : height))
-      .attr('fill', (d, i) => {
+      .attr('height', ({ value, i }) => (hasData[i] ? height - yScale(value) : height))
+      .attr('fill', ({ i }) => {
         if (!hasData[i]) return 'none';
         // Values are in m². Use the layer-wide max for color scaling to match
         // map hexagon colors
         return getKelpColor(values[i], maxKelpForColor, dataType);
       })
-      .style('stroke', (d, i) => (hasData[i] ? 'none' : 'var(--chart-mark)'))
-      .attr('stroke-width', (d, i) => (hasData[i] ? 0 : 1))
-      .attr('opacity', (d, i) => barOpacity(i));
+      .style('stroke', ({ i }) => (hasData[i] ? 'none' : 'var(--chart-mark)'))
+      .attr('stroke-width', ({ i }) => (hasData[i] ? 0 : 1))
+      .attr('opacity', ({ i }) => barOpacity(i));
 
     const unbindTooltip = bindTooltip(bars, {
-      show(event, d) {
-        const i = displayValues.indexOf(d);
-
+      show(event, { i }) {
         // Only show hover effects for bars with data (not insufficient data bars)
         if (!hasData[i]) return;
 
@@ -204,7 +202,7 @@ const LandsatTimeSeriesChart = ({
           .style('top', event.pageY - 28 + 'px');
       },
       hide() {
-        bars.attr('opacity', (d, i) => barOpacity(i));
+        bars.attr('opacity', ({ i }) => barOpacity(i));
         d3.selectAll('.d3-tooltip').remove();
       },
     });

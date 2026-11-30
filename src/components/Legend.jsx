@@ -322,7 +322,6 @@ TrendScale.propTypes = {
 
 const StatusScale = ({ year, referencePeriod, compact = false }) => {
   const period = formatYearRange(referencePeriod);
-  const categories = STATUS_CATEGORIES;
   return (
     <Box>
       <LegendTitle>Kelp status in {year}</LegendTitle>
@@ -331,16 +330,16 @@ const StatusScale = ({ year, referencePeriod, compact = false }) => {
       {compact && (
         <Box sx={{ mb: 1 }}>
           <Box sx={{ display: 'flex', height: 14, borderRadius: 0.5, overflow: 'hidden' }}>
-            {categories.map(({ score }) => (
+            {STATUS_CATEGORIES.map(({ score }) => (
               <Box key={score} sx={{ flex: 1, backgroundColor: STATUS_SCALE.color(score) }} />
             ))}
           </Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.25 }}>
             <Typography variant="caption" sx={CAPTION_SX}>
-              {categories[0].label}
+              {STATUS_CATEGORIES[0].label}
             </Typography>
             <Typography variant="caption" sx={CAPTION_SX}>
-              {categories[categories.length - 1].label}
+              {STATUS_CATEGORIES[STATUS_CATEGORIES.length - 1].label}
             </Typography>
           </Box>
         </Box>

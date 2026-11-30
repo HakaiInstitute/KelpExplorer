@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 
 // Matches the header's CSS breakpoint (App.css); keep the two in step
 export const MOBILE_QUERY = '(max-width: 768px)';
@@ -24,11 +24,16 @@ const useMediaQuery = (query) =>
     () => false
   );
 
+// Fixes fields regardless of the screen, e.g. the PDF copy renders as desktop
+const DeviceOverrideContext = createContext(null);
+export const DeviceOverride = DeviceOverrideContext.Provider;
+
 /**
  * `isMobile` picks the layout (narrow screen); `isTouch` picks hover behaviour
  * (no hover). Kept apart so a touch laptop keeps the desktop layout.
  */
-export const useDevice = () => ({
-  isMobile: useMediaQuery(MOBILE_QUERY),
-  isTouch: useMediaQuery(NO_HOVER_QUERY),
-});
+export const useDevice = () => {
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const isTouch = useMediaQuery(NO_HOVER_QUERY);
+  return { isMobile, isTouch, ...useContext(DeviceOverrideContext) };
+};

@@ -453,10 +453,6 @@ export const createLayerEventHandlers = (config) => {
 };
 
 /**
- * Tap recognition from Mapbox touch events. The browser's synthetic click is lost
- * once a finger drifts past Mapbox's 3px pan threshold, so touch selects from these.
- */
-/**
  * flyTo offset that centres a selected feature in the map left visible on a phone:
  * between the header, top bar and legend (`topCover`) and the opened detail sheet
  * (`bottomCover`, estimated before it renders; it covers the TimeSlider).
@@ -466,6 +462,10 @@ export const mobileSelectOffset = (viewportHeight, { topCover = 94, bottomCover 
   return [0, Math.round((topCover - bottom) / 2)];
 };
 
+/**
+ * Tap recognition from Mapbox touch events. The browser's synthetic click is lost
+ * once a finger drifts past Mapbox's 3px pan threshold, so touch selects from these.
+ */
 export const createTapDetector = ({ tolerance = 10, maxDuration = 500, now = Date.now } = {}) => {
   let start = null;
   return {

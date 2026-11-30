@@ -5,7 +5,7 @@ import PropTypes from 'prop-types';
 import { useCallback, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 
-import { useDevice } from '../hooks/useDevice';
+import { DeviceOverride, useDevice } from '../hooks/useDevice';
 import { formatYearRange } from '../utils/datasetYears';
 import {
   aoiTitle,
@@ -23,6 +23,8 @@ import AOIPercentCoverChart from './charts/AOIPercentCoverChart';
 
 // The PDF is laid out at the desktop panel's width on every device
 const EXPORT_WIDTH = 600;
+// The PDF is the same desktop report whatever the screen
+const EXPORT_DEVICE = { isMobile: false, isTouch: false };
 
 // Every series shown until its legend entry is tapped
 const allSeriesVisible = () => Object.fromEntries(DATASET_SERIES.map((s) => [s.key, true]));
@@ -427,7 +429,9 @@ const AOIRightPanel = ({
           color: 'var(--ink-1)',
         }}
       >
-        <AOIReport {...reportProps} zoom={syncedZoom} />
+        <DeviceOverride value={EXPORT_DEVICE}>
+          <AOIReport {...reportProps} zoom={syncedZoom} />
+        </DeviceOverride>
       </Box>,
       document.body
     );

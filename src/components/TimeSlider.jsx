@@ -189,8 +189,8 @@ const TimeSlider = ({
             max={maxYear}
             step={1}
             marks={marks}
-            // A finger hides the thumbs, so a range shows its years at all times
-            valueLabelDisplay="auto"
+            // A finger hides the thumbs, so on touch a range shows its years at all times
+            valueLabelDisplay={isTouch && isRange ? 'on' : 'auto'}
             sx={{
               transition: 'all 0.3s ease-in-out',
               '& .MuiSlider-track': {

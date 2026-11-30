@@ -224,11 +224,16 @@ Interactive map visualization of kelp forest data across different scales (coast
 - `BottomSheet` (`src/components/BottomSheet.jsx`): non-modal bottom sheet with `peek` and `full`
   (content height, capped) snaps; drag or tap the handle, drag down from peek closes
 - BottomBar renders its content in a BottomSheet on mobile, opened at full (its content's height,
-  no peek; dragging down closes). It covers the TimeSlider while open; the Layers sheet sits above it
+  no peek; dragging down closes). The sheet stays mounted so it slides, and stops at
+  `--mobile-map-top` so the legend shows. It covers the TimeSlider while open; the Layers sheet sits above it
+- `DeviceOverride` (`useDevice.js`) fixes `useDevice()` fields for a subtree: the AOI PDF copy renders
+  as desktop on any screen
 - Use `var(--viewport-height)` (dvh where supported), not `100vh`
 - Map taps: on touch (`isTouch`) map clicks go through `onTapOrClick()` (`Map.jsx`), which selects
   on a tap recognised from Mapbox touch events (`createTapDetector()`, 10px / 500ms). The browser's
-  click is lost once a finger drifts past Mapbox's 3px pan threshold. Use it for any new map click
+  click is lost once a finger drifts past Mapbox's 3px pan threshold. A click soon after a touch
+  is that tap's and is skipped; other clicks (a mouse on a touch device) still select. Use it for
+  any new map click
 - LeftSidebar builds its pieces once (mode toggle, links, legend, layers, AOI controls) and on
   mobile hands them to `MobileMapControls`: a top bar (dataset, mode, Layers button), a collapsible
   legend strip under it (at the top, so neither sheet covers it), and a Layers sheet with the rest.
