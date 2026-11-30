@@ -94,7 +94,8 @@ const TAP_CLICK_WINDOW = 800;
  * Run `handler` on a click, or on touch devices on a tap recognised from Mapbox's touch
  * events: the browser's click is lost when a finger drifts past Mapbox's pan threshold.
  * A click right after a touch is that tap's and is skipped; any other (a mouse) still
- * selects. `layerId` null listens on the whole map.
+ * selects. `layerId` null listens on the whole map. Touch starts are heard map-wide:
+ * a pinch's midpoint can miss the layer, which would leave its first finger looking like a tap.
  */
 const onTapOrClick = (map, layerId, isTouchRef, handler) => {
   const tap = createTapDetector();
@@ -103,7 +104,7 @@ const onTapOrClick = (map, layerId, isTouchRef, handler) => {
   on('click', (e) => {
     if (!isTouchRef.current || Date.now() - lastTouchEnd > TAP_CLICK_WINDOW) handler(e);
   });
-  on('touchstart', (e) => tap.start(e));
+  map.on('touchstart', (e) => tap.start(e));
   on('touchend', (e) => {
     lastTouchEnd = Date.now();
     if (isTouchRef.current && tap.end(e)) handler(e);
