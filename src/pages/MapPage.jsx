@@ -41,11 +41,13 @@ function MapPage({ active = true }) {
   const [isTimeSliderPlaying, setIsTimeSliderPlaying] = useState(false); // Track if time slider is playing
   const [aoiGeojson, setAoiGeojson] = useState(null); // Uploaded AOI polygon
   const [aoiResult, setAoiResult] = useState(null); // { geojson, datasets, analysis } last computed
-  const [drawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
+  const [chosenDrawMode, setDrawMode] = useState(null); // null | 'draw' | 'edit'
   const [mapMode, setMapMode] = useState(initialUrlState.mapMode); // A MAP_MODES id
   // Coverage is the fallback until the GeoJSON loads, then derived from it
   const { datasets, searched, dataYears, error: dataError } = useKelpData();
   const { isMobile, isTouch } = useDevice();
+  // Phones have no draw toolbar, so narrowing the window mid-draw leaves draw mode
+  const drawMode = isMobile ? null : chosenDrawMode;
   const dataReady = LOADED_DATASETS.every((key) => datasets[key]);
   const mapRef = useRef(null);
   const drawRef = useRef(null); // MapboxDraw instance

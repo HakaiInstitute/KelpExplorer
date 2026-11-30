@@ -36,40 +36,58 @@ export const tooltipLeft = (
   return Math.max(margin, Math.min(x, viewportWidth - width - margin));
 };
 
+// The hide of the chart whose tooltip is up, so another chart's show can clear it first
+let activeHide = null;
+
 /**
  * Wire a chart's tooltip marks to pointer events. A mouse behaves as hover
  * always did. A tap shows the tooltip, which stays until a tap off every
- * marked element or a scroll. `follow` is for overlays that track the pointer.
- * Returns a cleanup for the drawing effect.
+ * marked element, a tap on another chart, or a scroll. `follow` is for
+ * overlays that track the pointer. Returns a cleanup for the drawing effect,
+ * which also hides the tooltip.
  */
 export const bindTooltip = (selection, { show, hide, follow = false }, doc = document) => {
   selection.attr(TIP_ATTR, '');
 
+  const showTip = function (event, d) {
+    if (activeHide && activeHide !== hide) activeHide();
+    activeHide = hide;
+    show.call(this, event, d);
+  };
+  const hideTip = () => {
+    if (activeHide === hide) activeHide = null;
+    hide();
+  };
+
   if (follow) {
-    selection.on('pointermove', show).on('pointerdown', function (event, d) {
-      if (isTouchPointer(event)) show.call(this, event, d);
+    selection.on('pointermove', showTip).on('pointerdown', function (event, d) {
+      if (isTouchPointer(event)) showTip.call(this, event, d);
     });
   } else {
     selection.on('pointerover', function (event, d) {
       // Touch has no pointerout to clear the last tap's highlight
       if (isTouchPointer(event)) hide();
-      show.call(this, event, d);
+      showTip.call(this, event, d);
     });
   }
 
   selection
     .on('pointerout', (event) => {
-      if (!isTouchPointer(event)) hide();
+      if (!isTouchPointer(event)) hideTip();
     })
-    .on('pointercancel', () => hide());
+    .on('pointercancel', hideTip);
 
   const onDocumentDown = (event) => {
     if (!isTouchPointer(event)) return;
     if (event.target?.closest?.(`[${TIP_ATTR}]`)) return;
-    hide();
+    hideTip();
   };
   doc.addEventListener('pointerdown', onDocumentDown);
-  return () => doc.removeEventListener('pointerdown', onDocumentDown);
+  return () => {
+    doc.removeEventListener('pointerdown', onDocumentDown);
+    // A redraw drops the marks without a pointerout
+    hideTip();
+  };
 };
 
 /**
@@ -83,3 +101,21 @@ export const zoomFilter = (event) =>
 
 /** Attach a zoom built with zoomFilter; undoes d3's touch-action: none so one finger scrolls */
 export const callZoom = (selection, zoom) => selection.call(zoom).style('touch-action', 'pan-y');
+
+/** Unzoomed value of a shared zoom */
+export const IDENTITY_ZOOM = { k: 1, x: 0, y: 0 };
+
+/**
+ * A zoom transform with its x translation as a fraction of the plot width, so
+ * charts of different widths (a phone panel, the 600px PDF) show the same years.
+ */
+export const sharedZoom = (transform, width) => ({
+  k: transform.k,
+  x: transform.x / width,
+  y: transform.y,
+});
+
+/** The d3 transform for a shared zoom on a plot `width` wide */
+export const plotZoom = ({ k, x, y }, width) => d3.zoomIdentity.translate(x * width, y).scale(k);
+
+export const sameZoom = (a, b) => a.k === b.k && a.x === b.x && a.y === b.y;

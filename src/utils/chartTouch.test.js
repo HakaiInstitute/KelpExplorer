@@ -1,9 +1,13 @@
+import * as d3 from 'd3';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
   bindTooltip,
   chartMarginLeft,
   compactTick,
+  plotZoom,
+  sameZoom,
+  sharedZoom,
   TIP_ATTR,
   tooltipLeft,
   zoomFilter,
@@ -99,10 +103,26 @@ describe('bindTooltip', () => {
     expect(show).toHaveBeenCalledTimes(2);
   });
 
-  it('removes its document listener on cleanup', () => {
-    const { doc, cleanup } = setup();
+  it('removes its document listener and hides the tooltip on cleanup', () => {
+    const { doc, hide, cleanup } = setup();
     cleanup();
     expect(doc.removeEventListener).toHaveBeenCalledWith('pointerdown', expect.any(Function));
+    expect(hide).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears another chart's tapped tooltip before showing its own", () => {
+    const first = setup();
+    const second = setup();
+    first.handlers.pointerover({ pointerType: 'touch' }, 'a');
+    first.hide.mockClear();
+
+    second.handlers.pointerover({ pointerType: 'touch' }, 'b');
+    expect(first.hide).toHaveBeenCalledTimes(1);
+    expect(first.hide.mock.invocationCallOrder[0]).toBeLessThan(
+      second.show.mock.invocationCallOrder[0]
+    );
+    first.cleanup();
+    second.cleanup();
   });
 });
 
@@ -138,5 +158,20 @@ describe('zoomFilter', () => {
     expect(zoomFilter({ type: 'mousedown', button: 0, ctrlKey: false })).toBe(true);
     expect(zoomFilter({ type: 'mousedown', button: 2, ctrlKey: false })).toBe(false);
     expect(zoomFilter({ type: 'wheel', button: 0, ctrlKey: true })).toBe(true);
+  });
+});
+
+describe('sharedZoom', () => {
+  it('shows the same part of the domain on plots of different widths', () => {
+    const live = d3.zoomIdentity.translate(-300, 0).scale(3);
+    const shared = sharedZoom(live, 300);
+    const exported = plotZoom(shared, 552);
+
+    const domain = [1985, 2025];
+    const liveYears = live.rescaleX(d3.scaleLinear().domain(domain).range([0, 300])).domain();
+    const exportYears = exported.rescaleX(d3.scaleLinear().domain(domain).range([0, 552])).domain();
+    expect(exportYears[0]).toBeCloseTo(liveYears[0]);
+    expect(exportYears[1]).toBeCloseTo(liveYears[1]);
+    expect(sameZoom(sharedZoom(exported, 552), shared)).toBe(true);
   });
 });

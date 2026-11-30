@@ -7,7 +7,13 @@ import { createPortal, flushSync } from 'react-dom';
 
 import { useDevice } from '../hooks/useDevice';
 import { formatYearRange } from '../utils/datasetYears';
-import { aoiTitle, DATASETS, DEFAULT_DATA_YEARS, LOADED_DATASETS } from '../utils/dataSources';
+import {
+  aoiTitle,
+  DATASET_SERIES,
+  DATASETS,
+  DEFAULT_DATA_YEARS,
+  LOADED_DATASETS,
+} from '../utils/dataSources';
 import { fetchDataUrl } from '../utils/fetchDataUrl';
 import { addResponsibleUsePage } from '../utils/responsibleUse';
 import AOIDataSection from './AOIDataSection';
@@ -17,6 +23,16 @@ import AOIPercentCoverChart from './charts/AOIPercentCoverChart';
 
 // The PDF is laid out at the desktop panel's width on every device
 const EXPORT_WIDTH = 600;
+
+// Every series shown until its legend entry is tapped
+const allSeriesVisible = () => Object.fromEntries(DATASET_SERIES.map((s) => [s.key, true]));
+
+/** Shown series for one chart, kept here so the PDF copy matches the panel */
+const useSeriesVisibility = () => {
+  const [visible, setVisible] = useState(allSeriesVisible);
+  const toggle = useCallback((key) => setVisible((prev) => ({ ...prev, [key]: !prev[key] })), []);
+  return [visible, toggle];
+};
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -90,6 +106,8 @@ const AOIReport = ({
   dataYears,
   zoom,
   onZoomChange,
+  comparisonSeries,
+  coverSeries,
   stacked = false,
 }) => {
   const titleRowSx = {
@@ -149,6 +167,8 @@ const AOIReport = ({
         <AOIComparisonChart
           aoiAnalysis={aoiAnalysis}
           dataYears={dataYears}
+          visible={comparisonSeries[0]}
+          onToggleSource={comparisonSeries[1]}
           zoomTransform={zoom}
           onZoomChange={onZoomChange}
         />
@@ -180,6 +200,8 @@ const AOIReport = ({
         <AOIPercentCoverChart
           aoiAnalysis={aoiAnalysis}
           dataYears={dataYears}
+          visible={coverSeries[0]}
+          onToggleSource={coverSeries[1]}
           zoomTransform={zoom}
           onZoomChange={onZoomChange}
         />
@@ -241,6 +263,9 @@ AOIReport.propTypes = {
   dataYears: PropTypes.object.isRequired,
   zoom: PropTypes.object,
   onZoomChange: PropTypes.func,
+  /** [visible, toggle] from useSeriesVisibility, one per chart */
+  comparisonSeries: PropTypes.array.isRequired,
+  coverSeries: PropTypes.array.isRequired,
   stacked: PropTypes.bool,
 };
 
@@ -257,6 +282,8 @@ const AOIRightPanel = ({
   const [downloading, setDownloading] = useState(false);
   // Shared zoom transform synced between the two comparison charts
   const [syncedZoom, setSyncedZoom] = useState(null);
+  const comparisonSeries = useSeriesVisibility();
+  const coverSeries = useSeriesVisibility();
   const exportRef = useRef(null);
 
   const handleDownloadPdf = useCallback(async () => {
@@ -310,7 +337,15 @@ const AOIRightPanel = ({
     }
   }, [downloading]);
 
-  const reportProps = { aoiAnalysis, aoiLoading, aoiGeojson, selectedYear, dataYears };
+  const reportProps = {
+    aoiAnalysis,
+    aoiLoading,
+    aoiGeojson,
+    selectedYear,
+    dataYears,
+    comparisonSeries,
+    coverSeries,
+  };
 
   const header = (
     <Box

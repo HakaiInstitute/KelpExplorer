@@ -10,7 +10,11 @@ import {
   bindTooltip,
   callZoom,
   chartMarginLeft,
+  IDENTITY_ZOOM,
   leftAxis,
+  plotZoom,
+  sameZoom,
+  sharedZoom,
   tooltipLeft,
   zoomFilter,
 } from '../../utils/chartTouch';
@@ -35,13 +39,17 @@ const hasValue = (d) => d.sum !== null;
 const AOIComparisonChart = ({
   aoiAnalysis,
   dataYears = DEFAULT_DATA_YEARS,
+  visible,
+  onToggleSource,
   zoomTransform,
   onZoomChange,
 }) => {
   const svgRef = useRef(null);
   const observedWidth = useContainerWidth(svgRef);
   const { isMobile } = useDevice();
-  const zoomStateRef = useRef(d3.zoomIdentity);
+  // Shared form (sharedZoom), so a resize keeps the years in view
+  const zoomStateRef = useRef(IDENTITY_ZOOM);
+  const plotWidthRef = useRef(1);
   const zoomBehaviorRef = useRef(null);
   const overlayRectRef = useRef(null);
   const suppressZoomSync = useRef(false);
@@ -61,12 +69,6 @@ const AOIComparisonChart = ({
     return Number.isFinite(firstYear) && Number.isFinite(lastYear) ? [firstYear, lastYear] : null;
   }, [dataYears]);
 
-  const [visible, setVisible] = useState(() => {
-    const init = {};
-    SOURCES.forEach((s) => (init[s.key] = true));
-    return init;
-  });
-
   const hasPartialYears = availableSources.some(
     (s) =>
       visible[s.key] &&
@@ -74,10 +76,6 @@ const AOIComparisonChart = ({
         (p) => hasValue(p) && p.hexes < aoiAnalysis[s.key].hexCount
       )
   );
-
-  const toggleSource = (key) => {
-    setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const handleResetZoom = () => {
     if (zoomBehaviorRef.current && overlayRectRef.current) {
@@ -109,6 +107,7 @@ const AOIComparisonChart = ({
     const margin = { top: 10, right: 16, bottom: 25, left: chartMarginLeft(isMobile) };
     const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
+    plotWidthRef.current = width;
     const height = 220 - margin.top - margin.bottom;
 
     const svg = d3
@@ -306,11 +305,11 @@ const AOIComparisonChart = ({
       ])
       .on('zoom', (event) => {
         const t = event.transform;
-        zoomStateRef.current = t;
+        zoomStateRef.current = sharedZoom(t, width);
         currentXScale = t.rescaleX(xScale);
         setIsZoomed(t.k !== 1 || t.x !== 0);
 
-        if (!suppressZoomSync.current && onZoomChange) onZoomChange(t);
+        if (!suppressZoomSync.current && onZoomChange) onZoomChange(zoomStateRef.current);
 
         xAxisGroup.call(
           d3
@@ -339,7 +338,7 @@ const AOIComparisonChart = ({
 
     callZoom(overlayRect, zoom);
     // Restore zoom state across re-renders (e.g. toggling series visibility)
-    overlayRect.call(zoom.transform, zoomStateRef.current);
+    overlayRect.call(zoom.transform, plotZoom(zoomStateRef.current, width));
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
 
@@ -349,10 +348,12 @@ const AOIComparisonChart = ({
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
     if (!zoomTransform || !zoomBehaviorRef.current || !overlayRectRef.current) return;
-    const cur = zoomStateRef.current;
-    if (cur.k === zoomTransform.k && cur.x === zoomTransform.x && cur.y === zoomTransform.y) return;
+    if (sameZoom(zoomStateRef.current, zoomTransform)) return;
     suppressZoomSync.current = true;
-    overlayRectRef.current.call(zoomBehaviorRef.current.transform, zoomTransform);
+    overlayRectRef.current.call(
+      zoomBehaviorRef.current.transform,
+      plotZoom(zoomTransform, plotWidthRef.current)
+    );
     suppressZoomSync.current = false;
   }, [zoomTransform]);
 
@@ -382,7 +383,7 @@ const AOIComparisonChart = ({
             return (
               <Box
                 key={source.key}
-                onClick={() => toggleSource(source.key)}
+                onClick={() => onToggleSource(source.key)}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
@@ -468,6 +469,10 @@ const AOIComparisonChart = ({
 AOIComparisonChart.propTypes = {
   aoiAnalysis: PropTypes.objectOf(PropTypes.object),
   dataYears: PropTypes.object,
+  /** Shown state per DATASET_SERIES key */
+  visible: PropTypes.objectOf(PropTypes.bool).isRequired,
+  onToggleSource: PropTypes.func.isRequired,
+  /** A sharedZoom() value */
   zoomTransform: PropTypes.object,
   onZoomChange: PropTypes.func,
 };

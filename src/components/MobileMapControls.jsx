@@ -145,6 +145,8 @@ const MobileMapControls = ({
         snap="full"
         onSnapChange={(snap) => snap === 'peek' && setLayersOpen(false)}
         onClose={() => setLayersOpen(false)}
+        // Above the detail sheet, which is also open while a hexagon is selected
+        zIndex={1002}
         bottom="var(--mobile-bottom-inset)"
         fullHeight="var(--mobile-sheet-max-height)"
         label="Layers and more"

@@ -301,7 +301,9 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **Year changes**: Update paint properties dynamically without recreating layers
 - **AOI state**: `aoiGeojson` and `aoiResult` in MapPage, with `aoiAnalysis`/`aoiLoading` derived from them; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
-- **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
+- **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan.
+  It holds `sharedZoom()` (`chartTouch.js`: x as a fraction of plot width), so the 600px PDF copy shows the years on
+  screen. Each chart's series visibility also lives in AOIRightPanel (`useSeriesVisibility`) so the PDF matches
 - **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&searched=0&mode=trend&trend=2000-2025`
   mirrors the active data source, selected year, map view, footprint checkbox, map mode and trend range
   - MapPage parses the query string once into the initial state, then writes state back on
@@ -423,7 +425,7 @@ driven by one repaint effect in `Map.jsx`. `TimeSlider.jsx` only moves the year 
 - Dimmed overlay: 998 (when AOI panel open)
 - BottomBar: 999
 - LeftSidebar / AOIDrawToolbar / TimeSlider: 1000
-- AOIRightPanel: 1001
+- AOIRightPanel: 1001 (mobile sheets too; the mobile Layers sheet is 1002, above the detail sheet)
 - Error display: 1002
 
 ## Data Flow
