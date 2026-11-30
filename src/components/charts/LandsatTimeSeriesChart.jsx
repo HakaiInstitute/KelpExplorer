@@ -3,6 +3,9 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 
+import { useContainerWidth } from '../../hooks/useContainerWidth';
+import { useDevice } from '../../hooks/useDevice';
+import { bindTooltip, chartMarginLeft, leftAxis, tooltipLeft } from '../../utils/chartTouch';
 import { getKelpColor } from '../../utils/colorScale';
 import { yearTicks } from '../../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../../utils/dataSources';
@@ -19,6 +22,8 @@ const LandsatTimeSeriesChart = ({
   referenceMedian = null, // m²; drawn as a dashed line in status mode
 }) => {
   const svgRef = useRef(null);
+  const observedWidth = useContainerWidth(svgRef);
+  const { isMobile } = useDevice();
   // Primitives, so a new array with the same years doesn't redraw the chart
   const [trendStart, trendEnd] = trendRange ?? [-Infinity, Infinity];
 
@@ -58,8 +63,8 @@ const LandsatTimeSeriesChart = ({
     // TimeSlider now has: stacked play button + year (~60px) + gap (8px) + slider padding (16px) = ~84px left
     // TimeSlider has: slider padding (16px) = 16px right
     // Adjusted margins to use freed up space on the left by extending the chart more to the right
-    const margin = { top: 20, right: 16, bottom: 25, left: 84 };
-    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const margin = { top: 20, right: 16, bottom: 25, left: chartMarginLeft(isMobile) };
+    const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
     const height = 200 - margin.top - margin.bottom;
 
@@ -91,7 +96,7 @@ const LandsatTimeSeriesChart = ({
       .style('text-anchor', 'middle');
 
     // Add Y axis
-    svg.append('g').call(d3.axisLeft(yScale));
+    svg.append('g').call(leftAxis(yScale, isMobile));
 
     // Add vertical line for selected year
     if (selectedYear && years.includes(selectedYear)) {
@@ -143,28 +148,28 @@ const LandsatTimeSeriesChart = ({
     };
 
     // Add bars
-    svg
+    const bars = svg
       .selectAll('.bar')
-      .data(displayValues)
+      .data(displayValues.map((value, i) => ({ value, i })))
       .enter()
       .append('rect')
       .attr('class', 'bar')
-      .attr('x', (d, i) => xScale(years[i]))
-      .attr('y', (d, i) => (hasData[i] ? yScale(d) : 0))
+      .attr('x', ({ i }) => xScale(years[i]))
+      .attr('y', ({ value, i }) => (hasData[i] ? yScale(value) : 0))
       .attr('width', xScale.bandwidth())
-      .attr('height', (d, i) => (hasData[i] ? height - yScale(d) : height))
-      .attr('fill', (d, i) => {
+      .attr('height', ({ value, i }) => (hasData[i] ? height - yScale(value) : height))
+      .attr('fill', ({ i }) => {
         if (!hasData[i]) return 'none';
         // Values are in m². Use the layer-wide max for color scaling to match
         // map hexagon colors
         return getKelpColor(values[i], maxKelpForColor, dataType);
       })
-      .style('stroke', (d, i) => (hasData[i] ? 'none' : 'var(--chart-mark)'))
-      .attr('stroke-width', (d, i) => (hasData[i] ? 0 : 1))
-      .attr('opacity', (d, i) => barOpacity(i))
-      .on('mouseover', function (event, d) {
-        const i = displayValues.indexOf(d);
+      .style('stroke', ({ i }) => (hasData[i] ? 'none' : 'var(--chart-mark)'))
+      .attr('stroke-width', ({ i }) => (hasData[i] ? 0 : 1))
+      .attr('opacity', ({ i }) => barOpacity(i));
 
+    const unbindTooltip = bindTooltip(bars, {
+      show(event, { i }) {
         // Only show hover effects for bars with data (not insufficient data bars)
         if (!hasData[i]) return;
 
@@ -192,19 +197,15 @@ const LandsatTimeSeriesChart = ({
 
         const tooltipNode = tooltip.node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         tooltip
-          .style('left', (flipLeft ? event.pageX - tooltipWidth - 10 : event.pageX + 10) + 'px')
+          .style('left', tooltipLeft(event.pageX, tooltipWidth, { gap: 10 }) + 'px')
           .style('top', event.pageY - 28 + 'px');
-      })
-      .on('mouseout', function (event, d) {
-        const i = displayValues.indexOf(d);
-        // Only reset opacity for bars with data
-        if (hasData[i]) {
-          d3.select(this).attr('opacity', barOpacity(i));
-        }
+      },
+      hide() {
+        bars.attr('opacity', ({ i }) => barOpacity(i));
         d3.selectAll('.d3-tooltip').remove();
-      });
+      },
+    });
 
     // Add the regression line only if statistically significant
     if (trend?.isSignificant && trend.regressionLine.length > 1) {
@@ -236,6 +237,8 @@ const LandsatTimeSeriesChart = ({
         .attr('stroke-dasharray', '6,4')
         .attr('opacity', 0.8);
     }
+
+    return unbindTooltip;
   }, [
     points,
     trend,
@@ -246,6 +249,8 @@ const LandsatTimeSeriesChart = ({
     trendStart,
     trendEnd,
     referenceMedian,
+    observedWidth,
+    isMobile,
   ]);
 
   return (

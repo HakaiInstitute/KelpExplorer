@@ -292,7 +292,9 @@ export const createLayerEventHandlers = (config) => {
     layerConfigs = [],
     isTimeSliderPlayingRef, // Add ref to check if time slider is playing
     interactionsDisabledRef, // Ref to suppress hover/click (e.g. while drawing an AOI)
+    hoverDisabledRef, // Ref to suppress hover only (touch, where a tap selects instead)
     flyToOnSelect = true, // Recentre on the clicked feature; off for large polygons
+    selectOffset = () => [0, -50], // flyTo offset (px) that keeps the feature clear of the detail panel
     modePopup, // Optional (properties, year) => the map mode's popup HTML, or null for the kelp popup
   } = config;
 
@@ -320,7 +322,7 @@ export const createLayerEventHandlers = (config) => {
   const handleMouseMove = (e) => {
     // Interactions are disabled (e.g. an AOI is being drawn) — drop any
     // highlight, popup and cursor left over from before they were disabled
-    if (areInteractionsDisabled()) {
+    if (areInteractionsDisabled() || hoverDisabledRef?.current) {
       return handleMouseLeave();
     }
 
@@ -430,7 +432,7 @@ export const createLayerEventHandlers = (config) => {
           center: [sumLng / coordinates.length, sumLat / coordinates.length],
           duration: 1500,
           essential: true,
-          offset: [0, -50],
+          offset: selectOffset(),
         });
       }
 
@@ -447,5 +449,37 @@ export const createLayerEventHandlers = (config) => {
     handleMouseMove,
     handleMouseLeave,
     handleClick,
+  };
+};
+
+/**
+ * flyTo offset that centres a selected feature in the map left visible on a phone:
+ * between the header, top bar and legend (`topCover`) and the opened detail sheet
+ * (`bottomCover`, estimated before it renders; it covers the TimeSlider).
+ */
+export const mobileSelectOffset = (viewportHeight, { topCover = 94, bottomCover = 400 } = {}) => {
+  const bottom = Math.min(bottomCover, viewportHeight * 0.65);
+  return [0, Math.round((topCover - bottom) / 2)];
+};
+
+/**
+ * Tap recognition from Mapbox touch events. The browser's synthetic click is lost
+ * once a finger drifts past Mapbox's 3px pan threshold, so touch selects from these.
+ */
+export const createTapDetector = ({ tolerance = 10, maxDuration = 500, now = Date.now } = {}) => {
+  let start = null;
+  return {
+    start(e) {
+      start = e.points?.length === 1 ? { x: e.point.x, y: e.point.y, time: now() } : null;
+    },
+    /** True when this touchend completes a tap */
+    end(e) {
+      const s = start;
+      start = null;
+      if (!s || e.points?.length > 1) return false;
+      return (
+        Math.hypot(e.point.x - s.x, e.point.y - s.y) < tolerance && now() - s.time < maxDuration
+      );
+    },
   };
 };

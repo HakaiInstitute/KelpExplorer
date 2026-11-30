@@ -612,10 +612,27 @@ body {
   color: var(--ink-2);
 }
 
-/* Responsive Design */
+/* Responsive Design; 768px is MOBILE_QUERY in src/hooks/useDevice.js */
 @media (max-width: 768px) {
+  .header,
+  .map-header {
+    padding: 0 1rem;
+  }
+
+  /* Fill the bar exactly, so its items centre and the Hakai logo hangs from the top edge */
   .header-content {
-    padding: 0.75rem 0;
+    padding: 0;
+    height: var(--header-height);
+  }
+
+  .header-end {
+    gap: 0.75rem;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
   }
 
   /* Hide desktop nav, show hamburger */
@@ -623,13 +640,24 @@ body {
     display: none;
   }
 
+  /* 40px touch targets */
   .hamburger {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
   }
 
-  /* Push hamburger to sit just left of the Hakai logo */
+  .color-mode-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Push hamburger to sit just left of the colour-mode toggle */
   .nav-wrapper {
     margin-left: auto;
+    margin-right: 0.25rem;
   }
 
   .nav-link {
@@ -637,8 +665,14 @@ body {
     font-size: 0.9rem;
   }
 
+  /* Centred in the bar rather than hanging from its top edge, so it gets a full border */
+  .hakai-logo-link {
+    align-self: center;
+  }
+
   .hakai-logo-link img {
     height: 32px;
+    border-top: 1px solid var(--line-2);
   }
 
   .kelp-hero {
@@ -673,6 +707,12 @@ body {
     font-size: 1.8rem;
   }
 
+  /* 40px tap height without moving the text */
+  .home-learn-more {
+    margin-top: 1rem;
+    padding: 0.5rem 0;
+  }
+
   .home-final-cta {
     padding: 3rem 1.5rem 4rem;
   }
@@ -682,5 +722,24 @@ body {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    row-gap: 1rem;
+  }
+
+  /* 40px tap height; the row gap gives back the padding */
+  .home-final-cta-links a {
+    display: inline-block;
+    padding: 0.5rem 0;
+  }
+}
+
+/* After the 768px rules, which it narrows further */
+/* Narrow phones: at full size the header's items overrun ~330px and squeeze together */
+@media (max-width: 360px) {
+  .logo {
+    font-size: 1.15rem;
+  }
+
+  .hakai-logo-link img {
+    height: 28px;
   }
 }

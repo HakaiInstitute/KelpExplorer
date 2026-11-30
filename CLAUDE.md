@@ -212,6 +212,35 @@ Interactive map visualization of kelp forest data across different scales (coast
 - AOI charts take their series (label, colour) from `DATASET_SERIES` in `dataSources.js`
 - **AOIComparisonChart**: Used in AOIRightPanel for multi-source comparison; supports zoom/pan (d3.zoom, x-axis only) with synced zoom between comparison and percent-cover charts via `zoomTransform`/`onZoomChange` props
 - **AOIPercentCoverChart**: Normalized % cover chart; also zoomable with synced zoom to AOIComparisonChart
+- Chart tooltips go through `bindTooltip()` (`src/utils/chartTouch.js`): pointer events, so a mouse
+  hovers as before and a tap shows the tooltip until a tap elsewhere. On mobile (`useDevice().isMobile`)
+  the left margin drops from 84 (TimeSlider alignment) to 48 and `leftAxis()` ticks are compact (`12k`)
+
+## Mobile Layout
+
+- `useDevice()` (`src/hooks/useDevice.js`): `isMobile` (≤768px, the header's CSS breakpoint) picks
+  layout; `isTouch` (`hover: none`) picks hover behaviour. Kept apart so a touch laptop keeps the
+  desktop layout. Desktop must render unchanged — gate mobile-only changes behind these
+- `BottomSheet` (`src/components/BottomSheet.jsx`): non-modal bottom sheet with `peek` and `full`
+  (content height, capped) snaps; drag or tap the handle, drag down from peek closes
+- BottomBar renders its content in a BottomSheet on mobile, opened at full (its content's height,
+  no peek; dragging down closes). The sheet stays mounted so it slides, and stops at
+  `--mobile-map-top` so the legend shows. It covers the TimeSlider while open; the Layers sheet sits above it
+- `DeviceOverride` (`useDevice.js`) fixes `useDevice()` fields for a subtree: the AOI PDF copy renders
+  as desktop on any screen
+- Use `var(--viewport-height)` (dvh where supported), not `100vh`
+- Map taps: on touch (`isTouch`) map clicks go through `onTapOrClick()` (`Map.jsx`), which selects
+  on a tap recognised from Mapbox touch events (`createTapDetector()`, 10px / 500ms). The browser's
+  click is lost once a finger drifts past Mapbox's 3px pan threshold. A click soon after a touch
+  is that tap's and is skipped; other clicks (a mouse on a touch device) still select. Use it for
+  any new map click
+- LeftSidebar builds its pieces once (mode toggle, links, legend, layers, AOI controls) and on
+  mobile hands them to `MobileMapControls`: a top bar (dataset, mode, Layers button), a collapsible
+  legend strip under it (at the top, so neither sheet covers it), and a Layers sheet with the rest.
+  No "Draw on map" on mobile
+- Mobile CSS vars in `index.css`: `--mobile-top-bar-height`, `--mobile-bottom-inset` (the TimeSlider,
+  pinned full-width), `--mobile-legend-height` (set by the strip), `--mobile-map-top` (below the
+  legend: where pills over the map go), `--mobile-sheet-max-height` (sheets stop below the top bar)
 
 ## Data Structure
 
@@ -277,7 +306,9 @@ Sources come from `DATASETS` (`src/utils/dataSources.js`); their `kind` picks th
 - **Year changes**: Update paint properties dynamically without recreating layers
 - **AOI state**: `aoiGeojson` and `aoiResult` in MapPage, with `aoiAnalysis`/`aoiLoading` derived from them; `drawMode` (null|'draw'|'edit') and `drawRef` for MapboxDraw
 - **AOI panel**: `isAoiPanelOpen` derived from `showSidebar && sidebarType === "aoi"`; dims map overlay + TimeSlider when open
-- **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan transforms
+- **AOI chart zoom sync**: `syncedZoom` state in AOIRightPanel links AOIComparisonChart and AOIPercentCoverChart zoom/pan.
+  It holds `sharedZoom()` (`chartTouch.js`: x as a fraction of plot width), so the 600px PDF copy shows the years on
+  screen. Each chart's series visibility also lives in AOIRightPanel (`useSeriesVisibility`) so the PDF matches
 - **URL state** (`src/utils/urlState.js`): `?source=&year=&lng=&lat=&zoom=&extent=1&searched=0&mode=trend&trend=2000-2025`
   mirrors the active data source, selected year, map view, footprint checkbox, map mode and trend range
   - MapPage parses the query string once into the initial state, then writes state back on
@@ -399,7 +430,7 @@ driven by one repaint effect in `Map.jsx`. `TimeSlider.jsx` only moves the year 
 - Dimmed overlay: 998 (when AOI panel open)
 - BottomBar: 999
 - LeftSidebar / AOIDrawToolbar / TimeSlider: 1000
-- AOIRightPanel: 1001
+- AOIRightPanel: 1001 (mobile sheets too; the mobile Layers sheet is 1002, above the detail sheet)
 - Error display: 1002
 
 ## Data Flow

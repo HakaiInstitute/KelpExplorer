@@ -16,12 +16,14 @@ import {
 import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
 
+import { useDevice } from '../hooks/useDevice';
 import { dataSectionPath, DATASETS } from '../utils/dataSources';
 import { hasFootprint } from '../utils/extentTilesets';
 import { DEFAULT_MAP_MODE, MAP_MODE_IDS, MAP_MODES, supportsMapMode } from '../utils/mapModes';
 import DataTypeToggle from './DataTypeToggle';
 import Legend, { MapLayers } from './Legend';
 import { METHODS, MethodsLink } from './MethodsInfo';
+import MobileMapControls from './MobileMapControls';
 import SidebarLink from './SidebarLink';
 
 const AOI_BUTTON_SX = {
@@ -77,6 +79,7 @@ const LeftSidebar = ({
   searchedVisible = false,
   onSearchedVisibilityChange,
 }) => {
+  const { isMobile } = useDevice();
   const modeAvailable = (mode) => supportsMapMode(mode, selectedDataSource, yearCoverage);
 
   const [aoiError, setAoiError] = useState(null);
@@ -142,6 +145,184 @@ const LeftSidebar = ({
     URL.revokeObjectURL(url);
   };
 
+  const modeToggle = (
+    <ToggleButtonGroup
+      value={mapMode}
+      exclusive
+      fullWidth
+      size="small"
+      aria-label="Map mode"
+      sx={{
+        '& .MuiToggleButton-root': {
+          flex: '1 1 0',
+          py: 0.375,
+          px: 0.5,
+          whiteSpace: 'nowrap',
+          fontSize: '0.75rem',
+          textTransform: 'none',
+        },
+      }}
+    >
+      {MAP_MODE_IDS.map((mode, i) => (
+        <Tooltip
+          key={mode}
+          title={MAP_MODES[mode].tooltip[modeAvailable(mode) ? 'available' : 'unavailable']}
+          placement="top"
+        >
+          {/* Span keeps the tooltip working on a disabled button */}
+          <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
+            <ToggleButton
+              value={mode}
+              disabled={!modeAvailable(mode)}
+              selected={mapMode === mode}
+              onChange={() => onMapModeChange?.(mode)}
+              sx={{
+                // Only the end buttons keep the group's rounded outer edges
+                ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
+                ...(i < MAP_MODE_IDS.length - 1 && {
+                  borderTopRightRadius: 0,
+                  borderBottomRightRadius: 0,
+                }),
+              }}
+            >
+              {MAP_MODES[mode].label}
+            </ToggleButton>
+          </Box>
+        </Tooltip>
+      ))}
+    </ToggleButtonGroup>
+  );
+  const links = (
+    <Box sx={{ mt: 1 }}>
+      <SidebarLink to={dataSectionPath(selectedDataSource)}>
+        About {DATASETS[selectedDataSource].name} data
+      </SidebarLink>
+      {METHODS[mapMode] && <MethodsLink method={mapMode} />}
+    </Box>
+  );
+  const legend = (
+    <Legend
+      compact={isMobile}
+      mapMode={mapMode}
+      trendMax={trendMax}
+      trendRange={trendRange}
+      referencePeriod={referencePeriod}
+      maxKelp={maxKelp}
+      selectedDataSource={selectedDataSource}
+      selectedYear={selectedYear}
+    />
+  );
+  const hasLayers = hasFootprint(selectedDataSource) || hasSearched;
+  const layers = (
+    <MapLayers
+      selectedDataSource={selectedDataSource}
+      extentVisible={extentVisible}
+      onExtentVisibilityChange={onExtentVisibilityChange}
+      yearCoverage={yearCoverage}
+      hasSearched={hasSearched}
+      searchedVisible={searchedVisible}
+      onSearchedVisibilityChange={onSearchedVisibilityChange}
+    />
+  );
+  const aoiControls = (
+    <>
+      <input
+        type="file"
+        accept=".geojson,.json"
+        ref={fileInputRef}
+        onChange={handleAoiUpload}
+        style={{ display: 'none' }}
+      />
+      {aoiFileName || aoiGeojson ? (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 0.5,
+            backgroundColor: 'rgba(var(--action-rgb), 0.08)',
+            borderRadius: 1,
+            pl: 1,
+            pr: 0.5,
+            py: 0.5,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: '0.75rem',
+              color: 'var(--action)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {aoiFileName || 'Drawn polygon'}
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+            {!aoiFileName && (
+              <Tooltip title="Download GeoJSON" placement="top">
+                <IconButton size="small" onClick={handleDownloadAoi} sx={{ p: 0.25 }}>
+                  <DownloadIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
+                </IconButton>
+              </Tooltip>
+            )}
+            <Tooltip title="Remove area" placement="top">
+              <IconButton size="small" onClick={handleAoiClear} sx={{ p: 0.25 }}>
+                <CloseIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        </Box>
+      ) : (
+        <Stack spacing={0.75}>
+          {!isMobile && (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<PolylineIcon />}
+              onClick={onStartDraw}
+              sx={AOI_BUTTON_SX}
+            >
+              Draw on map
+            </Button>
+          )}
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<FileUploadOutlinedIcon />}
+            onClick={() => fileInputRef.current?.click()}
+            sx={AOI_BUTTON_SX}
+          >
+            Upload file
+          </Button>
+        </Stack>
+      )}
+      {aoiError && (
+        <Typography
+          variant="caption"
+          sx={{ fontSize: '0.75rem', color: 'var(--danger)', mt: 0.5, display: 'block' }}
+        >
+          {aoiError}
+        </Typography>
+      )}
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <MobileMapControls
+        datasetSelect={<DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />}
+        modeToggle={modeToggle}
+        modeHint={MAP_MODES[mapMode].tooltip.available}
+        links={links}
+        legend={legend}
+        layers={hasLayers ? layers : null}
+        aoiControls={aoiControls}
+      />
+    );
+  }
+
   return (
     <Paper
       component="aside"
@@ -153,7 +334,7 @@ const LeftSidebar = ({
         left: 10,
         zIndex: 1000,
         width: 272,
-        maxHeight: 'calc(100vh - var(--header-height) - 20px)',
+        maxHeight: 'calc(var(--viewport-height) - var(--header-height) - 20px)',
         overflowY: 'auto',
         borderRadius: 3,
         backgroundColor: 'var(--surface-glass)',
@@ -164,168 +345,17 @@ const LeftSidebar = ({
         <Stack spacing={1}>
           <DataTypeToggle value={selectedDataSource} onChange={onDataSourceChange} />
 
-          {/* Map mode: one year's area, the trend over a range, or status vs. the reference */}
-          <ToggleButtonGroup
-            value={mapMode}
-            exclusive
-            fullWidth
-            size="small"
-            aria-label="Map mode"
-            sx={{
-              '& .MuiToggleButton-root': {
-                flex: '1 1 0',
-                py: 0.375,
-                px: 0.5,
-                whiteSpace: 'nowrap',
-                fontSize: '0.75rem',
-                textTransform: 'none',
-              },
-            }}
-          >
-            {MAP_MODE_IDS.map((mode, i) => (
-              <Tooltip
-                key={mode}
-                title={MAP_MODES[mode].tooltip[modeAvailable(mode) ? 'available' : 'unavailable']}
-                placement="top"
-              >
-                {/* Span keeps the tooltip working on a disabled button */}
-                <Box component="span" sx={{ flex: '1 1 0', display: 'flex' }}>
-                  <ToggleButton
-                    value={mode}
-                    disabled={!modeAvailable(mode)}
-                    selected={mapMode === mode}
-                    onChange={() => onMapModeChange?.(mode)}
-                    sx={{
-                      // Only the end buttons keep the group's rounded outer edges
-                      ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
-                      ...(i < MAP_MODE_IDS.length - 1 && {
-                        borderTopRightRadius: 0,
-                        borderBottomRightRadius: 0,
-                      }),
-                    }}
-                  >
-                    {MAP_MODES[mode].label}
-                  </ToggleButton>
-                </Box>
-              </Tooltip>
-            ))}
-          </ToggleButtonGroup>
+          {modeToggle}
         </Stack>
 
-        <Box sx={{ mt: 1 }}>
-          <SidebarLink to={dataSectionPath(selectedDataSource)}>
-            About {DATASETS[selectedDataSource].name} data
-          </SidebarLink>
-          {METHODS[mapMode] && <MethodsLink method={mapMode} />}
-        </Box>
+        {links}
       </Section>
 
-      <Section>
-        <Legend
-          mapMode={mapMode}
-          trendMax={trendMax}
-          trendRange={trendRange}
-          referencePeriod={referencePeriod}
-          maxKelp={maxKelp}
-          selectedDataSource={selectedDataSource}
-          selectedYear={selectedYear}
-        />
-      </Section>
+      <Section>{legend}</Section>
 
-      {(hasFootprint(selectedDataSource) || hasSearched) && (
-        <Section label="Show on map">
-          <MapLayers
-            selectedDataSource={selectedDataSource}
-            extentVisible={extentVisible}
-            onExtentVisibilityChange={onExtentVisibilityChange}
-            yearCoverage={yearCoverage}
-            hasSearched={hasSearched}
-            searchedVisible={searchedVisible}
-            onSearchedVisibilityChange={onSearchedVisibilityChange}
-          />
-        </Section>
-      )}
+      {hasLayers && <Section label="Show on map">{layers}</Section>}
 
-      <Section label="Area of interest">
-        <input
-          type="file"
-          accept=".geojson,.json"
-          ref={fileInputRef}
-          onChange={handleAoiUpload}
-          style={{ display: 'none' }}
-        />
-        {aoiFileName || aoiGeojson ? (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 0.5,
-              backgroundColor: 'rgba(var(--action-rgb), 0.08)',
-              borderRadius: 1,
-              pl: 1,
-              pr: 0.5,
-              py: 0.5,
-            }}
-          >
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: '0.75rem',
-                color: 'var(--action)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {aoiFileName || 'Drawn polygon'}
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-              {!aoiFileName && (
-                <Tooltip title="Download GeoJSON" placement="top">
-                  <IconButton size="small" onClick={handleDownloadAoi} sx={{ p: 0.25 }}>
-                    <DownloadIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
-                  </IconButton>
-                </Tooltip>
-              )}
-              <Tooltip title="Remove area" placement="top">
-                <IconButton size="small" onClick={handleAoiClear} sx={{ p: 0.25 }}>
-                  <CloseIcon sx={{ fontSize: '0.9rem', color: 'var(--ink-3)' }} />
-                </IconButton>
-              </Tooltip>
-            </Box>
-          </Box>
-        ) : (
-          <Stack spacing={0.75}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<PolylineIcon />}
-              onClick={onStartDraw}
-              sx={AOI_BUTTON_SX}
-            >
-              Draw on map
-            </Button>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<FileUploadOutlinedIcon />}
-              onClick={() => fileInputRef.current?.click()}
-              sx={AOI_BUTTON_SX}
-            >
-              Upload file
-            </Button>
-          </Stack>
-        )}
-        {aoiError && (
-          <Typography
-            variant="caption"
-            sx={{ fontSize: '0.75rem', color: 'var(--danger)', mt: 0.5, display: 'block' }}
-          >
-            {aoiError}
-          </Typography>
-        )}
-      </Section>
+      <Section label="Area of interest">{aoiControls}</Section>
     </Paper>
   );
 };

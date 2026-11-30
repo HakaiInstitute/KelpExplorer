@@ -23,5 +23,7 @@ export const createAppTheme = (mode = 'light') =>
     components: {
       // MUI lightens dark Paper with an elevation overlay; keep the palette exact
       MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+      // A tap shows a hint at once and holds it long enough to read; mouse hover ignores these
+      MuiTooltip: { defaultProps: { enterTouchDelay: 0, leaveTouchDelay: 3000 } },
     },
   });

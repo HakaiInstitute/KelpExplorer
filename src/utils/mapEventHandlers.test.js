@@ -4,6 +4,8 @@ import {
   calculateKelpData,
   createKelpPopupHTML,
   createLayerEventHandlers,
+  createTapDetector,
+  mobileSelectOffset,
 } from './mapEventHandlers';
 
 describe('createKelpPopupHTML', () => {
@@ -205,6 +207,52 @@ describe('createLayerEventHandlers interaction suppression', () => {
     );
   });
 
+  it('drops the hover popup but keeps click selection when hover is disabled', () => {
+    const hoverDisabledRef = { current: false };
+    const canvas = { style: { cursor: '' } };
+    const map = {
+      getCanvas: () => canvas,
+      setFeatureState: vi.fn(),
+      queryRenderedFeatures: vi.fn(() => []),
+      getLayoutProperty: vi.fn(() => 'visible'),
+      flyTo: vi.fn(),
+    };
+    const popup = {
+      setLngLat: vi.fn().mockReturnThis(),
+      setHTML: vi.fn().mockReturnThis(),
+      addTo: vi.fn().mockReturnThis(),
+      remove: vi.fn(),
+    };
+    const onSelect = vi.fn();
+    const handlers = createLayerEventHandlers({
+      map,
+      layerType: 'landsat',
+      sourceId: 'landsat-hexagons',
+      selectedYearRef: { current: 2020 },
+      popup,
+      hoverState: { current: null },
+      selectionState: { current: null },
+      callbacks: { onSelect },
+      hoverDisabledRef,
+    });
+
+    handlers.handleMouseMove(hexEvent);
+    expect(popup.addTo).toHaveBeenCalledTimes(1);
+
+    hoverDisabledRef.current = true;
+    const result = handlers.handleMouseMove(hexEvent);
+    expect(result.hoverId).toBeNull();
+    expect(popup.remove).toHaveBeenCalled();
+    expect(popup.addTo).toHaveBeenCalledTimes(1);
+
+    handlers.handleClick(hexEvent);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(map.setFeatureState).toHaveBeenCalledWith(
+      { source: 'landsat-hexagons', id: 7 },
+      { selected: true }
+    );
+  });
+
   it('still interacts when no suppression ref is provided', () => {
     const { handlers, popup } = setup(undefined);
 
@@ -357,5 +405,53 @@ describe('calculateKelpData', () => {
   it('reports no data for a species layer with no species list', () => {
     const result = calculateKelpData('aco', { nKelp_Sum_2024_Macro: 100 }, 2024);
     expect(result).toEqual({ totalKelp: 0, species: [], hasData: false });
+  });
+});
+
+describe('createTapDetector', () => {
+  const touch = (x, y, n = 1) => ({ point: { x, y }, points: Array(n).fill({ x, y }) });
+  const detector = () => {
+    let t = 0;
+    const clock = { tick: (ms) => (t += ms) };
+    return { tap: createTapDetector({ now: () => t }), clock };
+  };
+
+  it('counts a short touch with a few pixels of drift as a tap', () => {
+    const { tap, clock } = detector();
+    tap.start(touch(100, 100));
+    clock.tick(120);
+    expect(tap.end(touch(106, 104))).toBe(true);
+  });
+
+  it('ignores a drag', () => {
+    const { tap } = detector();
+    tap.start(touch(100, 100));
+    expect(tap.end(touch(130, 100))).toBe(false);
+  });
+
+  it('ignores a long press', () => {
+    const { tap, clock } = detector();
+    tap.start(touch(100, 100));
+    clock.tick(800);
+    expect(tap.end(touch(100, 100))).toBe(false);
+  });
+
+  it('ignores multi-finger gestures and touchends without a start', () => {
+    const { tap } = detector();
+    tap.start(touch(100, 100, 2));
+    expect(tap.end(touch(100, 100))).toBe(false);
+    expect(tap.end(touch(100, 100))).toBe(false);
+  });
+});
+
+describe('mobileSelectOffset', () => {
+  it('centres between the top bar and the opened sheet', () => {
+    // (94 - 400) / 2
+    expect(mobileSelectOffset(700)).toEqual([0, -153]);
+    expect(mobileSelectOffset(900, { topCover: 180 })).toEqual([0, -110]);
+  });
+
+  it('caps the sheet estimate on short screens', () => {
+    expect(mobileSelectOffset(375)).toEqual([0, -75]);
   });
 });

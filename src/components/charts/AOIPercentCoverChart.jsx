@@ -3,7 +3,21 @@ import * as d3 from 'd3';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useContainerWidth } from '../../hooks/useContainerWidth';
+import { useDevice } from '../../hooks/useDevice';
 import { yearlyTotals } from '../../utils/aoiAnalysis';
+import {
+  bindTooltip,
+  callZoom,
+  chartMarginLeft,
+  compactTick,
+  IDENTITY_ZOOM,
+  plotZoom,
+  sameZoom,
+  sharedZoom,
+  tooltipLeft,
+  zoomFilter,
+} from '../../utils/chartTouch';
 import { mergeCoverage } from '../../utils/datasetYears';
 import { DATASET_SERIES, DEFAULT_DATA_YEARS } from '../../utils/dataSources';
 
@@ -35,11 +49,17 @@ const hasValue = (d) => d.pct !== null;
 const AOIPercentCoverChart = ({
   aoiAnalysis,
   dataYears = DEFAULT_DATA_YEARS,
+  visible,
+  onToggleSource,
   zoomTransform,
   onZoomChange,
 }) => {
   const svgRef = useRef(null);
-  const zoomStateRef = useRef(d3.zoomIdentity);
+  const observedWidth = useContainerWidth(svgRef);
+  const { isMobile } = useDevice();
+  // Shared form (sharedZoom), so a resize keeps the years in view
+  const zoomStateRef = useRef(IDENTITY_ZOOM);
+  const plotWidthRef = useRef(1);
   const zoomBehaviorRef = useRef(null);
   const overlayRectRef = useRef(null);
   const suppressZoomSync = useRef(false);
@@ -57,16 +77,6 @@ const AOIPercentCoverChart = ({
     const { firstYear, lastYear } = mergeCoverage(DATASET_SERIES.map((s) => dataYears?.[s.key]));
     return Number.isFinite(firstYear) && Number.isFinite(lastYear) ? [firstYear, lastYear] : null;
   }, [dataYears]);
-
-  const [visible, setVisible] = useState(() => {
-    const init = {};
-    DATASET_SERIES.forEach((s) => (init[s.key] = true));
-    return init;
-  });
-
-  const toggleSource = (key) => {
-    setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const handleResetZoom = () => {
     if (zoomBehaviorRef.current && overlayRectRef.current) {
@@ -89,9 +99,10 @@ const AOIPercentCoverChart = ({
     const allPoints = Object.values(seriesMap).flat().filter(hasValue);
     if (allPoints.length === 0) return;
 
-    const margin = { top: 10, right: 16, bottom: 25, left: 84 };
-    const containerWidth = svgRef.current?.parentElement?.offsetWidth || 700;
+    const margin = { top: 10, right: 16, bottom: 25, left: chartMarginLeft(isMobile) };
+    const containerWidth = observedWidth || svgRef.current?.parentElement?.offsetWidth || 700;
     const width = containerWidth - margin.left - margin.right;
+    plotWidthRef.current = width;
     const height = 220 - margin.top - margin.bottom;
 
     const svg = d3
@@ -126,7 +137,7 @@ const AOIPercentCoverChart = ({
       .attr('transform', `translate(0,${height})`)
       .call(d3.axisBottom(xScale).tickValues(getXTicks(xScale)).tickFormat(d3.format('d')));
 
-    svg.append('g').call(d3.axisLeft(yScale).tickFormat((d) => `${d}%`));
+    svg.append('g').call(d3.axisLeft(yScale).tickFormat(isMobile ? compactTick : (d) => `${d}%`));
 
     // Y axis label
     svg
@@ -137,7 +148,8 @@ const AOIPercentCoverChart = ({
       .attr('dy', '1em')
       .style('text-anchor', 'middle')
       .style('font-size', '12px')
-      .text('Kelp Cover (% of surveyed area)');
+      // The long title overruns the 220px chart's height on a phone
+      .text(isMobile ? 'Cover (% of surveyed)' : 'Kelp Cover (% of surveyed area)');
 
     // Clipped group for lines and dots
     const chartArea = svg.append('g').attr('clip-path', `url(#${CLIP_ID})`);
@@ -206,8 +218,11 @@ const AOIPercentCoverChart = ({
       .attr('height', height)
       .attr('fill', 'none')
       .attr('pointer-events', 'all')
-      .style('cursor', 'crosshair')
-      .on('mousemove', function (event) {
+      .style('cursor', 'crosshair');
+
+    const unbindTooltip = bindTooltip(overlayRect, {
+      follow: true,
+      show(event) {
         const [mx] = d3.pointer(event);
         const x0 = currentXScale.invert(mx);
         const idx = bisector(allYears, x0, 1);
@@ -252,19 +267,20 @@ const AOIPercentCoverChart = ({
 
         const tooltipNode = d3.select('.d3-tooltip-pct').node();
         const tooltipWidth = tooltipNode ? tooltipNode.offsetWidth : 120;
-        const flipLeft = event.pageX + tooltipWidth + 20 > window.innerWidth;
         d3.select('.d3-tooltip-pct')
-          .style('left', (flipLeft ? event.pageX - tooltipWidth - 12 : event.pageX + 12) + 'px')
+          .style('left', tooltipLeft(event.pageX, tooltipWidth, { gap: 12 }) + 'px')
           .style('top', event.pageY - 28 + 'px');
-      })
-      .on('mouseout', function () {
+      },
+      hide() {
         focusLine.style('display', 'none');
         d3.selectAll('.d3-tooltip-pct').remove();
-      });
+      },
+    });
 
     // Zoom behavior (x-axis only)
     const zoom = d3
       .zoom()
+      .filter(zoomFilter)
       .scaleExtent([1, 20])
       .translateExtent([
         [0, 0],
@@ -276,11 +292,11 @@ const AOIPercentCoverChart = ({
       ])
       .on('zoom', (event) => {
         const t = event.transform;
-        zoomStateRef.current = t;
+        zoomStateRef.current = sharedZoom(t, width);
         currentXScale = t.rescaleX(xScale);
         setIsZoomed(t.k !== 1 || t.x !== 0);
 
-        if (!suppressZoomSync.current && onZoomChange) onZoomChange(t);
+        if (!suppressZoomSync.current && onZoomChange) onZoomChange(zoomStateRef.current);
 
         xAxisGroup.call(
           d3
@@ -306,19 +322,23 @@ const AOIPercentCoverChart = ({
         });
       });
 
-    overlayRect.call(zoom);
-    overlayRect.call(zoom.transform, zoomStateRef.current);
+    callZoom(overlayRect, zoom);
+    overlayRect.call(zoom.transform, plotZoom(zoomStateRef.current, width));
     zoomBehaviorRef.current = zoom;
     overlayRectRef.current = overlayRect;
-  }, [aoiAnalysis, visible, availableSources, xDomain, onZoomChange]);
+
+    return unbindTooltip;
+  }, [aoiAnalysis, visible, availableSources, xDomain, onZoomChange, observedWidth, isMobile]);
 
   // Apply externally-driven zoom (from the sibling chart) without echoing back
   useEffect(() => {
     if (!zoomTransform || !zoomBehaviorRef.current || !overlayRectRef.current) return;
-    const cur = zoomStateRef.current;
-    if (cur.k === zoomTransform.k && cur.x === zoomTransform.x && cur.y === zoomTransform.y) return;
+    if (sameZoom(zoomStateRef.current, zoomTransform)) return;
     suppressZoomSync.current = true;
-    overlayRectRef.current.call(zoomBehaviorRef.current.transform, zoomTransform);
+    overlayRectRef.current.call(
+      zoomBehaviorRef.current.transform,
+      plotZoom(zoomTransform, plotWidthRef.current)
+    );
     suppressZoomSync.current = false;
   }, [zoomTransform]);
 
@@ -348,7 +368,7 @@ const AOIPercentCoverChart = ({
             return (
               <Box
                 key={source.key}
-                onClick={() => toggleSource(source.key)}
+                onClick={() => onToggleSource(source.key)}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
@@ -426,6 +446,10 @@ const AOIPercentCoverChart = ({
 AOIPercentCoverChart.propTypes = {
   aoiAnalysis: PropTypes.objectOf(PropTypes.object),
   dataYears: PropTypes.object,
+  /** Shown state per DATASET_SERIES key */
+  visible: PropTypes.objectOf(PropTypes.bool).isRequired,
+  onToggleSource: PropTypes.func.isRequired,
+  /** A sharedZoom() value */
   zoomTransform: PropTypes.object,
   onZoomChange: PropTypes.func,
 };

@@ -320,11 +320,30 @@ TrendScale.propTypes = {
   trendRange: PropTypes.arrayOf(PropTypes.number),
 };
 
-const StatusScale = ({ year, referencePeriod }) => {
+const StatusScale = ({ year, referencePeriod, compact = false }) => {
   const period = formatYearRange(referencePeriod);
   return (
     <Box>
       <LegendTitle>Kelp status in {year}</LegendTitle>
+
+      {/* The mobile strip shows only its top, so lead with all five as one bar */}
+      {compact && (
+        <Box sx={{ mb: 1 }}>
+          <Box sx={{ display: 'flex', height: 14, borderRadius: 0.5, overflow: 'hidden' }}>
+            {STATUS_CATEGORIES.map(({ score }) => (
+              <Box key={score} sx={{ flex: 1, backgroundColor: STATUS_SCALE.color(score) }} />
+            ))}
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.25 }}>
+            <Typography variant="caption" sx={CAPTION_SX}>
+              {STATUS_CATEGORIES[0].label}
+            </Typography>
+            <Typography variant="caption" sx={CAPTION_SX}>
+              {STATUS_CATEGORIES[STATUS_CATEGORIES.length - 1].label}
+            </Typography>
+          </Box>
+        </Box>
+      )}
 
       {[...STATUS_CATEGORIES].reverse().map(({ score, label, range }) => (
         <Box key={score} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
@@ -355,6 +374,7 @@ const StatusScale = ({ year, referencePeriod }) => {
 };
 
 StatusScale.propTypes = {
+  compact: PropTypes.bool,
   year: PropTypes.number,
   referencePeriod: PropTypes.shape({ firstYear: PropTypes.number, lastYear: PropTypes.number }),
 };
@@ -371,10 +391,12 @@ const Legend = ({
   trendMax = null,
   trendRange = null,
   referencePeriod = null,
+  compact = false,
 }) => {
   const ModeLegend = MODE_LEGENDS[mapMode];
   return (
     <ModeLegend
+      compact={compact}
       year={selectedYear}
       maxKelp={maxKelp}
       dataType={selectedDataSource}
@@ -386,6 +408,7 @@ const Legend = ({
 };
 
 Legend.propTypes = {
+  compact: PropTypes.bool, // The collapsible mobile strip
   maxKelp: PropTypes.number,
   selectedDataSource: PropTypes.string,
   selectedYear: PropTypes.number,

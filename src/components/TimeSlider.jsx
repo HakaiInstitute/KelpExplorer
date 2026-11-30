@@ -5,6 +5,7 @@ import { Box, IconButton, Paper, Slider, Tooltip, Typography } from '@mui/materi
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 
+import { useDevice } from '../hooks/useDevice';
 import { yearTicks } from '../utils/datasetYears';
 import { DEFAULT_DATA_YEARS } from '../utils/dataSources';
 import { MIN_TREND_YEARS } from '../utils/trend';
@@ -21,6 +22,7 @@ const TimeSlider = ({
   trendRange = null,
   setTrendRange, // Called with the dragged [start, end] and the thumb that moved
 }) => {
+  const { isMobile, isTouch } = useDevice();
   const [isPlaying, setIsPlaying] = useState(false);
   const isRange = sliderKind === 'range' && Boolean(trendRange);
 
@@ -74,7 +76,11 @@ const TimeSlider = ({
     setIsPlaying(!isPlaying);
   };
 
-  const marks = yearTicks(minYear, maxYear).map((value) => ({ value, label: String(value) }));
+  // Fewer labels on a phone, where ten crowd the track
+  const marks = yearTicks(minYear, maxYear, isMobile ? 6 : undefined).map((value) => ({
+    value,
+    label: String(value),
+  }));
 
   function getAriaValueText(value) {
     return `Year ${value}`;
@@ -102,6 +108,17 @@ const TimeSlider = ({
         background: 'linear-gradient(to bottom, var(--surface), var(--surface-end))',
         width: '90%',
         maxWidth: 700,
+        ...(isMobile && {
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          transform: 'none',
+          width: '100%',
+          maxWidth: 'none',
+          height: 'var(--mobile-bottom-inset)',
+          padding: '2px 6px calc(2px + env(safe-area-inset-bottom))',
+          borderRadius: 0,
+        }),
         zIndex: 1000,
         opacity: dimmed ? 0.35 : 1,
         pointerEvents: dimmed ? 'none' : 'auto',
@@ -172,7 +189,8 @@ const TimeSlider = ({
             max={maxYear}
             step={1}
             marks={marks}
-            valueLabelDisplay="auto"
+            // A finger hides the thumbs, so on touch a range shows its years at all times
+            valueLabelDisplay={isTouch && isRange ? 'on' : 'auto'}
             sx={{
               transition: 'all 0.3s ease-in-out',
               '& .MuiSlider-track': {
@@ -181,6 +199,7 @@ const TimeSlider = ({
               '& .MuiSlider-thumb': {
                 backgroundColor: 'var(--surface)',
                 border: '2px solid currentColor',
+                ...(isTouch && { width: 28, height: 28 }),
                 '&:hover': {
                   boxShadow: '0 0 0 8px rgba(102, 126, 234, 0.16)',
                 },
