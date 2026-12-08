@@ -123,12 +123,12 @@ first cell. The inputs live in the Kelp Explorer project geodatabase on the shar
 
 The two differ in what the values are summed over:
 
-|                         | Aircraft (ACO)                                                                                                     | Drone                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Summed over             | A 1 km² hexagon grid (`ACO_Hexagons_V5`, `GRID_ID`)                                                                | One survey-area polygon (AOI) per site (`Drone_AOIs`, `siteName`)                         |
-| Drawn as                | Those hexagons                                                                                                     | One small display hexagon per site (`Drone_Site_Hexagons`), joined on `siteName`          |
-| Coverage                | Per year, from the orthomosaic footprints (below)                                                                  | Assumed complete for any year the site has kelp polygons                                  |
-| Years / features (now)  | 2020–2024, 294 hexagons                                                                                            | 2015–2025, 11 sites                                                                       |
+|                        | Aircraft (ACO)                                      | Drone                                                                            |
+| ---------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Summed over            | A 1 km² hexagon grid (`ACO_Hexagons_V5`, `GRID_ID`) | One survey-area polygon (AOI) per site (`Drone_AOIs`, `siteName`)                |
+| Drawn as               | Those hexagons                                      | One small display hexagon per site (`Drone_Site_Hexagons`), joined on `siteName` |
+| Coverage               | Per year, from the orthomosaic footprints (below)   | Assumed complete for any year the site has kelp polygons                         |
+| Years / features (now) | 2020–2024, 294 hexagons                             | 2015–2025, 11 sites                                                              |
 
 A drone hexagon's value is the kelp area of the whole survey site, not of the
 hexagon it's drawn as.
