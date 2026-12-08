@@ -79,21 +79,26 @@ credentials, and Amplify and Mapbox access.
    rasters and dates, then `kelp-hex run --sensor <name> --format .geojson`.
    Hexagon sizes are 10 km² (Landsat), 5 km² (Sentinel-2) and 1 km² (Planet). The
    output names the hexagon size.
-2. Put the GeoJSON in `data/` here. Existing files are named
+2. Export the hexagon layer as GeoJSON in **WGS84 (EPSG:4326)**. Mapbox GL expects
+   lon/lat, and the pipeline works in BC Albers (EPSG:3005), so a layer left in its
+   working CRS draws in the wrong place or not at all. Usually done in QGIS: open the
+   layer, then Export > Save Features As, format GeoJSON, CRS EPSG:4326. On the
+   command line: `ogr2ogr -f GeoJSON -t_srs EPSG:4326 out.geojson in.gpkg`.
+3. Put the WGS84 GeoJSON in `data/` here. Existing files are named
    `<Sensor>_Kelp_<size>Hex_<date>.geojson`. Remove the superseded file.
-3. Point the dataset's `file` in `DATASETS` (`src/utils/dataSources.js`) at the new
+4. Point the dataset's `file` in `DATASETS` (`src/utils/dataSources.js`) at the new
    name. `dataSources.test.js` fails if its fallback years no longer match the file.
    For a brand-new dataset see "Adding a Dataset" in `CLAUDE.md`.
-4. Properties the app reads: `nKelp_Sum_<year>` (m²), plus `status` and the label
+5. Properties the app reads: `nKelp_Sum_<year>` (m²), plus `status` and the label
    field. Species sources use `nKelp_Sum_<year>_<Species>`.
-5. Optional: `npm run optimize:geojson` reports how much coordinate precision (default 6
+6. Optional: `npm run optimize:geojson` reports how much coordinate precision (default 6
    decimals, about 11 cm) can be trimmed; add `-- --write` to rewrite the files in place.
    Source files shipped 14–17 decimals, which dominated their size.
-6. `npm run dev` or `npm run build` runs `scripts/prepare-data.mjs` first. It trims each
+7. `npm run dev` or `npm run build` runs `scripts/prepare-data.mjs` first. It trims each
    file to what the app reads and drops `not_observed` hexagons. It then gzips the result
    to `public/<name>.json.gz` (not committed). It fails if trimming changes a file's year
    coverage, so a bad column rename shows up at build time.
-7. At runtime the browser downloads the `.json.gz` and inflates it
+8. At runtime the browser downloads the `.json.gz` and inflates it
    (`src/utils/datasetFile.js`). Amplify doesn't compress GeoJSON, which is why the
    files are gzipped at build time.
 
