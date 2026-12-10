@@ -80,3 +80,9 @@ npm run deploy
 - `npm run preview` - Preview production build locally
 - `npm run lint` - Run ESLint
 - `npm run deploy` - Deploy to GitHub Pages (builds automatically)
+
+## Licence
+
+The source code is licensed under the [Apache License 2.0](LICENSE). Copyright 2025–2026 Hakai Institute; see [NOTICE](NOTICE).
+
+The licence does not cover the Hakai Institute's name, logos or other marks, partner logos, photographs or the datasets in this repository. Public deployments of a fork must remove Hakai branding and must not suggest they are run by or affiliated with the Hakai Institute. See [TRADEMARKS.md](TRADEMARKS.md).
